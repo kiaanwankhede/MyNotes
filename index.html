@@ -394,7 +394,7 @@ function show(){
     if(c&&c.written) setCardsBtn(b,id);
   });
 }
-/* ---------- flashcards: built live from a chapter's interview Q&As and the glossary/facts rows that point to it ---------- */
+/* ---------- flashcards: built live from a chapter's interview Q&As and the glossary/facts rows that point to it (table glossary in the SAP books, bullet glossary elsewhere) ---------- */
 var CARDS={on:false}, CARD_DAYS=[0,1,3,7,21,60], DAY=86400000;
 function cardsOn(b,id){return !!(b&&id&&(b.cards==='all'||(b.cards||[]).indexOf(id)>=0))}
 function setCardsBtn(b,id){
@@ -433,6 +433,11 @@ function cdBuild(b,c){
       var hm=l.match(/^\| (Fact|Change) \|/); if(hm){mode=hm[1];return}
       if(/^\| [^-|]/.test(l)&&(own||l.indexOf(link)>=0)){var k=cdCells(l); out.push({type:'Fact',front:mode==='Change'?k[0]+': what changes?':k[0]+'?',back:fixLinks(marked.parse(k[1])),src:own?secOf(md.indexOf(l)):'Current facts',note:'Last checked '+k[2]+'. Re-check before you quote it.'});}
     });}
+    if(/glossary$/.test(x.id)&&x.id!=='reference-glossary'){var gh=''; x.md.replace(/\r\n/g,'\n').split('\n').forEach(function(l){
+      var hm=l.match(/^##\s+(.+)$/); if(hm){gh=hm[1].trim();return}
+      var g=l.match(/^- \*\*(.+?)\*\*\s*(.+)$/);
+      if(g&&(gh.length===1||/^look-alike/i.test(gh))&&(own||l.indexOf(link)>=0||l.indexOf('/'+b.slug+'/'+c.id+'.md)')>=0)) out.push({type:'Term',front:g[1].replace(/\.$/,''),back:fixLinks(marked.parse(g[2])),src:own?'Glossary · '+gh:'Glossary'});
+    });}
   });
   out.forEach(function(x){x.id=cdHash(x.type+'|'+x.front)});
   c._cards=out;
@@ -464,7 +469,7 @@ function cdRender(){
     var x=K.q[K.i];
     h+='<div class="cdbar"><span>Card '+(K.i+1)+' of '+K.q.length+'</span><span>Knew it: '+K.knew+' · Didn\'t know: '+K.miss+'</span></div>'+
        '<div class="cdcard"><div class="cdtop"><span class="cdtype">'+(x.type==='Term'?'Term: what does it mean?':x.type)+'</span><span>'+esc(x.src)+'</span></div>'+
-       '<p class="cdfront">'+esc(x.front)+'</p><div class="cdback"'+(K.flipped?'':' hidden')+'>'+x.back+(x.note?'<p class="cdnote">'+esc(x.note)+'</p>':'')+'</div></div>'+
+       '<p class="cdfront">'+esc(x.front).replace(/&lt;(\/?)(code|strong)&gt;/g,'<$1$2>')+'</p><div class="cdback"'+(K.flipped?'':' hidden')+'>'+x.back+(x.note?'<p class="cdnote">'+esc(x.note)+'</p>':'')+'</div></div>'+
        '<div class="cdbtns">'+(K.flipped?'<button class="icon-btn" id="cdmiss">✗ Didn\'t know</button><button class="icon-btn knew" id="cdknew">✓ Knew it</button>':'<button class="icon-btn" id="cdflip">Show answer</button>')+
        '<button class="icon-btn" id="cdclose">Back to chapter</button></div><p class="cdhint">Keys: Space shows the answer, 1 = didn\'t know, 2 = knew it.</p></div>';
   }

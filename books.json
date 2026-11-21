@@ -10,43 +10,50 @@
       "slug": "python",
       "title": "Python",
       "shelf": "Foundations",
-      "blurb": "API basics, the Python you need for agents, and the anatomy of one."
+      "blurb": "API basics, the Python you need for agents, and the anatomy of one.",
+      "cards": "all"
     },
     {
       "slug": "pydantic",
       "title": "Pydantic",
       "shelf": "Foundations",
-      "blurb": "Models, validators and checking LLM output."
+      "blurb": "Models, validators and checking LLM output.",
+      "cards": "all"
     },
     {
       "slug": "llm",
       "title": "LLM",
       "shelf": "Foundations",
-      "blurb": "How models work, the agentic loop, and a glossary."
+      "blurb": "How models work, the agentic loop, and a glossary.",
+      "cards": "all"
     },
     {
       "slug": "langchain",
       "title": "Langchain",
       "shelf": "GenAI & Agents",
-      "blurb": "Agents, tools, memory and LangGraph."
+      "blurb": "Agents, tools, memory and LangGraph.",
+      "cards": "all"
     },
     {
       "slug": "mcp",
       "title": "MCP",
       "shelf": "GenAI & Agents",
-      "blurb": "Model Context Protocol: servers, clients, security."
+      "blurb": "Model Context Protocol: servers, clients, security.",
+      "cards": "all"
     },
     {
       "slug": "deep-agents",
       "title": "Deep Agents",
       "shelf": "GenAI & Agents",
-      "blurb": "The batteries-included agent harness: planning, file systems, subagents, skills and memory."
+      "blurb": "The batteries-included agent harness: planning, file systems, subagents, skills and memory.",
+      "cards": "all"
     },
     {
       "slug": "projects",
       "title": "Projects",
       "shelf": "Projects",
-      "blurb": "CineBot, Time Tracker, Meridian and AI Updater, ready to talk about."
+      "blurb": "CineBot, Time Tracker, Meridian and AI Updater, ready to talk about.",
+      "cards": "all"
     },
     {
       "slug": "sap-btp",
