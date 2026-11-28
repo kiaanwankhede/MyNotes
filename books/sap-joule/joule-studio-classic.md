@@ -15,7 +15,7 @@
 > - **Level:** beginner to intermediate · **Time:** about 45 minutes
 > - **Builds on:** [The Joule family](joule-family.md) and [Inside a subaccount](../sap-btp/btp-subaccount-walkthrough.md)
 > - **Quick reference:** [Joule setup building blocks](reference-joule-setup-building-blocks.md) (destinations, booster, Work Zone, IPS, AI units)
-> - **Last checked:** 21 Nov 2026
+> - **Last checked:** 21 Nov 2026; screenshots and click steps from the Lecture 9 recording added 29 Nov 2026
 
 **After this chapter you can:**
 
@@ -51,7 +51,10 @@
 
 **In the subaccount**
 - At least two things: the **Joule** service (the runtime, chapter 2) and **SAP Build Process Automation**.
+  - The class subaccount had five subscriptions: Joule (plan *foundation*) and, on plan *build-default*, SAP Build Process Automation, SAP Build Apps, SAP Build Work Zone (standard edition) and SAP Business Application Studio.
 - The agent builder runs in these data centers: US30, US21, US10, JP10, EU30, EU20, EU12, EU10, AP11 and AP10.
+
+![BTP cockpit, Instances and Subscriptions of the class's SAP Build subaccount (account names pixelated): Joule on plan foundation, and SAP Build Process Automation, SAP Build Apps, SAP Build Work Zone standard edition and SAP Business Application Studio on plan build-default, all Subscribed](images/studio-btp-subscriptions.png)
 
 ```mermaid
 flowchart LR
@@ -65,10 +68,17 @@ flowchart LR
     R --> J
 ```
 
-**Opening it**
+**Opening it (as in class)**
+
 1. In the BTP cockpit, open *Instances and Subscriptions* and launch SAP Build Process Automation. You land in the **SAP Build lobby**.
 2. Choose **Create**. The options depend on what the subaccount has; Joule Studio appears as *Joule agent and skill*.
+
+![The SAP Build lobby with the Create Project dialog: four objectives, Application, Automated Process, Joule Agent and Skill ("Use Joule Studio, classic edition to create and deploy Joule agents and skills with drag-and-drop simplicity") and Business Site; the project names behind it are pixelated](images/studio-lobby-create-project.png)
+
 3. Name the project. Joule Studio opens in a new tab, with *Create Joule Skill* and *Create Joule Agent*.
+   - The project page has three tabs: **Artifacts**, **Triggers** and **Dependencies**. **Create** adds a skill or an agent; **Test** and **Release** sit top right, and the **Design Console** at the bottom lists errors.
+
+![A new project, test ai project, in Joule Studio classic edition: Artifacts (0), Triggers (0) and Dependencies (0), the Create and Generate buttons, Test and Release top right, and the Design Console at the bottom](images/studio-new-project.png)
 
 ## 3.2a Who builds, who uses, and two switches
 
@@ -102,6 +112,10 @@ flowchart LR
 
 The lobby's **control tower** holds the admin settings Joule Studio uses.
 
+![The Control Tower in the SAP Build lobby: Tenant Configuration (Tenant Details, Auto Import and Deploy, Governance Rules, Governance Requests, Environments, Generative AI, AI Agent Builder Activation), Backend Configuration (Destinations, Mail Server, SAP Cloud ALM, External Authentication), Agent Configuration (Agents, Agent Groups, Agent Attributes, Mass Registrations, Agent Update, External IP Safelist) and Joule (Document Grounding, Orchestration, Joule Assistants)](images/studio-control-tower.png)
+
+- Most tiles belong to SAP Build Process Automation. For Joule Studio the class used **Environments**, **Destinations** and **Joule Assistants**; **Generative AI** and **AI Agent Builder Activation** are the two switches in 3.2a.
+
 **Environments: where projects run**
 
 | Environment | Who sees it | Use it for |
@@ -113,10 +127,14 @@ The lobby's **control tower** holds the admin settings Joule Studio uses.
 - An environment can be shared with at most **10 user groups** (execute or admin rights) or **5 users**, not a mix.
 - If you change permissions in a shared environment, undeploy and redeploy its projects.
 
+![Control Tower → Environments (67): one Private environment per learner, each with 1 member; the Author column (learners' email addresses) is pixelated](images/studio-environments.png)
+
 **Destinations: how skills reach systems**
 - You create destinations in the **BTP subaccount** (SAP BTP chapter 8). In the control tower you only **add** them, so Joule Studio can use them.
 - A skill never names a real destination. It uses a **destination variable**, and you pick the real destination when you test or deploy.
 - So the same project can point at a test system in one environment and production in another.
+
+![Control Tower → Destinations (18): names such as northwind, S4HANA-Sales-Order-MCP and onpremdestination, each with type HTTP, its authentication type and the environments it is added to (All Environments or 3 Environments), plus the Add and Open in BTP Cockpit buttons](images/studio-destinations.png)
 
 **Three steps before a skill can reach a system**
 
@@ -146,6 +164,9 @@ flowchart LR
 - Under *Joule → Joule Assistants*, the **Joule Shared Capabilities** tab lists deployed custom skills and agents.
   - It shows each one's type, environment, version and last update, and lets an admin stop it.
 - The course tenant showed a quota of **100 deployed capabilities**, across all environments. SAP Help does not state this number, so check your own tenant.
+  - On screen it read *Joule assistants quota usage: 4/100*. A second tab, **Standalone Assistants**, sits next to *Joule Shared Capabilities*.
+
+![Control Tower → Joule Assistants: "Joule assistants quota usage: 4/100", the tabs Joule Shared Capabilities and Standalone Assistants, and Custom Capabilities with environment, version, deployment status (Warning or Deployed), last update and Redeploy](images/studio-capabilities-quota.png)
 
 **Other settings**
 - **Generative AI:** the consent switch for the AI-assisted builder. It is being removed (3.1).
@@ -156,6 +177,9 @@ flowchart LR
 **Name and description**
 - Joule uses the **description** to decide when to run the skill. Write it in English, even for users in other languages; Joule translates in the background.
 - Be precise and include the key words. SAP's example: *Get today's local weather forecast.*
+- **Create → Joule Skill** asks for a name, an identifier and a description. The class skill: *Greeting User*, `greetingUser`, "Greet the user by their given name".
+
+![The Create Joule Skill dialog: Name Greeting User, Identifier greetingUser, Description "Greet the user by their…", with Create and Cancel](images/studio-create-skill.png)
 
 **The editor:** a flow from a **trigger** to an **end** node, with steps in between, like a Process Automation process.
 
@@ -166,8 +190,18 @@ flowchart LR
 | **Inputs** | — | Name, description, *Required* (Joule asks the user if missing). User-started skills accept only string inputs |
 | **Outputs** | — | Mandatory when another skill calls this one; also needed when Joule generates the response |
 
+![The skill editor: Trigger "When a scenario is called", then End; on the right, the General tab with the identifier, the description and the two switches Allow Joule to generate a response and Allow skill to be started directly by a user, both on](images/studio-skill-settings.png)
+
 **Steps you will use first**
+- **Add a step** with the **+** between two nodes. The picker in class offered Run Process, Call Action, Run Automation, Send Response, Launch Joule Skill, Check Condition and Set Variables.
+
+![Choose what happens next: Run Process, Call Action, Run Automation, Send Response, Launch Joule Skill, Check Condition and Set Variables](images/studio-step-picker.png)
+
 - **Send message:** a card with a title, text and variables, for example *Hello, {first name}. How are you?*
+  - **How:** open the message editor and choose a message type (class: *Illustrated Message*), a title and the text. Insert variables from **Data Mapping**: under *info → general* are the user's first name, last name, email, locale and user ID, written like `${info.general.firstName}`.
+
+![Edit User Interaction: Message Type Illustrated Message, Title Greeting User, Text "Hello, ${info.general.firstName}. How are you?", the Data Mapping list (context, info, general: First Name, Last Name, Email, Locale, User Id) and a preview card](images/studio-send-message.png)
+
 - **Call action:** calls an API from an **action project**, which wraps an OData or REST API. The course used the public Northwind OData service.
   - The action asks for a destination variable. Set the skill's output type to the API's response schema, and map the results into it.
   - The action has success and failure branches. Inside an agent you rarely need them, because the agent reads errors and reacts.
@@ -180,6 +214,9 @@ flowchart LR
 - **Optional inputs** can drive OData query options. For example, a "number of orders to return" input mapped to `$top` turns "show me the top five orders" into `$top=5`.
 - **Outputs:** set the output's type to the action's success schema (the one ending in `200`), then bind the action's result to it in the End step.
   - If *result* cannot be selected, the two types do not match. Usually the wrong action's schema was picked.
+
+![Configure Skill Outputs: Name, Identifier, Description, Type, Required and List; the Type list offers String, DateTime and the action project's schemas such as get_Categories_200_output_schema and get_Categories_4xx_error_schema (the project's name is pixelated)](images/studio-skill-outputs.png)
+
 - Add each call to the **success path** (the 2XX branch) of the previous call. The error branch (4XX) carries only the error payload.
 
 **Limits for action tasks (SAP Help, Quotas)**
@@ -257,6 +294,20 @@ https://services.odata.org/V4/Northwind/Northwind.svc/Customers('ANTON')
 
 An agent is not a flow. It is a set of prompts, models and tools.
 
+**Steps (as in class)**
+
+1. **Create → Joule Agent:** name, identifier and description. The hint asks you to describe what the agent can do, its goals and its tasks, with key words.
+
+![The Create Joule Agent dialog: Name, Identifier, a hint to describe the agent's capabilities, objectives and tasks with relevant key words, and Description; behind it, the project's two skills](images/studio-create-agent.png)
+
+2. Fill the five tabs: **Expertise and Instructions**, **Model Settings**, **MCP Servers**, **Tools** and **Agent Output**. The table below says what goes in each.
+
+![The agent greet user and get order details agent, tab Expertise and Instructions: Expertise "You are an agent helpful for getting order details from northwind and you greet users"; the instructions being typed, "When asked to greet users, you can use this skill …"](images/studio-agent-instructions.png)
+
+3. **Save**, then **Test** (3.7).
+
+- **The AI-assisted builder failed in class.** Asked to create the agent from a description, Joule failed twice and invented MCP servers that didn't exist, so the trainer built it by hand. SAP is removing that feature anyway (3.1).
+
 | Field | What to put there |
 |---|---|
 | **Name, description** | What the agent does, with key words. Joule uses this to pick the agent, so avoid technical IDs |
@@ -274,17 +325,29 @@ An agent is not a flow. It is a set of prompts, models and tools.
 - **Base model:** a smaller, cheaper one is usually enough to word the reply.
 - Name endings show reasoning effort: `-minimal` (almost none), `-low` (basic), `-auto` (the model decides).
 - When a model is due for retirement, the project shows a warning. Change the model yourself rather than rely on an automatic fallback.
+- **In the class tenant** the two fields were labelled **Response model** ("generating the final user-facing response") and **Planning model** ("planning and tool selection"); SAP's documentation calls them the base and the advanced model. The class chose Google, with a Flash model to respond and a Pro model to plan.
+
+![Model Settings: LLM Provider Google, Response model Gemini 2.5 Flash (the model used for generating the final user-facing response) and Planning model Gemini 2.5 Pro (the model used for planning and tool selection)](images/studio-agent-models.png)
+
+- **Backup LLM provider:** a switch that fails over to another provider automatically when the main one is slow or unavailable. With Google as the main provider, the class could pick OpenAI or Anthropic as the backup.
+
+![Enable Backup LLM Provider switched on, with SAP's text that the backup is triggered automatically if the primary provider is slow or unavailable; the LLM Provider list offers OpenAI and Anthropic](images/studio-agent-backup-llm.png)
 
 **Choosing the step limit**
 - Each plan, tool call and check is a step. When the limit is hit, the agent stops without an answer.
 - The course tenant's default was **25**. Too low (5 or 10) fails requests with two or three tasks in them.
 - Too high lets a failing agent retry many times, and every step costs AI units. The course suggests 25 to 50 for most agents.
 - SAP Help's tip: a clearer prompt beats a higher step limit.
+- On screen: total steps per run = thinking steps + setup steps + review steps, and the thinking-step slider runs from **5 to 100**. Leave **Pre-processing steps** on unless you write good tasks and plans yourself.
+
+![Agent Execution Steps: "More steps allow for deeper problem-solving but increase cost and processing time (Total Steps per Execution = Thinking Steps + Setup Steps + Review Steps)", the Maximum Number of Thinking Steps slider with a minimum of 5 and a maximum of 100, and the Pre-processing steps checkbox](images/studio-agent-steps.png)
 
 **Output**
 - **For people:** Text, with *Allow Joule to interpret* on, so the reply reads naturally.
 - **For another agent:** JSON, Markdown or a Data Type, with interpretation off, so the structure survives.
 - SAP Help: build **small agents for specific tasks**; they perform better than one large agent.
+
+![Agent Output: Output Format Text, and the switch Allow Joule to interpret the output of the agent, off ("If this option is disabled, Joule will show the output exactly as provided by the agent")](images/studio-agent-output.png)
 
 **Writing instructions that work**
 - Write instructions like a program in plain English: what to do first, what next, and what the answer should look like.
@@ -310,6 +373,8 @@ When the user asks for order information:
 - A skill's own **Send Message** cards do not run when the skill is an agent's tool. The agent reads only the skill's outputs.
 - An agent can call a subagent, but not the other way round: SAP does not allow cycles.
 
+![The Tools tab: two skills attached, get order details ("get order details from the northwind odata") and Greeting User ("Greet the user by their given name"), with Add Tool; below it, Agent Output with Format Markdown](images/studio-agent-tools.png)
+
 ## 3.6 Skill or agent? Loops, tools and MCP
 
 - **A skill** runs its flow once, from trigger to end. If the API call fails, it fails.
@@ -328,6 +393,10 @@ stateDiagram-v2
 ```
 
 - In the course demo, a skill asked Northwind for all orders and timed out. Inside an agent, the model saw the failure and retried with a smaller query.
+  - In the timeline the API call itself returned data after 11 seconds, yet the chat showed *Request Timed Out* twice.
+
+![Testing the skill on its own: two "Request Timed Out" cards for "get order details from northwind"; the timeline shows scenario selection, resolving input slots, Get Order Details and the API call, whose details list the returned fields (ShipCity, CustomerID, OrderID and so on)](images/studio-test-timeout.png)
+
 - That recovery depended on the model: with a weaker model it kept failing, and a stronger one solved it.
 
 **A skill and an agent call the same API, in miniature**
@@ -383,12 +452,21 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 ## 3.7 Testing
 
 - **Test** asks for an environment (normally your private one) and a real destination for each destination variable.
+
+![Test of test ai project: Environment "Private (…)" with the owner's email pixelated, and Continue](images/studio-test-environment.png)
+
 - It deploys a test package to that environment only. Your company's main Joule does not see it.
+- A **Test** tab opens with a Joule chat on the left and the **timeline** on the right; **Stop Testing** ends it.
+
+![Testing Greeting User: "greet me by my name" returns the card "Greeting User – Hello, … How are you?" and Joule's reply; the timeline shows Initialize, Welcome and Greeting User, and the details pane shows the skill's output (the name and the user ID are pixelated)](images/studio-test-skill.png)
 
 **The timeline**
 - Shows each stage: intent resolution, **scenario selection** (the chosen task and the reasoning), the agent's plan, every tool call and its raw response.
 - It used to be called *debug*. There is no code to step through: you read the reasoning, then change descriptions, instructions or models.
 - Users have the same view as **request logs**, which they can send to the developer.
+- Above the timeline: a **Timeline** or **Chart** view, and switches such as **Key steps** and **AI Usage**.
+
+![Testing the agent with "get order details": the timeline shows Scenario selection, Resolving input slots, Greet User And Get Order Details, Agent invoked, then Direct prompt, Decomposition and Agent planning; the details pane shows the task the agent took from its instructions](images/studio-test-agent.png)
 
 **Common results and fixes**
 
@@ -403,9 +481,18 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 ## 3.8 Release and deploy
 
 1. **Release** a version of the project. Check first: a project without triggerable skills, or with blank input or output names, can be released but fails at deployment.
+
+![The Release Project dialog: Release Version 1.0.0 and Release Notes ("A brief summary of the main changes in this version"), with Release and Cancel](images/studio-release.png)
+
 2. **Deploy** it to an environment and pick the real destinations.
    - **Private or standalone:** only you test it; not connected to production Joule.
    - **Shared:** per SAP's Architecture Center, deploys to the unified Joule across SAP apps such as SAP Build Work Zone, S/4HANA and SuccessFactors. It appears next to SAP's own capabilities.
+   - In class, the released project showed **1.0.0 Released** and a **Deploy** button. The environment list marked each one *Joule Digital Assistant: Shared* or *Standalone*.
+   - **A project with an agent goes to a shared environment.** The dialog said the project couldn't go to the default environment because it contains an "AI Skill" artifact, which can only be deployed in a shared environment. The project's only non-skill artifact was its agent.
+   - The same dialog warned that the **public environment will be deprecated**, pointing to SAP Note 3522611.
+
+![Choose an Environment for test ai project 1.0.0 (Released): shared env (Joule Digital Assistant: Shared) and standalone environments; a note that the public environment will be deprecated (SAP Note 3522611) and an error that the project can't be deployed to the default environment because it contains an "AI Skill" artifact, which can only be deployed in a shared environment](images/studio-deploy-environment.png)
+
 3. Allow time: deploying to a shared environment in a production tenant can take **up to 30 minutes**.
 4. Monitor or stop it under **Joule Shared Capabilities**.
 
@@ -532,6 +619,16 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 
 ## 🧪 Try it hands-on
 
+**Redo the class demo** (Lecture 9; needs an SAP Build tenant with Joule Studio, which the trial doesn't have):
+
+1. Launch SAP Build Process Automation and look through the Control Tower: environments, destinations and Joule Assistants (3.3).
+2. Create a project and a skill *Greeting User* with a Send Message card that uses `${info.general.firstName}` (3.4).
+3. Test it in your private environment and read the timeline (3.7).
+4. Add a skill that calls an action on a destination, set its output type to the action's 200 schema, and test it (3.4).
+5. Create an agent with expertise, instructions that name both skills, a response and a planning model, a backup provider, and both skills as tools (3.5).
+6. Test the agent, then turn off *Allow skill to be started directly by a user* on the skills it uses (3.7).
+7. Release 1.0.0 and open **Deploy** to see which environments accept a project with an agent (3.8).
+
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
 - **In order:** [Set up environments and destinations](tutorial-joule-skill-setup.md) → [Create action projects](tutorial-joule-action-projects.md) → [Create and deploy a Joule skill](tutorial-joule-skill-create.md)
@@ -540,7 +637,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 
 ## Practice
 
-1. List the subscriptions and licences your company would need for Joule Studio Classic, using 19.2.
+1. List the subscriptions and licences your company would need for Joule Studio Classic, using 3.2.
 2. Write a description, expertise and instructions for an agent that answers "where is my purchase order?" with two skills.
 3. Change the snippet so the agent first tries `top=200`, then halves the size each time. How many steps does it take?
 4. Sketch the environments and destinations for a project that runs against a test S/4HANA and a production S/4HANA.
@@ -548,6 +645,9 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 ## How this chapter was checked
 
 - **Lecture 9 recording:** captions 1:03 to 3:21 (the subaccount, the SAP Build lobby, the control tower, the skill and agent demos, testing and questions) read in full.
+- **Screenshots and click steps (29 Nov 2026), at your request:** 25 frames from the Lecture 9 recording at 1080p, cropped to the app screen. Pixelated: the trainer's avatar and first name, learners' email addresses, the account and subaccount names, project, environment and action-project names that carry people's names, and IDs.
+  - Frames: 1:22:40, 1:23:15 and 1:52:45 (3.2); 1:26:25, 1:26:55, 1:29:28 and 1:30:15 (3.3); 1:53:25, 1:54:40, 1:56:58, 2:03:30 and 2:07:22 (3.4); 2:24:02, 2:26:42, 2:27:20, 2:33:46, 2:33:54, 2:34:30 and 2:37:50 (3.5); 2:12:20 (3.6); 1:58:48, 2:01:02 and 2:45:38 (3.7); 3:06:58 and 3:07:16 (3.8)
+  - Details taken from the screen: the Response and Planning model labels, the 5 to 100 step range, the backup provider switch, the deploy rule for a project with an agent, and SAP Note 3522611 on the public environment. The note itself was not opened.
 - **Lecture 11 (Part A, 4 h; Part B, 7 min) and Lecture 12 (3 h 11) recordings:** read in full (Lecture 11–12 batch). Sources of the connection steps, 3.4a, inputs and outputs, instructions, tools and export.
 - **Read in full on 21 Nov 2026:** SAP Help, *Add a Tool*; SAP's six Joule Studio Classic tutorials (each has its own page, chapters 5 to 10).
 - **Read in full (SAP Help, Joule Studio, classic edition), on 20 Nov 2026:**

@@ -233,6 +233,10 @@ context used: 411 chars, flat list: 628 chars
 
 - **SAP Discovery Center → Business AI** lists the released assistants and agents. On 21 Nov 2026 it showed 44 Joule Assistants; the agents tab showed 327 agents a day earlier.
 - The lecture a few weeks earlier showed 40 and 323. The lists grow, and they show only what is released, not previews.
+- **The page:** tabs *Overview*, *Joule Assistants*, *Joule Agents* and *AI Features*. Filter assistants by autonomous domain: CX, Finance, HCM, SCM, Spend or Business AI Platform.
+
+![SAP Discovery Center, Joule Assistants tab (next to Overview, Joule Agents and AI Features): "All 40 Joule Assistants" as cards, such as Accounts Payable, Accounts Receivable, Asset Operations, Billing and Campaign Assistant, with filters by autonomous domain (CX, Finance, HCM, SCM, Spend, Business AI Platform)](images/discovery-center-assistants.png)
+
 - **Skills are not listed**, because there are too many.
 
 **What an assistant page shows**
@@ -471,7 +475,8 @@ advanced: 1,500 AI units = EUR 10,500 per month
 ## How this chapter was checked
 
 - **Lecture 9 recording:** captions 0:00 to 1:20 (the Joule family, the levels, progressive disclosure, the Copilot integration, the Joule core service) read in full.
-- **Lecture 10 Part A recording (Lecture 10 batch):** read in full (42 minutes; the hands-on exercise that followed was not recorded). Source of 18.2a.
+- **Screenshot (29 Nov 2026):** the Discovery Center frame at 14:12 of the Lecture 9 recording (2.5).
+- **Lecture 10 Part A recording (Lecture 10 batch):** read in full (42 minutes; the hands-on exercise that followed was not recorded). Source of 2.2a.
 - **Read in full on 21 Nov 2026:** SAP Learning, *Introducing SAP Joule Core Capabilities*.
 - **Read in full (downloaded with your approval):**
   - *Decoding All Things Joule* (course Drive, 31 pages, May 2026). The handbook marks itself as AI-generated, so its dates and prices were checked against SAP's pages.
@@ -481,7 +486,7 @@ advanced: 1,500 AI units = EUR 10,500 per month
   - SAP's product pages for Joule Base, Joule for Developers, and Joule and Microsoft 365 Copilot
   - SAP Help, *Integration with SAP SuccessFactors*
   - SAP Discovery Center's assistant list and the Accounts Payable Assistant page
-- **Run with Python 3.12, standard library only:** both snippets print the output shown. The first router version misrouted the request; that run is the warning in 18.4.
+- **Run with Python 3.12, standard library only:** both snippets print the output shown. The first router version misrouted the request; that run is the warning in 2.4.
 - **Not checked:** the course's claim that on-premise customers can unlock assistants with a cloud commitment. No SAP page was found for it, so it is left out.
 
 ## Sources and further reading
