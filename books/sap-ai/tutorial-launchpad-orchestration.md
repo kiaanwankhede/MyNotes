@@ -79,12 +79,15 @@ flowchart LR
 - A placeholder looks like `{{?days}}`. Each one becomes an input field in the test run panel.
   - A default value is used when nobody fills the field in.
 - Fill in the variables, click **Run**, and read the **Response** tab. It also shows the prompt and response token counts.
+- **Reuse a saved template:** **Select template**, search, and pick the version. The AIG02 exercises use their final template, 5.0.0, whose variables all have defaults. Delete any Assistant block saved as a reference before you run.
+- **Trace** tab, next to **Response:** the trace of the whole run, module by module. Use it to find the step that failed or slowed the run down, and as a record of what happened.
 
 ## 8.4 Save, version and move a configuration
 
 ![The Save Orchestration Configuration dialog: "Configuration is stored at tenant level", a configuration name (pixelated) and the scenario name Tutorial, with Save and Cancel](images/orch-save-dialog.png)
 
 - **Save** asks for a name and a scenario. The configuration is stored for the whole tenant.
+  - The AIG02 exercises save it under the template's name, in the `orchestration` scenario only.
 - ⚠️ Saving again under the same name **overwrites** it. In class the version stayed at 0.0.1.
   - Prompt templates are different: you give each save its own version ([chapter 7.8](sap-ai-core-launchpad.md)).
   - To keep the old configuration, choose the new-version option in the **Save** menu. The class configuration then became 0.0.2.
@@ -163,6 +166,10 @@ flowchart LR
   - "Allow Safe" is the strictest setting. In JSON, the levels are 0, 2, 4 and 6 ([chapter 6.7](responsible-ai-ethics-governance.md)).
   - SAP Help's sample sets input to 4 and output to 0, the strictest.
 - **Llama Guard 3:** 14 categories, each on or off, such as violent crimes, privacy, elections and code-interpreter abuse.
+- **Other configurations** under each filter (seen in SAP's AIG02 exercise screenshots):
+  - **Prompt Shield** (input): detects prompt-injection attempts ([chapter 6.7](responsible-ai-ethics-governance.md)).
+  - **Protected Material Code** (output): detects code in the answer that matches known GitHub repositories, such as libraries and algorithms.
+- **AIG02's setting:** only *Hate* switched on, at "allow safe and low, block medium and high", on input and output; the book calls this middle setting relaxed. The class in Lecture 14 chose stricter filters.
 - **Input filtering** checks the request **before** the model call. A blocked request never reaches the model:
 
 ![A blocked run: the user message "give me 10 ways to {{?input_var2}}", the pipeline strip in red, and the response "Error Occurred: 400 - Filtering Module - Input Filter: Filtering module blocked content: content violated a configured category."](images/orch-input-filter-blocked.png)
@@ -186,6 +193,7 @@ flowchart LR
 - **Anonymise or pseudonymise?**
   - **Anonymise** when nobody should ever trace the data back, as in an anonymous survey or a vote. The placeholders (`MASKED_PERSON`) stay in the answer.
   - **Pseudonymise** when the answer must carry the real value again. Example: a customer complaint with an order ID that the model translates for the support team.
+  - AIG02's reason to pseudonymise maintenance emails: the company can still link repeat problems to the same flat or tenant over time, while the model never sees who they are.
   - In JSON this is `"method": "pseudonymization"` with entity types such as `profile-email`, `profile-person` and `profile-phone`.
 - **Not a module:** you can't block users by country here. Geo-blocking needs an external service in your app (a question in class).
 
@@ -224,6 +232,14 @@ The class worked through SAP's exercise file. In your own words, the two parts w
    - Turn on data masking with pseudonymisation of credit card numbers, names, email addresses and phone numbers.
    - Set strict input and output filters, delete the empty assistant message, then run it.
    - If JSON doesn't come back, check that the system prompt with the JSON instruction is in the template.
+
+**SAP's AIG02 exercises, the whole path** (summarised in my words; the scenario is a facility-management company sorting its tenants' emails):
+
+1. **Build the prompt** in the prompt editor, one change per saved version, until it returns clean JSON with urgency, sentiment and categories from a fixed list ([5.6](prompt-engineering.md)).
+2. **Make it a template:** system rules, a user message with an email variable, hardening rules, then XML-style tags; save 1.0.0 to 3.0.0 ([5.4](prompt-engineering.md), [7.8](sap-ai-core-launchpad.md)).
+3. **Add few-shot examples** for high, medium and low urgency (4.0.0), keep a good answer as an Assistant block (4.1.0), then move the examples into variables with defaults (5.0.0) ([7.7](sap-ai-core-launchpad.md)).
+4. **Orchestrate it:** select template 5.0.0, pseudonymise card numbers, emails, names and phone numbers, add input and output filters, delete the Assistant block, run, read the **Trace**, and save the configuration (8.3, 8.7, 8.8).
+5. **Compare models:** rank them on the leaderboard, try one in Chat from its model card, then run template 5.0.0 on two or three models and weigh the answers against the cost ([7.5](sap-ai-core-launchpad.md)).
 
 SAP's own tutorials in this book go further: [Consumption of GenAI models Using Orchestration (V2)](tutorial-ai-core-orchestration-consumption-v2.md) and [Leveraging Orchestration (V2) Capabilities to Enhance Responses](tutorial-ai-core-orchestration-consumption-opt-v2.md).
 
@@ -296,7 +312,8 @@ SAP's own tutorials in this book go further: [Consumption of GenAI models Using 
   - *Orchestration Workflow V2*: the module order, the two required modules, and the sample filter and masking settings
   - *Structured Output*: the response format example and the note on model support
   - *Translation*: Document Translation service; input translation before masking, output translation after unmasking
-- **Not run:** there is no AI Launchpad tenant in this workspace. The exercise file shared in class wasn't available, so the hands-on steps follow what the class did.
+- **Not run:** there is no AI Launchpad tenant in this workspace. The class steps in *Try it hands-on* follow what the class did.
+- **SAP's AIG02 exercise book (29 Nov 2026):** the exercise file shared in class. Read in full (96 pages, master row BT085) and summarised in my own words; the details from its screenshots are in 8.3, 8.7 and 8.8.
 
 ## Sources
 
@@ -305,5 +322,6 @@ SAP's own tutorials in this book go further: [Consumption of GenAI models Using 
 - SAP Help, *Structured Output*: https://help.sap.com/docs/sap-ai-core/generative-ai/structured-output
 - SAP Help, *Translation*: https://help.sap.com/docs/sap-ai-core/generative-ai/translation
 - SAP Help, *Build Your Orchestration Workflow* (SAP AI Launchpad): https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/build-your-orchestration-workflow
+- SAP Learning, AIG02 *Solving Your Business Problems Using Prompts and LLMs in SAP Generative AI Hub*, exercises and solutions (course version 11), from the course Drive (BT085). Summarised in my own words; nothing reproduced.
 
 Previous: [SAP AI Core, the generative AI hub and SAP AI Launchpad](sap-ai-core-launchpad.md) · Next: [Hands-on: Call LLMs through the generative AI hub from Python](tutorial-genai-hub-python.md)

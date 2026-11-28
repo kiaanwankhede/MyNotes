@@ -187,6 +187,8 @@ flowchart TB
 ![The Leaderboard view while picking a chat model: filters for capabilities and input types, Models (44), and the columns AIRBench Refusal Rate (0.932 for Claude 4.5 Haiku) and AIRBench Discrimination/Bias Refusal Rate; the orchestration deployment ID is pixelated](images/launchpad-leaderboard.png)
 
 - **Each model card** shows your **rate limits** for that model, with an **Increase Quota** button (see 7.10). Rates, limits and retirement dates per model are in SAP Note 3437766.
+  - The card also shows the model's metrics, cost and properties, where SAP has them. **Use in Chat** and **Use in Prompt Editor** open the model there directly (SAP's AIG02 exercise 5).
+- **Leaderboard tips:** hover over a column to see what the benchmark measures, and sort a column in descending order to rank the models on it.
 
 ## 7.6 Chat: a playground your company approves
 
@@ -242,6 +244,10 @@ flowchart TB
 ![Variable Definitions (2) for the template tour, version 1.0.2: days with default value 5 and dest with default value goa, the hint that placeholders are written {{?template-variable_name1}}, and the Tool Calling section below](images/launchpad-prompt-variables.png)
 
 - The editor also has a **Tool Calling** section for functions the model may call (only functions are supported). The class didn't use it.
+- **Tips from SAP's AIG02 exercises:**
+  - **Examples as variables:** put each few-shot example in its own variable (`example_1`, `example_2`, …) with the example as its default value. The template stays short, and you swap an example by changing a value.
+  - **Keep a good answer:** paste a response you like into a new Assistant block and save a new version. Delete that block again before you generate fresh answers.
+  - **Pasted text shows only partly?** Special characters can cause it. Click in the box, press space, then backspace.
 
 **The same idea in code** (Python, standard library; it shows how a template fills its variables before the call):
 
@@ -300,6 +306,12 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 - **In class** the `tour` template ended with three versions: 1.0.0 (the scope rule), 1.0.2 (the wider-scope change) and 2.0.0 (variables added, so a major change).
 
 ![Saving the tour template again: Template Name tour and Version 2.0.0, with Access Level Resource Group and Scenario Name foundation-models](images/launchpad-save-major-version.png)
+
+- **SAP's AIG02 exercises bump the major version for each real change:** 1.0.0 roles and JSON output → 2.0.0 hardening rules → 3.0.0 tagged structure → 4.0.0 few-shot examples → 4.1.0 a saved sample answer → 5.0.0 examples moved into variables with defaults.
+- **Reopen a given version:** **Prompt Management → Templates → All**, search, pick the version and then its latest timestamp, and **Open in Prompt Editor**. Read the template before you use it.
+  - Fill a variable's **Current Value** to run it on new input; empty variables use their defaults.
+- **Names and scenarios:** name a template without spaces or special characters, such as `message-analyzer`; in a shared practice tenant, add your user ID. Everyone working in the template's scenario can use it; the AIG02 exercises save in the `orchestration` scenario.
+- **Why a registry:** versions let you roll back and compare two prompts side by side (A/B testing), and several apps can reuse one governed prompt.
 
 - ⚠️ **Prompt storage is switched off in some data centres.** If you can't save a prompt there, SAP says to save a prompt template instead.
 
@@ -360,6 +372,7 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 | AI Launchpad (standard plan) | A fixed monthly price per subaccount, however much you use it. The free plan ended on 22 May 2026; a 30-day trial is available |
 
 - **Practising on a free trial:** AI Core's trial may not include the generative AI hub (extended plan), so you may not be able to repeat every step here.
+- **Orchestration** has its own pricing note, SAP Note 3505347, named in SAP's AIG02 exercises next to SAP Note 3437766 (not opened here). Weigh a stronger model's cost against what its better answers are worth.
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -505,6 +518,7 @@ Quota Management   = rate limit per scope + model, approved, enforced
   - Frames: 25:27 and 25:40 (7.1); 52:13 and 52:39 (7.2); 57:27 and 59:54 (7.3); 1:00:55, 1:17:07 and 1:51:32 (7.5); 1:49:08 and 1:53:45 (7.6); 2:06:40, 2:07:06 and 2:27:10 (7.7); 2:11:45, 2:16:30, 2:17:12 and 2:29:06 (7.8); 2:31:40 (7.9); 2:39:45 and 2:40:14 (7.10)
   - The 7.4 diagram redraws SAP Help's overview of AI Launchpad and AI Core that the trainer showed at about 55:00. SAP's version also gives the business analyst a **Functions Explorer** app; the class tenant's menu had none, and the trainer called the business analyst a consumer.
 - **SAP Help read on 29 Nov 2026:** *Create a Prompt Template (Declarative)*, for Managed By imperative vs declarative (7.8).
+- **SAP's AIG02 exercise book (29 Nov 2026):** read in full (master row BT085); its tips in 7.5, 7.7, 7.8 and 7.12 are in my own words.
 - **Web-checked on 22 Nov 2026 against SAP Help:**
   - adding a connection (name rules, service key, `connections_editor`)
   - resource groups (selection required, one group for generative AI, maximum 50)
@@ -529,5 +543,6 @@ Quota Management   = rate limit per scope + model, approved, enforced
 - SAP Help, Metering and Pricing for Generative AI: https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/metering-and-pricing-for-generative-ai
 - SAP Note 3437766 (models, token rates, rate limits, retirement dates)
 - SAP Help, Create a Prompt Template (Declarative): https://help.sap.com/docs/sap-ai-core/generative-ai/create-prompt-template-declarative
+- SAP Learning, AIG02 *Solving Your Business Problems Using Prompts and LLMs in SAP Generative AI Hub*, exercises and solutions (course version 11), from the course Drive (BT085). Summarised in my own words; nothing reproduced.
 
 Previous: [Responsible AI: SAP's ethics policy, the EU AI Act and the AI Terms](responsible-ai-ethics-governance.md) · Next: [Hands-on: Build an orchestration pipeline in SAP AI Launchpad](tutorial-launchpad-orchestration.md)

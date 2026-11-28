@@ -70,10 +70,17 @@ flowchart TD
   - The model copies the pattern for every new input.
   - From one example, review after review comes back as just "sentiment" and "course".
 - The terms come from the GPT-3 paper (2020): examples are given in the prompt at run time, with no change to the model's weights.
+- ⚠️ **"One-shot" means two things in SAP material.**
+  - SAP's AIG02 exercise book calls a single direct instruction that carries all the context a one-shot prompt.
+  - These notes follow the GPT-3 paper: that is **zero-shot**, and **one-shot** means one worked example.
+  - In an exam or an interview, check which meaning the question uses.
 - **Why it still matters:** it is often hard to say exactly what you want, but easy to show it. You train a new colleague the same way.
 
 > [!TIP]
 > Few-shot is the highest-impact technique for tasks without much reasoning: classification, extraction and fixed formats. Pick examples that cover the tricky cases, not three easy ones.
+
+- **Cover each answer once.** SAP's AIG02 exercise used three example emails, one each for high, medium and low urgency, each paired with the exact JSON it wanted.
+- Wrap the examples in tags such as `<ExampleInput>` and `<ExampleOutput>`, so the model can't mistake them for the real request (5.6).
 
 ## 5.3 Chain-of-thought and reasoning models
 
@@ -111,6 +118,14 @@ flowchart TD
 | Vendor safety rules | The model maker, built into the model | No; attempts to break them are called **jailbreaking** |
 | System prompt | The app or agent builder | Should not; harden it against "ignore your instructions" |
 | User prompt | The end user | — |
+
+- **A hardening checklist for the system prompt** (SAP's AIG02 exercise, in short):
+  - **Scope:** what the assistant does, and that it ignores every other request.
+  - **Personal data:** never ask for or repeat personal data beyond what the task needs.
+  - **No chat:** when a program reads the answer, allow only the agreed output, with no greetings or explanations.
+  - **Missing values:** say what to write when the input lacks a value, such as `Unknown`, so the model doesn't guess.
+  - Put these rules under a clear heading such as **IMPORTANT**, apart from the task.
+- These rules reduce prompt injection but can't stop it alone. An input filter with prompt-attack detection is the second layer ([chapter 6.7](responsible-ai-ethics-governance.md)).
 
 - **In Joule Studio** the agent's instructions play the role of the system prompt; put guardrails such as "read-only, never delete data" in the first instruction blocks, not in additional context.
 - **Messages in a stored template:** system (rules), user (question), assistant (a sample answer, which makes it one-shot or few-shot) and variables. How to build and version one in SAP AI Launchpad: [chapter 7.7](sap-ai-core-launchpad.md).
@@ -185,6 +200,79 @@ except json.JSONDecodeError:
 - Output: four messages (system, example question, example answer, new question). The JSON reply parses; the chatty reply is rejected.
 
 ✅ *Verified: run with Python 3 (details at the end).*
+
+**Refine in small steps** (SAP's AIG02 exercise 1, in short). Turn a free-text answer into data a program can read, one change at a time, and save each step as a version ([chapter 7.8](sap-ai-core-launchpad.md)):
+
+| Step | Prompt change | Problem it removes |
+|---|---|---|
+| 1 | Ask for the urgency and sentiment of one customer email | (the start) a long paragraph, not data |
+| 2 | Give the allowed values: low, medium or high; positive, neutral or negative | free wording such as "fairly urgent" |
+| 3 | Ask for JSON | prose that code can't read |
+| 4 | Say "only this JSON object: no code fences, no other text, no line breaks around it" | Markdown fences or comments around the JSON |
+| 5 to 7 | Add categories, then limit them to a fixed list, then ask for them as JSON | invented category names |
+| 8 | Combine everything in one prompt | several calls for one email |
+
+- **Tag the parts of a long prompt.** Wrap each part in XML-style tags such as `<Instructions>`, `<OutputFormat>`, `<ExampleInput>`, `<ExampleOutput>` and `<UserQuery>`.
+  - The model can tell your rules from the examples and from the user's text.
+  - You can swap one part, such as the examples, without touching the rest.
+- **Give the full output shape:** every field with its type or allowed values, and a rule for missing values.
+
+**A tagged template and a strict check, in miniature.** `$examples` and `$email` play the role of `{{?name}}` variables in an SAP prompt template:
+
+```python
+import json
+import re
+from string import Template
+
+# A tagged template: the rules, the output shape, the examples and the user's text stay apart
+TEMPLATE = Template("""<Instructions>
+Classify the tenant's email. Reply with the JSON object only: no code fences, no other text.
+If a value is not in the email, write "Unknown".
+</Instructions>
+<OutputFormat>{"urgency": "high | medium | low", "location": "text"}</OutputFormat>
+$examples
+<UserQuery>
+$email
+</UserQuery>""")
+
+EXAMPLES = """<ExampleInput>Water is pouring through the ceiling of flat 12!</ExampleInput>
+<ExampleOutput>{"urgency": "high", "location": "flat 12"}</ExampleOutput>"""
+
+
+def parse(reply):
+    """Accept only the agreed JSON object; reject fences, extra keys and unknown labels."""
+    if reply.strip().startswith("```"):
+        raise ValueError("code fence around the JSON")
+    data = json.loads(reply)
+    if set(data) != {"urgency", "location"}:
+        raise ValueError(f"unexpected keys: {sorted(data)}")
+    if data["urgency"] not in {"high", "medium", "low"}:
+        raise ValueError(f"unknown urgency: {data['urgency']}")
+    return data
+
+
+prompt = TEMPLATE.substitute(examples=EXAMPLES, email="The lobby light flickers now and then. No rush.")
+print(re.findall(r"<(\w+)>", prompt))
+
+# Stand-ins for model replies (no API call needed to test the checks)
+print(parse('{"urgency": "low", "location": "lobby"}'))
+for bad in ('```json\n{"urgency": "low", "location": "lobby"}\n```', '{"urgency": "minor", "location": "lobby"}'):
+    try:
+        parse(bad)
+    except ValueError as e:
+        print("rejected:", e)
+```
+
+Output:
+
+```text
+['Instructions', 'OutputFormat', 'ExampleInput', 'ExampleOutput', 'UserQuery']
+{'urgency': 'low', 'location': 'lobby'}
+rejected: code fence around the JSON
+rejected: unknown urgency: minor
+```
+
+✅ *Verified: run with Python 3.12 (details at the end).*
 
 ## 5.7 Context injection and examples of good and bad
 
@@ -373,6 +461,8 @@ Grounded Q&A  specific SAP terms · context · compare · ask for evidence · it
   - promptingguide.ai and its ReAct page
 - **Read in part by a reading helper:** the GPT-3 paper, Section 2 (zero-, one- and few-shot).
 - **Run with Python 3.12, standard library only:** the snippet prints 4 messages with roles system, user, assistant, user. It parses the JSON reply and rejects the prose reply.
+- **SAP's AIG02 exercise book (29 Nov 2026):** read in full (96 pages; master row BT085). Its steps and tips are in my own words in 5.2, 5.4 and 5.6; its prompts and emails are not reproduced.
+- **Run with Python 3.12.10, standard library only (29 Nov 2026):** the tagged-template snippet in 5.6 prints the five tag names, parses the clean reply and rejects the fenced reply and the unknown label.
 
 ## Sources and further reading
 
@@ -383,5 +473,6 @@ Grounded Q&A  specific SAP terms · context · compare · ask for evidence · it
 - OpenAI, *Introducing OpenAI o1-preview* (12 Sep 2024): https://openai.com/index/introducing-openai-o1-preview/
 - Brown et al., *Language Models are Few-Shot Learners* (2020): https://arxiv.org/abs/2005.14165
 - Yao et al., *ReAct: Synergizing Reasoning and Acting in Language Models* (2022): https://arxiv.org/abs/2210.03629
+- SAP Learning, AIG02 *Solving Your Business Problems Using Prompts and LLMs in SAP Generative AI Hub*, exercises and solutions (course version 11), from the course Drive (BT085). Summarised in my own words; nothing reproduced.
 
 Previous: [Inside a large language model: from prompt to answer](llm-prompt-to-answer.md) · Next: [Responsible AI: SAP's ethics policy, the EU AI Act and the AI Terms](responsible-ai-ethics-governance.md)
