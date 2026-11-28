@@ -17,3 +17,6 @@
 ## Reference
 * [Reference: Glossary](reference-glossary.md)
 * [Reference: Current facts to re-check](reference-current-facts.md)
+
+## Labs
+* [Labs: hands-on in one BTP trial](labs.md)

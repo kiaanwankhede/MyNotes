@@ -51,4 +51,4 @@
 
 - The chapters linked in each row, and their *Sources* sections.
 
-Previous: [Reference: Glossary](reference-glossary.md) · Next: [SAP BTP book introduction](README.md)
+Previous: [Reference: Glossary](reference-glossary.md) · Next: [Labs: hands-on in one BTP trial](labs.md)
