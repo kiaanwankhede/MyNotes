@@ -16,6 +16,7 @@
 
 ## SAP AI Core and AI Launchpad
 * [SAP AI Core, the generative AI hub and SAP AI Launchpad](sap-ai-core-launchpad.md)
+* [Hands-on: Build an orchestration pipeline in SAP AI Launchpad](tutorial-launchpad-orchestration.md)
 
 ## SAP AI Services: Hands-On
 * [Hands-on: Call LLMs through the generative AI hub from Python](tutorial-genai-hub-python.md)

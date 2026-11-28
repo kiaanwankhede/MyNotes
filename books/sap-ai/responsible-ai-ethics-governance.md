@@ -240,7 +240,9 @@ print(unmask(answer, mapping))
 
 **Data masking in detail (SAP Help)**
 - **Anonymisation** replaces personal data with a `MASKED_ENTITY` placeholder. The original is not kept, so it cannot be restored.
-- **Pseudonymisation** uses `MASKED_ENTITY_ID` placeholders, which are restored in the response, like the snippet in 17.6.
+- **Pseudonymisation** uses `MASKED_ENTITY_ID` placeholders, which are restored in the response, like the snippet in 6.6.
+- **Which to use:** anonymise when nobody should ever trace the data back, as in an anonymous survey or a vote. Pseudonymise when the answer must carry the real value again, such as an order ID in a complaint that the model translates for the support team.
+- ⚠️ **Translation sees unmasked data:** input translation runs before masking, and output translation after unmasking (SAP Help, *Translation*).
 - The service is **SAP Data Privacy Integration, Anonymization**. It detects categories such as:
   - person names (English), organisations, locations and US addresses, phone numbers, email addresses and URLs
   - user names and passwords, national IDs, IBANs, credit card numbers, passports and driver's licences
@@ -257,6 +259,7 @@ print(unmask(answer, mapping))
   - Azure OpenAI models also have a global filter that removes anything rated medium (4) or high (6).
 - **Llama Guard 3:** 14 categories, for example violent crimes, privacy, intellectual property, specialised advice, elections and code-interpreter abuse. Each returns true or false.
 - Filters of different types can run together; each type can be configured only once per request.
+- **Keep filters on even if the model refuses.** Models already decline most harmful requests, but users can plead or trick them. Azure Content Safety and Llama Guard run outside the model as a second layer, and a blocked input never reaches the model ([chapter 8.7](tutorial-launchpad-orchestration.md)).
 
 ```mermaid
 flowchart LR
@@ -432,6 +435,7 @@ flowchart LR
 
 ## How this chapter was checked
 
+- **Lecture 14 recording (28 Nov 2026):** the anonymise vs pseudonymise examples and the advice to keep filters on in 6.7. SAP Help *Translation* read for the caution that translation sees unmasked data.
 - **Lecture 8 recording:** captions 2:31 to 2:54 (data residency, SAP's AI terms, the API policy, AI ethics, the EU AI Act, the bias demo) and 1:31 to 1:35 (accuracy) read in full.
 - **Read in full (downloaded with your approval):**
   - the *SAP AI Ethics Handbook* (45 pages, version 5, May 2026, marked External)
@@ -443,6 +447,7 @@ flowchart LR
 
 ## Sources and further reading
 
+- Mentors Pool course, Lecture 14 recording (BT186); SAP Help, *Translation*: https://help.sap.com/docs/sap-ai-core/generative-ai/translation
 - Mentors Pool course, Lecture 8 recording (BT019); course Drive: *SAP AI Ethics Handbook.pdf* (BT081)
 - SAP, *Responsible AI*: https://www.sap.com/products/artificial-intelligence/ai-ethics.html
 - SAP, *AI Ethics Handbook*: https://www.sap.com/documents/2023/03/7211ee96-647e-0010-bca6-c68f7e60039b.html

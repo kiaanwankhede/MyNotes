@@ -17,7 +17,7 @@ Pick the path for your role. The numbers are chapters, with the book in front.
 | Role | Read in this order | Skim |
 |---|---|---|
 | **Functional consultant:** advise on Joule and SAP AI | BTP 1, 2, 4 → AI 3, 5 → Joule 1, AI 6, Joule 2 → Joule 4 → Joule 11, 12, 13 | AI 1, AI 4 |
-| **Developer:** build skills, agents and apps | BTP 4, 7, 8 → AI 4, 5 → Joule 3 → Joule 5 to 10 → Joule 4 → Joule 11, 12, 14 → AI 7 to 11 | BTP 2, AI 1 |
+| **Developer:** build skills, agents and apps | BTP 4, 7, 8 → AI 4, 5 → Joule 3 → Joule 5 to 10 → Joule 4 → Joule 11, 12, 14 → AI 7 to 12 | BTP 2, AI 1 |
 | **Administrator:** set up and integrate Joule | BTP 4, 6, 7, 9, 10 → Joule 1, 2 → Joule 3 (3.2, 3.3) → Joule 5 → Joule 13, 15, 16 | AI 3 to 5, AI 7 |
 | **C_JSD exam:** Joule Studio developer certification | AI 2 → Joule 2, 3, 4 → Joule 5 to 12 → Joule 17, 18 → Joule 29, 28, 36 (the closing advisor agent and its extension) | Joule 1, AI 6 |
 | **Hands-on:** practise BTP in a free trial | The 🧪 lab just before Practice in BTP chapters 1 to 10, in order | The chapter each lab sits in |

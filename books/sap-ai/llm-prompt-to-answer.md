@@ -192,6 +192,12 @@ print("king - man + woman =", max(candidates, key=lambda w: cosine(vec[w], targe
 
 - For "capital of France", Paris is so dominant that every setting picks it. Settings matter for open-ended prompts.
 - Enterprise use usually wants repeatable answers: run a query 100 times and get much the same result. Creative tasks want variety, or every "poem about the moon" comes out the same.
+- **Pick the temperature from the business case:**
+  - **0** for factual work and decisions: invoice and finance-document analysis, extraction
+  - **about 0.5** when some variety helps but the facts must stay the same
+  - **1** for chat answers that shouldn't repeat word for word, such as an HR-policy assistant
+  - Many APIs accept up to 2, but enterprise use rarely goes above 1; AI Launchpad's slider stops at 1 ([chapter 8.2](tutorial-launchpad-orchestration.md)).
+  - Be ready to defend it. A tour operator that prints one fixed itinerary wants 0 and grounding; a travel-ideas site wants some variety. Both can be right.
 
 ```python
 import math
@@ -485,6 +491,7 @@ choose       context window · speed · cost · risk; pin the version; test on y
 ## How this chapter was checked
 
 - **Lecture 7 recording:** captions 0:38 to 1:07 (transformers, tokens, embeddings, attention, sampling, the loop, pricing) and 2:31 to 2:38 (choosing a model) read in full.
+- **Lecture 14 recording (28 Nov 2026):** the temperature guidance at the end of 4.7 (a value from the business case; AI Launchpad's 0 to 1 slider).
 - **Course Drive (read in full):** the deck *From Prompt to Answer* (14 slides).
   - Its "GPT-4 scale" figures (96 layers, 12,288 dimensions, 175B parameters) are GPT-3's published sizes; GPT-4's size is not public.
   - Its token IDs are GPT-2's. This chapter uses GPT-2 small, as shown in Transformer Explainer, as the checked example.
@@ -505,6 +512,7 @@ choose       context window · speed · cost · risk; pin the version; test on y
 
 ## Sources and further reading
 
+- Mentors Pool course, Lecture 14 recording (temperature by business case), master row BT186
 - Mentors Pool course, Lecture 7 recording (BT018); course Drive: *From Prompt to Answer* deck (BT051) and *Live Demo Websites AI* (BT060)
 - Vaswani et al., *Attention Is All You Need* (2017): https://arxiv.org/abs/1706.03762
 - Georgia Tech Polo Club, *Transformer Explainer*: https://poloclub.github.io/transformer-explainer/

@@ -24,10 +24,10 @@
 - **SAP AI Core** is the **runtime**: the place in BTP where AI models run, with the CPU, GPU and memory they need.
   - It existed before generative AI, for **classic machine learning**: you bring data and code, train a model, deploy and use it. (SAP's earlier AI brand was SAP Leonardo.)
 - **The generative AI hub** is an **extension inside AI Core** that gives you ready-made LLMs from SAP and its partners. You don't train them; you call them.
-  - Only on AI Core's **extended** plan, not on standard (see [chapter 8.1](tutorial-genai-hub-python.md)).
+  - Only on AI Core's **extended** plan, not on standard (see [chapter 9.1](tutorial-genai-hub-python.md)).
 - **Two ways to use what runs there:**
   - **SAP AI Launchpad:** the no-code web UI (chat, prompt tools, model library, administration).
-  - **SAP Cloud SDK for AI:** the pro-code route, with SDKs for Python, JavaScript and Java ([chapter 8](tutorial-genai-hub-python.md)). Anything you click in AI Launchpad you can also do through the API, CLI or SDK.
+  - **SAP Cloud SDK for AI:** the pro-code route, with SDKs for Python, JavaScript and Java ([chapter 9](tutorial-genai-hub-python.md)). Anything you click in AI Launchpad you can also do through the API, CLI or SDK.
 
 | Piece | What it is | In your subaccount it is… | Billed |
 |---|---|---|---|
@@ -106,6 +106,7 @@ flowchart TB
 | MLOps engineer | Trains, deploys and monitors classic ML models | **ML Operations** |
 
 - All of them work through the same **workspace**, which is why the connection comes first.
+- **Business users run what others build.** A saved orchestration configuration asks only for its input variables, so a business user fills them in and clicks **Run** ([chapter 8.4](tutorial-launchpad-orchestration.md)).
 
 ## 7.5 The model library: picking a model
 
@@ -130,7 +131,7 @@ flowchart TB
 - **Multimodal** models handle more than text: images, audio, sometimes video. Most current LLMs are multimodal.
 - **Reasoning models** think in steps before answering (you can watch this in some chat apps). They solve hard multi-step problems better but **use more tokens**, so they cost more.
   - Use them for complex or high-stakes tasks. For a canned reply to a store review, a small non-reasoning model is enough.
-- **Embedding models** don't return text: they return vectors. They power RAG and document grounding ([chapter 11](tutorial-rag-grounding-genai-hub.md)).
+- **Embedding models** don't return text: they return vectors. They power RAG and document grounding ([chapter 12](tutorial-rag-grounding-genai-hub.md)).
 - **Leaderboard tab:** SAP scores models on its own benchmarks, for example how often a model refuses biased or discriminatory requests. Useful when, say, an HR app must never discriminate. For general rankings, see public sites such as llm-stats.com ([chapter 4.11](llm-prompt-to-answer.md)).
 - **Each model card** shows your **rate limits** for that model, with an **Increase Quota** button (see 7.10). Rates, limits and retirement dates per model are in SAP Note 3437766.
 
@@ -139,7 +140,7 @@ flowchart TB
 - **Generative AI Hub → Chat:** pick a model and talk to it, like ChatGPT, but inside your company's SAP contract.
 - **Why companies want this:** public chat apps may keep or train on what you type. Enterprise terms don't. Many companies ban public tools and give staff an approved chat instead.
 - **Switch models** with the model selector to compare answers. Ask a model to identify itself to confirm the switch.
-- **It doesn't know your company.** Ask "how many sick days do I get?" and it can't answer, until you ground it in your documents ([chapter 11.5](tutorial-rag-grounding-genai-hub.md)).
+- **It doesn't know your company.** Ask "how many sick days do I get?" and it can't answer, until you ground it in your documents ([chapter 12.5](tutorial-rag-grounding-genai-hub.md)).
 
 ## 7.7 Prompt editor: system, user and assistant
 
@@ -224,7 +225,9 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 
 - So far there's a model and a prompt. **Orchestration** builds a pipeline around them: input filtering, data masking, grounding, the templated prompt, tool calling, output filtering.
 - **Why a prompt alone isn't enough:** a prompt can say "don't repeat personal data", but by then the data has already reached the model. An input filter or masking step removes it **before** the call.
-- The modules and the no-code setup are in [chapter 11.6](tutorial-rag-grounding-genai-hub.md); the course covers them in detail next.
+- The modules and the no-code setup are in [chapter 12.6](tutorial-rag-grounding-genai-hub.md); [chapter 8](tutorial-launchpad-orchestration.md) builds one in AI Launchpad, with screenshots from the class.
+- **SAP fixes the order:** grounding, templating, input translation, data masking, input filtering, the model call, output filtering, output translation. You switch modules on and set them up; you can't reorder them.
+- **What the course recommends:** keep filtering and masking on; a response format and translation are often optional with current models ([chapter 8.9](tutorial-launchpad-orchestration.md)).
 
 ## 7.12 What it costs and who pays
 
@@ -362,6 +365,7 @@ Quota Management   = rate limit per scope + model, approved, enforced
 2. **Build a template:** in the prompt editor (or with the code in 7.7), write a system part that limits scope, one assistant example, and two variables. Save it as 1.0.0.
 3. **Version it:** change the scope rule, save it as 1.1.0, and test both versions on the same five questions.
 4. **Choose models:** for (a) store-review replies, (b) contract clause analysis and (c) invoice image reading, filter the model library and justify your pick by capability and cost.
+5. **Wrap a template in orchestration:** take the template from task 2, add input filtering and data masking in an orchestration configuration, and run one request that gets blocked and one that gets masked ([chapter 8](tutorial-launchpad-orchestration.md)).
 
 ## How this chapter was checked
 
@@ -376,10 +380,12 @@ Quota Management   = rate limit per scope + model, approved, enforced
 - ✅ *Verified: the Python template snippet in 7.7 was run (details below).*
   - Ran on 22 Nov 2026 with Python 3.12, standard library only. It printed the two filled user messages shown under the code.
 - **Not run:** no AI Launchpad or AI Core tenant in this workspace; the UI steps follow the class demo and SAP Help.
+- **Lecture 14 recording (28 Nov 2026):** added the business-user bullet in 7.4 and the module order and advice in 7.11. The full walkthrough is chapter 8.
 
 ## Sources and further reading
 
 - Mentors Pool course, Lecture 13 recording (AI Core, generative AI hub, AI Launchpad), master row BT185
+- Mentors Pool course, Lecture 14 recording (orchestration in AI Launchpad), master row BT186
 - SAP Help, Add Connection to SAP AI Core: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/add-connection-to-sap-ai-core
 - SAP Help, Set Resource Group: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad-user-guide/set-resource-group
 - SAP Help, Model Library: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/model-library
@@ -388,4 +394,4 @@ Quota Management   = rate limit per scope + model, approved, enforced
 - SAP Help, Metering and Pricing for Generative AI: https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/metering-and-pricing-for-generative-ai
 - SAP Note 3437766 (models, token rates, rate limits, retirement dates)
 
-Previous: [Responsible AI: SAP's ethics policy, the EU AI Act and the AI Terms](responsible-ai-ethics-governance.md) · Next: [Hands-on: Call LLMs through the generative AI hub from Python](tutorial-genai-hub-python.md)
+Previous: [Responsible AI: SAP's ethics policy, the EU AI Act and the AI Terms](responsible-ai-ethics-governance.md) · Next: [Hands-on: Build an orchestration pipeline in SAP AI Launchpad](tutorial-launchpad-orchestration.md)
