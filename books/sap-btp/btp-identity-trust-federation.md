@@ -197,6 +197,9 @@ flowchart LR
 
 - To send everyone to your tenant: edit the **Default identity provider** trust and untick **Available for User Logon**.
 - One trust serves every app subscribed in that subaccount. Each subaccount needs its own trust.
+  - It works because the apps subscribed there all have URLs under the subaccount's subdomain (the course).
+  - In the Identity Authentication console, an application can also get **child applications**, which inherit its settings. The class showed one; the course leaves the details to its security sessions.
+- **Login works, but the app never opens?** Check the app URL you started from. Identity Authentication sends users back only to the URLs it knows from the uploaded metadata, so a wrong app URL ends in an error after login (the course).
 
 ## 10.7 OIDC trust with "Establish Trust"
 
@@ -494,6 +497,7 @@ Stretch: create the platform trust in your global account, and log on to the coc
 
 - **Lecture 5 recording:** captions 0:00 to 3:54:47 read in full. 1:34:06 to 1:43:06 is the break.
 - **Screenshots:** frames at 37:08, 37:40, 1:08:20, 1:09:45, 1:15:16, 1:17:12, 1:59:14, 2:37:00, 2:37:12, 2:39:30, 2:55:20 and 3:03:12.
+- **Review on 29 Nov 2026:** the caption outline re-read against this chapter. Captions 1:27:02 to 1:27:55 and 1:44:42 to 1:47:19 read again in full; two course points added in 10.6 (child applications, and a wrong app URL after login).
   - Tenant IDs, URLs, account names, user names, emails, SCIM and group IDs, and avatars are pixelated.
   - The logon page is cropped to hide the address bar.
 - **SAP BTP Fundamentals Day 5 Notes:** all 16 pages read in full and merged.
