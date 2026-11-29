@@ -8,7 +8,7 @@
 > - **You will build:** a region decision you can defend in a design review, plus the CLI calls that list regions and create a subaccount in one
 > - **Level:** beginner · **Time:** about 20 minutes
 > - **Builds on:** [SAP's cloud journey and the BTP landscape](sap-cloud-journey-btp-landscape.md). **Leads to:** [Global account, subaccount and your first service subscription](btp-account-model-first-subscription.md)
-> - **Last checked:** 19 Nov 2026
+> - **Last checked:** 19 Nov 2026; a screenshot from the Lecture 1 recording added 29 Nov 2026
 
 **After this chapter you can:**
 
@@ -87,6 +87,10 @@ sequenceDiagram
 
 - **Discovery Center** shows, for each service, which providers and regions offer it.
 - Real UI path: *discovery-center.cloud.sap → Platform Services → a service → Pricing → Prices "For the following regions"*.
+- **As in class:** in the service catalogue, **Select Regions** shows the regions on a map. Its **Provider** filter lists Alibaba, AWS, Microsoft Azure, Google Cloud, SAP and SAP (Neo).
+
+![Discovery Center, Select Regions: a world map with the filters Commercial Model (All - 6), Provider and Regions; the Provider list is open with All - 6, Alibaba, AWS, Microsoft Azure, Google Cloud, SAP and SAP (Neo), and Google Cloud's 10 regions are marked on the map](images/dc-select-regions-provider.png)
+
 - Example: SAP Cloud Transport Management, standard plan, under SAP BTPEA (opened 19 Nov 2026):
 
 | Provider | Regions offering the service |
@@ -248,6 +252,7 @@ btp create accounts/subaccount --display-name "cTMS" --subdomain "ctms-demo-1234
 ## How this chapter was checked
 
 - **Lecture 1 recording** (captions 1:24 to 1:38 and 2:25 to 2:29:33): read in full.
+  - **Screenshot (29 Nov 2026, review):** one frame at 1:33:10, the Discovery Center region map (3.4). Nothing in it needed pixelating.
 - **Day 1 slides** (slide 8) and the **BTP Basics notes** deck (history, Cloud Foundry, accounts and regions pages): read in full and merged.
 - **Discovery Center:** the Cloud Transport Management pricing tab was opened on 19 Nov 2026, and the region table was copied from it.
 - **Web-checked on 19 Nov 2026:** the name history and dates, and the Neo end date with its migration terms.

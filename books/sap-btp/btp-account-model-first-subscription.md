@@ -8,7 +8,7 @@
 > - **You will build:** a subaccount in AWS US East with Cloud Transport Management subscribed and opened, the same flow as Assignment 1
 > - **Level:** beginner · **Time:** about 30 minutes reading, 20 minutes hands-on in a trial
 > - **Builds on:** [Inside BTP: Neo, hyperscalers and regions](btp-neo-hyperscalers-regions.md). **Leads to:** [Choosing BTP services for a requirement](btp-services-for-a-requirement.md)
-> - **Last checked:** 20 Nov 2026
+> - **Last checked:** 20 Nov 2026; a screenshot from the Lecture 1 recording added 29 Nov 2026
 
 **After this chapter you can:**
 
@@ -278,6 +278,8 @@ flowchart LR
   - reduce or remove the service (for example Cloud Transport Management), then **Save**
   - select your new subaccount and assign the freed plan
 
+![Entity Assignments for the subaccount trial in Edit mode, searched for "cloud" (the trial account's name and the avatar pixelated): each plan row has a remove action (×) under Actions, and the columns show Subaccount Assignment and Remaining Global Quota; Cloud Foundry Runtime holds 4 units, with 0 left in the global account](images/trial-entity-assignments-remove.png)
+
 > [!WARNING]
 > **⚠️ Pitfall: never remove Cloud Foundry Runtime from the "trial" subaccount**
 > The class slides warn that a trial cannot re-enable the Cloud Foundry runtime entitlement once it is removed. Release other services' quota instead.
@@ -518,6 +520,7 @@ Then, as a stretch: write the btp CLI commands for steps 1, 3 and 4, and compare
 - **Web-checked:** the Audit Log Management central and default plans. That the copy dialog exists was confirmed by an SAP KBA and by the recording's screen.
 - **Enriched on 20 Nov 2026** (shared units and subaccount entitlement rights in 4.4a): Lecture 4 captions 16:07 to 22:18 read in full; screenshot at 19:55, account name and avatar pixelated.
 - **Added 21 Nov 2026 (4.7):** the trial lifecycle from SAP Help's *Trial Accounts and Free Tier* (the *Trial Lifecycle* section, read in full), under the FAQ line it refines.
+- **Review screenshot (29 Nov 2026):** Lecture 1 at 3:08:40, the trial's entitlements in Edit mode (4.7); captions 3:06 to 3:11 read in full. The trial account's name and the avatar are pixelated.
 
 ## Sources and further reading
 
