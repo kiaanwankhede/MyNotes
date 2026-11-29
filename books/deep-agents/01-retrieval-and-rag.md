@@ -2,21 +2,6 @@
 
 *Give a model the knowledge it was never trained on: fetch it at question time, then answer from it.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** why retrieval exists, the retrieval pipeline, and the three RAG architectures (2-step, agentic, hybrid)
-> - **You will build:** a 2-step RAG function, an agentic RAG agent with a fetch tool, and a hybrid loop that checks its own retrieval
-> - **Level:** beginner to intermediate · **Time:** about 35 minutes
-> - **Builds on:** [Langchain, Chapter 5](../langchain/05-tools.md) (tools) and [Langchain, Chapter 16](../langchain/16-tutorials-knowledge-base-sql-and-voice.md), 16.1 (building a knowledge base)
-
-**After this chapter you can:**
-
-- Explain the two limits of an LLM that retrieval fixes
-- Draw the retrieval pipeline and name its five building blocks
-- Choose between 2-step, agentic and hybrid RAG, and say what each costs
-- Build agentic RAG with nothing more than a retrieval tool
-- Keep a fetch tool from reaching sites it should not
-
 **Where this page lives:** the docs moved their Retrieval page from the LangChain section to the Deep Agents section (`/oss/deepagents/retrieval`). Its content is general: it uses `create_agent`, not a Deep Agents API.
 
 ## 1.1 Why retrieval

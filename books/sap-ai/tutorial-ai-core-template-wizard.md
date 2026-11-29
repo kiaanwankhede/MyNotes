@@ -2,13 +2,6 @@
 
 *Build a portable AI code with Vs code template generator and deploy the same on SAP AI Core.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Deploy a Movie Recommendation System to AI Core Using Template Generator](https://developers.sap.com/tutorials/ai-core-template-wizard) by Dhrubajyoti Paul · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-template-wizard/)
-> - **Changes for this book:** page layout; steps numbered 47.1 to 47.3; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## Prerequisites
 - Understanding Of SAP AI Core
 - [Installing SAP AI Core toolkit VS Code extension](https://help.sap.com/docs/sap-ai-core/sap-ai-core-toolkit/sap-ai-core-toolkit)

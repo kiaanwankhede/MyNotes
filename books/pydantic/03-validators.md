@@ -2,21 +2,6 @@
 
 *When a limit isn't enough, write the rule yourself: on one field, or across the whole object.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** field and model validators, `before` vs `after`, the run order, computed fields, and turning errors into `{field, problem}`
-> - **You will build:** the class's job application that blocks disposable emails, a signup form that checks two passwords match, and a computed experience tier
-> - **Level:** beginner to intermediate · **Time:** about 30 minutes
-> - **Builds on:** [Chapter 2](02-field-and-special-types.md)
-
-**After this chapter you can:**
-
-- Write a `field_validator` that cleans or rejects one field, and a `model_validator` for rules across fields
-- Choose `mode="before"` or `mode="after"`, and predict the run order
-- Spot the classic validator bugs: duplicate names, raising the wrong exception, the wrong mode
-- Add computed fields to the output
-- Turn a `ValidationError` into `{field, problem}` pairs an API or an LLM can act on
-
 ---
 
 ## 3.1 One field, or the whole object

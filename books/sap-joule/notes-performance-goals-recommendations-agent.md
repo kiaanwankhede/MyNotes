@@ -2,20 +2,6 @@
 
 *Build an agent that helps a sales rep set quarterly goals: it reads the territory from a CRM and the rep's profile and goals from SAP SuccessFactors, suggests goals grounded in real numbers, and writes the confirmed goals into SuccessFactors. My notes on SAP's 30-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Build a Performance and Goals Recommendations Agent with Joule Studio, CRM, and SAP SuccessFactors](https://developers.sap.com/tutorials/build-performance-goals-recommendations-agent) by Paulina Bujnicka · about 30 min · beginner · SAP runs it on a pre-release Joule Studio
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The screen map is my own sketch; each step links to SAP's real screens.
-> - **You need:** Joule Studio; a CRM with territory data behind an API or OData endpoint; SAP SuccessFactors with Goal Management on and an API user that can read and write goals
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4), [Joule with SuccessFactors](joule-integration-successfactors.md) (chapter 15)
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Describe a step-by-step, conversational agent in one intent statement
-- Check that a write to SuccessFactors only happens after explicit confirmation
-- Test it with mock data and deploy it to development
-
 ## 35.1 What you build
 
 A goal-setting coach for sales reps. Reps often skip goal setting or copy last quarter's, because the territory data is spread over reports, the CRM and SuccessFactors aren't linked, and goals end up vague and hard to measure. The agent gathers the numbers and walks the rep through choosing goals.

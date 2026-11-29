@@ -2,21 +2,6 @@
 
 *Turn two destinations into tested, published API calls that a Joule skill can use: one that reads business partners and one that creates badge requests.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP tutorial:** [Create Action Projects](https://developers.sap.com/tutorials/joulestudio-skill-action-create.html) (part 2 of 5)
-> - **You will build:** an action project for business partners (read) and one for badge requests (read and create)
-> - **You need:** the destinations from [tutorial 5](tutorial-joule-skill-setup.md); developer rights in SAP Build are enough
-> - **Level:** beginner · **Time:** about 20 minutes (SAP's estimate)
-> - **Concepts:** [Joule Studio Classic](joule-studio-classic.md), 3.4a
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Generate actions from an OData destination and keep only the ones you need
-- Trim an action's inputs and outputs, and test it against a destination
-- Release and publish an action project so Joule Studio can find it
-
 ## 6.1 What you build
 
 ```mermaid

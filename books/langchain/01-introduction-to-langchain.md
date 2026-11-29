@@ -2,21 +2,6 @@
 
 *From a plain model to a working, remembering agent in about 20 lines.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** what an agent is, how `create_agent()` runs the loop, how to read its output, how to add memory
-> - **You will build:** a weather agent, then a "check, don't guess" research agent
-> - **Level:** beginner · **Time:** about 60 minutes
-> - **Builds on:** the hand-written agent loop in [LLM, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md)
-
-**After this chapter you can:**
-
-- Explain what an agent is, in one sentence
-- Build one with `create_agent()`
-- Read every message it returns
-- Give it memory
-- Answer the common interview questions on all of the above
-
 ## 1.1 Why a framework
 
 - **Agent** = a model that decides the next step, calls tools, and loops until it has an answer

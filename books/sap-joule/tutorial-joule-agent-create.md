@@ -2,21 +2,6 @@
 
 *Import a project with five ready-made skills, and build an agent that checks whether a maintenance order can go ahead based on material stock.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP tutorial:** [Use Joule Studio, Classic Edition to Create an Agent](https://developers.sap.com/tutorials/joulestudio-agent-create.html)
-> - **You will build:** the agent *Maintenance Fulfillment Validator*, using five imported skills, tested in your private environment
-> - **You need:** Joule Studio Classic; tutorials [5](tutorial-joule-skill-setup.md) to [7](tutorial-joule-skill-create.md) for the basics
-> - **Level:** beginner to intermediate · **Time:** about 30 minutes (SAP's estimate)
-> - **Concepts:** [Joule Studio Classic](joule-studio-classic.md), 3.5 to 3.8
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Create a destination from a file and import a project from an `.mtar` file
-- Configure an agent's expertise, instructions, additional context, models and tools
-- Test an agent in your private environment and follow its work in the timeline
-
 ## 10.1 What you build
 
 ```mermaid

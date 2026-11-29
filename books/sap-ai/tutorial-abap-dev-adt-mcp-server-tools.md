@@ -2,13 +2,6 @@
 
 *In this tutorial, you will enable the ADT MCP Server that is built into ABAP Development Tools for VS Code and verify that the ADT MCP tools are available.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Enable the ADT MCP Server in ABAP Development Tools for VS Code](https://developers.sap.com/tutorials/abap-dev-adt-mcp-server-tools) by Wolfgang Woehrle · about 15 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/abap-core-development](https://github.com/sap-tutorials/abap-core-development/blob/main/tutorials/abap-dev-adt-mcp-server-tools/)
-> - **Changes for this book:** page layout; steps numbered 57.1 to 57.4; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## Overview
 
 In this tutorial, you will enable the **ADT MCP Server**, that is built into **ABAP Development Tools for VS Code**, and verify that the ADT MCP tools are available.

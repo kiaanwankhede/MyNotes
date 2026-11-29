@@ -2,13 +2,6 @@
 
 *This tutorial demonstrates how to use batch consumption in SAP AI Core to process multiple LLM requests asynchronously. You will submit two batch jobs — one with multiple text requests and one with mixed input types including text, base64 encoded images, and image URLs — and retrieve structured results from your object store.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Batch Consumption](https://developers.sap.com/tutorials/ai-core-genaihub-batch-consumption) by Smita Naik · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-genaihub-batch-consumption/)
-> - **Changes for this book:** page layout; steps numbered 26.1 to 26.13; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## You Will Learn
 - What the supported input types are and when to use each
 - How to structure a JSONL input file with multiple requests of the same input type

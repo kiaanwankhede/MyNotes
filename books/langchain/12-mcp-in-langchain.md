@@ -1,21 +1,5 @@
 # Chapter 12: MCP in LangChain
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** an agent that uses tools from MCP servers, with approval gates and auth
-> - **Level:** advanced · **Time:** about 45 minutes
-> - **Builds on:** [Chapter 5](05-tools.md) (tools), [Chapter 11](11-runtime-and-human-in-the-loop.md) (human-in-the-loop, interrupts) and the whole [MCP book](../mcp/01-why-mcp-exists.md), especially [Chapter 6](../mcp/06-deployment-and-building-a-client.md) (your own client) and [Chapter 7](../mcp/07-legacy-vs-modern-mcp.md) (legacy and modern).
-
-**After this chapter you can:**
-
-- Explain that, to an agent, an MCP server is just another source of tools
-- Name the two LangChain MCP packages and say which one this chapter uses
-- Connect an agent to one server, several servers, or a group of servers
-- Say what the adapter turns MCP results, errors and structured data into
-- Spot destructive tools from their annotations and guard them with human-in-the-loop
-- Explain why the class's elicitation demo fails on a modern connection, and the two ways that work
-- Add bearer authentication, and explain why per-user credentials matter in a deployed app
-
 **Multi-agent:** the second half of class 23 (context isolation, patterns) is in [Chapter 13](13-multi-agent-systems-and-subagents.md) and [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md).
 
 ## 12.1 An agent just needs tools

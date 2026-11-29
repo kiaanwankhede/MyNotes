@@ -2,13 +2,6 @@
 
 *Learn the fundamentals of SAP AI Core and create your Hello, World! AI scenario.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Quick Start for Your First AI Project Using SAP AI Core](https://developers.sap.com/tutorials/ai-core-helloworld) by Dhrubajyoti Paul · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-helloworld/)
-> - **Changes for this book:** page layout; steps numbered 41.1 to 41.10; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## You will learn
 - How to connect GitHub to SAP AI Core
 - How to create scenarios and workflows

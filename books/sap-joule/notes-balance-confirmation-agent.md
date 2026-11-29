@@ -2,23 +2,6 @@
 
 *Build an agent in the new Joule Studio that reads balance confirmation requests, checks them against SAP S/4HANA Cloud and drafts the reply letter. My notes on SAP's 30-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Automate Balance Confirmation Workflows in Financial Accounting with a Custom Joule Agent](https://developers.sap.com/tutorials/balance-confirmation-agent) by Samir Hamichi · about 30 min · beginner · SAP runs it on a pre-release Joule Studio
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). SAP's screenshots stay on SAP's page: each step below ends with a link that opens SAP's page at that step.
-> - **You need:**
->   - the new Joule Studio on an SAP BTP tenant
->   - an SAP S/4HANA Cloud system with business partners, GL accounts and accounting documents
->   - basic FI period-end knowledge
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4)
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Tell whether a Finance process is a good fit for an agent
-- Take an idea through all of Joule Studio's phases: intent, requirements, specification, solution, testing, deployment
-- Read what the generated requirements decide: how much runs without a human, what the LLM may do, and the guardrails
-
 ## 26.1 What you build
 
 An agent that answers **balance confirmation requests**: a customer or vendor asks the company to confirm what is open between them on a given date.

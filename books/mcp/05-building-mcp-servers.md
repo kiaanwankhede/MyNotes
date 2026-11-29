@@ -2,24 +2,6 @@
 
 *From a twenty-line FastMCP server to a real app where a website and an AI assistant share one database.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the official SDK vs FastMCP, tools, resources and prompts in code, installing into Claude Desktop, wrapping an existing API two ways, and role-scoped tools
-> - **You will build:** RecipeBox, and TimeTrack: one SQLite database behind a FastAPI website and an MCP server
-> - **Level:** intermediate · **Time:** about 75 minutes
-> - **Builds on:** [Chapter 2](02-primitives-and-architecture.md), [Chapter 3](03-lifecycle-json-rpc-and-capability-negotiation.md), [Chapter 4](04-operation-transports-and-shutdown.md). **Leads to:** [Chapter 6](06-deployment-and-building-a-client.md)
-
-**After this chapter you can:**
-
-- Say how the official `mcp` SDK and FastMCP relate, and why FastMCP is the usual choice
-- Build a three-tool server with a resource and a prompt
-- Inspect it, and install it into Claude Desktop
-- Connect a server to a host with a connector or a config file
-- Build one app where a website and an MCP server share a database
-- Wrap an existing REST API as an MCP server in two ways, and choose between them
-- Avoid the two mounting mistakes when FastMCP is mounted inside FastAPI
-- Say what is left for later: authentication code and deployment
-
 **Builds on:** [Chapter 2](02-primitives-and-architecture.md) (first server), [Chapter 3](03-lifecycle-json-rpc-and-capability-negotiation.md) (primitives in code), [Chapter 4](04-operation-transports-and-shutdown.md) (transports).
 
 **Deployment** is in [Chapter 6](06-deployment-and-building-a-client.md). The low-level server (5.2) and role-scoped authentication (5.10) were added after the `.py` files were read and run.

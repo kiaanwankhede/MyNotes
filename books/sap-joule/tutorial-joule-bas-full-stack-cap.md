@@ -2,25 +2,10 @@
 
 *Generate a working CAP application, with data model, sample data, business rules and an SAP Fiori UI, from a few plain-language prompts in SAP Business Application Studio.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Sources:** the course's prompt sheet *Full stack application with Joule in BAS* (course Drive), and SAP Help's *AI Chat* pages for SAP Business Application Studio (read 21 Nov 2026)
-> - **You will build:** a CAP app for business partners, addresses, products and purchase orders, with sample data, validation rules and a Fiori UI, then run it
-> - **You need:** SAP Business Application Studio (BAS) on the *build-code* (SAP Build Code) or *build-default* (SAP Build) plan, or your own model key
-> - **Level:** beginner to intermediate
-> - **Concepts:** [Prompt engineering](../sap-ai/prompt-engineering.md), [The Joule family](joule-family.md)
-> - **Last checked:** 21 Nov 2026
-
 > [!WARNING]
 > **The course's SAP tutorial is gone**
 > - The course sheet says to follow SAP's tutorial *Develop a Full-Stack CAP Application with Joule*.
 > - On 21 Nov 2026 that address opened SAP Help's *AI Chat* page instead. The steps below follow SAP Help's current *AI Chat* pages.
-
-**After this tutorial you can:**
-
-- Open AI Chat in BAS and choose a model
-- Generate a CAP app one layer at a time (model, data, logic, UI) and review each result
-- Run the app with sample data and check the business rules
 
 ## 14.1 What you build
 

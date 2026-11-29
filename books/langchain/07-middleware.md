@@ -1,21 +1,5 @@
 # Chapter 7: Middleware basics
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** middleware that filters tools per user, summarises history and asks for approval
-> - **Level:** intermediate · **Time:** about 35 minutes
-> - **Builds on:** [Chapter 5](05-tools.md) (tools, gating) and [Chapter 6](06-agents-and-memory.md) (agents, checkpointer, context). The prebuilt middlewares for limits, fallback and PII are in [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md). To-do lists, tool selection and tool resilience are in [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md). [Chapter 11](11-runtime-and-human-in-the-loop.md) goes deeper on runtime and human-in-the-loop.
-
-**After this chapter you can:**
-
-- Explain why not every tool belongs to every user, and how dynamic tool loading solves it
-- Name the six middleware hooks and where each sits in the agent loop
-- Filter tools by state or by context
-- Register a tool at run time with `wrap_model_call` plus `wrap_tool_call`
-- Compress long conversations with `SummarizationMiddleware`
-- Guard irreversible tools with `HumanInTheLoopMiddleware` and resume a paused run, even from another process
-- Tell middleware apart from LangChain callbacks, and recognise the same hooks under other names (ADK callbacks, Claude Code hooks)
-
 ## 7.1 The problem: not every tool belongs to every user
 
 - CineBot has a standard booking tool, a VIP lounge tool and an admin tool

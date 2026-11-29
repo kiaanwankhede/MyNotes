@@ -2,20 +2,6 @@
 
 *Use two chat turns in Joule Work to find out that the agent you need doesn't exist yet, and to get a ready-to-paste intent statement for Joule Studio. My notes on SAP's 10-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Draft a Financial Close Recommendation Agent Intent with Joule Work](https://developers.sap.com/tutorials/get-productive-with-joule-work-for-financial-closing-advisor) by Rebecca Yang · about 10 min · beginner
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The screen map is my own sketch; each step links to SAP's real screens.
-> - **You need:** Joule Work, and an S/4HANA Cloud system with a close in progress (only as context: nothing is written)
-> - **Do it before:** [the closing advisor notes](notes-financial-closing-advisor-agent.md) (chapter 28), where you paste the intent this produces
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Use Joule Work to check whether an agent for your need already exists
-- Get Joule Work to write a Joule Studio intent statement for you, with all the guardrails in it
-- Check that intent for its required parts before you paste it
-
 ## 29.1 What you do
 
 Two turns in one Joule Work conversation, then you switch to Joule Studio.

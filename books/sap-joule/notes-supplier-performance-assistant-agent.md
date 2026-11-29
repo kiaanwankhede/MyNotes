@@ -2,23 +2,6 @@
 
 *Build a read-only agent that watches supplier scorecards, delivery and quality trends and purchase history in SAP S/4HANA Cloud, flags suppliers heading for trouble, and suggests approved alternatives. My notes on SAP's 25-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Build a Supplier Performance Assistant Agent with Joule Studio and SAP S/4HANA Cloud](https://developers.sap.com/tutorials/build-a-supplier-performance-assistant-agent) by Rebecca Yang · about 25 min · beginner · SAP runs it on a pre-release Joule Studio
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The screen map is my own sketch; each step links to SAP's real screens.
-> - **You need:**
->   - Joule Studio
->   - SAP S/4HANA Cloud with supplier evaluation scores (Supplier Evaluation Scorecard API), operational KPI trends (Operational Score API), purchase order history (Purchase Order API), and maintained approved-supplier data
->   - some procure-to-pay and supplier evaluation knowledge
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4), [the closing advisor notes](notes-financial-closing-advisor-agent.md) (chapter 28)
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Write a one-sentence intent that still gives Joule Studio everything it needs
-- Check milestones, fit-gap findings and the guardrails of a read-only advisory agent
-- Diagnose the two most likely test failures, and read the agent's reasoning in Traces
-
 ## 33.1 What you build
 
 An early-warning assistant for procurement managers. Supplier reviews happen monthly or quarterly, but problems build up in weeks; the three data sources sit in separate Fiori apps; alternatives are searched by hand under pressure; and nobody records why a supplier was flagged.

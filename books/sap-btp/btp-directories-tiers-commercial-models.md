@@ -2,24 +2,6 @@
 
 *Keeping a growing BTP landscape in order: how many subaccounts each service needs, directories that group subaccounts and hand out licences, who gets access at each level, and how SAP bills you.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the 3-2-1 tier rule, what directories are and their limits, the "who creates gets access" rule, the subscription and consumption commercial models, and budgets
-> - **You will build:** an account model for a company with eight teams: managed directories, directory admins, Dev/Test/Prod subaccounts, and a monthly budget with alerts
-> - **Level:** beginner to intermediate · **Time:** about 40 minutes
-> - **Builds on:** [Users, role collections and access at every level](btp-users-role-collections.md) and [Inside a subaccount](btp-subaccount-walkthrough.md)
-> - **Prices and dates:** re-check them on [Current facts to re-check](reference-current-facts.md)
-> - **Last checked:** 20 Nov 2026
-
-**After this chapter you can:**
-
-- Decide whether a service needs three, two or one subaccount, and say why
-- Create a directory, turn on entitlement and user management, and pass its quota on to subaccounts
-- State the directory limits: five directory levels, and one managing directory per path
-- Explain "who creates gets access" from the global account down to a Cloud Foundry space
-- Compare Subscription, Pay-As-You-Go, CPEA and BTPEA, and say which fits a customer
-- Set a budget with alerts, and say who watches costs at each level
-
 ## 9.1 Landscape tiers: how many subaccounts a service needs
 
 - Every new service raises one question: one, two or three subaccounts?

@@ -2,13 +2,6 @@
 
 *The acronyms and terms used in this book, in one line each, with the chapter that explains them.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Use it for:** looking up a term while you read; the chapter number links to the full explanation
-> - **What it is:** a summary of what the book already says; no new sources
-> - **Level:** reference
-> - **Last checked:** 21 Nov 2026
-
 ## 11.1 Acronyms
 
 | Term | Meaning | Chapter |

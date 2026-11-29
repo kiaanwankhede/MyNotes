@@ -2,22 +2,6 @@
 
 *The 2026 spec turns "remember me" into "tell me every time". Know both, because you will meet both.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the real spec timeline, the one idea behind the 2026-07-28 changes, what was removed or deprecated, and how a current client behaves
-> - **You will build:** a modern request with `_meta`, and a client that works with the current library
-> - **Level:** intermediate to advanced · **Time:** about 45 minutes
-> - **Builds on:** [Chapter 3](03-lifecycle-json-rpc-and-capability-negotiation.md) (the legacy handshake). **Leads to:** [Chapter 8](08-interview-questions.md)
-
-**After this chapter you can:**
-
-- Say what changed between the legacy spec (2025-11-25) and the modern spec (2026-07-28), and the one idea behind every change
-- Explain why everything built so far still works
-- Tell **removed** from **deprecated**, and say what replaces each deprecated feature
-- Read a modern request, with no handshake and `_meta` on every call
-- Choose a client connection mode: `auto` or `legacy`
-- Explain what happens to elicitation, sampling, ping and timeouts in a modern client
-
 **Builds on:** the handshake in [Chapter 3](03-lifecycle-json-rpc-and-capability-negotiation.md) (3.7 to 3.9), transports in [Chapter 4](04-operation-transports-and-shutdown.md), the client loop in [Chapter 6](06-deployment-and-building-a-client.md).
 
 ## 7.1 The real timeline

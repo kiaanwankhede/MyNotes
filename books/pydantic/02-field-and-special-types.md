@@ -2,21 +2,6 @@
 
 *The type says what kind of value arrived. `Field()` and special types say whether it makes sense.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** value limits, fixed choices, reusable types, money/dates/IDs, aliases, and API keys via `pydantic-settings`
-> - **You will build:** the class's job application with length and range limits, an email field, and an account whose password never prints
-> - **Level:** beginner · **Time:** about 30 minutes
-> - **Builds on:** [Chapter 1](01-why-pydantic-and-basemodel.md)
-
-**After this chapter you can:**
-
-- Add range, length and pattern limits with `Field()`, inline or as reusable `Annotated` types
-- Restrict a field to fixed choices with `Literal` or `Enum`
-- Pick the right special type for emails, URLs, secrets, money, dates and IDs
-- Rename fields between the outside world and Python, hide fields, and set safe defaults
-- Load API keys from `.env` without ever printing them
-
 ---
 
 ## 2.1 Which tool for which rule

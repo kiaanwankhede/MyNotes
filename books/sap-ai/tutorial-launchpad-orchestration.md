@@ -2,28 +2,6 @@
 
 *Build a pipeline in AI Launchpad's orchestration editor without writing code: pick a model and its parameters, get JSON back, block harmful content, mask personal data, then save the configuration as a version and move it as JSON.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Sources:**
->   - the course's Lecture 14 recording: the trainer's live demo of the orchestration editor, with screenshots from it
->   - SAP Help: *Orchestration Workflow V2*, *Structured Output* and *Translation* (read 28 Nov 2026)
-> - **You will build:** one orchestration configuration with a model, a prompt template, a response format, content filters and data masking, saved as a version
-> - **You need:**
->   - SAP AI Launchpad connected to SAP AI Core with the generative AI hub, and a resource group with a running orchestration deployment ([chapter 7.2 and 7.3](sap-ai-core-launchpad.md))
->   - a role that may run orchestration ([chapter 12.6](tutorial-rag-grounding-genai-hub.md))
-> - **Level:** beginner · **Time:** about 30 minutes
-> - **Concepts:** [chapter 7.11](sap-ai-core-launchpad.md) (what orchestration is), [chapter 4.7](llm-prompt-to-answer.md) (temperature), [chapter 6.7](responsible-ai-ethics-governance.md) (masking and filtering)
-> - **Last checked:** 28 Nov 2026
-
-**After this tutorial you can:**
-
-- Find your way around the orchestration editor and name the two modules every configuration needs
-- Set max tokens and temperature, and defend the temperature you chose
-- Get JSON back with the response format module, or with the prompt alone
-- Block harmful requests and answers with input and output filtering
-- Keep personal data away from the model with data masking, and choose between anonymising and pseudonymising
-- Save a configuration as a new version instead of overwriting it, and move it as JSON
-
 ## 8.1 The pipeline and the editor
 
 - One orchestration call runs a chain of **modules**. Each module's output is the next one's input.

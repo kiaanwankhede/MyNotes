@@ -2,22 +2,6 @@
 
 *Four products, one stack: know which layer to reach for, and get any provider running.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** what LangChain, LangGraph, Deep Agents and LangSmith each do; what a harness is; how to spot an outdated tutorial; how to install any model provider
-> - **You will build:** a mental map of the family, and a checked environment
-> - **Level:** beginner · **Time:** about 30 minutes
-> - **Builds on:** [Chapter 1](01-introduction-to-langchain.md). Model and message basics are in [Chapter 3](03-models-messages-and-parameters.md).
-
-**After this chapter you can:**
-
-- Tell LangChain, LangGraph, Deep Agents and LangSmith apart, and pick the right layer
-- Choose between Managed Deep Agents and the self-hosted Deep Agents SDK
-- Say why tracing matters, turn it on, and say what LangSmith Engine adds
-- Define "agent" and "harness" in one sentence each
-- Spot an outdated tutorial from the timeline
-- Install any provider, write its model string, and sanity-check your environment
-
 ## 2.1 Four products, four jobs
 
 ```mermaid

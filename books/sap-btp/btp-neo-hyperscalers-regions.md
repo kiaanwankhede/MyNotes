@@ -2,22 +2,6 @@
 
 *Why BTP runs on AWS, Azure and Google Cloud instead of SAP's own data centres, and how to pick the region a service runs in.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the road from NetWeaver Cloud to BTP, what Neo was and when it ends, how hyperscalers host SAP's services, the multi-cloud environments, and how to choose a region
-> - **You will build:** a region decision you can defend in a design review, plus the CLI calls that list regions and create a subaccount in one
-> - **Level:** beginner · **Time:** about 20 minutes
-> - **Builds on:** [SAP's cloud journey and the BTP landscape](sap-cloud-journey-btp-landscape.md). **Leads to:** [Global account, subaccount and your first service subscription](btp-account-model-first-subscription.md)
-> - **Last checked:** 19 Nov 2026; a screenshot from the Lecture 1 recording added 29 Nov 2026
-
-**After this chapter you can:**
-
-- Tell the platform's name history from 2012 to 2021, and what "Neo" refers to
-- Explain why SAP moved from its own data centres to hyperscalers, and what each side does
-- Name the environments of the multi-cloud foundation (Cloud Foundry, Kyma, ABAP) and say how they differ from Neo
-- Look up which regions and providers offer a service in Discovery Center
-- Choose a region from four criteria: user location, co-location, data residency and existing cloud footprint
-
 ## 3.1 From NetWeaver Cloud to BTP
 
 - **2012, SAP NetWeaver Cloud.** SAP's first platform ran in SAP's own data centres. Its code name was **Neo** (NetWeaver On-demand).

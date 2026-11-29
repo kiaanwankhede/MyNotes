@@ -2,13 +2,6 @@
 
 *In this tutorial, we are going to learn the simple consumption of Gen AI models using the Orchestration.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Consumption of GenAI models Using Orchestration - A Beginner's Guide](https://developers.sap.com/tutorials/ai-core-orchestration-consumption) by Smita Naik · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-orchestration-consumption/)
-> - **Changes for this book:** page layout; steps numbered 18.1 to 18.4; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 > [!WARNING]
 > **⚠️ Older API: orchestration V1**
 > - SAP has deprecated the Orchestration V1 workflow API. It is due to be switched off on **31 December 2026**, a date SAP moved from 31 October 2026 ([What's New for SAP AI Core](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/what-s-new-for-sap-ai-core), entry of 22 Oct 2026, checked 22 Nov 2026).

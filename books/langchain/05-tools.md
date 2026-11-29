@@ -2,24 +2,6 @@
 
 *Give the model hands: define tools, describe them well, and control what they see and return.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** binding vs running, tool schemas, `ToolRuntime`, what a tool can return, `return_direct` and gating
-> - **You will build:** tools by hand and with decorators, schemas, ToolRuntime and gated tools
-> - **Level:** beginner to intermediate · **Time:** about 45 minutes
-> - **Builds on:** [Chapter 3](03-models-messages-and-parameters.md) (models, messages) and [Chapter 4](04-structured-output.md) (Pydantic schemas)
-
-**After this chapter you can:**
-
-- Explain binding and why it does **not** run anything
-- Return a tool result to the model with `ToolMessage`
-- Write tools with `@tool`, custom names and `args_schema`
-- Avoid the reserved names `config` and `runtime`
-- Use `ToolRuntime` for state, context and memory
-- Pick what a tool returns: text, a dict, images, or a `Command` that updates state
-- Predict when `return_direct` ends the run, including parallel calls
-- Gate a tool so the model never sees it
-
 **This is the LangChain version of** the by-hand loop in [LLM, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md). Running example: CineBot (see [Chapter 4](04-structured-output.md)).
 
 ## 5.1 Binding: making the model aware

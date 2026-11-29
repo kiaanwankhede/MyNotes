@@ -2,22 +2,6 @@
 
 *Let users ask Joule business questions such as "sales by state this year" and get a chart back from SAP Analytics Cloud. You wire it through SAP Build Work Zone and the Identity Provisioning service.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Sources:** the course's step-by-step guide *Joule Integration with SAC* (Mentors Pool, course Drive), checked against SAP Help's *Integration with SAP Analytics Cloud* (read 21 Nov 2026)
-> - **You will build:** Joule's *analytical insights*: a Joule formation with the SAP Analytics Cloud (SAC) capability, two destinations, a Work Zone content provider and user provisioning with IPS
-> - **You need:** SAP BTP global account admin rights, Joule entitlements, an SAC tenant with Just Ask switched on and at least three free OAuth client slots, and SAP Cloud Identity Services
-> - **Level:** advanced (administrator)
-> - **Concepts:** [The Joule family](joule-family.md) (the Joule booster), [Identity and trust](../sap-btp/btp-identity-trust-federation.md)
-> - **Quick reference:** [Joule setup building blocks](reference-joule-setup-building-blocks.md) (destinations, booster, Work Zone, IPS, AI units)
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Explain why Work Zone and IPS sit between SAC and Joule
-- Create the SAC OAuth clients, the design-time and runtime destinations, and the content provider
-- Provision SAC users and roles to Work Zone with IPS, and test a question in Joule
-
 ## 13.1 What you build
 
 ```mermaid

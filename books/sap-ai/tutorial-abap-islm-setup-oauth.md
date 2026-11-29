@@ -2,13 +2,6 @@
 
 *Provision and configure SAP BTP services and integrate SAP AI Core with Intelligent Scenario Lifecycle Management (ISLM).*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Set Up SAP BTP and Integrate SAP AI Core with ISLM](https://developers.sap.com/tutorials/abap-islm-setup-oauth) by Daniel Funkert · about 25 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/abap-core-development](https://github.com/sap-tutorials/abap-core-development/blob/main/tutorials/abap-islm-setup-oauth/)
-> - **Changes for this book:** page layout; steps numbered 52.1 to 52.11; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## Prerequisites
 - You have access to an SAP BTP global account with administrative permissions
 - You have SAP AI Core (plan: extended) and SAP AI Launchpad (plan: standard) entitlements available

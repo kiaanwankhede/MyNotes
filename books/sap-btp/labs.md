@@ -2,14 +2,6 @@
 
 *Ten labs, one for each of chapters 1 to 10, that build on each other in one free SAP BTP trial: from signing up to an app with its own identity provider.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **What's here:** the hands-on labs for chapters 1 to 10, in order, each with a lab card, steps, a check and a clean-up
-> - **You need:** an SAP BTP trial (Lab 1 sets it up) and the `btp` and `cf` command-line tools
-> - **How to use them:** read the chapter first, then do its lab; keep one trial for all ten
-> - **Time:** about 4.5 hours in all · **Cost:** free
-> - **Last checked:** 21 Nov 2026 (commands checked against the CLI references; not run here, because they need a trial login)
-
 | Lab | You will | Practises | Needs |
 |---|---|---|---|
 | Lab 1 | Get a BTP trial and the command-line tools | [1. Cloud computing and the service models](cloud-computing-service-models.md) | nothing |

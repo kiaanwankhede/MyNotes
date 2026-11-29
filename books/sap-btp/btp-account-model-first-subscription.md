@@ -2,23 +2,6 @@
 
 *The six steps that take any BTP service from "licensed" to "open in your browser", shown end to end with Cloud Transport Management.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** global accounts and subaccounts, how entitlements activate a licence, subscriptions versus instances, why an app needs a role collection, and the trial traps
-> - **You will build:** a subaccount in AWS US East with Cloud Transport Management subscribed and opened, the same flow as Assignment 1
-> - **Level:** beginner · **Time:** about 30 minutes reading, 20 minutes hands-on in a trial
-> - **Builds on:** [Inside BTP: Neo, hyperscalers and regions](btp-neo-hyperscalers-regions.md). **Leads to:** [Choosing BTP services for a requirement](btp-services-for-a-requirement.md)
-> - **Last checked:** 20 Nov 2026; a screenshot from the Lecture 1 recording added 29 Nov 2026
-
-**After this chapter you can:**
-
-- Explain a global account and a subaccount with one analogy each, and say what lives in each
-- Create a subaccount and choose its display name, region and subdomain
-- Assign an entitlement (service plan and quota) from the global account to a subaccount
-- Subscribe to an application and tell a subscription apart from a service instance
-- Fix "you need at least the Viewer role" by assigning a role collection and logging in again
-- Release quota in a trial account so a new subaccount can use it
-
 ## 4.1 The whole flow in one picture
 
 Every BTP service follows the same path. Skip a step and the next one fails.

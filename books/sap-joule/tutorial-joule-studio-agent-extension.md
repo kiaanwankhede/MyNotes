@@ -2,22 +2,6 @@
 
 *Add your own rules and follow-up steps to an agent that SAP delivers, without changing it: a post-hook, an instruction and an extra MCP server.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP tutorial:** [Use Joule Studio to Extend the AP Invoice Agent using Agent Extensions](https://developers.sap.com/tutorials/joule-studio-agent-extension.html)
-> - **You will build:** the extension *AP Notification* for SAP's AP Invoice Agent: a post-hook n8n workflow, a tax-validation instruction and an added MCP server
-> - **You need:** Joule Work and the new Joule Studio. SAP built the tutorial for the Sapphire 2026 Agent Lab, a pre-release version
-> - **Level:** beginner · **Time:** about 20 minutes (SAP's estimate)
-> - **Course use:** reference only. The class extended a different SAP assistant in the C_JSD practice system (Lecture 10)
-> - **Concepts:** [The new Joule Studio](joule-studio-intent-based.md), 4.6
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Start an agent extension from an intent
-- Add a hook, an instruction and an MCP server to an SAP agent
-- Explain why an extension keeps SAP's agent upgradeable
-
 ## 12.1 What you build
 
 ```mermaid

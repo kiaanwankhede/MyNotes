@@ -2,28 +2,6 @@
 
 *What happens between typing "What is the capital of France?" and seeing "Paris": tokens, vectors, attention, probabilities and a loop. It also explains why answers vary, why they can be wrong, and how the bill is calculated.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:**
->   - tokenization, embeddings and positions
->   - self-attention and the transformer block
->   - logits, sampling and the autoregressive loop
->   - why an LLM generates rather than looks up, and how token pricing works
->   - how to choose a model
-> - **You will build:** a tokenizer check, a cosine-similarity test, a sampler with temperature, top-k and top-p, a toy generation loop and a cost calculator
-> - **Level:** beginner to intermediate · **Time:** about 50 minutes
-> - **Builds on:** [AI, machine learning, deep learning and generative AI](ai-ml-deep-learning-genai.md)
-> - **Last checked:** 20 Nov 2026
-
-**After this chapter you can:**
-
-- Walk through the seven phases from prompt to answer
-- Explain why "France", "france" and "FRANCE" are different inputs to a model
-- Explain self-attention with an example, and what multi-head means
-- Set temperature, top-k and top-p for a factual or a creative task
-- Explain why the same prompt gives different answers, and why output tokens cost more
-- Choose a model by context window, speed, cost and risk
-
 ## 4.1 The journey in one picture
 
 - A large language model (LLM) never sees words. It turns text into numbers, transforms them, and predicts the next token, again and again.

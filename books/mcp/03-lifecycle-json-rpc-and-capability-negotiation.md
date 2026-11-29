@@ -2,25 +2,6 @@
 
 *Every MCP connection follows the same script: shake hands, agree on a version and abilities, then work.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** who triggers each primitive, the protocol call behind each, the three lifecycle phases, JSON-RPC 2.0, the initialization handshake, version and capability negotiation, and elicitation
-> - **You will build:** a server with all three primitives, and a "wiretap" that shows the real messages
-> - **Level:** intermediate · **Time:** about 60 minutes
-> - **Builds on:** [Chapter 2](02-primitives-and-architecture.md). **Leads to:** [Chapter 4](04-operation-transports-and-shutdown.md)
-
-**After this chapter you can:**
-
-- Add a resource and a prompt to a tools-only server, and list and read them
-- Say who triggers each primitive: the model, the application or the user
-- Name the protocol calls behind each primitive (`tools/list`, `resources/read`, `prompts/get` and so on)
-- Explain the three lifecycle phases in order
-- Read a JSON-RPC request, response, notification and error
-- Explain why MCP uses JSON-RPC and not plain REST
-- Walk through the three-step initialization handshake and version negotiation
-- Say what capability negotiation declares, and why `tools/list` is still needed after it
-- Explain elicitation, and why it is not human-in-the-loop
-
 **Builds on:** [Chapter 2](02-primitives-and-architecture.md). The operation phase, the transports and shutdown are in [Chapter 4](04-operation-transports-and-shutdown.md).
 
 ## 3.1 Who starts each primitive?

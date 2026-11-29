@@ -2,14 +2,6 @@
 
 *The five pieces every Joule setup reuses, in one place: destinations, booster and formation, Work Zone, Identity Provisioning and AI units.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Use it for:** a quick lookup while you work through chapters 3 to 16
-> - **What it is:** a summary of what the book already says; no new sources
-> - **Level:** reference
-> - **Builds on:** [Global account tools](../sap-btp/btp-global-account-tools.md), [Subaccount walkthrough](../sap-btp/btp-subaccount-walkthrough.md), [Identity and trust](../sap-btp/btp-identity-trust-federation.md), [Joule for Consultants](joule-for-consultants.md), [The Joule family](joule-family.md)
-> - **Last checked:** 21 Nov 2026
-
 ## 38.1 How the blocks fit
 
 ```mermaid

@@ -2,20 +2,6 @@
 
 *Build an agent that spots an unexpected cost increase, finds the cost centers it hits, proposes a revised budget, asks for approval and only then writes the change to SAP S/4HANA Cloud. My notes on SAP's 20-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Automate Budget Variance Management for Cost Centers with a Custom Joule Agent](https://developers.sap.com/tutorials/budget-variance-agent) by Martin Plummer · about 20 min · beginner · SAP runs it on a pre-release Joule Studio
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The screen map is my own sketch; each step links to SAP's real screens.
-> - **You need:** Joule Studio, and an SAP S/4HANA Cloud system with financial planning data and a cost center hierarchy
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4), [the balance confirmation notes](notes-balance-confirmation-agent.md) (chapter 26)
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Write an intent statement that covers what the agent does, its data, its decisions and its guardrails
-- Check an intent fit score and a PRD for an agent that **writes** to SAP, not just reads
-- Deploy an agent to the development landscape and know how users then reach it
-
 ## 27.1 What you build
 
 An agent for the moment a cost shock hits mid-year, for example an energy price rise. It detects the jump, works out which cost centers are affected, recalculates the remaining periods' budget, drafts an approval email with a chart, and writes the new budget back once someone approves.

@@ -2,28 +2,6 @@
 
 *Why a business cannot accept "mostly right" from AI, and what law, SAP's own policy and SAP's contract terms require of anyone who builds or deploys it.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:**
->   - the EU AI Act's risk levels and dates
->   - SAP's ten AI ethics principles, its red lines and high-risk criteria
->   - how SAP assesses a use case and runs it through a five-phase lifecycle
->   - how bias gets into models and how to reduce it
->   - the safeguards SAP's AI stack offers, and what SAP's AI Terms put on the customer
-> - **You will build:** a small masking step that removes names, contact data and gendered words before a CV reaches an LLM, and restores them afterwards
-> - **Level:** beginner to intermediate · **Time:** about 40 minutes
-> - **Builds on:** [The SAP AI landscape](sap-ai-landscape.md) and [Prompt engineering](prompt-engineering.md)
-> - **Last checked:** 20 Nov 2026
-
-**After this chapter you can:**
-
-- Place an AI use case in the EU AI Act's risk levels
-- Name SAP's ten AI ethics principles and the red lines no SAP use case may cross
-- Explain SAP's AI ethics assessment process and its five-phase Business AI lifecycle
-- Pick the right level of human oversight: HITL, HOTL or HIC
-- Configure the safeguards: content filtering, data masking, grounding and an AI notice
-- Explain who is responsible for AI output and agent actions under SAP's AI Terms
-
 ## 6.1 Why "mostly right" is not good enough
 
 - A wrong unicorn picture for a child is harmless. A wrongly approved payment, a biased hiring shortlist or a false compliance answer costs money, people and trust.

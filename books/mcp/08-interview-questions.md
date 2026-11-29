@@ -2,13 +2,6 @@
 
 *The production questions interviewers ask after "what is MCP?", a quick-fire self-test, and a system design round.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **What it is:** 8 production questions with tested answers, 24 click-to-reveal quick-fire questions, 4 system design problems and a one-page revision map
-> - **How to use it:** answer aloud first, then reveal; for design problems, follow the answer skeleton below
-> - **Level:** intermediate to senior · **Time:** about 60 minutes per full pass
-> - **Builds on:** every earlier MCP chapter
-
 **How to use this chapter**
 
 - Eight production-style questions from the course's own interview file, each with a short answer

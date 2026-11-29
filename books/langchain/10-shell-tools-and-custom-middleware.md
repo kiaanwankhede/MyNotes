@@ -1,23 +1,5 @@
 # Chapter 10: Shell tools and custom middleware
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** a shell-tool agent and your own middleware with hooks, jumps and ordering
-> - **Level:** intermediate to advanced · **Time:** about 45 minutes
-> - **Builds on:** [Chapter 7](07-middleware.md) (the hooks and the loop), [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md) and [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md) (the prebuilt middlewares). Runtime and human-in-the-loop in depth are in [Chapter 11](11-runtime-and-human-in-the-loop.md).
-
-**After this chapter you can:**
-
-- Explain how coding assistants edit real files, and wire a shell into an agent
-- Choose an execution policy and know what each one does and does not protect
-- Name the six hooks, and say which run once and which run on every loop
-- Write custom middleware with decorators and with a class
-- Switch models at run time with `wrap_model_call`
-- Extend a prebuilt middleware by subclassing
-- Predict the order in which several middlewares run
-- Stop dangerous shell commands, and explain why a blocklist is not enough
-- Turn business rules into one class-based middleware with its own state
-
 ## 10.1 `ShellToolMiddleware`: build your own "Claude Code"
 
 **The question:** how do Claude Code, Cursor or GitHub Copilot create and edit real files on your machine?

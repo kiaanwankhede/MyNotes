@@ -11,15 +11,6 @@
 > - **Level:** advanced · **Time to rebuild:** a day or more
 > - **Builds on:** [Langchain Ch 4](../langchain/04-structured-output.md), [Ch 5](../langchain/05-tools.md), [Ch 6](../langchain/06-agents-and-memory.md), [LLM Ch 3](../llm/03-inside-the-model.md), [Pydantic](../pydantic/01-why-pydantic-and-basemodel.md)
 
-**After this chapter you can:**
-
-- Explain what Meridian does and name every technology in it
-- Trace a document question and a purchase audit through the system
-- Say why the code is split into packages, and what depends on what
-- Run the audit locally and check the document answers against the sample PDFs
-- Deploy it to Google Cloud, know what costs money, and switch it off
-- Answer interview questions on RAG, agents and deployment
-
 **Builds on:** [LangChain Ch4](../langchain/04-structured-output.md) (structured output), [LangChain Ch5](../langchain/05-tools.md) (tools), [LangChain Ch6](../langchain/06-agents-and-memory.md) (agents). Pydantic is used for request shapes.
 
 > **Status of these notes.** Built from the README, `DEPLOY.md`, the four sample PDFs and, for settings, logging and document Q&A, the backend code (3.3 to 3.8), which was run with stand-ins for Google's services. The Dockerfile and `deploy.yml` are not covered. The **frontend is left out** at your request. **Nothing was deployed.**

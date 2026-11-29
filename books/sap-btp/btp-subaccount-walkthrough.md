@@ -2,24 +2,6 @@
 
 *What a subaccount offers the apps that run in it: the overview page, environments, the three kinds of service, custom-app binding, and connections to other systems.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the subaccount menu, enabling environments, the Application / Service / Environment types, SaaS vs PaaS on BTP, binding services to a custom app, and destinations vs Cloud Connector
-> - **You will build:** a Cloud Foundry space with a deployed app bound to an XSUAA instance (Assignment 2, Part 2)
-> - **Level:** intermediate · **Time:** about 40 minutes
-> - **Builds on:** [Users, role collections and access at every level](btp-users-role-collections.md)
-> - **Last checked:** 20 Nov 2026
-
-**After this chapter you can:**
-
-- Read a subaccount's overview: entitlements, subdomain, subaccount (tenant) ID, production flag and environment
-- Enable Cloud Foundry, and explain why Kyma or ABAP only appear once entitled
-- Sort any marketplace item into Application, Service or Environment, and say where it shows up after you create it
-- Tell SaaS from PaaS on BTP, including the AI Launchpad exception
-- Pick the right runtime environment when creating an instance, and explain "Other"
-- Deploy an app to a space and bind a service to it
-- Explain destinations, Cloud Connector, and what multitenancy means on BTP
-
 ## 8.1 What a subaccount is for
 
 - A subaccount gives the apps inside it a place to run, plus features they share: users and roles, connections to other systems, environments.

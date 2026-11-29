@@ -2,13 +2,6 @@
 
 *In this tutorial, you will learn how to execute AI inferences and leverage Inference Observability in SAP AI Core to track, analyze, and improve model responses using feedback and labeling mechanisms.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Inference Observability & Feedback Workflow in SAP AI Core](https://developers.sap.com/tutorials/ai-core-genaihub-inference-observability) by Smita Naik · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-genaihub-inference-observability/)
-> - **Changes for this book:** page layout; steps numbered 33.1 to 33.8; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## You will learn
 
 - How to execute inference using orchestration or foundation models

@@ -2,20 +2,6 @@
 
 *A model returns text. Pydantic decides whether your code may trust it.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** validating raw model JSON, checking tool arguments before side effects, retry-with-errors, and native strict structured output
-> - **You will build:** the class's currency validator for raw LLM JSON, a validated tool that never calls the API with bad arguments, a retry loop, and a strict structured-output call
-> - **Level:** intermediate · **Time:** about 30 minutes
-> - **Builds on:** [Chapters 1 to 4](01-why-pydantic-and-basemodel.md) · **Leads to:** [Langchain Ch 4](../langchain/04-structured-output.md), [LLM Ch 2](../llm/02-the-agentic-loop-in-pure-python.md)
-
-**After this chapter you can:**
-
-- Validate a model's raw JSON reply, and clean the common broken forms first
-- Check tool arguments before any network call or side effect
-- Send `{field, problem}` errors back to the model and retry, with a cap
-- Use native strict structured output, and say what it does and doesn't guarantee
-
 ---
 
 ## 5.1 Model output is untrusted input

@@ -2,23 +2,6 @@
 
 *The global-account pages beyond entitlements: bringing your own hyperscaler database, setup wizards, and the map of every SAP system you own.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the global-account menu, Resource Providers for AWS or Azure databases, Boosters, and how Systems, Formations and Consent Requests connect your SAP landscape
-> - **You will build:** a formation plan for one integration scenario, and the CLI calls that bind a hyperscaler database to an app
-> - **Level:** beginner to intermediate · **Time:** about 30 minutes
-> - **Builds on:** [Choosing BTP services for a requirement](btp-services-for-a-requirement.md) and [the account-model chapter](btp-account-model-first-subscription.md)
-> - **Last checked:** 19 Nov 2026; a screenshot from the Lecture 2 recording added 29 Nov 2026
-
-**After this chapter you can:**
-
-- Name every item in the global account's left menu and say what it is for
-- Explain when a hyperscaler database beats HANA Cloud, and how it gets connected
-- Run a booster and say what it does that the manual path doesn't
-- Explain how a system gets into System Landscape: auto-discovery, token, or consent request
-- Explain what a formation is, when you need one, and what its statuses mean
-- Tell a customer ID, an S-user ID and an SAP Universal ID apart
-
 ## 6.1 The global account menu at a glance
 
 | Menu item | What it is for | Where covered |

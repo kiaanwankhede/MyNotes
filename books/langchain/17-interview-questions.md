@@ -1,12 +1,5 @@
 # Chapter 17: Interview questions
 
-> [!NOTE]
-> **📍 At a glance**
-> - **What this is:** the whole-book question bank, from basics to system design
-> - **How to use it:** read the question, answer aloud, then click to reveal. Each answer links to the chapter that teaches it
-> - **Level:** all levels · **Time:** about 60 minutes for one full pass
-> - **Also see:** the 🟢🟡🔴 interview corner at the end of every chapter
-
 **How to use this chapter**
 
 - The course's researched question file (21 questions and an 8-question warm-up) answered in short bullets

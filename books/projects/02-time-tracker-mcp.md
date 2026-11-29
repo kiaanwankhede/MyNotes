@@ -11,14 +11,6 @@
 > - **Level:** intermediate · **Time to rebuild:** about 2 hours
 > - **Builds on:** [MCP Ch 5](../mcp/05-building-mcp-servers.md), [MCP Ch 6](../mcp/06-deployment-and-building-a-client.md), [MCP Ch 7](../mcp/07-legacy-vs-modern-mcp.md)
 
-**After this chapter you can:**
-
-- Describe the TimeTrack project and how it grew across the classes
-- Explain "one database, two front doors" (REST and MCP)
-- Read the database layer and the three versions of `main.py`
-- Run the nine client demos and say what each teaches and what breaks on the modern protocol
-- Spot the risks: a raw SQL tool, an open public URL, temporary disks
-
 **Builds on:** [MCP Ch5](../mcp/05-building-mcp-servers.md) (building TimeTrack), [MCP Ch6](../mcp/06-deployment-and-building-a-client.md) (deploy and client), [MCP Ch7](../mcp/07-legacy-vs-modern-mcp.md) (versions).
 
 > **Scope.** Python and text files only. The website files in `static/` (`.js`, `.html`, `.css`) were left out at your request.

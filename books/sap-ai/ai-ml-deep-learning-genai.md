@@ -2,26 +2,6 @@
 
 *Four terms that get used as if they meant the same thing. They are four nested layers, and knowing which one a product really uses tells you what it can and cannot do.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:**
->   - the four nested layers
->   - AI that does not learn, and the three ways machines learn
->   - how a neural network trains
->   - what generative AI adds, and what a "model" actually is
-> - **You will build:** a one-neuron classifier trained over many epochs, and a confidence threshold that answers "unknown"
-> - **Level:** beginner · **Time:** about 40 minutes
-> - **Builds on:** nothing; this is where the AI fundamentals start. Read it before [The SAP AI landscape](sap-ai-landscape.md) if AI is new to you
-> - **Last checked:** 20 Nov 2026
-
-**After this chapter you can:**
-
-- Place any AI product in the right layer: AI, machine learning, deep learning or generative AI
-- Explain supervised, unsupervised and reinforcement learning with an everyday example each
-- Describe what happens in training: weights, epochs, loss and test data
-- Explain why a two-class image model labels an unrelated photo with high confidence, and how to guard against it
-- Say what you download when you "download a model"
-
 ## 3.1 Four nested layers
 
 - Think of a Russian doll: each layer sits inside the one around it.

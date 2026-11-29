@@ -2,12 +2,6 @@
 
 *Every term from the course, A to Z, in one line each, with a link to where it is taught.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **What it is:** 156 entries from the whole course and the 2026 review, plus look-alike pairs that interviewers like to test
-> - **How to use it:** search the page (Ctrl+F or "Find in page"), or start from the topic map below
-> - **Level:** all · **Time:** look-ups; or one letter a day for revision
-
 - Definitions are reworded; each links to the chapter that teaches the term
 
 ### Topic map

@@ -15,12 +15,6 @@
 > **Short write-up**
 > - This project is documented briefly from the class material. More may be added later
 
-**After this chapter you can:**
-
-- Describe a no-code MCP project built from connectors
-- Explain "brain decides, tools act"
-- Avoid the headline-count mistake from the live run
-
 **Builds on:** [MCP Ch3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md), 3.11.
 
 ## 4.1 What it is

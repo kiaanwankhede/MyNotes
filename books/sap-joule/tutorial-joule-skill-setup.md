@@ -2,22 +2,6 @@
 
 *The groundwork before any Joule skill can run: a test environment, and two destinations that let your skills reach an SAP system and a third-party service.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP tutorial:** [Setup Environment and Connectivity for Joule Skills](https://developers.sap.com/tutorials/joulestudio-skill-environment-setup.html) (part 1 of 5 in *Build Your First Joule Skill in Joule Studio, Classic Edition*)
-> - **You will build:** a test environment, and two destinations (`S4HANA_MOCK`, `Badge_Service`) linked to it
-> - **You need:** a BTP subaccount with Joule and Joule Studio Classic set up; admin rights in the control tower and the cockpit
-> - **Level:** beginner · **Time:** about 20 minutes (SAP's estimate)
-> - **Concepts:** [Joule Studio Classic](joule-studio-classic.md), 3.3
-> - **Quick reference:** [Joule setup building blocks](reference-joule-setup-building-blocks.md) (destinations, booster, Work Zone, IPS, AI units)
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Create or activate an environment for testing Joule skills
-- Create a destination with the three properties action projects need
-- Link a destination to the environments that may use it
-
 ## 5.1 What you build
 
 ```mermaid

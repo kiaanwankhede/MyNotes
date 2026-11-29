@@ -1,20 +1,5 @@
 # Chapter 8: Prebuilt middleware: limits, fallback and PII
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** limits, fallbacks and PII protection with prebuilt middleware
-> - **Level:** intermediate · **Time:** about 30 minutes
-> - **Builds on:** [Chapter 7](07-middleware.md) (the hooks, summarization, human-in-the-loop). To-do lists, tool selection, tool errors, tool retry and tool emulation are in [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md).
-
-**After this chapter you can:**
-
-- Cap cost with model call and tool call limits (run vs thread)
-- Survive a provider outage with model fallback, without letting it hide a typo or a bad key
-- Keep personal data away from the model with `PIIMiddleware`, including custom detectors
-- Explain why a hash is one-way, and give a tool the real value through a token vault
-- Explain the difference between a guardrail and middleware
-- Combine several middlewares and decide between LangChain and LangGraph
-
 ## 8.1 `ModelCallLimitMiddleware`
 
 **Why:** cost. An agent that makes 100 model calls in one run costs real money, and there was no built-in cap.

@@ -2,22 +2,6 @@
 
 *Ship a server so anyone can connect, then write the client yourself and see the whole loop with no app in between.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** one file serving two transports, deploying to Prefect Horizon, connecting hosts to a remote server, servers with no API underneath, and harness engineering: building your own client
-> - **You will build:** a deployed server, and a client loop that lists tools, asks a model, calls tools and answers
-> - **Level:** intermediate · **Time:** about 60 minutes
-> - **Builds on:** [Chapter 5](05-building-mcp-servers.md). **Leads to:** [Chapter 7](07-legacy-vs-modern-mcp.md)
-
-**After this chapter you can:**
-
-- Explain why a local server is not enough, and when to use STDIO or HTTP
-- Run the same server as a STDIO-only server or as a full web application
-- Prepare a clean repository and deploy an MCP server to Prefect Horizon
-- Connect a host to a deployed server
-- Explain why you sometimes need your own MCP client, and build the agent loop
-- Answer common questions about gateways, read-only servers and state
-
 **Builds on:** [Chapter 4](04-operation-transports-and-shutdown.md) (transports), [Chapter 5](05-building-mcp-servers.md) (TimeTrack and mounting rules).
 
 ## 6.1 From "works on my machine" to "anyone can use it"

@@ -2,22 +2,6 @@
 
 *In the new Joule Studio, a one-sentence intent becomes a tested HR agent: intent, requirements, specification, code, tests and an optional deployment.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP tutorial:** [Use Joule Studio to Create an HR Onboarding Assistant](https://developers.sap.com/tutorials/joule-studio-hr-onboarding-assistant.html)
-> - **You will build:** an *HR Virtual Assistant* agent that answers HR questions, analyses simulated workforce data and flags attrition risks
-> - **You need:** Joule Work and the new Joule Studio. SAP's page says it is written for its pre-release Agent Lab, so screens may differ
-> - **Level:** beginner · **Time:** about 20 minutes (SAP's estimate)
-> - **Course use:** reference only. The class used the C_JSD practice system, and access to the new Studio was limited (Lecture 10)
-> - **Concepts:** [The new Joule Studio](joule-studio-intent-based.md), 4.2 to 4.4
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Start an agent with Quick Create from an intent statement
-- Follow and review each phase's output
-- Try the agent, read its test results and deploy it
-
 ## 11.1 What you build
 
 ```mermaid

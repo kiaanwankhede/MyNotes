@@ -2,22 +2,6 @@
 
 *What the market now wants from SAP people who work with AI, which certifications prove it, which Python skills matter for pro-code agents, and a routine for keeping up with a field that changes every month.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the T-shaped profile and forward-deployed roles, the SAP AI certifications and their formats, the Python libraries behind pro-code Joule agents, and a source-checked routine for staying current
-> - **You will build:** a typed tool schema with Pydantic, the pattern every pro-code agent uses for its inputs
-> - **Level:** beginner · **Time:** about 30 minutes
-> - **Builds on:** [The SAP AI landscape](sap-ai-landscape.md)
-> - **Last checked:** 21 Nov 2026
-
-**After this chapter you can:**
-
-- Explain why domain depth plus AI breadth (T-shaped) beats pure coding skill in AI projects
-- Pick the SAP certification that fits your role, and know each exam's format
-- Name the must-have Python libraries for pro-code agent work, and what each does
-- Set up a weekly routine that separates verified news from rumour
-- Judge an MCP server or AI tool for an SAP landscape: who maintains it, how it authenticates, and whether SAP's API policy allows it
-
 ## 2.1 What the market is looking for
 
 - Today's frontier models write working code from a single prompt. Writing Python is no longer what sets people apart.

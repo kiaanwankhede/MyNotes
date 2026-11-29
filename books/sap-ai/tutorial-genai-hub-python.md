@@ -2,27 +2,6 @@
 
 *Use one SAP service key to call OpenAI, Gemini and embedding models from Python, through SAP AI Core's generative AI hub, with structured output, streaming and tool calls.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Sources:**
->   - the course's `aicore-handson` folder: README and `native-client.ipynb`
->   - SAP's *SAP Cloud SDK for AI (Python)* docs and release notes (v7.2.0 docs, read 21 Nov 2026)
->   - SAP's tutorial *Set up Generative AI Hub in SAP AI Core*
-> - **You will build:** a notebook that signs in with a service key, lists your model deployments, then calls chat, the Responses API, structured output, Gemini, streaming, a tool and embeddings
-> - **You need:**
->   - SAP AI Core on the **extended** plan (the generative AI hub needs it), and a service key
->   - Python 3.12, VS Code or the Antigravity IDE with the Python and Jupyter extensions (Google Colab works in a browser if you can't install anything)
-> - **Level:** beginner to intermediate · **Time:** about 15 minutes to set up
-> - **Concepts:** [Inside a large language model](llm-prompt-to-answer.md), [Prompt engineering](prompt-engineering.md)
-> - **Last checked:** 21 Nov 2026; screenshots and the AI Launchpad deployment steps from the Lecture 15 recording added 29 Nov 2026
-
-**After this tutorial you can:**
-
-- Turn an SAP AI Core service key into the SDK's settings, without putting secrets in code
-- Find your model deployments and call a model by name or by deployment ID
-- Get typed answers with Pydantic, stream long answers, and let a model call your function
-- Create embeddings for search and RAG
-
 ## 9.1 How a call travels
 
 ```mermaid

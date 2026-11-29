@@ -2,13 +2,6 @@
 
 *In this tutorial, you will learn how to use SAP RPT-1 — SAP's Relational Pretrained Transformer — to run regression and classification predictions on structured business data*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Strategic Prediction with SAP RPT-1: A Comprehensive Guide](https://developers.sap.com/tutorials/ai-core-genaihub-sap-rpt-model-usage) by Smita Naik · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-genaihub-sap-rpt-model-usage/)
-> - **Changes for this book:** page layout; steps numbered 38.1 to 38.8; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## You Will Learn
 - What SAP RPT-1 is, how it works, and when to use it
 - How to deploy SAP RPT-1 using SAP AI Launchpad, Python SDK, and Bruno

@@ -2,22 +2,6 @@
 
 *Every agent framework runs one small loop underneath. Write it once by hand and LangChain, LangGraph and CrewAI stop being magic.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** tool schemas, the agentic loop, several tool calls per reply, and a loop that never crashes on bad model output
-> - **You will build:** `run_agent` from scratch, the class's Project Zero terminal chat, and its three-tool Streamlit app
-> - **Level:** intermediate · **Time:** about 50 minutes
-> - **Builds on:** [Python Ch 3](../python/03-anatomy-of-an-agent.md) and [Chapter 3](03-inside-the-model.md) · **Leads to:** [Langchain Ch 1](../langchain/01-introduction-to-langchain.md), where `create_agent` runs this loop for you
-
-**After this chapter you can:**
-
-- Write a tool schema, and explain why the model never sees your function
-- Write the agent loop without a framework, including several tool calls in one reply
-- Explain why the model is called again after a tool runs
-- Make the loop survive unknown tools, bad JSON, wrong arguments and crashing tools
-- Trace the class's build from a keyword router to a model that chooses, and fix its bugs
-- Keep chat memory in a terminal list and in Streamlit's `session_state`
-
 ---
 
 ## 2.1 The three facts the loop rests on

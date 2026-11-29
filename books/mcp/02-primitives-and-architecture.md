@@ -2,22 +2,6 @@
 
 *One host, one client per server, three primitives. Get this picture right and the rest of MCP follows.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** host, client and server and who talks to whom, the two transports, the token cost of many servers, and tools vs resources vs prompts
-> - **You will build:** a first MCP server with FastMCP, inspected live and from code
-> - **Level:** beginner · **Time:** about 45 minutes
-> - **Builds on:** [Chapter 1](01-why-mcp-exists.md). **Leads to:** [Chapter 3](03-lifecycle-json-rpc-and-capability-negotiation.md)
-
-**After this chapter you can:**
-
-- Name the three participants (host, client, server) and say who talks to whom
-- Explain why each server gets its own dedicated client
-- Name the two transports and the protocol underneath
-- Explain the token cost of connecting many servers
-- Tell tools, resources and prompts apart, and say when each fits
-- Build, run and inspect a first MCP server with FastMCP
-
 **Builds on:** [Chapter 1](01-why-mcp-exists.md). The messages on the wire and the connection lifecycle are in [Chapter 3](03-lifecycle-json-rpc-and-capability-negotiation.md). Operation, transports and shutdown are in [Chapter 4](04-operation-transports-and-shutdown.md). Building servers properly is in [Chapter 5](05-building-mcp-servers.md).
 
 ## 2.1 The three participants

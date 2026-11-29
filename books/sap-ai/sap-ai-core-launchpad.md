@@ -2,22 +2,6 @@
 
 *Where SAP's AI models run, how you reach them without code, and how a company keeps prompts, models and quotas under control.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** what AI Core, the generative AI hub, AI Launchpad and the SAP Cloud SDK for AI each do; workspaces and resource groups; the model library; chat, prompt editor, prompt management and optimisation; rate limits; what it costs
-> - **You will build:** an AI Launchpad connection to AI Core, a reusable prompt template with variables, and a versioned copy of it
-> - **Level:** beginner to intermediate · **Time:** about 60 minutes
-> - **Builds on:** [Prompt engineering](prompt-engineering.md) (chapter 5), [Global account, subaccount and your first subscription](../sap-btp/btp-account-model-first-subscription.md) (SAP BTP chapter 4)
-> - **Last checked:** 22 Nov 2026; screenshots and click steps from the Lecture 13 recording added 29 Nov 2026
-
-**After this chapter you can:**
-
-- Explain AI Core, the generative AI hub, AI Launchpad and the SDK in one minute each
-- Connect AI Launchpad to an AI Core instance and pick the right resource group
-- Choose a model by what it can do, and know what reasoning models cost you
-- Build, save and version a prompt template with system, user and assistant parts and variables
-- Cap a team's model usage with rate limits, and explain the bill
-
 ## 7.1 Three pieces, two ways in
 
 - **Why it matters:** every "SAP AI" project, from a chat app to a RAG service, sits on these pieces. Mixing them up is the most common beginner mistake.

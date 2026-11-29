@@ -2,13 +2,6 @@
 
 *Build portable AI code with Docker and use it with SAP AI Core.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Build a House Price Predictor with SAP AI Core](https://developers.sap.com/tutorials/ai-core-code) by Dhrubajyoti Paul · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-code/)
-> - **Changes for this book:** page layout; steps numbered 42.1 to 42.16; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed; 7 screenshot(s) missing in SAP's source marked as such
-> - **Last checked:** 21 Nov 2026
-
 ## Prerequisites
 - A BTP global account
 If you are an SAP Developer or SAP employee, please refer to the following links ( **for internal SAP stakeholders only** ) - 

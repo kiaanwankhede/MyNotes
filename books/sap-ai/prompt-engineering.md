@@ -2,27 +2,6 @@
 
 *Modern models are smart enough that most "prompt tricks" no longer matter. The few techniques that still do are about being specific, showing an example, and giving the model the facts it lacks.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:**
->   - what a prompt is, and why prompting is "Software 3.0"
->   - zero-shot and few-shot prompting
->   - chain-of-thought and reasoning models, role and system prompts, and ReAct
->   - structured output and context injection
->   - how to prompt a grounded assistant such as Joule for Consultants
-> - **You will build:** a one-shot prompt with a system message, and a parser that rejects any reply that is not the JSON you asked for
-> - **Level:** beginner · **Time:** about 35 minutes
-> - **Builds on:** [Inside a large language model](llm-prompt-to-answer.md)
-> - **Last checked:** 20 Nov 2026
-
-**After this chapter you can:**
-
-- Explain why prompting replaced much of the coding and training work for language tasks
-- Turn a vague prompt into a specific one, with role, context, format and an example
-- Decide when chain-of-thought instructions still help, and when they are wasted
-- Ask for structured output and validate it in code
-- Write prompts that get better answers from a retrieval-based assistant
-
 ## 5.1 What a prompt is, and Software 3.0
 
 - A **prompt** is everything you send the model: the instruction, the question, any context and any examples.

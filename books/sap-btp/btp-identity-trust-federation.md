@@ -2,23 +2,6 @@
 
 *Replacing sap.com logins with your own identity provider: SAP Cloud Identity Services, SAML and OpenID Connect trust, platform vs application trust, shadow users, and role collections assigned from groups at login.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** what an identity provider does, why companies replace the default one, the parts of SAP Cloud Identity Services, SAML vs OIDC, platform vs application trust, shadow users, federated authorization
-> - **You will build:** your own Identity Authentication tenant, an OIDC trust from a subaccount, groups that map to role collections at login, and a platform trust for the cockpit
-> - **Level:** intermediate · **Time:** about 45 minutes
-> - **Builds on:** [Users, role collections and access at every level](btp-users-role-collections.md) and [Directories, landscape tiers and commercial models](btp-directories-tiers-commercial-models.md)
-> - **Last checked:** 20 Nov 2026
-
-**After this chapter you can:**
-
-- Explain identity provider, service provider, trust, SSO, authentication and authorization in plain words
-- Get an Identity Authentication tenant from BTP and onboard its first administrator and users
-- Set up subaccount trust both ways: SAML metadata exchange and the OIDC "Establish Trust" wizard
-- Tell platform trust (global account) from application trust (subaccount), and log on to the cockpit through your own tenant
-- Explain shadow users, and what happens when their automatic creation is switched off
-- Map identity-provider groups to role collections so access is granted at login, with no manual assignment
-
 ## 10.1 Why an identity provider: one login for many systems
 
 **The old way**

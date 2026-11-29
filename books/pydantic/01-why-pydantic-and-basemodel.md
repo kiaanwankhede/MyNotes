@@ -2,21 +2,6 @@
 
 *Type hints describe what you hope for. Pydantic checks what you actually got.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** why hints protect nothing at run time, `BaseModel` coercion and errors, `model_config` switches, v1 vs v2
-> - **You will build:** the class's signup form, three ways (plain class, dataclass, `BaseModel`), and a currency model that rejects messy LLM output
-> - **Level:** beginner · **Time:** about 30 minutes
-> - **Builds on:** [Python Ch 2](../python/02-python-refresher.md)
-
-**After this chapter you can:**
-
-- Show, in code, why type hints and dataclasses don't stop bad data
-- Define a `BaseModel` with required and optional fields, and read its errors
-- Predict what lax coercion does with `"28"`, `28.5` and `"True"`
-- Convert between dicts, JSON text and models, and produce a JSON schema
-- Pick the `model_config` switches a boundary needs, and read v1 snippets
-
 ---
 
 ## 1.1 Why it exists

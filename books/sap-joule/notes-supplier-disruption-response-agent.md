@@ -2,21 +2,6 @@
 
 *Build, on your own laptop, an agent that takes a supplier disruption (what, where, since when), finds the open purchase orders and scheduling agreements at risk in SAP S/4HANA Public Cloud, scores them HIGH, MEDIUM or LOW, and labels every statement as fact, assumption or recommendation. My notes on SAP's 40-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Build a Supplier Disruption Response Agent on SAP S/4HANA](https://developers.sap.com/tutorials/build-a-supplier-disruption-response-agent-on-sap) by Paulina Bujnicka · about 40 min · intermediate
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The CLI commands and the YAML block are SAP's sample code, which that licence publishes under Apache 2.0. The screen map is my own sketch; each step links to SAP's real screens.
-> - **You need:** Joule Work and Joule Studio, VS Code, the Joule Studio CLI (`jl`) and a supported coding agent (SAP uses OpenCode). No starter repo.
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4). The other notes in this section use the web workspace; this one uses the **local / CLI** route.
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Run Joule Studio's intent-based development (IBD) from a terminal with a coding agent
-- Keep the generated design to the APIs your tenant actually has
-- Find the model setting, the scoring thresholds, the output labels and the offline test pattern in generated code
-- Deploy in mock-data mode and trace a run milestone by milestone
-
 ## 32.1 What you build, and the two ways to use Joule Studio
 
 | Mode | For | How you work |

@@ -2,30 +2,6 @@
 
 *How to build your own Joule skills and agents in the low-code Joule Studio inside SAP Build, test them safely and release them to your company's Joule.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:**
->   - how Joule Studio Classic differs from the new Joule Studio
->   - what a subaccount needs before you can build, and where the tool opens
->   - the control tower: environments, destinations and deployed capabilities
->   - every setting of a Joule skill and a Joule agent, and what it changes
->   - how destinations and action projects connect a skill to a real system
->   - how to test with the timeline, avoid ambiguous routing, and deploy to production
-> - **You will build:** a small simulation of a skill and an agent calling the same API, where only the agent recovers from a failure
-> - **Level:** beginner to intermediate · **Time:** about 45 minutes
-> - **Builds on:** [The Joule family](joule-family.md) and [Inside a subaccount](../sap-btp/btp-subaccount-walkthrough.md)
-> - **Quick reference:** [Joule setup building blocks](reference-joule-setup-building-blocks.md) (destinations, booster, Work Zone, IPS, AI units)
-> - **Last checked:** 21 Nov 2026; screenshots and click steps from the Lecture 9 recording added 29 Nov 2026, and from Lecture 15 (environments, release and deploy, a SuccessFactors API) the same day
-
-**After this chapter you can:**
-
-- List the subscriptions and licences Joule Studio Classic needs
-- Use the control tower to manage environments and destinations
-- Build a skill that sends a message or calls an API through a destination variable
-- Configure an agent: expertise, instructions, models, step limit, tools and output
-- Read the test timeline, remove ambiguous routing, and deploy a project to a shared environment
-- Choose between a standalone and a shared Joule, pick destinations per environment, and upgrade a deployed version
-
 ## 3.1 Classic and new Joule Studio
 
 | | Joule Studio Classic | New Joule Studio |

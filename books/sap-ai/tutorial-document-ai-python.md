@@ -2,25 +2,6 @@
 
 *Send an invoice PDF to SAP Document AI, get its header fields and line items back as JSON, then check the result in code before anyone pays.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Sources:**
->   - the course's `document-ai` folder: README, `document_ai.py`, `utils.py`, and a real `result.json`
->   - SAP's *SAP Document AI* product page (read 21 Nov 2026)
->   - the `sap-business-document-processing` Python library, version 0.4.1
-> - **You will build:** a script that lists what Document AI can extract, extracts an invoice, saves `result.json`, and flags low-confidence fields and totals that don't add up
-> - **You need:** an SAP Document AI service instance and its service key, Python 3.12, and a sample invoice PDF
-> - **Level:** beginner to intermediate
-> - **Concepts:** [Inside a subaccount](../sap-btp/btp-subaccount-walkthrough.md) (service keys), [Responsible AI](responsible-ai-ethics-governance.md) (personal data)
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Connect to Document AI with a service key kept in a `.env` file
-- Choose the header fields and line items to extract from an invoice
-- Read a result: values, raw text, confidence, page and position
-- Check totals and confidence in code, and know why that step is not optional
-
 ## 10.1 What Document AI does
 
 ```mermaid

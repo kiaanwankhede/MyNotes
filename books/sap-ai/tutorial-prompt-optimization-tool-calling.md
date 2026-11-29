@@ -2,13 +2,6 @@
 
 *This tutorial demonstrates how to use Prompt Optimization in SAP AI Core for tool calling scenarios using a BFCL v3 dataset. The process loads and normalizes a BFCL v3 parallel-multiple dataset, splits it into train and test sets, uploads all files to AI Core's built-in dataset storage, registers a dataset artifact, pushes a base prompt template to the Prompt Registry, and runs an optimization execution targeting Gemini 2.5 Pro with GPT-4o as the reference model using the `JSON_Match` metric. After completion, the optimized prompt is retrieved from the registry and compared against the base prompt through live inference via the Orchestration Service.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Prompt Optimization with Tool Calling](https://developers.sap.com/tutorials/prompt-optimization-tool-calling) by Smita Naik · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/prompt-optimization-tool-calling/)
-> - **Changes for this book:** page layout; steps numbered 35.1 to 35.15; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed; 2 screenshot(s) missing in SAP's source marked as such
-> - **Last checked:** 21 Nov 2026
-
 ## You will learn
 - How to load and normalize BFCL v3 parallel-multiple data into the SAP optimizer golden format.
 - How to upload train, test, tools, and prompt template files to AI Core dataset storage.

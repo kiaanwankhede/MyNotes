@@ -2,20 +2,6 @@
 
 *Build an agent that picks the cable roll, or set of rolls, that covers a work order with the least offcut, looks at other locations when local stock is short, and proposes a stock transfer for the planner to approve. My notes on SAP's 30-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Optimize Cable Roll Selection for Work Orders with a Custom Joule Agent](https://developers.sap.com/tutorials/cable-roll-optimizer-agent) by Ilya Belozerov · about 30 min · beginner · SAP runs it on a pre-release Joule Studio
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The screen map is my own sketch; each step links to SAP's real screens.
-> - **You need:** Joule Studio, and SAP S/4HANA Cloud with production orders that need cable (PP), batch stock in several storage locations (MM/WM), and stock transfer orders enabled (MM)
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4), [the balance confirmation notes](notes-balance-confirmation-agent.md) (chapter 26)
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Write an intent that makes Joule Studio build a deterministic optimiser, not an LLM guess
-- Read the engine-versus-LLM boundary and the guardrails in a PRD
-- Check that an MCP server's write access is limited to one approved action
-
 ## 30.1 What you build
 
 An agent for production planners. When a work order needs a length of cable, it chooses the rolls that cover it with the least waste.

@@ -2,21 +2,6 @@
 
 *The model is the agent's reasoning engine: how to create it, tune it, call it and read what it returns.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** `init_chat_model` and model classes, the parameters that change cost and reliability, messages, `invoke` / `stream` / `batch`, reasoning effort, token tracking, prompt templates
-> - **You will build:** model calls with parameters, messages, streaming, batching and prompt templates
-> - **Level:** beginner · **Time:** about 55 minutes
-
-**After this chapter you can:**
-
-- Call any model through one interface
-- Set the parameters that matter
-- Build message lists (and few-shot prompts)
-- Read everything inside a model reply
-- Choose between `invoke`, `stream` and `batch`
-- Write prompt templates without the brace bug
-
 **Before this:** [LLM, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md) (the loop by hand), [Chapter 1](01-introduction-to-langchain.md) and [Chapter 2](02-langchain-family-and-harness-engineering.md).
 
 ## 3.1 The first model call

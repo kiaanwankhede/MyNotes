@@ -2,24 +2,6 @@
 
 *Build a read-only agent that combines a customer's order history and margins from SAP S/4HANA Cloud with the open deal in SAP Sales Cloud, and tells the sales rep what discount range is safe, with the margin impact, the risk and the reason. My notes on SAP's 25-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Build an AI Sales Assistant Agent with Joule Studio, SAP Sales Cloud, and SAP S/4HANA Cloud](https://developers.sap.com/tutorials/build-an-ai-sales-assistant-agent) by Rebecca Yang · about 25 min · beginner · SAP runs it on a pre-release Joule Studio
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The screen map is my own sketch; each step links to SAP's real screens.
-> - **You need:**
->   - Joule Studio
->   - SAP S/4HANA Cloud: sales order history (Sales Order API), pricing and margin data (Pricing Conditions or Sales Order Simulation API)
->   - SAP Sales Cloud: open opportunities, deal stage and forecast (Opportunity API)
->   - some opportunity-to-order knowledge
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4), [the supplier performance notes](notes-supplier-performance-assistant-agent.md) (chapter 33, the same flow)
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Write a two-sentence intent for an agent that spans two SAP systems
-- Check a recommendation agent's guardrails: no writes, a margin floor, partial data, prompt injection
-- Fix the two most likely test failures and read the reasoning in Traces
-
 ## 34.1 What you build
 
 A discount adviser for the moment of negotiation. Today the rep combines order history (S/4HANA), the pipeline (Sales Cloud) and margin targets (S/4HANA pricing) in their head, sees the margin effect only after the order is posted, writes down no reason, and every rep discounts differently.

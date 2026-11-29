@@ -2,29 +2,6 @@
 
 *"Joule" names a whole family of SAP AI products. This chapter sorts them out, shows how assistants, agents and skills work together, and what each part costs.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:**
->   - which product someone means when they say "Joule"
->   - the four types of things Joule can do, from answering questions to changing data
->   - how Joule assistants, agents and skills divide the work, and why SAP built it in levels
->   - where to look up what SAP ships, and what a Business Value 3-Pager tells you
->   - how one Joule runtime serves every entry point, including Microsoft Teams
->   - what is free, what costs AI units, and what is billed at runtime
-> - **You will build:** a small router that picks an assistant, then an agent, then a skill, showing only what each step needs
-> - **Level:** beginner · **Time:** about 35 minutes
-> - **Builds on:** [The SAP AI landscape](../sap-ai/sap-ai-landscape.md) and [Joule for Consultants](joule-for-consultants.md)
-> - **Prices and dates:** re-check them on [Current facts to re-check](reference-current-facts.md)
-> - **Last checked:** 21 Nov 2026; screenshots and click steps from the Lecture 10 Part A recording added 29 Nov 2026
-
-**After this chapter you can:**
-
-- Name the members of the Joule family and say who uses each one
-- Explain the assistant → agent → skill levels and the problem they solve
-- Find an assistant's agents, pricing and value material in SAP Discovery Center
-- Describe how Joule is provisioned once and reused by every SAP product and by Microsoft 365 Copilot
-- Estimate what a Joule agent costs per month in AI units
-
 ## 2.1 "Joule" is a brand, not one product
 
 - A joule is a unit of energy. SAP took the word as the name for **its AI user experience**.

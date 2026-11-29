@@ -2,22 +2,6 @@
 
 *How to read SAP Discovery Center, and how one business requirement turns into a list of BTP services.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** how Discovery Center organises every BTP service, what each service page tells you, and how to map a real requirement to the services that deliver it
-> - **You will build:** a service map for a leave-management app, from IDE to dashboard
-> - **Level:** beginner · **Time:** about 25 minutes
-> - **Builds on:** [Global account, subaccount and your first service subscription](btp-account-model-first-subscription.md). **Leads to:** [Global account tools: Resource Providers, Boosters and System Landscape](btp-global-account-tools.md)
-> - **Last checked:** 19 Nov 2026
-
-**After this chapter you can:**
-
-- Filter Discovery Center by business solution area or by technical capability
-- Find a service's plans, regions, missions, roadmap, setup guide and support component on its page
-- Turn a list of business requirements into the BTP services that cover them
-- Explain why a Node.js app runs on Cloud Foundry or Kyma, and when the ABAP environment fits instead
-- Spot the items in the catalogue that are not BTP services, such as Cloud Connector
-
 ## 5.1 Discovery Center: the catalogue of every BTP service
 
 - **SAP Discovery Center** (`discovery-center.cloud.sap`) is a public website. Anyone can open it, with no login and no trial needed.

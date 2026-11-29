@@ -2,21 +2,6 @@
 
 *Add a filter to an action so a skill can search employees by first name, and let Joule compose the answer instead of a fixed message.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP tutorial:** [Create a Filter in an Action Project](https://developers.sap.com/tutorials/joulestudio-skill-action-filter.html) (part 4 of 5)
-> - **You will build:** a copy of the business partner action project with a `FirstName` filter, and the skill *SearchWithFirstName*
-> - **You need:** tutorials [5](tutorial-joule-skill-setup.md) and [6](tutorial-joule-action-projects.md)
-> - **Level:** beginner · **Time:** about 20 minutes (SAP's estimate)
-> - **Concepts:** [Joule Studio Classic](joule-studio-classic.md), 3.4 and 3.4a
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Copy a published action project into a new one
-- Add an input field to an action and use it in an OData `$filter`
-- Build a skill whose reply Joule writes itself from the outputs
-
 ## 8.1 What you build
 
 ```mermaid

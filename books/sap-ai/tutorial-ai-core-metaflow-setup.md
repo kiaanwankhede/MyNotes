@@ -2,13 +2,6 @@
 
 *Explore different ways of logging metrics during training. Compare generated models.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Set Up the Metaflow Library for SAP AI Core](https://developers.sap.com/tutorials/ai-core-metaflow-setup) by Karim Mohraz · about 20 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-metaflow-setup/)
-> - **Changes for this book:** page layout; steps numbered 49.1 to 49.8; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## Prerequisites
 - You have Docker Desktop installed.
 - You have created your first pipeline with SAP AI Core, using [this tutorial](https://developers.sap.com/tutorials/ai-core-code.html/#).

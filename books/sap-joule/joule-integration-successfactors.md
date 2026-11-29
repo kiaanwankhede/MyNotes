@@ -2,23 +2,6 @@
 
 *How an administrator switches Joule on in SAP SuccessFactors: register the system, run the booster, bring SuccessFactors roles into SAP Build Work Zone, sync users with IPS, and grant the permission.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Sources:** SAP's guide *Integrating Joule with SAP Solutions* (PUBLIC, 15 Nov 2024, course Drive), checked against SAP Help (read 21 Nov 2026). Where they differ, SAP Help's current version is used.
-> - **You will set up:** Joule for SuccessFactors users, customer-managed: system registration, booster, content provider `sfsf`, Identity Provisioning (IPS), and the *Access to Joule* permission
-> - **You need:** BTP global account admin, a SuccessFactors company integrated with Identity Authentication (IAS), SAP Build Work Zone with an instance and service key, and IPS admin rights
-> - **Level:** advanced (administrator)
-> - **Concepts:** [The Joule family](joule-family.md), [Customer- vs SAP-managed Joule](joule-studio-intent-based.md), [Tutorial 13](tutorial-joule-sac-analytical-insights.md) for the same Work Zone and IPS pattern
-> - **Quick reference:** [Joule setup building blocks](reference-joule-setup-building-blocks.md) (destinations, booster, Work Zone, IPS, AI units)
-> - **Last checked:** 21 Nov 2026
-
-**After this chapter you can:**
-
-- Choose between SAP-managed and customer-managed provisioning
-- Register a SuccessFactors system and run the Joule booster for it
-- Configure the content provider and IPS so Joule knows each user's SuccessFactors roles
-- Grant the Joule permission and know how long changes take
-
 ## 15.1 What you set up
 
 ```mermaid

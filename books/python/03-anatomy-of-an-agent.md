@@ -2,20 +2,6 @@
 
 *An agent is plumbing between a brain, a memory and some tools. Build each part by hand and you will recognise it in every framework.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** statelessness, model vs chatbot vs agent, calling providers through one interface, and what turns a toy agent into a product
-> - **You will build:** a fake LLM client, a provider wrapper, and the class's Trip Planner agent with three validated tools and a memory
-> - **Level:** beginner to intermediate · **Time:** about 35 minutes
-> - **Builds on:** [Chapter 2](02-python-refresher.md), [LLM Ch 3](../llm/03-inside-the-model.md) · **Leads to:** [LLM Ch 2](../llm/02-the-agentic-loop-in-pure-python.md)
-
-**After this chapter you can:**
-
-- Tell a model, a chatbot and an agent apart, and explain why "memory" is a list you resend
-- Call Groq, OpenRouter and OpenAI with one SDK, and fall back to a fake client without a key
-- Build an agent class with a brain, validated tools and a memory, as the class does in files `_11` to `_14`
-- List what the class agent still lacks, and fix the first gaps: system prompt, tool results in memory, caught errors, bounded memory
-
 ---
 
 ## 3.1 Model, chatbot, agent

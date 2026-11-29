@@ -1,22 +1,5 @@
 # Chapter 11: Runtime and human-in-the-loop
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** context-aware tools and prompts, and a full human-in-the-loop approval flow
-> - **Level:** intermediate to advanced · **Time:** about 50 minutes
-> - **Builds on:** [Chapter 6](06-agents-and-memory.md) (checkpointer, store, context basics), [Chapter 7](07-middleware.md) (hooks, first look at HITL) and [Chapter 10](10-shell-tools-and-custom-middleware.md) (hook signatures). MCP, the next topic in the course, starts in the MCP book.
-
-**After this chapter you can:**
-
-- Explain what runtime is and name its five components
-- Pass per-run data with `context_schema` and `context=`
-- Read context and long-term memory inside tools with `ToolRuntime`
-- Say exactly what state, runtime and tool runtime each hold, and who receives what
-- Build a personalised system prompt with `dynamic_prompt`
-- Pause an agent for a human with `HumanInTheLoopMiddleware`, read the interrupt and resume it
-- Interrupt only when it matters, with a condition on the tool call's arguments
-- Keep amounts and identities out of model arguments, and handle a message that arrives while an approval is pending
-
 ## 11.1 The problem runtime solves
 
 - CineBot needs facts that are **not part of the conversation**: which customer is talking, whether they are a VIP, which cinema location this session belongs to

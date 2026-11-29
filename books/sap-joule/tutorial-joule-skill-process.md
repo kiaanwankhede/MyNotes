@@ -2,22 +2,6 @@
 
 *Let a Joule skill start an SAP Build Process Automation process, here an email to security when a badge is lost or stolen.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP tutorial:** [Consume an Automated Process in a Joule Skill](https://developers.sap.com/tutorials/joulestudio-skill-process.html) (part 5 of 5)
-> - **You will build:** a process *SendEmailToSecurity*, published to the library, and the skill *BadgeSecurity* that runs it
-> - **You need:** email configured for SAP Build Process Automation; the environment from [tutorial 5](tutorial-joule-skill-setup.md)
-> - **Level:** beginner · **Time:** about 30 minutes (SAP's estimate)
-> - **Not done in class:** the lecturer skipped it as mostly Process Automation, and left it as optional practice
-> - **Concepts:** [Joule Studio Classic](joule-studio-classic.md), 3.8
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Build and publish a simple automated process with inputs
-- Call it from a Joule skill and pass values to it
-- Check in monitoring that the process ran
-
 ## 9.1 What you build
 
 ```mermaid

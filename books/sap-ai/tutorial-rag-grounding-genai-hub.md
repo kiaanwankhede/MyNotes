@@ -2,29 +2,6 @@
 
 *Make a model answer from your own documents in two ways: in Python with LangChain and the SAP HANA Cloud vector engine, or without code in SAP AI Launchpad's grounding management.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Sources:**
->   - the course's notebook `rag_genaihub.ipynb` and its sample `policy.pdf`
->   - the course's sheet *Document Grounding in SAP AI Launchpad*
->   - the course Drive's *SAP AI Core, Generative AI Hub & AI Launchpad How-To Guide*, a third-party summary (claims checked against SAP)
->   - SAP Help: *Service Plans*, *Roles and Authorizations*, *Grounding Management*, *Build Your Orchestration Workflow*; SAP's AI Core trial page (all read 21 Nov 2026)
-> - **You will build:** a question-answering chain over a 27-page insurance policy, with chunks stored in SAP HANA Cloud; then the same idea with no code in AI Launchpad
-> - **You need:**
->   - SAP AI Core on the extended plan (or SAP's 30-day trial) and its service key ([chapter 9](tutorial-genai-hub-python.md))
->   - Code route: an SAP HANA Cloud instance with the vector engine
->   - No-code route: SAP AI Launchpad, and an object store on BTP
-> - **Level:** intermediate
-> - **Concepts:** [Prompt engineering](prompt-engineering.md) (RAG), [Hands-on: generative AI hub](tutorial-genai-hub-python.md)
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Split a PDF into chunks, embed them through the hub and store them in SAP HANA Cloud
-- Build a retrieval chain that answers only from those chunks
-- Set up document grounding in AI Launchpad and use it in an orchestration flow
-- Choose between the code route and the no-code route
-
 ## 12.1 Where the pieces sit
 
 | Piece | What it does | You use it to |

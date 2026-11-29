@@ -2,23 +2,6 @@
 
 *Build an agent that reads the closing task list, works out what is ready, blocked or at risk, and tells the controller what to do next, in order and with reasons. My notes on SAP's 20-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Guide Financial Closing Activities with an Intelligent Closing Advisor Agent](https://developers.sap.com/tutorials/financial-closing-advisor-agent) by Samir Hamichi · about 20 min · beginner · SAP runs it on a pre-release Joule Studio
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The screen map is my own sketch; each step links to SAP's real screens.
-> - **You need:**
->   - Joule Studio
->   - SAP S/4HANA Cloud with the **Financial Closing Cockpit** set up: a task list for the period, with sequence, dependencies, owners and statuses
->   - access to the closing postings (depreciation, accruals, GR/IR clearing, revaluation, allocations) and some period-end experience
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4), [the balance confirmation notes](notes-balance-confirmation-agent.md) (chapter 26)
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Write an intent that produces a dependency engine with reasoning, not just a status reader
-- Spot in the specification which MCP server may write and which only reads
-- Keep a stalled build moving, and version the generated code with GitHub sync
-
 ## 28.1 What you build
 
 A closing advisor for the financial controller. It gives one live view of the closing task list, follows the dependencies, warns early about blocked and at-risk tasks, and recommends the next tasks in the right order with the reason.

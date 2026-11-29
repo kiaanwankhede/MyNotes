@@ -2,20 +2,6 @@
 
 *Describe an invoice-exception process in plain words and let Joule Studio generate an n8n workflow: it reads blocked supplier invoices from SAP S/4HANA Cloud, lets an SAP agent find why each is blocked, asks an AP clerk to approve in SAP Task Center, and releases approved invoices. A look-and-learn preview: you explore what's generated, you don't run it. My notes on SAP's 20-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [How to create an Invoice Exception Agent with an n8n Workflow](https://developers.sap.com/tutorials/create-invoice-exception-agent-with-n8n) by Zeena Qarqash · about 20 min · beginner · SAP runs it on a pre-release Joule Studio
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The screen map is my own sketch; each step links to SAP's real screens.
-> - **You need:** Joule Studio, and a configured connection to SAP S/4HANA
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4), [the n8n triage agent](tutorial-joule-studio-n8n-workflow-create.md) (chapter 24)
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Create an *n8n Workflow* solution from an intent, instead of an agent
-- See how Joule grounds a design in the SAP Knowledge Graph, SAP Signavio and SAP LeanIX
-- Read a generated workflow on the n8n canvas, node by node
-
 ## 37.1 What you build
 
 Accounts payable has a backlog of **blocked (parked) invoices** where the three-way match between purchase order, goods receipt and invoice failed. That costs early-payment discounts and supplier goodwill, pushes up days payable outstanding, eats AP time, and leaves risk open at month end.

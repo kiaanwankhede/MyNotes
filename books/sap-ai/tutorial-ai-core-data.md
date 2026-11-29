@@ -2,13 +2,6 @@
 
 *Build data pipelines and reuse code to train and generate models on different datasets.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Ingest Live Data into your House Price Predictor with SAP AI Core](https://developers.sap.com/tutorials/ai-core-data) by Dhrubajyoti Paul · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-data/)
-> - **Changes for this book:** page layout; steps numbered 43.1 to 43.22; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## Prerequisites
 - A BTP global account
 If you are an SAP Developer or SAP employee, please refer to the following links ( **for internal SAP stakeholders only** ) - 

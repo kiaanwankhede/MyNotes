@@ -2,22 +2,6 @@
 
 *What "the cloud" really is, and how IaaS, PaaS and SaaS split the work between you and the provider.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** a one-line definition of cloud computing, the two different meanings of "deployment model", who manages which layer in on-premise, IaaS, PaaS and SaaS, what virtualization does, and where SAP BTP fits
-> - **You will build:** a shared-responsibility table you can draw from memory, and two commands that prove a resource is remote
-> - **Level:** beginner · **Time:** about 20 minutes
-> - **Builds on:** nothing, this is the first chapter. **Leads to:** [SAP's cloud journey and the BTP landscape](sap-cloud-journey-btp-landscape.md)
-> - **Last checked:** 19 Nov 2026
-
-**After this chapter you can:**
-
-- Define cloud computing in one sentence without using the words "cloud" or "computing"
-- Tell a cloud deployment model (public, private) apart from a service model (IaaS, PaaS, SaaS)
-- Say who manages each layer of the stack, from networking up to the application, in all four models
-- Explain virtualization and why it lets a data centre rent out small slices of a big machine
-- Place AWS EC2, SAP BTP, Google Sheets and SAP SuccessFactors on the right model, with a reason
-
 ## 1.1 What cloud computing means
 
 - **Computing** is calculation done by electronic devices: CPU, memory, storage, network gear.

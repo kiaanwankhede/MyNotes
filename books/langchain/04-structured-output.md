@@ -1,19 +1,5 @@
 # Chapter 4: Structured output
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** typed replies with Pydantic schemas, on a model and on an agent (CineBot)
-> - **Level:** beginner · **Time:** about 35 minutes
-> - **Builds on:** the Pydantic book (`BaseModel`, `Field`, validators) and [LLM, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md), where the same idea is done by hand with a JSON instruction.
-
-**After this chapter you can:**
-
-- Make a model reply in a defined, validated shape
-- Choose between `BaseModel` and `TypedDict`
-- Choose between `ProviderStrategy` and `ToolStrategy`
-- Use structured output on an agent, including several schemas
-- Explain what happens when the model breaks a constraint
-
 **Running example:** CineBot, a movie-ticket assistant. It parses booking requests (this chapter), checks showtimes ([Chapter 5](05-tools.md)) and finally becomes a real agent (Chapter 6).
 
 ## 4.1 The problem

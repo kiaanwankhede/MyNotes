@@ -2,26 +2,6 @@
 
 *Every `create_agent` argument in one place, the loop it runs, and how it remembers.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the full anatomy of `create_agent`, agent state, `thread_id` vs `context`, the six harness capability areas, and saver vs store vs cache vs database
-> - **You will build:** the TripMate travel agent with tools, memory, a store and streaming
-> - **Level:** intermediate · **Time:** about 45 minutes
-> - **Builds on:** [Chapter 1](01-introduction-to-langchain.md) (first agent, checkpointer basics) and [Chapter 5](05-tools.md) (tools, `ToolRuntime`, `InMemoryStore`). Middleware is in [Chapter 7](07-middleware.md).
-
-**After this chapter you can:**
-
-- Explain why models, messages, structured output and tools were already "agents"
-- Describe the agentic loop and where tokens are spent
-- Name the six areas a harness covers, and which chapter teaches each
-- Tell memory saver, memory store, cache and database apart, and pick one
-- Give an agent short-term memory (`thread_id`) and long-term memory (`store`), and say how `thread_id` differs from `context`
-- Store, get and search long-term memories by namespace and key, and keep one user's memories away from another's
-- Assemble a full agent with tools, middleware, memory, context, custom state and a name
-- Explain headless tools
-- Harden a tool that calls a real API: timeouts, outage vs not found, strict parsing
-- Explain why an agent with `ToolStrategy` can loop, and stop it in code
-
 ## 6.1 Everything so far was already an agent
 
 > An agent is a model calling tools in a loop until a given task is complete. A harness is everything around that loop.

@@ -2,13 +2,6 @@
 
 *Enable certificate-based authentication for Intelligent Scenario Lifecycle Management (ISLM) to communicate with SAP AI Core.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Enhance ISLM Connectivity to SAP AI Core with mTLS](https://developers.sap.com/tutorials/abap-islm-setup-mtls) by Daniel Funkert · about 25 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/abap-core-development](https://github.com/sap-tutorials/abap-core-development/blob/main/tutorials/abap-islm-setup-mtls/)
-> - **Changes for this book:** page layout; steps numbered 53.1 to 53.12; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## Prerequisites
 - You have access to an SAP BTP subaccount with administrative permissions
 - You have completed the tutorial [Set Up SAP BTP and Integrate SAP AI Core with ISLM](https://github.com/sap-tutorials/abap-core-development/blob/main/tutorials/abap-islm-setup-mtls/abap-islm-setup-oauth)

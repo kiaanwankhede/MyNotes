@@ -2,23 +2,6 @@
 
 *Only the Python that agent frameworks are built on: data shapes, classes, decorators, errors, typing, streaming, async and logging.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the patterns you will read in every SDK, LangChain and MCP codebase
-> - **You will build:** a bank account and a book class, two stacked decorators, safe error handling, and a script that is also an importable module
-> - **Level:** beginner · **Time:** about 40 minutes
-> - **Builds on:** [Chapter 1](01-setup-and-api-basics.md) · **Leads to:** [Chapter 3](03-anatomy-of-an-agent.md), [Pydantic book](../pydantic/01-why-pydantic-and-basemodel.md)
-
-**After this chapter you can:**
-
-- Pick a list, tuple, dict or set, and handle a list of dicts (the shape of chat history)
-- Write a class with state and guard clauses, and the same thing as a `@dataclass`
-- Name the six OOP ideas and show each in a line of code
-- Write and stack decorators, and say why `functools.wraps` matters for tools
-- Catch the right exceptions, and return errors as text from a tool
-- Use type hints, generators, context managers, `async` and logging the way agent code does
-- Keep demo code under `if __name__ == "__main__":` so importing a file has no side effects
-
 ---
 
 ## 2.1 The data shape that matters most: a list of dicts

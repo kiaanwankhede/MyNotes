@@ -2,22 +2,6 @@
 
 *Everything an agent is built from, before any AI: a reproducible project, a safe API call, and the idea of a tool.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** `uv` projects, production-grade HTTP calls, and what a "tool" and a tool registry are
-> - **You will build:** a `uv` project, a live currency converter, and a hand-made `@tool` registry with three tools
-> - **Level:** beginner · **Time:** about 35 minutes
-> - **Builds on:** [LLM Ch 1](../llm/01-course-roadmap-and-prerequisites.md) · **Leads to:** [Chapter 2](02-python-refresher.md)
-
-**After this chapter you can:**
-
-- Set up a terminal, Python 3.10+ and VS Code, and say why the course avoids Anaconda
-- Explain virtual environments, and create, lock and reproduce a project with `uv`
-- Call a web API safely: timeout, status check, error handling
-- Decide which HTTP failures to retry, and retry them with backoff
-- Write a tool (typed, documented function) and register it by name
-- Read basic Python (types, f-strings, `if`, `for`) as the agent vocabulary it becomes
-
 ---
 
 ## 1.1 `uv` projects

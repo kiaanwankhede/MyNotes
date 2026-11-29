@@ -2,21 +2,6 @@
 
 *Only what a Gen AI developer needs: what you pay for, why the model forgets, why it makes things up, how to steer it, and how to pick one.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** tokens, embeddings, context window, statelessness and cost, training stages, prompting vs RAG vs fine-tuning, temperature, hallucination, model selection
-> - **You will build:** small calculators for call cost, chat cost per turn, temperature and cosine similarity
-> - **Level:** beginner · **Time:** about 35 minutes
-> - **Used by:** [Chapter 2](02-the-agentic-loop-in-pure-python.md), [Python Ch 3](../python/03-anatomy-of-an-agent.md)
-
-**After this chapter you can:**
-
-- Explain an LLM as a next-token predictor, and price a call from its input and output tokens
-- Show why a chat's cost grows every turn, and name three fixes
-- Pick prompting, RAG, tools or fine-tuning for a need
-- Set temperature and other generation settings on purpose
-- Reduce hallucination, and choose a model on your own test set
-
 ---
 
 ## 3.1 Five terms

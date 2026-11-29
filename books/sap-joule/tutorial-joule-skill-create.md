@@ -2,21 +2,6 @@
 
 *Build a skill that chains two API calls: it looks up an employee in the SAP system, creates a badge for them in a second system, and confirms with a custom message.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP tutorial:** [Use Joule Studio, Classic Edition to Create and Deploy a Joule Skill](https://developers.sap.com/tutorials/joulestudio-skill-create.html) (part 3 of 5)
-> - **You will build:** the skill *CreateBadge* with inputs, two actions, a message card and outputs, deployed to your environment
-> - **You need:** the destinations from [tutorial 5](tutorial-joule-skill-setup.md) and the published action projects from [tutorial 6](tutorial-joule-action-projects.md)
-> - **Level:** beginner · **Time:** about 30 minutes (SAP's estimate)
-> - **Concepts:** [Joule Studio Classic](joule-studio-classic.md), 3.4 and 3.8
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Define a skill's inputs and outputs, and switch off Joule's own reply
-- Chain two actions, each with its own destination variable, and map data between them
-- Release, deploy and test a skill in the standalone Joule assistant
-
 ## 7.1 What you build
 
 ```mermaid

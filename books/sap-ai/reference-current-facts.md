@@ -2,13 +2,6 @@
 
 *Prices, SKUs, counts, free offers and release changes go out of date fast. This page lists every one the book relies on, with the date it was last checked and the chapter that uses it, so a re-check means opening one page.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Use it for:** checking before you quote a number to a customer or in an exam answer
-> - **What it is:** a summary of facts already in the chapters; each was web-checked when its chapter was written
-> - **Level:** reference
-> - **Last checked:** 21 Nov 2026
-
 ## 61.1 How to re-check
 
 

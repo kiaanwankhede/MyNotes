@@ -1,20 +1,5 @@
 # Chapter 9: Guardrails, to-do lists and tool resilience
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** guardrails, a to-do list, smart tool selection, and retries that survive failures
-> - **Level:** intermediate · **Time:** about 40 minutes
-> - **Builds on:** [Chapter 7](07-middleware.md) (hooks, tool filtering), [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md) (limits, fallback, PII, guardrail vs middleware). Custom middleware is in [Chapter 10](10-shell-tools-and-custom-middleware.md).
-
-**After this chapter you can:**
-
-- Place each built-in middleware on a guardrail map
-- Give an agent a maintained plan with `TodoListMiddleware`
-- Send only the relevant tools to the main model with `LLMToolSelectorMiddleware`
-- Turn a tool failure into a readable message with `ToolErrorMiddleware`
-- Retry flaky tools with backoff using `ToolRetryMiddleware`, and combine it with error handling in the right order
-- Test an agent without real side effects using `LLMToolEmulator`
-
 ## 9.1 A guardrail map
 
 *A summary of Chapters 7 to 9, not from one source.* A guardrail is the goal. Each middleware guards something different:

@@ -1,20 +1,5 @@
 # Chapter 14: Handoffs, skills, router and custom workflows
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** handoff state machines, on-demand skills, a parallel router and custom workflows
-> - **Level:** advanced · **Time:** about 50 minutes
-> - **Builds on:** [Chapter 7](07-middleware.md) and [Chapter 10](10-shell-tools-and-custom-middleware.md) (middleware hooks), [Chapter 11](11-runtime-and-human-in-the-loop.md) (`ToolRuntime`) and [Chapter 13](13-multi-agent-systems-and-subagents.md) (why multi-agent, subagents). Every example ran with a scripted stand-in model, no API key ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.5).
-
-**After this chapter you can:**
-
-- Build a handoff state machine where tools change the step and middleware changes the prompt and tools
-- Hand control between separate agents with `Command(graph=Command.PARENT)`
-- Load specialist knowledge on demand with skills, and track what was loaded
-- Fan a query out to several agents in parallel with `Send`, and merge the results
-- Wrap agents in a hand-built LangGraph workflow, including a retrieval pipeline
-- Choose between the five patterns, and combine them
-
 ## 14.1 Pattern 2: handoffs
 
 Behaviour changes **with state**. Tools update a state variable (`current_step` or `active_agent`) that survives across turns, and the system reads it to change the prompt and tools, or to route to another agent.

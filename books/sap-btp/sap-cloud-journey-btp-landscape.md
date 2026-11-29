@@ -2,22 +2,6 @@
 
 *How SAP's on-premise products became cloud products, what BTP is for, and how customers buy their way into the cloud.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the on-premise SAP landscape and each product's cloud successor, BTP's capability areas, what moved into Business Data Cloud, and RISE, GROW and the BTP enterprise agreements
-> - **You will build:** a one-page map from every legacy SAP tool to its cloud successor
-> - **Level:** beginner · **Time:** about 25 minutes
-> - **Builds on:** [Cloud computing and the service models](cloud-computing-service-models.md). **Leads to:** [Inside BTP: Neo, hyperscalers and regions](btp-neo-hyperscalers-regions.md)
-> - **Last checked:** 20 Nov 2026
-
-**After this chapter you can:**
-
-- Separate SAP's functional products (ERP, HR, procurement, CRM) from its technical tools (integration, security, monitoring, data)
-- Name the cloud successor of ECC, HCM, PI/PO, GRC/IDM, Solution Manager, BW and BusinessObjects
-- Say which BTP service you would use for development, integration, security, DevOps, AI and data work
-- Explain why the data tools now live in SAP Business Data Cloud, managed from SAP for Me
-- Explain the difference between S/4HANA Cloud Public Edition and Private Edition, and between RISE and GROW
-
 ## 2.1 The classic on-premise SAP landscape
 
 - A typical company bought SAP software, installed it on its own servers and ran it for years.

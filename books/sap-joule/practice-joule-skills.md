@@ -2,24 +2,6 @@
 
 *Ten graded build tasks for Joule Studio skills, from a one-call lookup to a composed skill and a grounded policy answer. Try each from its brief first, and open the build guide only when you're stuck.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** the course's *Joule Skill Creation Workbook* (12 pages; course-made, summarising SAP's tutorials), rewritten and condensed
-> - **You will build:** skills S1 to S10. The agent assignments in [chapter 18](practice-joule-agents.md) reuse them
-> - **You need:**
->   - Joule Studio with the right role collections ([3.2, 3.2a](joule-studio-classic.md))
->   - A landscape: S/4HANA on-premise through Cloud Connector, SuccessFactors, SAP Build Process Automation, and document grounding
->   - The course trainer supplied the destinations. Without them, see 17.1
-> - **Level:** beginner to advanced · **Builds on:** [Create action projects](tutorial-joule-action-projects.md), [Create and deploy a Joule skill](tutorial-joule-skill-create.md), [Filter an action](tutorial-joule-action-filter.md), [Run a process](tutorial-joule-skill-process.md)
-> - **Last checked:** 21 Nov 2026
-
-**After these assignments you can:**
-
-- Turn an SAP API into a skill that answers a question in one call
-- Branch a reply with a condition, and create data, not only read it
-- Call a non-SAP-S/4HANA system (SuccessFactors) and an automation
-- Compose skills, and answer from a grounded document
-
 ## 17.1 How to use these assignments
 
 - **Attempt first, then consult.** Each assignment has a brief and a "done when" test. The build guide is folded away under it.

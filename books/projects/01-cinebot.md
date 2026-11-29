@@ -15,12 +15,6 @@
 > **Short write-up**
 > - This project is documented briefly from the class material. More may be added later
 
-**After this chapter you can:**
-
-- Find every CineBot example in the LangChain book
-- Assemble the pieces into one working agent
-- Explain each design choice (tool gating, human approval, memory)
-
 **Builds on:** [LangChain Ch4](../langchain/04-structured-output.md), [Ch5](../langchain/05-tools.md), [Ch7](../langchain/07-middleware.md), [Ch11](../langchain/11-runtime-and-human-in-the-loop.md).
 
 ## 1.1 What it is

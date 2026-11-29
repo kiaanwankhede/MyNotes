@@ -2,27 +2,6 @@
 
 *Describe a goal in plain words, and the new Joule Studio writes the intent, requirements, specification, code and tests for an agent. Here is each phase, and how to extend an agent SAP ships.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:**
->   - where the new Joule Studio lives in Joule Work, and what you can create there
->   - the six phases from intent to a deployed agent, and what each one produces
->   - how business users and developers share the work
->   - how to extend an SAP-delivered agent with instructions, MCP servers and hooks
->   - how MCP servers, n8n workflows and classic skills differ
-> - **You will build:** a small fit-gap check that sorts needs into standard SAP content and gaps, and scores the fit
-> - **Level:** beginner to intermediate · **Time:** about 40 minutes
-> - **Builds on:** [The Joule family](joule-family.md) and [Joule Studio Classic](joule-studio-classic.md)
-> - **Last checked:** 21 Nov 2026; screenshots from the Lecture 10 Part B recording added 29 Nov 2026 (practice-task text pixelated)
-
-**After this chapter you can:**
-
-- Start an agent or an agent extension from Joule Work's Develop area, with or without Quick Create
-- Explain intent, requirements (PRD), specification, solution, testing and deployment, and review each one
-- Read a fit-gap analysis and an intent-fit score
-- Choose the right extension point for a change to an SAP agent
-- Tell an MCP server, an n8n workflow and a classic Joule skill apart
-
 ## 4.1 Where the new Joule Studio lives
 
 - It is not a separate service. It is the **Develop** area of **Joule Work** (chapter 2).

@@ -2,13 +2,6 @@
 
 *In this tutorial we are going to learn on how to consume GPT4o LLM on AI core deployed on SAP AI core.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Using Multimodal inputs with GPT4o for Image Recognition on SAP AI Core](https://developers.sap.com/tutorials/ai-core-gpt4o-consumption) by Dhrubajyoti Paul · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-gpt4o-consumption/)
-> - **Changes for this book:** page layout; steps numbered 25.1 to 25.5; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## You will learn
 - How to inference GPT4o with multimodal inputs on AI core
 

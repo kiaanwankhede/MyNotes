@@ -1,12 +1,5 @@
 # Tutorial: Use Joule Studio to Create an AI Assistant for Sales Reps
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Use Joule Studio to Create an AI Assistant for Sales Reps](https://developers.sap.com/tutorials/joule-studio-cx-agent-create) by Martin Plummer · about 20 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/sap-build-process-automation](https://github.com/sap-tutorials/sap-build-process-automation/blob/main/tutorials/joule-studio-cx-agent-create/)
-> - **Changes for this book:** page layout; steps numbered 19.1 to 19.5; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 Use Joule Studio to Create an AI Assistant for Customer Experience Sales Reps.
 
 ## Prerequisites

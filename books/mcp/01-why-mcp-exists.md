@@ -2,22 +2,6 @@
 
 *MCP gives a model no new intelligence. It gives every AI app one standard way to reach the same tools.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the path from "a brain with no hands" to function calling to MCP, the scaling problem MCP solves, what it is and is not, and when you need it
-> - **You will build:** nothing yet: a decision you can defend on whether a project needs MCP
-> - **Level:** beginner · **Time:** about 25 minutes
-> - **Builds on:** tool calling ([Langchain Ch 5](../langchain/05-tools.md), [LLM Ch 2](../llm/02-the-agentic-loop-in-pure-python.md)). **Leads to:** [Chapter 2](02-primitives-and-architecture.md)
-
-**After this chapter you can:**
-
-- Tell the story from "a brain with no hands" to MCP in order
-- Explain the scaling problem that function calling created
-- Say what MCP is, and what it is not
-- Compare life before and after MCP
-- Decide whether you need MCP for a given project
-- Answer the common "why MCP?" interview questions
-
 **Before this:** how tool calling works. See [Langchain, Chapter 5](../langchain/05-tools.md) (binding) and [LLM, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md) (the loop by hand). MCP is taught here **independent of any framework**. How LangChain uses it is in the Langchain book.
 
 ## 1.1 From black box to hands

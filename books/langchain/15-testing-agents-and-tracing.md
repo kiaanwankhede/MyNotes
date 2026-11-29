@@ -1,22 +1,5 @@
 # Chapter 15: Testing agents and tracing
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** unit tests with fake models, integration tests, trajectory evals and tracing
-> - **Level:** intermediate · **Time:** about 40 minutes
-> - **Builds on:** [Chapter 6](06-agents-and-memory.md) (agents, checkpointer), [Chapter 13](13-multi-agent-systems-and-subagents.md) (scripted models).
-
-**After this chapter you can:**
-
-- Unit test an agent with a fake model and no API calls
-- Keep slow, paid tests out of the default test run
-- Assert on structure, not on exact words
-- Check an agent's tool-call trajectory with `agentevals`, and know what each match mode lets through
-- Record and replay model calls with cassettes, and make a stale cassette fail
-- Grade a trajectory with an LLM judge and log evals to LangSmith
-- Turn on LangSmith tracing with environment variables
-- Route, tag and redact traces, and spot the settings that silently drop them
-
 ## 15.1 Three layers of testing
 
 ```mermaid

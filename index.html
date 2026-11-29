@@ -335,7 +335,10 @@ function libraryPage(){
   return h+'</div>';
 }
 /* ---------- #lines: every chapter with its line count, and totals per book, per section and overall (counted live from the published files) ---------- */
-function linesOf(md){ if(!md) return 0; var t=md.replace(/\r\n?/g,'\n'); if(t.slice(-1)==='\n') t=t.slice(0,-1); return t.split('\n').length; }
+function linesOf(md){ /* lines before the "How this chapter (or page) was checked" heading; the whole file when a page has none */
+  if(!md) return 0; var t=md.replace(/\r\n?/g,'\n'); if(t.slice(-1)==='\n') t=t.slice(0,-1); var L=t.split('\n');
+  for(var i=0;i<L.length;i++){ if(/^##\s+How this (chapter|page) was (checked|built)/.test(L[i])) return i; }
+  return L.length; }
 function fmtN(n){ return n.toLocaleString('en-US'); }
 function chs(n){ return n+' chapter'+(n===1?'':'s'); }
 function linesPage(){
@@ -358,7 +361,7 @@ function linesPage(){
     all+=st; allN+=sn;
   });
   rows+='<tr class="tot"><td>All sections</td><td>All books</td><td>Grand total ('+chs(allN)+')</td><td class="n">'+fmtN(all)+'</td></tr>';
-  return '<div class="lines"><h1>Chapters and line counts</h1><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file (blank lines included). Counted from the published files each time you open this page.</p>'
+  return '<div class="lines"><h1>Chapters and line counts</h1><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page.</p>'
     +'<div class="tbl"><table><thead><tr><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
 function renderLeft(b){

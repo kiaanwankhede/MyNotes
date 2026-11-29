@@ -2,23 +2,6 @@
 
 *Who may do what in BTP: adding users, building role collections from SAP's roles, and why access is granted separately at every level.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** how users are added, what the default identity provider is, how roles, role templates and role collections fit together, platform vs application users, and why nothing is inherited between levels
-> - **You will build:** a custom "landscape admin" role collection and a viewer-only role collection for an app, assigned to the right users
-> - **Level:** beginner to intermediate · **Time:** about 30 minutes
-> - **Builds on:** [Global account tools](btp-global-account-tools.md) and [the account-model chapter](btp-account-model-first-subscription.md)
-> - **Last checked:** 20 Nov 2026
-
-**After this chapter you can:**
-
-- Add a user to a global account or subaccount and say which identity provider checks their login
-- Explain role, role template, role collection and application identifier, and how they nest
-- Build a custom role collection from SAP's predefined roles and assign it
-- Answer "can you assign a single role to a user?" correctly
-- Tell platform users from application users and give each only what they need
-- Explain why a user must be added separately at global account, subaccount, Cloud Foundry org and space level
-
 ## 7.1 Access is granted level by level
 
 - BTP has several places a person can work in. Each one has its **own users and own role collections**.

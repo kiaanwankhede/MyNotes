@@ -2,28 +2,6 @@
 
 *An SAP expert in a chat window: what it knows and how it answers, how a BTP administrator switches it on, and how its per-user price in AI units adds up.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:**
->   - what Joule for Consultants (J4C) is, and how a retrieval-based assistant differs from a general LLM
->   - how to prompt it by role and project phase
->   - its guardrails and limits
->   - how it is provisioned on BTP, step by step
->   - how AI units, request allowances and overage work
-> - **You will build:** an AI-unit cost calculator that follows SAP's published rules
-> - **Level:** beginner to intermediate · **Time:** about 45 minutes
-> - **Builds on:** [Identity: Cloud Identity Services, trust and federated authorization](../sap-btp/btp-identity-trust-federation.md) and [Prompt engineering](../sap-ai/prompt-engineering.md)
-> - **Prices and dates:** re-check them on [Current facts to re-check](reference-current-facts.md)
-> - **Last checked:** 20 Nov 2026; screenshots from the Lecture 7 recording added 29 Nov 2026
-
-**After this chapter you can:**
-
-- Explain what J4C answers from, and why that beats a general chatbot on SAP questions
-- Write who-what-how prompts for architects, process consultants, developers and project managers
-- Provision J4C in a BTP subaccount, from entitlement to the first login
-- Estimate its cost in AI units, including overage, and explain how billing counts users
-- Tell J4C apart from Joule for Developers, Joule Studio and the free Joule on api.sap.com
-
 ## 1.1 What Joule for Consultants is
 
 - SAP describes it as **a conversational AI solution that accelerates SAP projects** with expert guidance from SAP's exclusive, current knowledge base.

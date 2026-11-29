@@ -2,13 +2,6 @@
 
 *Use SAP AI Core Prompt Optimization to automatically rewrite a weak base prompt into a strict tool-calling prompt — this time creating your own custom `tool-call-accuracy` evaluation metric from code, running the full optimization pipeline, and comparing the result against the built-in `JSON_Match` metric.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Optimize Prompts for Tool Calling Using a Custom LLM-as-a-Judge Metric in SAP AI Core](https://developers.sap.com/tutorials/prompt-optimization-custom-metric) by Smita Naik · about 60 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/prompt-optimization-custom-metric/)
-> - **Changes for this book:** page layout; steps numbered 37.1 to 37.12; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## Prerequisites
 - You have an [SAP AI Core](https://help.sap.com/docs/sap-ai-core) service instance and a service key (with `clientid`, `clientsecret`, `url`, and `serviceurls.AI_API_URL`).
 - You have the `generative-ai-hub-sdk` (`gen_ai_hub`) and `ai-api-client-sdk` installed, plus `requests`, `python-dotenv`, and `pydantic`.

@@ -2,23 +2,6 @@
 
 *The integration steps for SAP S/4HANA Cloud Private and Public Edition, the documentation-only products, and document grounding: what is the same everywhere, and what each product adds.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Sources:** SAP's guide *Integrating Joule with SAP Solutions* (PUBLIC, 15 Nov 2024, course Drive), checked against SAP Help (read 21 Nov 2026). Where they differ, SAP Help's current version is used.
-> - **You will learn to set up:** Joule in S/4HANA Cloud Private Edition (PCE), in S/4HANA Cloud Public Edition, and document grounding from your own files
-> - **You need:** BTP global account admin, the product's admin access, SAP Build Work Zone with an instance and service key, Cloud Identity Services (IAS and IPS)
-> - **Level:** advanced (administrator)
-> - **Builds on:** [Joule with SAP SuccessFactors](joule-integration-successfactors.md) (same Work Zone and IPS pattern), [The Joule family](joule-family.md) (AI units)
-> - **Quick reference:** [Joule setup building blocks](reference-joule-setup-building-blocks.md) (destinations, booster, Work Zone, IPS, AI units)
-> - **Prices and dates:** re-check them on [Current facts to re-check](reference-current-facts.md)
-> - **Last checked:** 21 Nov 2026
-
-**After this chapter you can:**
-
-- Name the pattern every Joule integration follows
-- List the S/4HANA PCE and Public Edition steps and their key settings
-- Set up document grounding and estimate its cost in AI units
-
 ## 16.1 The pattern behind every integration
 
 ```mermaid

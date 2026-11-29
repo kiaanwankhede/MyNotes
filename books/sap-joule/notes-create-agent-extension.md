@@ -2,20 +2,6 @@
 
 *Run SAP's standard Journal Entry agent in Joule Work to see what it does out of the box, then extend it in Joule Studio, first with a simple instruction, then (optionally) with checks before and after posting, extra data and a report. My notes on SAP's 20-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Create an Extension for a Standard Agent](https://developers.sap.com/tutorials/create-agent-extension) by Martin Plummer · about 20 min · beginner · SAP runs it on a pre-release Joule Studio
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The screen maps are my own sketches; each step links to SAP's real screens.
-> - **You need:** Joule Studio, and SAP S/4HANA Cloud with the *Financial Closing Assistant* set up; SAP's sample file `agent_lab_journal_entry.xlsx` (download it from SAP's step 2)
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4, extensions in 4.6), [Extend SAP's AP Invoice Agent](tutorial-joule-studio-agent-extension.md) (chapter 12)
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Call a standard agent in Joule Work by naming its assistant
-- Create an instruction extension for a delivered agent from a plain-language intent
-- Tell apart the four extension layers: pre-hook, tool extension, instruction extension, post-hook
-
 ## 36.1 What you build
 
 SAP's **Journal Entry agent** (part of the Financial Closing Assistant) turns a request or an uploaded file into a journal entry proposal in S/4HANA Cloud Public Edition, with no extra checks. Real finance teams want more, and extensions add it without building a new agent.

@@ -2,24 +2,6 @@
 
 *Ten graded agent builds on top of your skills S1 to S10: choosing tools, asking for missing details, waiting for approval, calling an MCP server, and delegating to subagents.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** the course's *Joule Agent Creation Workbook* (12 pages; course-made, summarising SAP's material), rewritten and condensed
-> - **You will build:** agents A1 to A10
-> - **You need:**
->   - your released skills from [chapter 17](practice-joule-skills.md)
->   - the *AI Agent Builder Activation* switch on in the control tower ([3.2a](joule-studio-classic.md))
->   - for A9, an MCP server reachable through a BTP destination
-> - **Level:** beginner to advanced · **Builds on:** [Building an agent](joule-studio-classic.md) (3.5, 3.6), [Create a Joule agent](tutorial-joule-agent-create.md)
-> - **Last checked:** 21 Nov 2026
-
-**After these assignments you can:**
-
-- Write agent instructions that make the model pick the right tool
-- Gather missing inputs in conversation and confirm before any write
-- Put a person's approval in front of a risky action
-- Add an MCP server and subagents as tools
-
 ## 18.1 Skill or agent, and how to instruct one
 
 | | Skill | Agent |

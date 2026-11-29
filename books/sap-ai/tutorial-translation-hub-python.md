@@ -2,24 +2,6 @@
 
 *Get a token, translate a sentence with the LLM model, translate a PDF while you wait, and run a long document as a job you poll, download and delete.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Sources:**
->   - the course's `translation-hub` folder: README, `requirements.txt` and three notebooks (text, synchronous and asynchronous document translation)
->   - SAP Help's *SAP Translation Hub* pages on the Document Translation API (read 21 Nov 2026)
-> - **You will build:** a small Python client that translates text, translates a short PDF three ways, and runs a long PDF as an asynchronous job
-> - **You need:** a Document Translation service instance and key from SAP Translation Hub, Python 3.10+, `requests`, `python-dotenv`, `python-docx`
-> - **Level:** beginner
-> - **Concepts:** [Identity and trust](../sap-btp/btp-identity-trust-federation.md) (OAuth tokens), [Inside a subaccount](../sap-btp/btp-subaccount-walkthrough.md) (service keys)
-> - **Last checked:** 21 Nov 2026
-
-**After this tutorial you can:**
-
-- Get an OAuth token from a service key and call the Document Translation API with it
-- Translate text with the `llm` or `default` model
-- Pick sync or async by document size, and choose how to upload and receive the file
-- Run a job end to end: create, poll, fetch the result, delete
-
 ## 11.1 Two services, one key
 
 - **SAP Translation Hub** has two parts: **Software Translation** (UI texts of applications) and **Document Translation** (files and text). This chapter uses Document Translation.

@@ -2,24 +2,6 @@
 
 *A map of SAP's AI story before the deep dives: the vision, the four-layer architecture, the platform underneath, the models it runs on, and what agents can and cannot do in an SAP landscape.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the Autonomous Enterprise, the four North Star layers, the Business AI Platform, SAP's own models, agents vs AI apps, grounding with RAG, and where SAP AI may run
-> - **You will build:** a toy retrieval step in Python that grounds an answer in your own documents
-> - **Level:** beginner · **Time:** about 40 minutes
-> - **Builds on:** [SAP's cloud journey and the BTP landscape](../sap-btp/sap-cloud-journey-btp-landscape.md) (SAP BTP section 2.4a) and [Identity](../sap-btp/btp-identity-trust-federation.md)
->   - New to terms such as LLM, tokens or RAG? Read [AI, ML, deep learning and GenAI](ai-ml-deep-learning-genai.md) and [Inside a large language model](llm-prompt-to-answer.md) first
-> - **Last checked:** 20 Nov 2026; screenshots from the recordings added 29 Nov 2026 (the North Star diagram from Lecture 8, the RPT playground from Lecture 7)
-
-**After this chapter you can:**
-
-- Explain the Autonomous Enterprise in one minute: Joule, the Autonomous Suite, AI and the platform
-- Name the four layers of the AI North Star architecture and what sits in each
-- List what the SAP Business AI Platform offers to build, to give AI context, and to govern it
-- Say which models SAP builds itself (SAP-ABAP-1, SAP-RPT-1) and where partner models come from
-- Tell an AI application from an autonomous agent, and explain why grounding (RAG) reduces hallucinations
-- Explain how a custom Joule agent is released, whose permissions it uses, and what SAP's API policy means for outside AI tools
-
 ## 1.1 The vision: the Autonomous Enterprise
 
 - At SAP Sapphire in May 2026, SAP framed its AI strategy as the **Autonomous Enterprise**: people set the direction, AI carries out the work.

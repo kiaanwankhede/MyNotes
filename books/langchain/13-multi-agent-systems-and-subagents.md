@@ -1,21 +1,5 @@
 # Chapter 13: Multi-agent systems and subagents
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** a supervisor that delegates to specialist subagents
-> - **Level:** advanced · **Time:** about 40 minutes
-> - **Builds on:** [Chapter 5](05-tools.md) (tools), [Chapter 6](06-agents-and-memory.md) (checkpointer), [Chapter 11](11-runtime-and-human-in-the-loop.md) (`ToolRuntime`, human-in-the-loop) and [Chapter 12](12-mcp-in-langchain.md) (tools from MCP servers). **Next:** [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md) covers the other four patterns.
-
-**After this chapter you can:**
-
-- Explain why one agent with many tools struggles, and what context isolation fixes
-- Name the common multi-agent shapes and tell a router from a hierarchy
-- Name LangChain's five patterns and pick one for a problem
-- Test a multi-agent graph with no API key
-- Build the subagent pattern: a supervisor that calls agents as tools
-- Control what a subagent receives and what the supervisor gets back
-- Put human approval on actions inside nested subagents
-
 ## 13.1 Why one agent is not enough
 
 - The simplest setup: **one agent with a pile of tools** (email, calendar, search, a spreadsheet)

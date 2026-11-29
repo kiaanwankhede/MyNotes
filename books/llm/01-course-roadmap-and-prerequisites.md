@@ -2,21 +2,6 @@
 
 *Where each topic lives in these books, the four rules for judging an agent in production, and the one-time setup.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the study order, the four golden rules and their metrics, the setup every code folder needs, and where AI is used across industries
-> - **You will build:** a small script that turns run logs into the four golden-rule numbers
-> - **Level:** beginner · **Time:** about 30 minutes
-> - **Leads to:** [Python Ch 1](../python/01-setup-and-api-basics.md)
-
-**After this chapter you can:**
-
-- Place each topic of the course in these books
-- Judge an agent by cost, failure rate, latency and quality, and compute them from logs
-- Set up a project folder with `uv` and `.env` safely
-- Say which industry AI use cases are classic machine learning and which are LLM agents
-- Separate checked facts from marketing claims about the AI market
-
 ---
 
 ## 1.1 Study map

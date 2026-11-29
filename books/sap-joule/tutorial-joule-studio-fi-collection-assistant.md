@@ -1,12 +1,5 @@
 # Tutorial: Use Joule Studio to Create an FI Collection Email Drafting Assistant
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Use Joule Studio to Create an FI Collection Email Drafting Assistant](https://developers.sap.com/tutorials/joule-studio-fi-collection-assistant) by Ilya Belozerov · about 30 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/sap-build-process-automation](https://github.com/sap-tutorials/sap-build-process-automation/blob/main/tutorials/joule-studio-fi-collection-assistant/)
-> - **Changes for this book:** page layout; steps numbered 20.1 to 20.5; SAP's option tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 Use Joule Studio to create and test an agent for an intelligent finance Assistant
 
 ## Prerequisites

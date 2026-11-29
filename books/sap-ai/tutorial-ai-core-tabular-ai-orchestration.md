@@ -2,13 +2,6 @@
 
 *This tutorial demonstrates how to use **Tabular AI** in SAP AI Core to predict missing values in tabular data, using your own dataset as retrieval context. The process deploys the `tabular-orchestration` scenario, registers a data destination and a tabular artifact against a dataset stored in SAP HANA Data Lake (HDL), creates a scenario configuration that binds the two, and then runs predictions where selected cells are marked with a `[PREDICT]` placeholder. Instead of sending the whole dataset with every call, Tabular AI retrieves comparable rows from the registered dataset at inference time — and the tutorial walks through each **context selection strategy** (`random`, `heuristic`, `auto`, `none`) so you can see how retrieval quality changes both the predicted values and their confidence scores. The full flow is executed twice: once with the Python and once with a Bruno collection.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Tabular AI Orchestration in SAP AI Core](https://developers.sap.com/tutorials/ai-core-tabular-ai-orchestration) by Smita Naik · about 45 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-tabular-ai-orchestration/)
-> - **Changes for this book:** page layout; steps numbered 39.1 to 39.15; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed; one missing code-fence line added before `def summarize(` (missing in SAP's source)
-> - **Last checked:** 21 Nov 2026
-
 ## You will learn
 - How the Tabular AI flow is structured: deployment, context registry, prediction.
 - How to create a configuration and a virtual deployment for the `tabular-orchestration` scenario.

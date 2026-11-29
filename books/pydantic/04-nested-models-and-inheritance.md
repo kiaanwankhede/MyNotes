@@ -2,20 +2,6 @@
 
 *Real payloads and LLM replies are trees, not flat forms. Models nest the same way.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** nested and list models, inheritance vs composition, discriminated unions for agent actions, recursive models, shaping nested output
-> - **You will build:** the class's applicant with an address, a currency conversion request, and an agent action that is one of several shapes
-> - **Level:** intermediate · **Time:** about 25 minutes
-> - **Builds on:** [Chapter 3](03-validators.md)
-
-**After this chapter you can:**
-
-- Nest models and lists of models, and read error paths like `('items', 1, 'amount')`
-- Choose inheritance or composition
-- Model "one of several shapes" with a discriminated union
-- Write recursive models, and shape nested output with `include`, `exclude_none` and `exclude_unset`
-
 ---
 
 ## 4.1 Nesting and lists

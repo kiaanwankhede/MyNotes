@@ -2,22 +2,6 @@
 
 *Discover, call, and close cleanly, over a local pipe or over HTTP, without leaking data you did not mean to send.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will learn:** the two steps of operation, what a tool looks like to the model, failed calls, what leaves your machine, STDIO vs Streamable HTTP, shutdown on each, and how to harden a transport
-> - **You will build:** watch operation live, talk to a server over raw HTTP, and run a client against a STDIO server
-> - **Level:** intermediate · **Time:** about 55 minutes
-> - **Builds on:** [Chapter 3](03-lifecycle-json-rpc-and-capability-negotiation.md). **Leads to:** [Chapter 5](05-building-mcp-servers.md)
-
-**After this chapter you can:**
-
-- Describe the operation phase: discovery, then calling
-- Explain what a tool schema is and why its description matters
-- Say what a failed call looks like on the wire
-- Explain the privacy cost of sending tool results to a model
-- Describe STDIO and Streamable HTTP, and when to pick each
-- Explain how shutdown works on each transport, and why JSON-RPC is not involved
-
 **Builds on:** [Chapter 3](03-lifecycle-json-rpc-and-capability-negotiation.md) (handshake, JSON-RPC). **Next:** [Chapter 5](05-building-mcp-servers.md) builds real servers.
 
 ## 4.1 The operation phase: two steps

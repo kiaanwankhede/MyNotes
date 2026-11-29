@@ -2,13 +2,6 @@
 
 *In this tutorial you will learn how to build a LangChain agent that uses TabPFN-3.5 Plus to predict delivery delays and on-time delivery status for e-commerce shipments, and then generate an operations summary report using an LLM. TabPFN-3.5 Plus is a tabular foundation model by Prior Labs available through Generative AI Hub on SAP AI Core.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **Source:** SAP Developer Center tutorial [Add Prior Labs TabPFN-3.5 Plus on SAP AI Core to your AI Agent](https://developers.sap.com/tutorials/ai-core-prior-labs-langgraph) by Nora von Thenen · about 60 min
-> - **Licence:** © 2026 SAP SE or an SAP affiliate company, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The text and screenshots are SAP's; source on GitHub: [sap-tutorials/Tutorials](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-prior-labs-langgraph/)
-> - **Changes for this book:** page layout; steps numbered 40.1 to 40.16; SAP's language tabs shown as folding blocks; screenshots wider than 1600 px shrunk and all recompressed; image and file paths changed
-> - **Last checked:** 21 Nov 2026
-
 ## You will learn
 - How to deploy TabPFN-3.5 Plus on SAP AI Core (Generative AI Hub)
 - How to call the TabPFN `/predict` endpoint for regression and classification tasks

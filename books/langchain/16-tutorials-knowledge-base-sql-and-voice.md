@@ -1,18 +1,5 @@
 # Chapter 16: Build-along tutorials: knowledge base, SQL agent, voice agent
 
-> [!NOTE]
-> **📍 At a glance**
-> - **You will build:** a semantic search engine, a SQL agent with approval, and a voice pipeline
-> - **Level:** intermediate to advanced · **Time:** about 20 minutes
-> - **Builds on:** [Chapter 5](05-tools.md) (tools), [Chapter 6](06-agents-and-memory.md) (agents, streaming), [Chapter 11](11-runtime-and-human-in-the-loop.md) (human-in-the-loop).
-
-**After this chapter you can:**
-
-- Build a semantic search over documents: `Document`, splitter, embeddings, vector store, retriever
-- Build a SQL agent with three tools, a safe prompt and human approval before each query
-- Explain the voice-agent "sandwich" and chain its three stages as async generators
-- Read `stream_events(version="v3")` with `interleave`, `interrupted` and `interrupts`
-
 ## 16.1 Knowledge base: semantic search over a PDF
 
 ```mermaid

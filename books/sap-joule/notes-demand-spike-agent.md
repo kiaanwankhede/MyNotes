@@ -2,20 +2,6 @@
 
 *Build an agent that ranks customers when stock can't cover every order, proposes a delivery plan, and changes the delivery schedules in SAP S/4HANA Cloud only after a person approves. My notes on SAP's 20-minute lab, with a link to SAP's screens at every step.*
 
-> [!NOTE]
-> **📍 At a glance**
-> - **SAP's tutorial:** [Build an Agent to Handle Demand Spikes](https://developers.sap.com/tutorials/build-a-demand-spike-agent) by Martin Plummer · about 20 min · beginner · SAP runs it on a pre-release Joule Studio
-> - **About this page:** *Added by Claude.* Written in my own words from SAP's tutorial, whose text and images may not be copied ([its licence](https://github.com/sap-tutorials/joule-studio/blob/main/LICENSE.txt)). The screen map is my own sketch; each step links to SAP's real screens.
-> - **You need:** Joule Studio, and SAP S/4HANA Cloud Public Edition with the standard demo data
-> - **Builds on:** [The new Joule Studio](joule-studio-intent-based.md) (chapter 4), [the budget variance notes](notes-budget-variance-agent.md) (chapter 27, the same flow)
-> - **Last checked:** 22 Nov 2026
-
-**After this tutorial you can:**
-
-- Describe a scoring-and-ranking agent in one intent statement
-- Check which actions a PRD lets the agent take alone, and which need approval
-- Re-run tests and preview the agent before deploying it
-
 ## 31.1 What you build
 
 A product suddenly sells far more than planned and stock runs short. Without a rule, planners split the stock by habit and familiarity, which can hurt the most valuable customers and send goods to customers with poor credit. The agent scores and ranks the customers, then proposes how to split the stock.
