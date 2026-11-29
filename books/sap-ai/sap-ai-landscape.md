@@ -9,7 +9,7 @@
 > - **Level:** beginner · **Time:** about 40 minutes
 > - **Builds on:** [SAP's cloud journey and the BTP landscape](../sap-btp/sap-cloud-journey-btp-landscape.md) (SAP BTP section 2.4a) and [Identity](../sap-btp/btp-identity-trust-federation.md)
 >   - New to terms such as LLM, tokens or RAG? Read [AI, ML, deep learning and GenAI](ai-ml-deep-learning-genai.md) and [Inside a large language model](llm-prompt-to-answer.md) first
-> - **Last checked:** 20 Nov 2026
+> - **Last checked:** 20 Nov 2026; the North Star diagram from the Lecture 8 recording added 29 Nov 2026
 
 **After this chapter you can:**
 
@@ -97,6 +97,12 @@ flowchart TB
 > - The North Star text in the SAP Architecture Center was updated on 23 Oct 2026.
 > - The course walked through an earlier version, which drew separate boxes for design-time tools, gateways and processes. This book follows the current text.
 > - SAP calls it "a direction of travel", not a specification, roadmap or delivery promise.
+
+**The version shown in class** (SAP Architecture Center; © SAP SE and architecture-center contributors, Apache-2.0):
+
+![SAP's AI North Star reference architecture as shown in the Lecture 8 recording: the User Experience Layer (SAP applications; Joule Work with hyper-personalization, multimodal input, a central entry point, web and mobile), the Process Layer (app-specific, custom and partner agents), the Foundation Layer (SAP domain models, RPT-1 and third-party LLMs; Doc AI, Predictive AI and Tabular AI; the HANA Cloud knowledge graph and vector engine; Business Data Cloud) and the Platform Layer (public and sovereign cloud delivery, container hosting, deployment, security and compliance services, agentic SDKs), all inside the SAP Business AI Platform; beside them Design Time (Joule Studio, AI Launchpad, Data Products Studio), Gateway Agents & MCP, Agent Hub in LeanIX, reuse services, customer and partner apps, and non-SAP agent platforms (A2A), services and data platforms (zero copy)](images/north-star-as-shown-in-class.png)
+
+- SAP updated the document's text on 23 Oct 2026 and its diagram images on 26 and 27 Oct 2026 (the site's public repository), so check the live page for the current drawing.
 
 **System of record, system of context**
 - Classic ERP is a **system of record**: it stores business facts and enforces rules.
@@ -660,6 +666,8 @@ print(prompt.splitlines()[1])
 - **Read in full on 20 Nov 2026 (Lecture 7 batch):** SAP Help, *SAP-RPT-1* (models, limits, deployment).
 - **Read in part (Lecture 7 batch):** arXiv 2602.19237, the RPT-1 evaluation paper. Read: the abstract, sections 1 and 2, the limitations and the references, from the PDF text.
 - **Lecture 8 recording (Lecture 8 batch):** captions 0:02 to 3:00:19 read in full; the break, 1:17 to 1:27, has no teaching content.
+  - **Screenshot (29 Nov 2026):** one frame, the North Star diagram at 14:20 (1.2). The Architecture Center is Apache-2.0, checked in its public repository on 29 Nov 2026.
+  - The rest of the recording showed sap.com pages, SAP News graphics and slides. Those are SAP's copyright, not openly licensed, so they are not reproduced on this public site.
 - **Read in full on 20 Nov 2026 (Lecture 8 batch):**
   - SAP's AI-native North Star architecture (updated 23 Oct 2026), read by reading helpers:
     - the executive summary; the vision, user experience, process, foundation and platform layers
@@ -690,6 +698,7 @@ print(prompt.splitlines()[1])
 - Mentors Pool course, Lecture 8 recording (BT019), and the course Drive *SAP BAIP* slides (BT083)
 - SAP Architecture Center, *SAP AI-native North Star Reference Architecture* (updated Oct 2026): https://architecture.learning.sap.com/docs/ai-native-north-star-architecture
 - SAP Architecture Center, *Key Terms*: https://architecture.learning.sap.com/docs/north-star-arch/ai-native-northstar-arch/key-terms
+- SAP Architecture Center source repository (Apache-2.0; licence and change history of the diagram): https://github.com/SAP/architecture-center
 - SAP, *Autonomous Enterprise*: https://www.sap.com/products/autonomous-enterprise.html
 - SAP News, *SAP Unveils Business AI Platform to Power the Autonomous Enterprise* (Sapphire keynote, 13 May 2026): https://news.sap.com/2026/05/sap-sapphire-keynote-business-ai-platform-power-autonomous-enterprise/
 - SAP News, *SAP Sapphire: SAP Unveils the Autonomous Enterprise* (12 May 2026): https://news.sap.com/2026/05/sap-sapphire-sap-unveils-autonomous-enterprise/
