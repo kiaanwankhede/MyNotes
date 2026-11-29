@@ -199,6 +199,16 @@ article table td:first-child strong{white-space:nowrap}
 .lines tr.done td,.lines tr.done td a{color:var(--muted)}
 .lines .dl{display:block;font-weight:400;font-size:.78em;color:var(--muted);white-space:nowrap}
 .lines .lnsum{font-size:.95rem}
+.ltabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:6px 0 16px}
+.ltabs button{font:inherit;font-size:.95rem;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--muted);padding:8px 14px;cursor:pointer}
+.ltabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.lcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:4px 0 8px}
+.lcard{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 14px}
+.lcard span{display:block;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.lcard b{display:block;font-size:1.3rem;line-height:1.35;font-variant-numeric:tabular-nums}
+.lcard small{color:var(--muted);font-size:.85rem}
+.lstats h2{font-size:1.15rem}.lstats .note{color:var(--muted);font-size:.9rem}
+.lstats tr.me td{background:var(--accent-soft);font-weight:600}
 @media (max-width:700px){.lines table{font-size:.72rem;min-width:0;width:100%}.lines th,.lines td{padding:5px 3px}.lines th.ck,.lines td.ck{padding:5px 2px}.lines td.ck input{width:15px;height:15px}.lines th.n{white-space:normal}.lines .dl{white-space:normal}}
 /* Line numbers: each block shows the line of the chapter file it starts on. Drawn by CSS, so the page text is unchanged */
 #doc{position:relative}
@@ -370,9 +380,52 @@ function linesPage(){
     all+=st; allN+=sn;
   });
   rows+='<tr class="tot"><td class="ck"></td><td>All sections</td><td>All books</td><td>Grand total ('+chs(allN)+')</td><td class="n">'+fmtN(all)+'<small class="dl"></small></td></tr>';
-  return '<div class="lines"><h1>Chapters and line counts</h1><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page. Tick a chapter when you finish it. Ticks sync across your devices with your highlights (\u2699 settings); without a sync token they stay in this browser.</p>'
+  return '<div class="lines"><h1>Chapters and line counts</h1>'+linesTabs()+'<div class="lpanel" data-panel="list"'+(linesTab()==='list'?'':' hidden')+'><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page. Tick a chapter when you finish it. Ticks sync across your devices with your highlights (\u2699 settings); without a sync token they stay in this browser.</p>'
     +'<p class="lnsum" id="lnsum"></p>'
-    +'<div class="tbl"><table><thead><tr><th class="ck">Done</th><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+    +'<div class="tbl"><table><thead><tr><th class="ck">Done</th><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
+    +'<div class="lpanel lstats" data-panel="stats" id="lnstats"'+(linesTab()==='stats'?'':' hidden')+'></div></div>';
+}
+function linesTab(){ try{ return localStorage.getItem('notes-lines-tab')==='stats'?'stats':'list'; }catch(e){ return 'list'; } }
+function linesTabs(){ var t=linesTab(); return '<div class="ltabs" role="tablist"><button type="button" role="tab" data-tab="list" aria-selected="'+(t==='list')+'">Chapters</button><button type="button" role="tab" data-tab="stats" aria-selected="'+(t==='stats')+'">Stats</button></div>'; }
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('.ltabs button[data-tab]'); if(!b) return;
+  var t=b.getAttribute('data-tab'); try{ localStorage.setItem('notes-lines-tab',t); }catch(x){}
+  document.querySelectorAll('.ltabs button[data-tab]').forEach(function(x){ x.setAttribute('aria-selected',String(x===b)); });
+  document.querySelectorAll('.lines .lpanel').forEach(function(p){ p.hidden=p.getAttribute('data-panel')!==t; });
+});
+function dayStart(t){ var d=new Date(t); d.setHours(0,0,0,0); return d.getTime(); }
+function addDays(t,n){ var d=new Date(t); d.setDate(d.getDate()+n); return d.getTime(); }
+function fmtDate(t){ return new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}); }
+function linesStats(){ /* the Stats tab: pace from the dates the chapters were ticked */
+  var box=document.getElementById('lnstats'); if(!box) return;
+  var m=doneLoad(), now=Date.now(), today=dayStart(now), all=0, done=0, cn=0, dn=0, byDay={}, first=0;
+  document.querySelectorAll('.lines tr[data-k]').forEach(function(tr){
+    var n=+tr.getAttribute('data-n'), k=tr.getAttribute('data-k'); all+=n; cn++;
+    if(!tr.querySelector('input').checked) return;
+    var u=+m[k]; if(!(u>1e12)) u=now;
+    var d=dayStart(u); done+=n; dn++; byDay[d]=byDay[d]||[0,0]; byDay[d][0]++; byDay[d][1]+=n; if(!first||d<first) first=d;
+  });
+  var left=all-done, days=first?Math.round((today-first)/86400000)+1:0, avg=days?done/days:0;
+  function card(label,val,sub){ return '<div class="lcard"><span>'+label+'</span><b>'+val+'</b><small>'+sub+'</small></div>'; }
+  function plan(rate){ var d=Math.ceil(left/rate); return {d:d,date:addDays(today,d)}; }
+  var pace=(avg>0&&left>0)?plan(avg):null;
+  var h='<div class="lcards">'
+    +card('Done',fmtN(done)+' lines',(all?(100*done/all).toFixed(1):'0.0')+'% \u00b7 '+dn+' of '+chs(cn))
+    +card('Left',fmtN(left)+' lines',chs(cn-dn))
+    +card('Average per day',avg?fmtN(Math.round(avg))+' lines':'\u2014',first?'since '+fmtDate(first)+' ('+days+' day'+(days===1?'':'s')+')':'tick a chapter to start')
+    +card('At this pace',left<=0?'Finished':pace?fmtN(pace.d)+' more day'+(pace.d===1?'':'s'):'\u2014',left<=0?'every chapter is ticked':pace?'finish on '+fmtDate(pace.date):'needs at least one tick')
+    +'</div>';
+  h+='<h2>If you do this many lines a day</h2><p class="note">Days needed for the '+fmtN(left)+' lines left, counting from tomorrow.</p>'
+    +'<div class="tbl"><table><thead><tr><th class="n">Lines a day</th><th class="n">Days needed</th><th>Finish date</th></tr></thead><tbody>';
+  if(pace) h+='<tr class="me"><td class="n">'+fmtN(Math.round(avg))+' (your average)</td><td class="n">'+fmtN(pace.d)+'</td><td>'+fmtDate(pace.date)+'</td></tr>';
+  [500,600,700,800,900,1000].forEach(function(r){ var p=plan(r); h+='<tr><td class="n">'+fmtN(r)+'</td><td class="n">'+(left>0?fmtN(p.d):'0')+'</td><td>'+(left>0?fmtDate(p.date):'\u2014')+'</td></tr>'; });
+  h+='</tbody></table></div><h2>Lines done per day</h2>';
+  var ds=Object.keys(byDay).map(Number).sort(function(a,b){return b-a;});
+  h+=ds.length?'<div class="tbl"><table><thead><tr><th>Date</th><th class="n">Chapters</th><th class="n">Lines</th></tr></thead><tbody>'
+      +ds.map(function(d){ return '<tr><td>'+fmtDate(d)+'</td><td class="n">'+byDay[d][0]+'</td><td class="n">'+fmtN(byDay[d][1])+'</td></tr>'; }).join('')+'</tbody></table></div>'
+    :'<p class="note">No chapters ticked yet.</p>';
+  h+='<p class="note">A chapter counts on the day you tick it, so ticking chapters you read earlier puts them on today. The average is lines done \u00f7 days since your first tick, today included.</p>';
+  box.innerHTML=h;
 }
 function linesTotals(){ /* done and left per book, per section and overall, from the ticked rows */
   var bk={}, sc={}, all=0, done=0, cn=0, dn=0;
@@ -389,6 +442,7 @@ function linesTotals(){ /* done and left per book, per section and overall, from
   put(document.querySelector('.lines tr.tot'),[all,done]);
   var p=document.getElementById('lnsum');
   if(p) p.innerHTML='<b>Done: '+fmtN(done)+' of '+fmtN(all)+' lines ('+(all?(100*done/all).toFixed(1):'0.0')+'%)</b> · '+dn+' of '+chs(cn)+' · <b>Left: '+fmtN(all-done)+' lines</b>';
+  linesStats();
 }
 document.addEventListener('change',function(e){
   var x=e.target; if(!x||!x.matches||!x.matches('.lines input[data-k]')) return;

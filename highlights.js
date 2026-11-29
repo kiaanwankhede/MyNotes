@@ -508,10 +508,10 @@
   });
 
   /* ---------- Done ticks (the line-count page) ---------- */
-  function doneMap() {   // ticked chapters: this device's and the synced ones; with no token, also the published office copy
+  function doneMap() {   // ticked chapters and when each was ticked (ms): this device's and the synced ones; with no token, also the published office copy
     var out = {}, d = store.done || {};
-    if (!token()) Object.keys(pubDone).forEach(function (k) { if (pubDone[k] && pubDone[k].on) out[k] = 1; });
-    Object.keys(d).forEach(function (k) { if (d[k] && d[k].on) out[k] = 1; else delete out[k]; });
+    if (!token()) Object.keys(pubDone).forEach(function (k) { if (pubDone[k] && pubDone[k].on) out[k] = pubDone[k].u || 1; });
+    Object.keys(d).forEach(function (k) { if (d[k] && d[k].on) out[k] = d[k].u || 1; else delete out[k]; });
     return out;
   }
   function setDone(key, on) { store.done = store.done || {}; store.done[key] = { on: !!on, u: Date.now() }; saveStore(); schedule(); }
