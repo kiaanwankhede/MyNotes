@@ -296,6 +296,9 @@ print(f"busy month: {busy:,.0f} AI units = EUR {busy * EUR_PER_UNIT:,.0f}")
 | **Joule embedded in SAP applications** | Assistants and agents inside S/4HANA, SuccessFactors and other products | Base AI is included; premium features cost AI units |
 
 - SAP's own split: **J4C** helps functional experts configure, interpret ABAP logic and troubleshoot. **Joule for Developers** helps ABAP professionals inside their tools.
+- **The free Joule, as shown in class:** on api.sap.com, after signing in, Joule opens in a side panel. Asked about the OData APIs for sales orders, it listed them with numbered source references.
+
+![Joule in a side panel on SAP Business Accelerator Hub, in the conversation "Available OData APIs for Sal…": it describes the sales order APIs, such as Sales Order - Simulate (A2X), which simulates creating a sales order without saving it, and Sales Order Without Charge (A2X), with numbered source references after each statement](images/joule-api-hub-free.png)
 
 **Roadmap as SAP drew it in 2025**
 - Q4 2024: early adopter release, a standalone web app with SAP content and curation.
@@ -427,6 +430,7 @@ print(f"busy month: {busy:,.0f} AI units = EUR {busy * EUR_PER_UNIT:,.0f}")
 
 - **Lecture 7 recording:** captions 1:52 to 2:31 (J4C demo, provisioning, pricing questions) and 2:47 to 2:56 (free Joule, model choice, J4C vs Joule for Developers and Joule Studio) read in full.
   - **Screenshots (29 Nov 2026):** 7 frames at 1080p: 1:54:47, 1:54:55, 1:55:03 and 1:55:09 (the console, 1.1), 1:58:35 and 2:01:05 (the two answers, 1.3), and 2:11:20 (the AI estimate, 1.6). Pixelated: the user avatars in J4C and the Discovery Center.
+  - **Review screenshot (29 Nov 2026):** 2:49:10, the free Joule on SAP Business Accelerator Hub (1.7), cropped to the Joule panel; nothing in it needed pixelating.
   - Not reproduced: SAP's provisioning slide (marked "All rights reserved") and the Discovery Center mission pages. 1.5 covers the same steps from SAP Help.
 - **Course Drive (read in full):**
   - *J4C Hands On* (Google Doc, and the PDF it was made from)

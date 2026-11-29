@@ -168,6 +168,11 @@ flowchart LR
 - Quiet weeks stay short; nothing is padded or invented.
 - For SAP AI Core, the generative AI hub and AI Launchpad, check the help.sap.com release notes directly: model changes often arrive quietly.
 
+**What SAP has today, and what is still coming** (the course)
+- **Today:** Discovery Center. Under the autonomous domains, each assistant and agent shows its type and since when it is available.
+- **Coming:** SAP Roadmap Explorer, planned by quarter. In class, a campaign assistant showed the agents it has now and more listed for later quarters.
+- **Least reliable:** social media, blogs and keynote demos. What SAP shows at TechEd or Sapphire can still be a vision; it may arrive quarters later, or be dropped.
+
 **Model leaderboards**
 - Sites such as llm-stats.com rank hundreds of models on reasoning, coding, agent tasks, context size, speed and price, from public benchmarks.
 - Use them to shortlist, then try the shortlist on your own task. Rankings change every few weeks.
@@ -291,6 +296,7 @@ flowchart LR
 - **Web-checked:** `deepagents` on PyPI (LangChain's Deep Agents).
 - **Run:** the Pydantic snippet with Python 3 and Pydantic 2.13; it prints the valid record and "2 errors" (company code and GL account).
 - **Lecture 8 recording (Lecture 8 batch):** the Q&A on forward-deployed teams (2:27 to 2:31) read in full.
+  - **Review on 29 Nov 2026:** captions 58:33 to 1:00:56 read in full; the course's two trusted sources (Discovery Center, Roadmap Explorer) added to 2.4.
 - **Lecture 10 Part B recording (Lecture 10 batch):** the certification talk and questions (0:00 to 0:27 and 1:17 to 1:45) read in full, as part of reading the whole video.
 - **Read in full on 21 Nov 2026:** the C_JSD page again, SAP's *Scenario-based assessment FAQs* and SAP's *Staying certified* FAQ.
 - **Left out, by your decision:** the course's tips to use another AI live during the voice exam, and to cite a bad connection to regain an attempt. SAP's pages do not say that either is allowed.
