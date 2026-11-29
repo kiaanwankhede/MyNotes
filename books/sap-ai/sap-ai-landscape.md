@@ -9,7 +9,7 @@
 > - **Level:** beginner · **Time:** about 40 minutes
 > - **Builds on:** [SAP's cloud journey and the BTP landscape](../sap-btp/sap-cloud-journey-btp-landscape.md) (SAP BTP section 2.4a) and [Identity](../sap-btp/btp-identity-trust-federation.md)
 >   - New to terms such as LLM, tokens or RAG? Read [AI, ML, deep learning and GenAI](ai-ml-deep-learning-genai.md) and [Inside a large language model](llm-prompt-to-answer.md) first
-> - **Last checked:** 20 Nov 2026; the North Star diagram from the Lecture 8 recording added 29 Nov 2026
+> - **Last checked:** 20 Nov 2026; screenshots from the recordings added 29 Nov 2026 (the North Star diagram from Lecture 8, the RPT playground from Lecture 7)
 
 **After this chapter you can:**
 
@@ -182,6 +182,23 @@ flowchart TB
 
 - **Deploy it in SAP AI Core** through the foundation-models scenario: executable `aicore-sap`, model `sap-rpt-1-small` or `sap-rpt-1-large`. Later versions (RPT-1.5, RPT-1.6) are listed alongside.
 - An open-source variant, `sap-rpt-1-oss`, is on Hugging Face. SAP also runs an **RPT playground** at rpt.cloud.sap, which needs a sign-in.
+
+**The RPT playground as shown in class**
+
+1. Sign in. A welcome dialog offers **Select a Demo Dataset**, **Upload your CSV file** or **View API Documentation**.
+   - A banner says the playground is a limited version of RPT; the full version is in SAP AI Core.
+
+![The SAP-RPT Playground with the banner "This is a limited version of RPT. The full version is available via AI Core." and a Start AI Core Trial button; the welcome dialog, "Get instant deductions, predictions and insights powered by SAP's advanced machine learning models", offers Select a Demo Dataset, Upload your CSV file and View API Documentation; behind it, an empty table (Model: SAP-RPT-1.6) and a side panel with Summarize this data, Run prediction on marked rows and What if I change a value?](images/rpt-playground-welcome.png)
+
+2. The demo dataset *Equipment Sourcing* has 50 orders. Three of them have `[PREDICT]` in the CO2e column; the model shown is SAP-RPT-1.6.
+   - The side panel summarises the table and offers to predict the marked rows.
+
+![Equipment Sourcing (50), Model SAP-RPT-1.6, with the Predict and View API Definition buttons: the columns OrderID, CO2e, Product, Group, Urgency, Quantity, Destination and Supplier; orders ORD92, ORD39 and ORD25 have [PREDICT] in CO2e; the side panel says the table has 50 orders in 8 columns, CO2e ranges from 24.8 to 189.5, and 3 rows are marked for prediction, with the buttons Predict missing CO2e values and Explore high-emission drivers](images/rpt-playground-marked-rows.png)
+
+3. Choose **Predict**. The three cells fill with predicted values, with no model trained first. The side panel reports *Prediction completed. The table has been updated.*
+
+![After Predict: CO2e is filled in as 74.6 (ORD92), 40.7 (ORD39) and 94.1 (ORD25), and percentage tags appear on the Product, Urgency, Quantity and Destination headers; the side panel shows Run prediction, Running prediction… and "Prediction completed. The table has been updated." with an Explain predictions button](images/rpt-playground-result.png)
+
 - **The model stores nothing.** Keep the table in your database (HANA or any other), send the rows with each request, and write the predictions back. Otherwise you predict, and pay, again next time.
 - **Background** (the Prior Labs acquisition, the RPT-1 evaluation paper, and a decision-model benchmark against RPT-1.6): *Appendix A5*.
 
@@ -663,6 +680,8 @@ print(prompt.splitlines()[1])
 - **SAP user-group deck "Welcome to the Autonomous Enterprise"** (28 pages): only slides marked PUBLIC used; slides marked internal were not used.
 - **Web-checked:** SAP-ABAP-1 and Joule for Developers (sap.com), the generative AI hub and SAP Note 3437766, press coverage of on-premise Joule (The Register).
 - **Lecture 7 recording (added in the Lecture 7 batch):** the Q&A on SAP-RPT-1, TabPFN and SAP's own models (2:38 to 2:47) read in full.
+  - **Screenshots (29 Nov 2026):** 3 frames of the RPT playground demo at 1080p: 2:44:00, 2:45:05 and 2:45:50 (1.4). Pixelated: the user's avatar.
+  - The web search and the paper's PDF shown in the same part are not reproduced.
 - **Read in full on 20 Nov 2026 (Lecture 7 batch):** SAP Help, *SAP-RPT-1* (models, limits, deployment).
 - **Read in part (Lecture 7 batch):** arXiv 2602.19237, the RPT-1 evaluation paper. Read: the abstract, sections 1 and 2, the limitations and the references, from the PDF text.
 - **Lecture 8 recording (Lecture 8 batch):** captions 0:02 to 3:00:19 read in full; the break, 1:17 to 1:27, has no teaching content.

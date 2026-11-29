@@ -14,7 +14,7 @@
 > - **Level:** beginner to intermediate · **Time:** about 45 minutes
 > - **Builds on:** [Identity: Cloud Identity Services, trust and federated authorization](../sap-btp/btp-identity-trust-federation.md) and [Prompt engineering](../sap-ai/prompt-engineering.md)
 > - **Prices and dates:** re-check them on [Current facts to re-check](reference-current-facts.md)
-> - **Last checked:** 20 Nov 2026
+> - **Last checked:** 20 Nov 2026; screenshots from the Lecture 7 recording added 29 Nov 2026
 
 **After this chapter you can:**
 
@@ -48,6 +48,25 @@
   - up to 1.5 hours a day saved on knowledge searches
   - up to 40% less time interpreting ABAP code, and up to 50% less rework
 - Treat them as the vendor's claims, not measured results for your project.
+
+**The console as shown in class**
+
+1. **Home** opens first, on the *Overview* page. Its *What's New* list shows SAP's J4C updates with dates, and links to the J4C pages on SAP Help Portal.
+
+![The SAP Joule for Consultants Console on Home: the Overview page, "Keep up to date with the current release details and other system information", with What's New entries dated 2026-10-23 (Extended Active Conversations, Canvas for Interactive Doc Editing, File Upload Enhancement: Image Support for PDF and Word, New SAP Managed Experts: BDCQ-FI Expert); the left rail has Home, Expert Workspace, Libraries and Joule](images/j4c-overview.png)
+
+2. **Expert Workspace** (the cap icon): create and manage AI experts. Each card shows a role, a *custom instruction* and a status (*Ready* or *Needs Attention*); **+ New Expert** adds one.
+   - The tabs are *My Experts*, *Expert Library* and *Shared With Me*.
+
+![Expert Workspace, "Create and manage AI experts": + New Expert, a search and a Tags filter, the tabs My Experts (5/25), Expert Library and Shared With Me, and expert cards such as Activate Project Management Expert, Logistics Expert and Manufacturing Expert (Ready), Clean Core Expert (Needs Attention) and Custom Expert, "Guided template to help you create your own expert from scratch"](images/j4c-expert-workspace.png)
+
+3. **Libraries → Prompt Library** (the book icon): ready-made prompts, filtered by role, area and phase. The heart marks a favourite.
+
+![Prompt Library, "Discover new prompts by role and area": the filters Role, Area and Phase, the tabs All, Favorites and SAP, and SAP prompt cards such as S/4HANA Legacy System Integration Strategy, CTMS Content Reference Import Limitation Solution, Business Process Automation Best Practices and Cloud Platform Integration Architecture Design, two of them marked with a red heart](images/j4c-prompt-library.png)
+
+4. **Joule** (the diamond icon): the chat. Type the question in *Message Joule…* and send it. The class's two prompts and their answers are in 1.3.
+
+![The Joule chat page of the console: "Let's make tomorrow easier.", the Message Joule… box, and the footer "Joule uses AI. Verify results."](images/j4c-chat-start.png)
 
 ## 1.2 A retrieval system is not a plain LLM
 
@@ -92,7 +111,12 @@ sequenceDiagram
 | **Project manager** | Planning, governance, issues and change, risk, SAP Activate methodology | "In the run phase of SAP Activate for RISE with SAP S/4HANA Cloud Private Edition, what is the procedure for managing change requests?" |
 
 - In the course demo, the architect prompt returned SAP Readiness Check, the ABAP Test Cockpit and related tools.
+
+![J4C's answer to the architect prompt: it opens with "Based on my training data (with a cutoff of January 2025)", explains the clean-core approach for moving a highly customized SAP ECC 6.0 system to SAP S/4HANA Cloud Public Edition, then lists the tools, 1. SAP Readiness Check for SAP S/4HANA (Custom Code Analysis Section, Clean Core Insights) and 2. ABAP Test Cockpit (ATC) with Cloud Readiness Checks](images/j4c-architect-answer.png)
+
 - The fit-gap prompt returned the standard behaviour, the gap, and options to close it (for example a BAdI or user exit), with a recommendation.
+
+![J4C's fit-gap answer, in the conversation "Fit-gap analysis for goods receipt": a Requirement Overview restating the rule (no goods receipt against a production order unless a goods issue was posted, or the order is at least partially confirmed, status PCNF or CNF), then a Fit-Gap Analysis Summary table with the columns Requirement Component, SAP S/4HANA Standard Capability, Fit / Gap and Solution Approach; "Prevent GR if no Goods Issue (GI) exists" is a Gap, closed by an enhancement via BAdI / User Exit](images/j4c-fit-gap-answer.png)
 
 **The who-what-how structure** (SAP's guidance)
 1. **Who:** the consultant role or expert you need, such as finance architect or security expert.
@@ -122,6 +146,7 @@ How:  Is a validation BAPI available in SAP S/4HANA Public Cloud for this check?
 - **Joule's risk-mitigation guardrails** (SAP): prescribed expertise, safety filtering, data-driven responses and interaction guidelines.
   - If it does not know, it should say so instead of inventing an answer.
 - **Knowledge cut-off:** answers note the date the model's training data ends. Anything SAP released after that may be missing.
+  - In the class recording, answers opened with "Based on my training data (with a cutoff of January 2025)" (the architect answer in 1.3).
 - **Web search is an admin setting.**
   - The console's *Enable Web Search* toggle lets J4C add public web results; it applies to all users of the tenant.
   - When it is off, J4C answers only from its curated sources. With it on, a notice reminds users that web results come from third-party sources SAP has not reviewed.
@@ -253,6 +278,11 @@ print(f"busy month: {busy:,.0f} AI units = EUR {busy * EUR_PER_UNIT:,.0f}")
 - **SAP for Me:** AI unit balance, consumption by package, and the place to assign the number of J4C users.
   - Purchased AI units are shown in the *Finance & Legal* dashboard, on the *Business AI* tab.
 - **Discovery Center:** the AI Feature Catalog, and the **AI Unit Estimator**, which works without a login.
+  - In class: search for *Joule for Consultants*, open the AI feature **SAP Joule for Consultants**, choose **Add package to estimate** → **Add to estimate**, then open the estimator's **AI estimate**.
+  - Set the number of users. The estimate shows the AI units, the cost and the included requests.
+
+![The Discovery Center's Local AI Estimate with one AI package, SAP Joule for Consultants: Users 1 and Requests 22,900; Users: quantity 1 × 35 AI units per metric = 35 AI units, rate per AI unit EUR 7, cost EUR 245; Requests: included quantity 22,900, 0 AI units; the note "Additional requests will be charged in blocks of 1,000 for a price of 2 AI Unit(s)"; subtotal 35 AI units and EUR 245 per month](images/j4c-ai-units-estimate.png)
+
 - **J4C console:** a usage page for administrators with the Admin policy.
 
 ## 1.7 Where J4C fits among SAP's AI tools
@@ -396,6 +426,8 @@ print(f"busy month: {busy:,.0f} AI units = EUR {busy * EUR_PER_UNIT:,.0f}")
 ## How this chapter was checked
 
 - **Lecture 7 recording:** captions 1:52 to 2:31 (J4C demo, provisioning, pricing questions) and 2:47 to 2:56 (free Joule, model choice, J4C vs Joule for Developers and Joule Studio) read in full.
+  - **Screenshots (29 Nov 2026):** 7 frames at 1080p: 1:54:47, 1:54:55, 1:55:03 and 1:55:09 (the console, 1.1), 1:58:35 and 2:01:05 (the two answers, 1.3), and 2:11:20 (the AI estimate, 1.6). Pixelated: the user avatars in J4C and the Discovery Center.
+  - Not reproduced: SAP's provisioning slide (marked "All rights reserved") and the Discovery Center mission pages. 1.5 covers the same steps from SAP Help.
 - **Course Drive (read in full):**
   - *J4C Hands On* (Google Doc, and the PDF it was made from)
   - *Joule for Consultant.pptx* (10 slides, pictures included)
