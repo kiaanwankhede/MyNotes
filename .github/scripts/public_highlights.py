@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy your highlights and chapter notes into the site, for browsers without a token (view only).
+"""Copy your highlights, chapter notes and Done ticks into the site, for browsers without a token (view only).
 
 Reads highlights.json from the private highlights repo with the HIGHLIGHTS_TOKEN secret (a read-only token),
 keeps only the fields the reader needs (each highlight, and the text of each chapter note), and writes
@@ -29,7 +29,9 @@ def private_data(token):
              if isinstance(v, dict) and not v.get("del") and v.get("text")}
     notes = {k: {"text": v["text"], "u": v.get("u", 0)} for k, v in data.get("notes", {}).items()
              if isinstance(v, dict) and not v.get("del") and v.get("text")}
-    return items, notes
+    done = {k: {"on": True, "u": v.get("u", 0)} for k, v in data.get("done", {}).items()   # chapters ticked Done
+            if isinstance(v, dict) and v.get("on")}
+    return items, notes, done
 
 
 def live_copy():
@@ -53,7 +55,7 @@ def main():
     try:
         if not token:
             raise RuntimeError("the HIGHLIGHTS_TOKEN secret is not set")
-        items, notes = private_data(token)
+        items, notes, done = private_data(token)
     except Exception as e:                          # keep what is live, never publish an empty copy by accident
         print("::warning::Could not read your highlights (%s). Keeping the copy that is live now." % e)
         if live:
@@ -61,11 +63,11 @@ def main():
                 json.dump(live, f)
         say(False)
         return 0
-    copy = {"v": 1, "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items, "notes": notes}
+    copy = {"v": 1, "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items, "notes": notes, "done": done}
     with open(OUT, "w") as f:
         json.dump(copy, f)   # keep \u escapes: a highlight's context can hold half an emoji
-    print("highlights copied:", len(items), "| chapter notes copied:", len(notes))
-    say(not live or live.get("items") != items or live.get("notes", {}) != notes)
+    print("highlights copied:", len(items), "| chapter notes copied:", len(notes), "| Done ticks copied:", len(done))
+    say(not live or live.get("items") != items or live.get("notes", {}) != notes or live.get("done", {}) != done)
     return 0
 
 

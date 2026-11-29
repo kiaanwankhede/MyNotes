@@ -346,8 +346,8 @@ function linesOf(md){ /* lines before the "How this chapter (or page) was checke
   return L.length; }
 function fmtN(n){ return n.toLocaleString('en-US'); }
 function chs(n){ return n+' chapter'+(n===1?'':'s'); }
-function doneLoad(){ try{ return JSON.parse(localStorage.getItem('notes-done')||'{}')||{} }catch(e){ return {} } }
-function doneSave(st){ try{ localStorage.setItem('notes-done',JSON.stringify(st)) }catch(e){} }
+function doneLoad(){ return (window.HL&&HL.doneMap)?HL.doneMap():{}; }   /* ticks live with the highlights (highlights.js), synced through the private repo */
+window.linesRefresh=function(){ if(location.hash!=='#lines') return; var m=doneLoad(); document.querySelectorAll('.lines input[data-k]').forEach(function(x){ x.checked=!!m[x.getAttribute('data-k')]; }); linesTotals(); };
 function linesPage(){
   var rows='', all=0, allN=0, done=doneLoad();
   SHELVES.forEach(function(sh,si){
@@ -370,7 +370,7 @@ function linesPage(){
     all+=st; allN+=sn;
   });
   rows+='<tr class="tot"><td class="ck"></td><td>All sections</td><td>All books</td><td>Grand total ('+chs(allN)+')</td><td class="n">'+fmtN(all)+'<small class="dl"></small></td></tr>';
-  return '<div class="lines"><h1>Chapters and line counts</h1><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page. Tick a chapter when you finish it; the ticks are saved in this browser.</p>'
+  return '<div class="lines"><h1>Chapters and line counts</h1><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page. Tick a chapter when you finish it. Ticks sync across your devices with your highlights (\u2699 settings); without a sync token they stay in this browser.</p>'
     +'<p class="lnsum" id="lnsum"></p>'
     +'<div class="tbl"><table><thead><tr><th class="ck">Done</th><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
@@ -392,7 +392,7 @@ function linesTotals(){ /* done and left per book, per section and overall, from
 }
 document.addEventListener('change',function(e){
   var x=e.target; if(!x||!x.matches||!x.matches('.lines input[data-k]')) return;
-  var st=doneLoad(), k=x.getAttribute('data-k'); if(x.checked) st[k]=1; else delete st[k]; doneSave(st); linesTotals();
+  if(window.HL&&HL.setDone) HL.setDone(x.getAttribute('data-k'),x.checked); linesTotals();
 });
 function renderLeft(b){
   var h='<a href="#highlights" class="hlnav">★ My highlights</a><p class="nav-title">'+esc(b.title)+'</p>', cur=null, n=0;

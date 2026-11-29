@@ -3,7 +3,8 @@
    - Each highlight stores its exact text plus a little text before and after it, so it is
      re-found after the page changes. If the text itself is rewritten it moves to "Needs attention".
    - "Marked only" shows just the highlighted lines (with their headings).
-   - Highlights are kept on the device and synced through a private GitHub repo (file highlights.json). */
+   - Highlights are kept on the device and synced through a private GitHub repo (file highlights.json).
+   - The line-count page's Done ticks are kept in the same file (key "done") and synced the same way. */
 (function () {
   var CFG = { owner: 'kiaanwankhede', repo: 'MyNotes-highlights', path: 'highlights.json', site: 'MyNotes' };
   var API = 'https://api.github.com/repos/' + CFG.owner + '/' + CFG.repo + '/contents/' + CFG.path;
@@ -13,10 +14,10 @@
   var only = false, busy = false, again = false, timer = null, status = 'local', errMsg = '';
   var pageMode = false, focusId = null, fBook = '', fText = '';
   var pending = null, barMode = null, removeIds = [], barTouch = false, barTimer = null, selTimer = null;
-  var pub = {}, pubNotes = {}, pubAt = '';   // view-only copy published on the site, used only by a browser with no token (office laptop)
+  var pub = {}, pubNotes = {}, pubDone = {}, pubAt = '';   // view-only copy published on the site, used only by a browser with no token (office laptop)
   try { only = localStorage.getItem(LS_ONLY) === '1'; } catch (e) {}
 
-  function loadStore() { try { var d = JSON.parse(localStorage.getItem(LS_DATA)); if (d && d.items) { if (!d.notes) d.notes = {}; return d; } } catch (e) {} return { items: {}, notes: {} }; }
+  function loadStore() { try { var d = JSON.parse(localStorage.getItem(LS_DATA)); if (d && d.items) { if (!d.notes) d.notes = {}; if (!d.done) d.done = {}; return d; } } catch (e) {} return { items: {}, notes: {}, done: {} }; }
   function saveStore() { try { localStorage.setItem(LS_DATA, JSON.stringify(store)); } catch (e) {} }
   function token() { try { return localStorage.getItem(LS_TOK) || ''; } catch (e) { return ''; } }
 
@@ -82,7 +83,8 @@
     if (token()) return;
     fetch('highlights-public.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d || !d.items || token()) return;
-      pub = d.items; pubNotes = d.notes || {}; pubAt = d.updated || '';
+      pub = d.items; pubNotes = d.notes || {}; pubDone = d.done || {}; pubAt = d.updated || '';
+      if (window.linesRefresh) window.linesRefresh();
       if (pageMode) page(); else if (cur) render();
       setStatus(status);
     }).catch(function () {});
@@ -370,19 +372,19 @@
   }
   function attempt(n) {
     return gh('GET').then(function (r) {
-      if (r.status === 404) return { items: {}, notes: {}, sha: null };
+      if (r.status === 404) return { items: {}, notes: {}, done: {}, sha: null };
       if (r.status === 401 || r.status === 403) throw new Error('GitHub rejected the token (' + r.status + '). It needs Contents read and write on ' + CFG.repo + '.');
       if (!r.ok) throw new Error('GitHub error ' + r.status);
-      return r.json().then(function (j) { var d = {}; try { d = JSON.parse(b64d(j.content)); } catch (e) {} return { items: d.items || {}, notes: d.notes || {}, sha: j.sha }; });
+      return r.json().then(function (j) { var d = {}; try { d = JSON.parse(b64d(j.content)); } catch (e) {} return { items: d.items || {}, notes: d.notes || {}, done: d.done || {}, sha: j.sha }; });
     }).then(function (rem) {
-      var mi = merge(store.items, rem.items), mn = merge(store.notes, rem.notes);
-      if (mi.local || mn.local) {
-        store.items = mi.items; store.notes = mn.items; saveStore();
-        if (pageMode) page(); else render();
-        updateUi();
+      var mi = merge(store.items, rem.items), mn = merge(store.notes, rem.notes), md = merge(store.done || {}, rem.done);
+      if (mi.local || mn.local || md.local) {
+        store.items = mi.items; store.notes = mn.items; store.done = md.items; saveStore();
+        if (mi.local || mn.local) { if (pageMode) page(); else render(); updateUi(); }
+        if (md.local && window.linesRefresh) window.linesRefresh();
       }
-      if (!mi.remote && !mn.remote && rem.sha) return;
-      var body = { message: 'Update highlights', content: b64e(JSON.stringify({ v: 1, items: mi.items, notes: mn.items })) };
+      if (!mi.remote && !mn.remote && !md.remote && rem.sha) return;
+      var body = { message: 'Update highlights', content: b64e(JSON.stringify({ v: 1, items: mi.items, notes: mn.items, done: md.items })) };
       if (rem.sha) body.sha = rem.sha;
       return gh('PUT', body).then(function (r) {
         if (r.status === 409 || r.status === 422) { if (n < 2) return attempt(n + 1); throw new Error('Conflict, will retry'); }
@@ -410,7 +412,7 @@
     '<li>GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.</li>' +
     '<li>Repository access: only <code>' + CFG.repo + '</code>. Permissions → Contents: Read and write.</li>' +
     '<li>Copy the token and paste it above, once on each device.</li></ol></details>' +
-    '<p id="hlpub" class="hlhelp" hidden>Office copy: your highlights and chapter notes are copied to the public notes site about every 15 minutes, for browsers without a token. ' +
+    '<p id="hlpub" class="hlhelp" hidden>Office copy: your highlights, chapter notes and Done ticks are copied to the public notes site about every 15 minutes, for browsers without a token. ' +
     '<a href="https://github.com/' + CFG.owner + '/' + CFG.site + '/actions/workflows/publish.yml" target="_blank" rel="noopener">Copy now</a> (opens GitHub: tap “Run workflow”).</p>' +
     '<div class="hlrow"><button type="button" id="hlall">★ My highlights</button><button type="button" id="hlexp">Export</button><label class="hlfile">Import<input type="file" id="hlimp" accept="application/json" hidden></label></div>' +
     '<div id="hlorph"></div></div>';
@@ -449,7 +451,7 @@
     document.getElementById('hltoken').value = ''; setStatus('local');
   });
   document.getElementById('hlexp').addEventListener('click', function () {
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, items: store.items, notes: store.notes }, null, 1)], { type: 'application/json' }));
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, items: store.items, notes: store.notes, done: store.done || {} }, null, 1)], { type: 'application/json' }));
     a.download = 'notes-highlights.json'; document.body.appendChild(a); a.click(); a.remove();
   });
   document.getElementById('hlimp').addEventListener('change', function (e) {
@@ -457,8 +459,9 @@
     rd.onload = function () {
       try {
         var d = JSON.parse(rd.result);
-        var mi = merge(store.items, d.items || {}), mn = merge(store.notes, d.notes || {});
-        store.items = mi.items; store.notes = mn.items; saveStore(); render(); updateUi(); schedule();
+        var mi = merge(store.items, d.items || {}), mn = merge(store.notes, d.notes || {}), md = merge(store.done || {}, d.done || {});
+        store.items = mi.items; store.notes = mn.items; store.done = md.items; saveStore(); render(); updateUi(); schedule();
+        if (window.linesRefresh) window.linesRefresh();
       } catch (x) { alert('That file is not a highlights export.'); }
     }; rd.readAsText(f); e.target.value = '';
   });
@@ -504,7 +507,24 @@
     ntText.value = ''; setNote(''); ntStat.textContent = 'Cleared'; ntStat.className = 'hlstat';
   });
 
-  window.HL = { apply: apply, sync: sync, render: render, page: page };
+  /* ---------- Done ticks (the line-count page) ---------- */
+  function doneMap() {   // ticked chapters: this device's and the synced ones; with no token, also the published office copy
+    var out = {}, d = store.done || {};
+    if (!token()) Object.keys(pubDone).forEach(function (k) { if (pubDone[k] && pubDone[k].on) out[k] = 1; });
+    Object.keys(d).forEach(function (k) { if (d[k] && d[k].on) out[k] = 1; else delete out[k]; });
+    return out;
+  }
+  function setDone(key, on) { store.done = store.done || {}; store.done[key] = { on: !!on, u: Date.now() }; saveStore(); schedule(); }
+  try {   // ticks saved by the first version of the page (this browser only) move into the synced store
+    var oldDone = JSON.parse(localStorage.getItem('notes-done') || 'null');
+    if (oldDone) {
+      store.done = store.done || {};
+      Object.keys(oldDone).forEach(function (k) { if (!store.done[k]) store.done[k] = { on: true, u: Date.now() }; });
+      saveStore(); localStorage.removeItem('notes-done');
+    }
+  } catch (e) {}
+
+  window.HL = { apply: apply, sync: sync, render: render, page: page, doneMap: doneMap, setDone: setDone };
   setStatus(token() ? 'busy' : 'local');
   sync();
   loadPub();
