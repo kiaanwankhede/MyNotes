@@ -8,7 +8,7 @@
 > - **You will build:** a formation plan for one integration scenario, and the CLI calls that bind a hyperscaler database to an app
 > - **Level:** beginner to intermediate · **Time:** about 30 minutes
 > - **Builds on:** [Choosing BTP services for a requirement](btp-services-for-a-requirement.md) and [the account-model chapter](btp-account-model-first-subscription.md)
-> - **Last checked:** 19 Nov 2026
+> - **Last checked:** 19 Nov 2026; a screenshot from the Lecture 2 recording added 29 Nov 2026
 
 **After this chapter you can:**
 
@@ -98,6 +98,9 @@ cf restage leave-srv
 
 - A trial shows a handful of boosters. A paid global account shows many more, including scenarios that pair BTP with S/4HANA, Ariba or SuccessFactors.
 - The boosters you see depend on what your company bought.
+
+![Boosters in a paid global account (the company name and the avatar pixelated): the category Application Development and Automation alone holds 21 boosters, such as Prepare an Account for ABAP Development and its Free-Tier variant, Set up an Account for SAP Automation Pilot, Get started with SAP Business Application Studio, Prepare an Account for Developing Extension Applications and Prepare an account for HTML5 application development, each with Start](images/boosters-paid-account.png)
+
 - Experienced admins often still click manually. Boosters matter most when you are new, or when a setup has many steps.
 
 ## 6.4 System Landscape: Systems and Consent Requests
@@ -320,6 +323,7 @@ stateDiagram-v2
   - captions 1:11:34 to 1:26:57 and 1:37:11 to 2:22:42 read in full (Resource Providers, Boosters, System Landscape)
   - the questions from 2:41 to 3:19 read in full
 - **Screenshots:** frames at 1:16:40, 1:18:12, 1:40:40, 1:49:05, 2:00:15 and 2:09:55. Company names, system names, URLs, IDs and avatars are pixelated.
+- **Review screenshot (29 Nov 2026):** 1:44:42, the boosters of a paid global account (6.3). The company name and the avatar are pixelated.
 - **Day 2 Notes:** pages 11 to 14 and 15 to 18 read in full and merged.
 - **SAP Help, "Automating Integrations Using Formations":** read in full on 19 Nov 2026. It is the source of the statuses, the formation types and the prerequisites.
 - **Web-checked on 19 Nov 2026:** the PostgreSQL and Redis hyperscaler options, consent requests and auto-discovery, and the S-user vs Universal ID definitions.
