@@ -194,7 +194,12 @@ article table td:first-child strong{white-space:nowrap}
 .lines tr.sub td{background:var(--code-bg);font-weight:600}
 .lines tr.sec td{background:var(--accent-soft);font-weight:700}
 .lines tr.tot td{background:var(--accent-soft);font-weight:700;border-top:2px solid var(--accent)}
-@media (max-width:700px){.lines table{font-size:.78rem;min-width:0;width:100%}.lines th,.lines td{padding:6px 6px}}
+.lines th.ck,.lines td.ck{text-align:center;width:1%;padding-left:6px;padding-right:6px}
+.lines td.ck input{width:18px;height:18px;margin:0;vertical-align:middle;cursor:pointer;accent-color:var(--accent)}
+.lines tr.done td,.lines tr.done td a{color:var(--muted)}
+.lines .dl{display:block;font-weight:400;font-size:.78em;color:var(--muted);white-space:nowrap}
+.lines .lnsum{font-size:.95rem}
+@media (max-width:700px){.lines table{font-size:.72rem;min-width:0;width:100%}.lines th,.lines td{padding:5px 3px}.lines th.ck,.lines td.ck{padding:5px 2px}.lines td.ck input{width:15px;height:15px}.lines th.n{white-space:normal}.lines .dl{white-space:normal}}
 /* Line numbers: each block shows the line of the chapter file it starts on. Drawn by CSS, so the page text is unchanged */
 #doc{position:relative}
 /* Long addresses (for example in Sources) wrap instead of running off a phone screen */
@@ -341,29 +346,54 @@ function linesOf(md){ /* lines before the "How this chapter (or page) was checke
   return L.length; }
 function fmtN(n){ return n.toLocaleString('en-US'); }
 function chs(n){ return n+' chapter'+(n===1?'':'s'); }
+function doneLoad(){ try{ return JSON.parse(localStorage.getItem('notes-done')||'{}')||{} }catch(e){ return {} } }
+function doneSave(st){ try{ localStorage.setItem('notes-done',JSON.stringify(st)) }catch(e){} }
 function linesPage(){
-  var rows='', all=0, allN=0;
-  SHELVES.forEach(function(sh){
+  var rows='', all=0, allN=0, done=doneLoad();
+  SHELVES.forEach(function(sh,si){
     var bs=BOOKS.filter(function(b){return (b.shelf||'Other')===sh}); if(!bs.length) return;
     var st=0, sn=0;
     bs.forEach(function(b){
       var bt=0, bn=0, k=0;
       (b.chapters||[]).forEach(function(c){
         if(c.divider) return; k++;
-        var n=c.written?linesOf(c.md):0;
-        rows+='<tr><td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td><a href="#'+hashFor(b.slug,c.id)+'">'+k+'. '+esc(c.title)+'</a>'+(c.written?'':' <em>(not written yet)</em>')+'</td><td class="n">'+(c.written?fmtN(n):'\u2014')+'</td></tr>';
+        var n=c.written?linesOf(c.md):0, key=hashFor(b.slug,c.id), on=c.written&&!!done[key];
+        rows+='<tr'+(c.written?' data-k="'+key+'" data-n="'+n+'" data-b="'+b.slug+'" data-s="'+si+'"':'')+(on?' class="done"':'')+'>'
+          +'<td class="ck">'+(c.written?'<input type="checkbox" data-k="'+key+'"'+(on?' checked':'')+' aria-label="Mark '+esc(c.title)+' as done">':'')+'</td>'
+          +'<td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td><a href="#'+key+'">'+k+'. '+esc(c.title)+'</a>'+(c.written?'':' <em>(not written yet)</em>')+'</td><td class="n">'+(c.written?fmtN(n):'—')+'</td></tr>';
         if(c.written){ bt+=n; bn++; }
       });
-      rows+='<tr class="sub"><td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td>Book total ('+chs(bn)+')</td><td class="n">'+fmtN(bt)+'</td></tr>';
+      rows+='<tr class="sub" data-tb="'+b.slug+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td>Book total ('+chs(bn)+')</td><td class="n">'+fmtN(bt)+'<small class="dl"></small></td></tr>';
       st+=bt; sn+=bn;
     });
-    rows+='<tr class="sec"><td>'+esc(sh)+'</td><td>All books</td><td>Section total ('+chs(sn)+')</td><td class="n">'+fmtN(st)+'</td></tr>';
+    rows+='<tr class="sec" data-ts="'+si+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>All books</td><td>Section total ('+chs(sn)+')</td><td class="n">'+fmtN(st)+'<small class="dl"></small></td></tr>';
     all+=st; allN+=sn;
   });
-  rows+='<tr class="tot"><td>All sections</td><td>All books</td><td>Grand total ('+chs(allN)+')</td><td class="n">'+fmtN(all)+'</td></tr>';
-  return '<div class="lines"><h1>Chapters and line counts</h1><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page.</p>'
-    +'<div class="tbl"><table><thead><tr><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  rows+='<tr class="tot"><td class="ck"></td><td>All sections</td><td>All books</td><td>Grand total ('+chs(allN)+')</td><td class="n">'+fmtN(all)+'<small class="dl"></small></td></tr>';
+  return '<div class="lines"><h1>Chapters and line counts</h1><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page. Tick a chapter when you finish it; the ticks are saved in this browser.</p>'
+    +'<p class="lnsum" id="lnsum"></p>'
+    +'<div class="tbl"><table><thead><tr><th class="ck">Done</th><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
+function linesTotals(){ /* done and left per book, per section and overall, from the ticked rows */
+  var bk={}, sc={}, all=0, done=0, cn=0, dn=0;
+  document.querySelectorAll('.lines tr[data-k]').forEach(function(tr){
+    var n=+tr.getAttribute('data-n'), b=tr.getAttribute('data-b'), s=tr.getAttribute('data-s'), on=tr.querySelector('input').checked;
+    tr.classList.toggle('done',on);
+    bk[b]=bk[b]||[0,0]; sc[s]=sc[s]||[0,0];
+    bk[b][0]+=n; sc[s][0]+=n; all+=n; cn++;
+    if(on){ bk[b][1]+=n; sc[s][1]+=n; done+=n; dn++; }
+  });
+  function put(tr,v){ var d=tr&&tr.querySelector('.dl'); if(d) d.textContent=fmtN(v[1])+' done · '+fmtN(v[0]-v[1])+' left'; }
+  document.querySelectorAll('.lines tr[data-tb]').forEach(function(tr){ put(tr,bk[tr.getAttribute('data-tb')]||[0,0]); });
+  document.querySelectorAll('.lines tr[data-ts]').forEach(function(tr){ put(tr,sc[tr.getAttribute('data-ts')]||[0,0]); });
+  put(document.querySelector('.lines tr.tot'),[all,done]);
+  var p=document.getElementById('lnsum');
+  if(p) p.innerHTML='<b>Done: '+fmtN(done)+' of '+fmtN(all)+' lines ('+(all?(100*done/all).toFixed(1):'0.0')+'%)</b> · '+dn+' of '+chs(cn)+' · <b>Left: '+fmtN(all-done)+' lines</b>';
+}
+document.addEventListener('change',function(e){
+  var x=e.target; if(!x||!x.matches||!x.matches('.lines input[data-k]')) return;
+  var st=doneLoad(), k=x.getAttribute('data-k'); if(x.checked) st[k]=1; else delete st[k]; doneSave(st); linesTotals();
+});
 function renderLeft(b){
   var h='<a href="#highlights" class="hlnav">★ My highlights</a><p class="nav-title">'+esc(b.title)+'</p>', cur=null, n=0;
   (b.chapters||[]).forEach(function(c){
@@ -404,7 +434,7 @@ function show(){
     docL.innerHTML='<div class="lines"><h1>Chapters and line counts</h1><p style="color:var(--muted)">Counting the lines in every chapter…</p></div>'; lnApply(docL,null);
     document.getElementById('right').innerHTML=''; document.getElementById('chmenu').innerHTML=''; document.getElementById('chlbl').textContent='Chapters';
     document.title='Chapters and line counts - Study Notes'; setMenu(false); setBk(false);
-    Promise.all(BOOKS.map(loadBook)).then(function(){ if(myL!==token) return; docL.innerHTML=linesPage(); lnApply(docL,null); document.getElementById('main').scrollTop=0; });
+    Promise.all(BOOKS.map(loadBook)).then(function(){ if(myL!==token) return; docL.innerHTML=linesPage(); linesTotals(); lnApply(docL,null); document.getElementById('main').scrollTop=0; });
     return;
   }
   var p=parseHash(), my=++token; state.book=p.book; renderBooks();
