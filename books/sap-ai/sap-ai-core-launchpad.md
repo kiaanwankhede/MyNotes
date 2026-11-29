@@ -289,6 +289,12 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 ![Prompt Management, Template Details for tour: version 1.0.0, scenario foundation-models, Managed By imperative, access level Resource Group, one revision, the template ID (pixelated) and the system message "you are a tour guidance system … refuse saying it is outside your scope", with Open In Prompt Editor and Optimize Prompt](images/launchpad-prompt-management.png)
 
 - **Managed By: imperative** means the template was saved here, through the API. The other way is **declarative**: each template is a YAML file in a Git repository that AI Core syncs. SAP recommends that for runtime apps and CI/CD pipelines; such templates can't be changed through the API, so you track changes in Git ([SAP Help](https://help.sap.com/docs/sap-ai-core/generative-ai/create-prompt-template-declarative)).
+
+> [!NOTE]
+> **Course view vs SAP Help: do you still need declarative templates?**
+> - **Course (Lecture 15):** the Git route came first, because early AI Launchpad had no versions. Prompt Management versions templates now, so imperative is enough.
+> - **SAP Help:** still documents the Git route, and recommends it for runtime apps and CI/CD pipelines.
+
 - **If Save fails** with "An error occurred while calling the AI API", try again; in class a later attempt worked. If it keeps failing, the message says to raise a ticket on component **CA-ML-AIC**.
 
 ![Error dialog over the prompt editor: "An error occurred while calling the AI API. Try again. If the issue persists, please raise a ticket on component CA-ML-AIC", with Error Details, Copy Details and Close](images/launchpad-save-error.png)
@@ -530,11 +536,13 @@ Quota Management   = rate limit per scope + model, approved, enforced
   - Ran on 22 Nov 2026 with Python 3.12, standard library only. It printed the two filled user messages shown under the code.
 - **Not run:** no AI Launchpad or AI Core tenant in this workspace; the UI steps follow the class demo and SAP Help.
 - **Lecture 14 recording (28 Nov 2026):** added the business-user bullet in 7.4 and the module order and advice in 7.11. The full walkthrough is chapter 8.
+- **Lecture 15 recording (29 Nov 2026, BT192):** the course's view on declarative templates, shown next to SAP Help's in 7.8.
 
 ## Sources and further reading
 
 - Mentors Pool course, Lecture 13 recording (AI Core, generative AI hub, AI Launchpad), master row BT185
 - Mentors Pool course, Lecture 14 recording (orchestration in AI Launchpad), master row BT186
+- Mentors Pool course, Lecture 15 recording (Joule Studio deployment, AI Core from code), master row BT192
 - SAP Help, Add Connection to SAP AI Core: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/add-connection-to-sap-ai-core
 - SAP Help, Set Resource Group: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad-user-guide/set-resource-group
 - SAP Help, Model Library: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/model-library

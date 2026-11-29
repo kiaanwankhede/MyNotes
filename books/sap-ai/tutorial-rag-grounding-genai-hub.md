@@ -53,6 +53,7 @@ flowchart TB
   - After it, you buy AI Core through Pay-As-You-Go or an Enterprise Agreement (SAP's trial page).
 - The course's guide says the extended plan needs a BTPEA or CPEA contract, "not plain Pay-As-You-Go". SAP's trial page names Pay-As-You-Go too, so this book follows SAP.
 - **Not the same as Joule's document grounding** ([SAP Joule 16.5](../sap-joule/joule-integration-other-sap-solutions.md)). That one lets Joule answer from your documents. This chapter builds grounding into your own app.
+- **Joule Studio agents use this one.** Their *Documents* tool reads a grounding built in SAP AI Core ([SAP Joule 3.5](../sap-joule/joule-studio-classic.md)). Per the course, it's the only link between your AI Core and Joule Studio.
 
 ## 12.2 Route A: set up
 
@@ -221,6 +222,8 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 | Masking and filters | Build them yourself | Orchestration modules, switched on |
 | Extra service | SAP HANA Cloud | Object store |
 
+- **Documents, not databases (course).** Grounding fits policies, process guides and manuals. Large structured history, such as 30 years of supplier data, reaches Joule as a data product in SAP Business Data Cloud, not through RAG.
+
 ## 12.8 Things to watch
 
 - **Chunk size is a trade-off.** Small chunks match precisely but lose context; large ones carry more noise and cost more tokens. Try a few sizes on real questions.
@@ -277,6 +280,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
   - `HanaDB` has `add_documents`, `as_retriever` and `delete(ids, filter)`; `init_llm` defaults to 256 tokens
 - **Run:** the split, store and retrieval chain, with in-memory stand-ins for HANA, the embeddings and the model. It returned an answer and the chunks used.
 - **Not run:** anything against HANA Cloud, AI Core or AI Launchpad.
+- **Lecture 15 recording (BT192):** captions 1:48 to 2:10 read in full: the Joule Studio link (12.1) and documents vs data products (12.7). The no-code grounding demo did not happen that day: AI Launchpad returned errors.
 
 ## Sources
 
@@ -285,6 +289,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
   - *Document Grounding in SAP AI Launchpad* (BT065)
   - *SAP AI Core, Generative AI Hub & AI Launchpad How-To Guide* (BT087)
   - `docs/AeroSense_X1_Office_Chair_Product_Spec.pdf` (BT053)
+- Mentors Pool course, Lecture 15 recording (BT192)
 - SAP Help, *Service Plans* (SAP AI Core): https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans
 - SAP, *SAP AI Core trial*: https://www.sap.com/products/artificial-intelligence/core-ai-trial.html
 - SAP Help, *Roles and Authorizations* (SAP AI Launchpad): https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/roles-and-authorizations

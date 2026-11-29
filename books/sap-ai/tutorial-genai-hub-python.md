@@ -11,10 +11,10 @@
 > - **You will build:** a notebook that signs in with a service key, lists your model deployments, then calls chat, the Responses API, structured output, Gemini, streaming, a tool and embeddings
 > - **You need:**
 >   - SAP AI Core on the **extended** plan (the generative AI hub needs it), and a service key
->   - Python 3.12, VS Code with the Python and Jupyter extensions
+>   - Python 3.12, VS Code or the Antigravity IDE with the Python and Jupyter extensions (Google Colab works in a browser if you can't install anything)
 > - **Level:** beginner to intermediate · **Time:** about 15 minutes to set up
 > - **Concepts:** [Inside a large language model](llm-prompt-to-answer.md), [Prompt engineering](prompt-engineering.md)
-> - **Last checked:** 21 Nov 2026
+> - **Last checked:** 21 Nov 2026; screenshots and the AI Launchpad deployment steps from the Lecture 15 recording added 29 Nov 2026
 
 **After this tutorial you can:**
 
@@ -48,6 +48,10 @@ flowchart LR
 
 1. BTP cockpit → your subaccount → *Instances and Subscriptions*.
 2. Open the SAP AI Core instance → *Service Keys* → create one or copy an existing one.
+   - **Create** opens *New Service Key*: type a name, leave the binding parameters empty, and choose **Create**. Then **Download** the key, a JSON file.
+
+![BTP cockpit, the SAP AI Core instance (plan extended) in Instances and Subscriptions, with the New Service Key dialog: Service Key Name "key", Configure Binding Parameters (upload a JSON file or type JSON), Create and Cancel; account, subaccount, instance and environment names and the instance ID are pixelated](images/aicore-service-key.png)
+
 3. Save it as `key.json` next to the notebook. It has this shape (placeholders shown):
 
 ```json
@@ -76,6 +80,12 @@ pip install "sap-ai-sdk-gen[google]"   # or just OpenAI + Gemini
 - The plain `pip install sap-ai-sdk-gen` brings **OpenAI models only**. Without the `[google]` extra, the Gemini import fails with *No module named 'google'* (seen when I tested 7.4.1).
 - It was called the *generative AI hub SDK* until it was renamed. The import names (`gen_ai_hub`) did not change, so older code still runs.
 - The course's own route: install **uv**, put the notebook, its `pyproject.toml` and `key.json` in one folder, run `uv sync`, and pick the `.venv` kernel in VS Code.
+  - **Open the folder** in VS Code or the **Antigravity IDE** (*File → Open Folder*, then trust the author). Google's *Antigravity* chat app is a different product with no file view; install the one called *Antigravity IDE*.
+  - **Read the README first.** It lists the extensions, the uv install command for Windows and Mac, and the steps. Run commands in the built-in terminal (*Terminal → New Terminal*).
+  - `uv sync` reads `pyproject.toml` (the dependencies, such as `sap-ai-sdk-gen`, and the Python version) and builds `.venv`.
+  - The IDE's AI assistant can do the setup from the README if you ask it to. Check what it ran.
+
+![The aicore-handson folder in the Antigravity IDE: key.json, native-client.ipynb, pyproject.toml and README.md in the Explorer; the README preview shows What You'll Need (a computer, an SAP AI Core service key from your BTP subaccount, about 15 minutes), Step 1: Install VS Code, and Install the Python & Jupyter Extensions](images/aicore-ide-readme.png)
 
 **Step 3: Load the key into the SDK's settings**
 
@@ -121,6 +131,38 @@ for d in proxy_client.get_deployments():
 - The course tenant listed GPT, Gemini, Claude and embedding models. Yours will differ: run this cell first.
 - SAP keeps the list of models available in the generative AI hub in an SAP Note, linked from the SDK docs.
 
+**No deployment for your model? Create one in AI Launchpad (as in class)**
+
+A call by model name fails with a `ValueError` from `select_deployment` when your resource group has no deployment of that model.
+
+![A notebook cell calling completions.create with model_name "gpt-4o-mini" fails: a ValueError whose traceback runs through gen_ai_hub's openai clients.py into proxy_client.select_deployment(**model_identification)](images/aicore-no-deployment-error.png)
+
+- **The class had only the orchestration deployment.** It serves every model in AI Launchpad's chat and orchestration, so those need no model deployments.
+  - Calling a model straight from code, as in this chapter, needs a deployment of that model.
+
+![ML Operations → Deployments (1): one RUNNING deployment, configuration ail-auto-orchestration, running until Unlimited (IDs pixelated); the menu shows Scenarios, Configurations, Executions and Deployments under ML Operations](images/launchpad-deployments-list.png)
+
+1. **ML Operations → Configurations → Create.** Name it after the model (class: `gpt-5.2`), then pick the scenario **foundation-models**, its version and the provider's **executable** (GPT models: *azure-openai*).
+2. **Input parameters:** `modelName`, from the executable's list of supported models, and `modelVersion`, best left at `latest`. There are no input artifacts. Review and **Create**.
+
+![Create Configuration, step 4 Review: Configuration Name gpt-5.2, Scenario Name foundation-models, Scenario Version 0.0.1, Executable Name azure-openai; modelName gpt-5.2 and modelVersion latest; no input artifacts](images/launchpad-config-review.png)
+
+3. **Deployments → Create** (or **Create Deployment** on the configuration): scenario *foundation-models*, then the executable. The class tenant listed nine: aicore-cohere, aicore-mistralai, aicore-nvidia, aicore-sap, aws-bedrock, azure-openai, gcp-vertexai, perplexity-ai and prior-labs.
+
+![Create Deployment, step 2 Select Executable: Serving Executables (9), from aicore-cohere to prior-labs, each "AI Core executable for …" with scenario version 0.0.1](images/launchpad-select-executable.png)
+
+4. **Select the configuration.** The details pane shows its parameters; *Show More* lists every model the executable supports.
+
+![Create Deployment, step 3 Select a configuration: Configurations (7) such as gpt-4o_autogenerated, gpt-5-mini and gpt-5.4 (IDs pixelated); details of gpt-4o_autogenerated (scenario foundation-models, executable azure-openai, modelVersion 2024-11-20, modelName gpt-4o) and the supportedModels list from gpt-5.2 to gpt-6.1-sol](images/launchpad-select-configuration.png)
+
+5. **Duration: Standard**, then Review and **Create**. The deployment starts as *PENDING* with no URL. When it is *RUNNING* it has a URL, and its ID is what your code can pin.
+
+![Deployment Details (ID pixelated): status PENDING, "URL isn't available", and the process overview azure-openai (scenario foundation-models, version 0.0.1) → gpt-5.2 → the deployment](images/launchpad-deployment-pending.png)
+
+- A configuration alone runs nothing; only a deployment serves requests.
+- Claude models come through *aws-bedrock*, Gemini through *gcp-vertexai*.
+- Run the listing cell again: the new deployments appear with their IDs.
+
 **Chat: a conversation as a list of messages**
 
 ```python
@@ -139,6 +181,11 @@ print(response.usage.total_tokens, "tokens")
 |---|---|---|
 | Model name | `model_name="gpt-4o-mini"` | Learning, and code that should follow whatever deployment of that model exists |
 | Deployment ID | `deployment_id="d123…"` | Production: pin one deployment so results are reproducible |
+
+- **Several deployments of one model?** A call by name goes to any one of them, without load balancing (course). Pin the deployment ID when it must always reach the same one.
+- **One deployment per app (course advice).** Apps that share a deployment share its rate limit, so a spike in one slows the others.
+
+![A notebook cell, Listing Deployments & Using a Deployment ID: chat.completions.create(deployment_id="…", messages=messages) with a system and a user message, answered in 14.2 s; the deployment ID and the response ID are pixelated](images/aicore-deployment-id-call.png)
 
 - `role` values: **system** sets the rules, **user** asks, **assistant** holds earlier answers for multi-turn context ([prompt engineering](prompt-engineering.md)).
 - The response also carries `content_filter_results`: the hub's safety filter verdicts for each answer.
@@ -159,6 +206,10 @@ print(r.output_text)
 ```
 
 - Added to the SDK in **6.10.0** (SAP release notes). Older SDKs don't have `responses`.
+- **What you get back.** Chat Completions returns a nested object; the text sits in `choices[0].message.content`. Responses puts it in `output_text`.
+- Responses doesn't replace Chat Completions; both stay supported. Use Responses when you only need the text for a user, and Chat Completions when you want the other fields (course).
+
+![The Responses API cell: responses.create(model="gpt-5.2", instructions=…, input="What are the key benefits of using SAP Generative AI Hub over directly calling OpenAI or Google APIs?") and print(response.output_text), answered with a plain-text list](images/aicore-responses-api.png)
 
 **Structured output: let Pydantic define the answer**
 
@@ -275,6 +326,7 @@ print(len(vector))          # 1536 in the course run
 | *No module named 'gen_ai_hub'* | Wrong notebook kernel | Select the `.venv` kernel, or run `uv sync` again |
 | *401 Unauthorized* | Expired or wrong service key | Create a new key in the cockpit |
 | *Deployment not found* | An example ID from someone else's tenant | List your deployments (9.3) and use one of yours |
+| `ValueError` from `select_deployment` when you call by `model_name` | No deployment of that model in your resource group; the orchestration deployment doesn't count | Create a configuration and a deployment in AI Launchpad (9.3) |
 | `responses` missing | SDK older than 6.10.0 | Upgrade `sap-ai-sdk-gen` |
 
 ## 9.9 Things to watch
@@ -342,10 +394,15 @@ print(len(vector))          # 1536 in the course run
   - the provisioning tutorial (pre-read and step 1: extended plan required)
   - SAP Help's *Service Plans* page and SAP's AI Core trial page. The 9.1 plan note was corrected to follow them, the same day.
 - **Left out:** the course tenant's deployment IDs, which appear in the notebook's saved outputs.
+- **Lecture 15 recording (BT192):** captions 2:10 to 3:08 read in full: the service key, the IDE setup, creating deployments, model name vs deployment ID, Chat Completions vs Responses.
+  - 10 frames at 1080p: 2:15:00 and 2:18:52 (9.2); 2:35:20, 2:37:08, 2:37:42, 2:39:35, 2:44:20, 2:45:05 and 2:50:20 (9.3); 2:51:02 (9.4).
+  - Pixelated: the avatar; the account, subaccount, instance and environment names; the instance ID; and deployment, configuration and response IDs.
+  - Not checked in the SDK: that a call by model name picks any matching deployment without load balancing (the course's statement).
 
 ## Sources
 
 - Mentors Pool course Drive: `aicore` › `aicore-handson` (README, `native-client.ipynb`) (BT052)
+- Mentors Pool course, Lecture 15 recording (BT192)
 - SAP, *SAP Cloud SDK for AI (Python) - generative*: https://help.sap.com/doc/generative-ai-hub-sdk/CLOUD/en-US/_reference/README_sphynx.html
 - SAP, SDK release notes: https://help.sap.com/doc/generative-ai-hub-sdk/CLOUD/en-US/_reference/RELEASE_NOTES.html
 - SAP Developer Center, *Set up Generative AI Hub in SAP AI Core*: https://developers.sap.com/tutorials/ai-core-genaihub-provisioning.html
