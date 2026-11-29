@@ -190,6 +190,11 @@ article table td:first-child strong{white-space:nowrap}
 .lib .card{display:block;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 16px;text-decoration:none;color:var(--ink)}
 .lib .card:hover{border-color:var(--accent)}.lib .card b{display:block;font-size:1.05rem;margin-bottom:2px}.lib .card span{color:var(--muted);font-size:.92rem}
 .lib h2{font-size:1rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border:0;margin:1.2em 0 .2em}
+.lines th.n,.lines td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lines tr.sub td{background:var(--code-bg);font-weight:600}
+.lines tr.sec td{background:var(--accent-soft);font-weight:700}
+.lines tr.tot td{background:var(--accent-soft);font-weight:700;border-top:2px solid var(--accent)}
+@media (max-width:700px){.lines table{font-size:.78rem;min-width:0;width:100%}.lines th,.lines td{padding:6px 6px}}
 /* Line numbers: each block shows the line of the chapter file it starts on. Drawn by CSS, so the page text is unchanged */
 #doc{position:relative}
 /* Long addresses (for example in Sources) wrap instead of running off a phone screen */
@@ -307,7 +312,7 @@ function parseHash(){
   return {book:BOOKS[0].slug,ch:undefined};
 }
 function renderBooks(){
-  var b=bookOf(state.book), lib=(location.hash===''||location.hash==='#library'||location.hash==='#highlights');
+  var b=bookOf(state.book), lib=(location.hash===''||location.hash==='#library'||location.hash==='#highlights'||location.hash==='#lines');
   document.getElementById('books').innerHTML='<button class="bkbtn" id="bk" aria-haspopup="true" aria-expanded="false">\ud83d\udcda '+esc(lib&&location.hash!=='#highlights'?'Library':b.title)+' \u25be</button>';
   document.getElementById('bkmenu').innerHTML='<input id="bkq" type="search" placeholder="Find a book" autocomplete="off"><div id="bklist"></div>';
   fillBk('');
@@ -322,12 +327,39 @@ function fillBk(q){
 }
 function setBk(open){var m=document.getElementById('bkmenu');m.hidden=!open;var k=document.getElementById('bk');if(k)k.setAttribute('aria-expanded',open);if(open){var q=document.getElementById('bkq');q.value='';fillBk('');if(innerWidth>700)q.focus()}}
 function libraryPage(){
-  var h='<div class="lib"><h1>Library</h1><p style="color:var(--muted)">Pick a book. Your highlights are under \u2605 My highlights in any chapter menu.</p>';
+  var h='<div class="lib"><h1>Library</h1><p style="color:var(--muted)">Pick a book. Your highlights are under \u2605 My highlights in any chapter menu.</p><p><a href="#lines">\ud83d\udcca Chapters and line counts</a></p>';
   SHELVES.forEach(function(sh){
     var bs=BOOKS.filter(function(b){return (b.shelf||'Other')===sh}); if(!bs.length) return;
     h+='<h2>'+esc(sh)+'</h2><div class="grid">'+bs.map(function(b){return '<a class="card" href="#'+b.slug+'"><b>'+esc(b.title)+'</b><span>'+esc(b.blurb||'')+'</span></a>'}).join('')+'</div>';
   });
   return h+'</div>';
+}
+/* ---------- #lines: every chapter with its line count, and totals per book, per section and overall (counted live from the published files) ---------- */
+function linesOf(md){ if(!md) return 0; var t=md.replace(/\r\n?/g,'\n'); if(t.slice(-1)==='\n') t=t.slice(0,-1); return t.split('\n').length; }
+function fmtN(n){ return n.toLocaleString('en-US'); }
+function chs(n){ return n+' chapter'+(n===1?'':'s'); }
+function linesPage(){
+  var rows='', all=0, allN=0;
+  SHELVES.forEach(function(sh){
+    var bs=BOOKS.filter(function(b){return (b.shelf||'Other')===sh}); if(!bs.length) return;
+    var st=0, sn=0;
+    bs.forEach(function(b){
+      var bt=0, bn=0, k=0;
+      (b.chapters||[]).forEach(function(c){
+        if(c.divider) return; k++;
+        var n=c.written?linesOf(c.md):0;
+        rows+='<tr><td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td><a href="#'+hashFor(b.slug,c.id)+'">'+k+'. '+esc(c.title)+'</a>'+(c.written?'':' <em>(not written yet)</em>')+'</td><td class="n">'+(c.written?fmtN(n):'\u2014')+'</td></tr>';
+        if(c.written){ bt+=n; bn++; }
+      });
+      rows+='<tr class="sub"><td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td>Book total ('+chs(bn)+')</td><td class="n">'+fmtN(bt)+'</td></tr>';
+      st+=bt; sn+=bn;
+    });
+    rows+='<tr class="sec"><td>'+esc(sh)+'</td><td>All books</td><td>Section total ('+chs(sn)+')</td><td class="n">'+fmtN(st)+'</td></tr>';
+    all+=st; allN+=sn;
+  });
+  rows+='<tr class="tot"><td>All sections</td><td>All books</td><td>Grand total ('+chs(allN)+')</td><td class="n">'+fmtN(all)+'</td></tr>';
+  return '<div class="lines"><h1>Chapters and line counts</h1><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file (blank lines included). Counted from the published files each time you open this page.</p>'
+    +'<div class="tbl"><table><thead><tr><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
 function renderLeft(b){
   var h='<a href="#highlights" class="hlnav">★ My highlights</a><p class="nav-title">'+esc(b.title)+'</p>', cur=null, n=0;
@@ -363,6 +395,14 @@ function show(){
   if(location.hash===''||location.hash==='#library'){
     ++token; renderBooks(); document.getElementById('doc').innerHTML=libraryPage(); lnApply(document.getElementById('doc'),null); document.getElementById('right').innerHTML='';
     document.getElementById('chmenu').innerHTML=''; document.getElementById('chlbl').textContent='Chapters'; document.title='Library - Study Notes'; setMenu(false); setBk(false); return;
+  }
+  if(location.hash==='#lines'){
+    var myL=++token, docL=document.getElementById('doc'); renderBooks();
+    docL.innerHTML='<div class="lines"><h1>Chapters and line counts</h1><p style="color:var(--muted)">Counting the lines in every chapter…</p></div>'; lnApply(docL,null);
+    document.getElementById('right').innerHTML=''; document.getElementById('chmenu').innerHTML=''; document.getElementById('chlbl').textContent='Chapters';
+    document.title='Chapters and line counts - Study Notes'; setMenu(false); setBk(false);
+    Promise.all(BOOKS.map(loadBook)).then(function(){ if(myL!==token) return; docL.innerHTML=linesPage(); lnApply(docL,null); document.getElementById('main').scrollTop=0; });
+    return;
   }
   var p=parseHash(), my=++token; state.book=p.book; renderBooks();
   var b=bookOf(p.book), doc=document.getElementById('doc');
