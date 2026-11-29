@@ -13,7 +13,7 @@
 > - **You will build:** a small fit-gap check that sorts needs into standard SAP content and gaps, and scores the fit
 > - **Level:** beginner to intermediate · **Time:** about 40 minutes
 > - **Builds on:** [The Joule family](joule-family.md) and [Joule Studio Classic](joule-studio-classic.md)
-> - **Last checked:** 21 Nov 2026
+> - **Last checked:** 21 Nov 2026; screenshots from the Lecture 10 Part B recording added 29 Nov 2026 (practice-task text pixelated)
 
 **After this chapter you can:**
 
@@ -57,6 +57,17 @@ From **Develop**, choose **+** and then a tile:
 - **Quick Create** off: it first asks about goals and how success is measured, and it waits for you after each phase.
 - Even with Quick Create it may still ask something. In the course demo it asked which measurable outcomes the agent should deliver.
 
+**As in class** (the course's practice system; text from the practice task is pixelated in every picture)
+
+1. **Develop → + New.** The picker asks *What do you want to create?* and offers **Agent**, **n8n Workflow** (marked *Coming Soon*) and **Extension**, plus a box to describe the solution in your own words.
+   - Here the tile read **Extension**, described as covering agent extensions, data model extensions and agent skills.
+
+![What do you want to create?: the tiles Agent ("Create, test, and deploy custom Joule agents tailored to your SAP landscape and business processes"), n8n Workflow (Coming Soon, greyed out) and Extension ("Develop custom solutions, such as agent extensions, data model extensions, and agent skills"), and a box "Describe the solution you want to build with Joule Studio" in Guided mode; the practice user ID and names behind the dialog are pixelated](images/studio2-create-picker.png)
+
+2. **Agent → Create** opens *Create Agent*: **Solution** (*New Solution*), **Name**, **Intent Statement** and the **Quick Create** checkbox, "Skip clarifying questions and start directly building the solution".
+
+![The Create Agent dialog, empty: Solution New Solution, Name ("Agent name"), Intent Statement ("Please create an agent. The agent should…"), the Quick Create checkbox, and Create and Cancel; the left rail shows the Conversations, Spaces and Develop icons](images/studio2-create-agent.png)
+
 ## 4.3 From intent to a running agent: six phases
 
 ```mermaid
@@ -84,6 +95,23 @@ flowchart LR
 - Between phases, explore the intent on the **Idea Board**, and edit any document by clicking its text or changing the file in the Code tab.
 - When tests fail, the tool changes the code and tests again until the tests pass, then stops for you to try the agent.
 - Building your intent as a requirements document, then a specification, then code is called **spec-driven development**.
+- **Testing before you try it (as in class):** asked to *test the solution*, Joule first ran checks (structure tests 5 of 5 passed, the quota, the MCP translation files), deployed the agent, and then tested it.
+
+**What the phases looked like in class**
+
+- **Intent.** The left panel tracks *Solution Progress*: Intent Summary, Requirements, Specifications, Solution Artifacts. The chat on the right logs each step, such as *Activate Skill* and *Update solution metadata*.
+
+![Generating Intent: the Solution Progress panel (Intent Summary, Requirements, Specifications, Solution Artifacts) and File Tree, "Generating your intent document…", and the chat with the pasted request (pixelated) followed by Thought, Activate Skill and Update solution metadata; Develop, Manage, Deploy and Actions in the header](images/studio2-generating-intent.png)
+
+- **The fit-gap table** in the intent has one row per business requirement. The columns: the standard asset found, its **API ORD ID**, an MCP server ORD ID and version, a webhook API ORD ID, and **Gap?** (yes or no).
+  - The chat shows the discovery steps: *Discovering APIs in SAP Knowledge Graph*, then *Finding MCP Server*.
+  - *Added by Claude:* ORD is Open Resource Discovery, an open standard SAP uses to describe its APIs and events; these IDs come from it.
+
+![Fit Gap Analysis in the intent: the columns Requirement (business), Standard asset(s) found, API ORD ID, MCP Server ORD ID, MCP Server Version, Webhook API ORD ID and Gap?, two rows answered No; the rows' text and the chat's text are pixelated, leaving the steps Activate Skill, Read File, Discovering APIs in SAP Knowledge Graph, Finding MCP Server and Execute Command](images/studio2-fit-gap.png)
+
+- **Requirements.** The PRD opens in an editor with headings, lists and a code view, so you can change it before the next phase.
+
+![Requirements: the Product Requirements Document (PRD) in an editor with a toolbar, the section Product Purpose & Value Proposition (its text pixelated), and the chat steps "Now let's write the tests" and "Now run the tests"](images/studio2-prd.png)
 
 **Fit-gap, in miniature**
 
@@ -134,6 +162,20 @@ GAP       Draft a status email to the customer
 
 - The generated project contains **guideline files**: a general `guidelines.md` and specific ones for agents, Python, skills and MCP.
 - They hold SAP's rules for how to build, so every generated agent follows the same patterns. You do not write them.
+- **In class, the specification opened with them** ("Read all applicable guidelines before executing ANY tasks below"):
+
+| File | Holds |
+|---|---|
+| `guidelines.md` | Universal execution rules |
+| `guidelines-agent.md` | Universal agent patterns |
+| `guidelines-agent-python.md` | Python implementation details |
+| `guidelines-agent-skills.md` | Runtime skills patterns |
+| `guidelines-agent-mcp.md` | MCP integration patterns |
+
+- The spec's *Basic Setup* then reads the PRD and the intent, bootstraps the agent code, installs the dependencies, and checks that the agent responds at `/.well-known/agent.json`.
+  - *Added by Claude:* that is the A2A protocol's well-known address for an agent card (newer A2A versions name the file `agent-card.json`), which fits the A2A link in phase 6.
+
+![Specification: the agent's spec in 11 steps, starting with the five guideline files and Basic Setup (read product-requirements-document.md and intent.md, bootstrap the agent code, check /.well-known/agent.json), then Runtime Skills and System Prompt; Solution Artifacts lists the agent and two MCP servers (names pixelated)](images/studio2-spec-guidelines.png)
 - **Example from the course demo:** a guideline says not to call an API directly but through an MCP server.
   - So when the intent named two standard APIs, the solution generated two custom MCP servers around them, and the agent used those.
 - **No classic skills.** The new Studio does not build classic Joule skills (chapter 3). Tools reach the agent as MCP servers.
@@ -157,6 +199,17 @@ GAP       Draft a status email to the customer
 - **Instruction:** always check tax on pending invoices with a tax-validation tool before recommending approval. Errors block approval, warnings allow it with a note.
 - **MCP server:** add a server from the list, after checking its tools under *View Details*.
 - Which points exist depends on the agent; the extension dialog shows them for the selected agent.
+
+**As in class**
+
+1. **Extension → Create** opens the **Agent Catalog**: SAP's prebuilt agents, each with a product tag (here *S4H PuC*), a version, its extension-point tags and **Add**. Filter by *Line of Business* or *Extension Points*.
+
+![Agent Catalog, "Discover and extend prebuilt SAP AI agents to automate business processes across your enterprise": Search, Filters, A–Z, Line of Business and Extension Points; cards for Accounting Accruals Agent, Analytical Business Insights, Asset Accounting Anomaly, FI Consistency Agent, Financial Closing Assistant and Journal Entry Agent, each with S4H PuC, a version, the tag Instruction and Add](images/studio2-agent-catalog.png)
+
+2. **Add** an agent to see its description and **Extension Points**. The Financial Closing Assistant offered only *Instruction*.
+   - **One extension per agent at a time.** The dialog warned: "This agent has an existing extension. Deploying another extension on the same agent is not possible. The current extension solution must be un-deployed first."
+
+![Financial Closing Assistant (Extended, V 1.0.0): the warning that the agent already has an extension and another can't be deployed until it is un-deployed, the Agent Description, and Extension Points with one tag, Instruction; Select Agent and Cancel](images/studio2-extension-points.png)
 
 ## 4.7 Writing a good intent statement
 
@@ -315,6 +368,10 @@ GAP       Draft a status email to the customer
   - Part A (BT021) read in full; it ends when the hands-on exercise began, which was not recorded
 - **Read in full on 21 Nov 2026:** SAP Developer Center tutorials *Use Joule Studio to Create an HR Onboarding Assistant* and *Use Joule Studio to Extend the AP Invoice Agent using Agent Extensions*.
 - **Not used, by your decision:** the C_JSD practice-task file and the *Early access – Joule Studio 2* document from the course Drive.
+- **Screenshots (29 Nov 2026):** 8 frames from the Part B recording at 1080p: 39:52 and 40:12 (4.2); 44:35, 47:40 and 55:02 (4.3); 52:38 (4.5); 1:06:44 and 1:07:00 (4.6).
+  - The demo ran in the course's C_JSD practice system, so all text from the practice task is pixelated: solution and agent names, the pasted request, generated document text, and task-specific API and MCP names.
+  - Also pixelated: the practice user ID, avatars and people's initials.
+  - Details taken from the screen: the *Extension* tile's description, the fit-gap columns, the five guideline files, the `/.well-known/agent.json` check, the checks before testing, and the one-extension-per-agent warning.
 - **Run with Python 3.12, standard library only:** the fit-gap snippet prints the output shown.
 - **Not checked:**
   - how SAP computes intent fit
