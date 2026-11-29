@@ -223,6 +223,16 @@ flowchart LR
 - An optional skill input "number of orders to return" mapped to `$top`, with a string-to-number formula, so "show me the top five orders" sent `$top=5`.
 - The timeline showed the value 5 filled in during *resolving input slots*.
 
+**As in class**
+
+- The action's `$top` expects a number, but every skill input is text. In the step's Inputs, choose **Apply a formula** → *String functions* → **StringToNumber**, with the skill input as its argument.
+
+![Edit Formula: $top with "Expected type: number": the Skill Inputs list (number of orders to return) and String functions with StringToNumber selected, "Converts the given String value into a Number value", parameter String, return value type number](images/nw-string-to-number.png)
+
+- Testing "get me the top 5 orders" filled the input with 5 (*Key steps* view).
+
+![Testing "get me the top 5 orders": the Key steps timeline Initialize, Welcome, Get Orders and API call; the Get Orders details show the input numberOfOrdersToReturn = 5 and the outputs](images/nw-top5-input-slot.png)
+
 > [!IMPORTANT]
 > **🏭 In production**
 > - Filter on fields that the backend indexes, and set a sensible `$top` default, so a vague question cannot pull thousands of records.
@@ -253,6 +263,7 @@ flowchart LR
   - Every screenshot was checked for personal data. One was blurred: a user's first name on the Joule start screen.
   - SAP's page has a *Test yourself* heading, but its public source contains no questions, so none were taken over.
 - **Lecture 12 recording:** captions 1:45 to 1:50 (the lecturer walks through it and sets it as practice). **Lecture 11:** 1:31 to 1:43 (`$top` from an input).
+- **Screenshots (29 Nov 2026):** 2 frames from the Lecture 11 Part A recording at 1080p, 1:36:48 and 1:38:32. Pixelated: the trainer's avatar.
 - Not run by me: there is no SAP Build tenant in this workspace.
 
 ## Sources

@@ -165,6 +165,18 @@ flowchart LR
 - Destination `NORTHWIND_D` to the public Northwind OData service: type HTTP, no authentication, and the same three properties.
 - Added in the control tower for all environments, so every learner could use it.
 
+**As in class**
+
+1. **BTP cockpit → Connectivity → Destinations → Create → From Scratch.** Enter a name, type *HTTP*, the service URL and *NoAuthentication*. Under **Additional Properties**, add the three properties with **Add Property**. The trainer's ready-made `demo_odata` destination shows the result:
+
+![The demo_odata destination in the BTP cockpit (account and subaccount names pixelated): type HTTP, proxy type Internet, URL https://services.odata.org/V4/Northwind/Northwind.svc, and Additional Properties sap.applicationdevelopment.actions.enabled = true, sap.processautomation.enabled = true and sap.build.usage = odata_gen](images/nw-destination-properties.png)
+
+2. **SAP Build lobby → Control Tower → Destinations → Add.** Search for the destination, select it, choose **Next**, pick the environments (class: all) and choose **Add**.
+
+![Control Tower → Destinations (19) with the Add Destination wizard: step 1 Select Destination, a search for "nort", one hit northwind_d (HTTP, NoAuthentication, https://services.odata.org/V4/Northwind/Northwind.svc/), and Next; step 2 is Associate Environments](images/nw-control-tower-add.png)
+
+- **Activate your private environment first.** *Control Tower → Environments → Activate Private Environment*, then refresh Joule Studio. Without it, the test dialog has no environment to pick, which tripped up several learners in class.
+
 > [!IMPORTANT]
 > **🏭 In production**
 > - Real systems need real authentication: for S/4HANA Cloud usually OAuth or principal propagation, and Cloud Connector for on-premise systems.
@@ -196,6 +208,7 @@ flowchart LR
   - Every screenshot was checked for personal data; none needed blurring.
   - SAP's page has a *Test yourself* heading, but its public source contains no questions, so none were taken over.
 - **Lecture 12 recording:** captions 0:11 to 0:22 (the lecturer creates both destinations and links them). **Lecture 11:** 0:12 to 0:24 (the Northwind destination).
+- **Screenshots (29 Nov 2026):** 2 frames from the Lecture 11 Part A recording at 1080p, 22:22 and 23:08. Pixelated: avatars, the trainer's name in project names, a learner's name, the trainer's email, and the training company's account and subaccount names.
 - Not run by me: there is no SAP Build tenant in this workspace.
 
 ## Sources

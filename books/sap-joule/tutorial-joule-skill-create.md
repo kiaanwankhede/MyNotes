@@ -303,6 +303,29 @@ flowchart LR
 - *Get customer by key:* a required `CustomerID` input mapped to the action's key, so Joule asked for the ID when it was missing.
 - *Top N:* an optional "number of orders to return" input, converted to a number and mapped to `$top`.
 
+**As in class**
+
+1. **Add a step → Call Action → Browse All Actions.** Filter **Projects** by your name to find your action project. Only published projects appear.
+
+![Browse library in Joule Studio: Search, the filters Subtype, Products, Line Of Business and Projects (a name typed; the matching project names pixelated), and All (306) actions, each with Add](images/nw-browse-library.png)
+
+2. On the step's **General** tab, create or pick a **destination variable**. Its name is only a placeholder: you choose the real destination when you test or deploy.
+
+![The skill get orders in project nw customer orders: Trigger → Get entities from Orders → End, with Success 2XX, 4XX and Default branches; the General tab shows Step Name and Destination Variable, "For a GET action, you must select a destination variable of type GET"](images/nw-destination-variable.png)
+
+3. Add a skill output typed with the action's 200 schema, and bind *result* to it in the End step (3.4).
+4. **Test.** Pick your private environment and, for each destination variable, the real destination.
+
+![Test of nw customer orders: Environment Private (the trainer's email pixelated), Environment variables northwind = northwind_d, and Continue](images/nw-test-dialog.png)
+
+5. Ask for the data. The timeline shows *Scenario selection*, *Resolving input slots*, the skill and its API call; the details pane shows the skill's outputs.
+
+![Testing "get me orders from the destination": the timeline Scenario orchestration, Scenario selection, Resolving input slots, Get Orders, Check condition and API call; the Get Orders details show the outputs sap.build.run.outputs → orders → value, with ShipName, RequiredDate and ShipCity](images/nw-test-timeline.png)
+
+6. **A required input:** with *CustomerID* marked Required, a request without an ID makes Joule ask for it before it runs the skill.
+
+![Testing "get me the detailed customer information": Joule asks "Could you please provide the customer ID?", the user sends ANTON, and the timeline shows Scenario selection and Resolving input slots again](images/nw-required-input.png)
+
 > [!IMPORTANT]
 > **🏭 In production**
 > - Skills that create data should run inside an agent with *Require user confirmation* switched on (3.5), so a person sees the badge request before it is sent.
@@ -333,6 +356,7 @@ flowchart LR
   - Every screenshot was checked for personal data. Two were blurred: a user's first name on the Joule start screen, and a person's photo in the badge app's header.
   - SAP's page has a *Test yourself* heading, but its public source contains no questions, so none were taken over.
 - **Lecture 12 recording:** captions 0:56 to 1:45 (building, testing and fixing the skill). **Lecture 11:** 0:34 to 1:00 and 1:31 to 1:53 (Northwind skills, inputs, `$top`).
+- **Screenshots (29 Nov 2026):** 5 frames from the Lecture 11 Part A recording at 1080p: 36:22, 38:20, 42:42, 44:15 and 1:51:40. Pixelated: avatars, the trainer's name in project names, a learner's name, the trainer's email, and the training company's account and subaccount names.
 - Not run by me: there is no SAP Build tenant in this workspace. The OData check address in step 8 is SAP's and was not opened.
 
 ## Sources

@@ -197,6 +197,22 @@ SAP gives three texts to paste on its page. Their content, in short:
 - Instructions told it to fetch the orders, look up each customer, and answer with order ID and company name instead of the customer ID.
 - Vague instructions mixed orders and customers in the answer. Step-by-step instructions with the output format fixed it.
 
+**As in class**
+
+1. **Create → Joule Agent** in the same project. The class description ended with "You are a read-only agent."
+2. **Tools → Add Tool → Joule Skill:** add both skills. Refer to them in the instructions by the names in the *Resource* column.
+
+![The agent get orders info in project nw customer orders: the description "…You are a read-only agent."; the Tools tab lists get orders ("get all orders from the destination") and get customer by key ("return the customer information for the given customer id"), with Add Tool](images/nw-agent-tools.png)
+
+3. **Expertise and Instructions:** the order of calls and the output, in plain words.
+
+![Expertise: "You are an agent who can retrive and present order information to the user in a structured way"; Instructions: use get orders for the order details, then get customer by key for the customer details, and present the top 5 orders with order ID and company name, not the customer ID](images/nw-agent-instructions.png)
+
+4. Model settings: Anthropic, a Claude Sonnet model; the step limit stayed at 25. **Save**, then **Test**.
+5. "get order details" returned a table of order IDs and company names. The timeline shows *Get Orders Info* and *Agent invoked*.
+
+![Testing "get order details": "Top 5 Orders" with a table of Order ID and Company Name (10248 Vins et alcools Chevalier, 10249 Toms Spezialitäten, 10250 Hanari Carnes, 10251 Victuailles en stock, 10252 Suprêmes délices); the timeline shows Scenario selection, Resolving input slots, Get Orders Info and Agent invoked](images/nw-agent-result.png)
+
 > [!IMPORTANT]
 > **🏭 In production**
 > - This agent only reads. Before you add skills that create purchase requisitions or stock transfers, switch on *Require user confirmation* for them (3.5).
@@ -228,6 +244,7 @@ SAP gives three texts to paste on its page. Their content, in short:
   - SAP's long instruction texts are summarised, not copied; paste the originals from SAP's page.
   - SAP's page has a *Test yourself* heading, but its public source contains no questions, so none were taken over.
 - **Lecture 12 recording:** captions 2:12 to 2:31 (import, agent set-up, meta-prompting, test). **Lecture 11:** 2:11 to 2:45 (the Northwind agent).
+- **Screenshots (29 Nov 2026):** 3 frames from the Lecture 11 Part A recording at 1080p: 2:22:50, 2:25:02 and 2:32:05. Pixelated: the trainer's avatar.
 - Not run by me: there is no SAP Build tenant in this workspace.
 
 ## Sources

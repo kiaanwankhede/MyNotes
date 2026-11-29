@@ -171,6 +171,33 @@ flowchart LR
 - Action project from the `NORTHWIND_D` destination, with *get all customers*, *get customer by key*, *get all orders* and *get the customer of an order*.
 - Each was tested on its own, for example the customer by key with `ANTON`, before release and publish.
 
+**As in class**
+
+1. **Lobby → Connectors → Actions → Create.** *Choose an API Source* lists the live API sources and API specifications. Pick **OData Destinations**, then your destination.
+
+![Choose an API Source: Live API (6) with SAP Cloud Application Programming Model, ABAP RESTful Application Programming Model, OData Destinations, Unified Customer Landscape, Integration Suite and BAPIs/RFCs, and API Specification (3) below; a learner's name in the list behind it is pixelated](images/nw-api-source.png)
+
+2. The wizard reads the service and lists its entities. Choose **Next**, name the project with your name in it, and **Create**.
+
+![Browse OData Destinations › northwind_d: the entity sets Products, CustomerDemographics, Customers, Orders, Employees, Territories, Order_Details, Shippers, Suppliers, Regions and more](images/nw-odata-entities.png)
+
+3. **Add** actions. The generator proposes every operation for every entity, POST and DELETE included, without checking what the service supports.
+   - Northwind is read-only, so pick only GETs. One add takes up to 20 actions.
+
+![Add Actions to the project: "You can select upto 20 Actions", Selected 2/20, Customers operations (POST Add new entity to related Customers, GET Get related Customer, POST Add new entity to Customers, DELETE Delete entity from Customers), and groups such as Employees (15), Invoices (5), Order_Details (11) and Orders (17); the trainer's name is pixelated](images/nw-add-actions.png)
+
+4. **Test** each action on its Test tab: pick the destination and run it. *200: OK* with data means it works.
+
+![Get entities from Customers, Test tab: Destination northwind_d, and the Test Preview with Request and Response, 200: OK and the customer records (ALFKI, Alfreds Futterkiste, Berlin…)](images/nw-action-test.png)
+
+5. An action with a key asks for it (*CustomerID* = `ANTON`). **View API** shows the call: the destination plus the endpoint.
+
+![Get entity from Customers by key: the response for ANTON (Antonio Moreno Taquería, México D.F.) and the API panel, Request URL northwind_d + /Customers('ANTON')](images/nw-action-by-key.png)
+
+6. **Release**, then **Publish**. The header changes from *Editable* to *Published 1.0.0*.
+
+![The published action project: Published 1.0.0 in the header, the message "The project has been published", and the Input tab of Get entities from Customers with the OData options $top and $skip (integer), $count (boolean), $filter and $search (string), and $orderby (array)](images/nw-action-published.png)
+
 > [!IMPORTANT]
 > **🏭 In production**
 > - Start from SAP Business Accelerator Hub for standard APIs; it lists each API's operations and status before you build on it.
@@ -201,6 +228,7 @@ flowchart LR
   - Every screenshot was checked for personal data; none needed blurring. The names and addresses shown are SAP's sample data.
   - SAP's page has a *Test yourself* heading, but its public source contains no questions, so none were taken over.
 - **Lecture 12 recording:** captions 0:22 to 0:55 (the lecturer builds both projects; learners follow). **Lecture 11:** 0:24 to 0:34 (Northwind actions).
+- **Screenshots (29 Nov 2026):** 6 frames from the Lecture 11 Part A recording at 1080p: 16:32, 25:00, 26:58, 29:39, 31:08 and 34:08. Pixelated: avatars, the trainer's name in project names, a learner's name, the trainer's email, and the training company's account and subaccount names.
 - Not run by me: there is no SAP Build tenant in this workspace.
 
 ## Sources
