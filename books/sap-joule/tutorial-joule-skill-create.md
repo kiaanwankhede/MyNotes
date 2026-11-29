@@ -333,6 +333,30 @@ flowchart LR
 >
 > *Added by Claude*
 
+## 7.6 What the class tenant showed (Lecture 12)
+
+The class built this tutorial's badge skill. Where the class tenant differed from SAP's screenshots:
+
+- **The flow branches.** After a *Call Action*, the tenant drew **Success 2XX**, **4XX** and **Default** branches; SAP's screenshots show a straight line.
+  - Add the next step on **Success 2XX**. Only that branch carries the business partner data the second action needs.
+
+![The skill Create Badge (the project owner's name pixelated): the Invoke action createBadge step with Success 2XX, 4XX and Default branches, and the step picker open on Success 2XX (Run Process, Call Action, Run Automation, Send Response, Launch Joule Skill, Check Condition, Set Variables); the Outputs tab lists the action's fields such as firstname, lastname and status](images/badge-flow-branches.png)
+
+- **The End step must fill every required output.** One left empty shows *Must not be empty*, and the End node turns red.
+
+![The End step's Skill Outputs: Badge mapped to badgeId, Employee ID mapped to BusinessPartner, and Employee Name still empty with the error "Must not be empty"](images/badge-end-outputs.png)
+
+- **Two actions, two destination variables.** The test dialog asks for a real destination for each one: here the badge service and the mock S/4HANA.
+
+![Test of the badge project: Environment Private (the owner's email pixelated) and two environment variables, Badge = Badge_Service and S4H, still to be selected](images/badge-test-two-destinations.png)
+
+- **The result:** the custom message card, and the skill with its two API calls in the *Key steps* timeline.
+
+![Testing "Please create a badge for the employee with the ID 1003764. The badge status is NEW and his community ID is john.doe@bestrunsap.com": the card "Badge Request: Badge has been created for John", and the Key steps timeline Initialize, Welcome, Create Badge, API call, API call, Localize](images/badge-test-result.png)
+
+- The tutorial ends with release and deploy. In class the skill was only tested; deployment is in [chapter 3, 3.8](joule-studio-classic.md).
+- **Mistakes learners hit in class:** a step attached to the 4XX branch, the two destinations swapped in the test dialog, and the two actions in the wrong order (the business partner first, then the badge).
+
 ## Check yourself
 
 <details class="qa"><summary>Why does the skill ask for the employee ID when you leave it out?</summary>
@@ -357,6 +381,7 @@ flowchart LR
   - SAP's page has a *Test yourself* heading, but its public source contains no questions, so none were taken over.
 - **Lecture 12 recording:** captions 0:56 to 1:45 (building, testing and fixing the skill). **Lecture 11:** 0:34 to 1:00 and 1:31 to 1:53 (Northwind skills, inputs, `$top`).
 - **Screenshots (29 Nov 2026):** 5 frames from the Lecture 11 Part A recording at 1080p: 36:22, 38:20, 42:42, 44:15 and 1:51:40. Pixelated: avatars, the trainer's name in project names, a learner's name, the trainer's email, and the training company's account and subaccount names.
+- **Lecture 12 screenshots (29 Nov 2026):** 4 frames at 1080p: 1:17:06, 1:19:08, 1:19:42 and 1:21:30 (7.6). Pixelated: the trainer's avatar, his name in the project name, and his email.
 - Not run by me: there is no SAP Build tenant in this workspace. The OData check address in step 8 is SAP's and was not opened.
 
 ## Sources

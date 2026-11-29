@@ -220,6 +220,19 @@ SAP gives three texts to paste on its page. Their content, in short:
 >
 > *Added by Claude*
 
+## 10.6 What the class tenant showed (Lecture 12)
+
+- **Importing the ready-made project:** in the SAP Build lobby, use the import (upload) button, browse to the `.mtar` file, select the project (type *Joule Agent and Skill*) and choose **Import**.
+  - Many learners imported the same file into one tenant. Rename your copy with a name prefix straight after importing, so the next person's import doesn't clash.
+  - If the import says the project was already imported, renaming the file doesn't help. Per the course, the project name inside the `.mtar` file decides.
+
+![The Import dialog over the SAP Build lobby: Drag and Drop to Upload, Browse Files, allowed file types .mtar, .gpg and .zip (max 400 MB), and the project to import, MaintenanceOrder_SKILLS, type Joule Agent and Skill, source Uploaded; learners' project names in the list behind it are pixelated](images/agent-import-mtar.png)
+
+- **The imported destination has no additional properties.** It was created *From File*, from SAP's JSON file, and needs none, because no actions are generated from it (3.3).
+- **Where the agent's steps showed:** the plan and the tool calls appeared in a **Steps** panel inside the chat, while the timeline showed only *Agent invoked*. SAP's screenshots show them in the side panel.
+
+![Testing the Maintenance Fulfilment Validator with "check whether Maintenance Order ID 1 can be fulfilled": the chat's Steps panel lists Breaking down the task, Planning next steps, retrieving the order, its operations, components and material details, and Checking stock levels; the timeline shows only the agent and Agent invoked](images/agent-steps-panel.png)
+
 ## Check yourself
 
 <details class="qa"><summary>Is SAP AI Core required for Joule Studio skills and agents?</summary>
@@ -245,6 +258,7 @@ SAP gives three texts to paste on its page. Their content, in short:
   - SAP's page has a *Test yourself* heading, but its public source contains no questions, so none were taken over.
 - **Lecture 12 recording:** captions 2:12 to 2:31 (import, agent set-up, meta-prompting, test). **Lecture 11:** 2:11 to 2:45 (the Northwind agent).
 - **Screenshots (29 Nov 2026):** 3 frames from the Lecture 11 Part A recording at 1080p: 2:22:50, 2:25:02 and 2:32:05. Pixelated: the trainer's avatar.
+- **Lecture 12 screenshots (29 Nov 2026):** 2 frames at 1080p, 2:17:42 and 2:31:00 (10.6). Pixelated: the trainer's avatar and learners' project names.
 - Not run by me: there is no SAP Build tenant in this workspace.
 
 ## Sources
