@@ -201,6 +201,8 @@ flowchart LR
 **Name and description**
 - Joule uses the **description** to decide when to run the skill. Write it in English, even for users in other languages; Joule translates in the background.
 - Be precise and include the key words. SAP's example: *Get today's local weather forecast.*
+- **Keep names unique and readable** (the course). Two skills both called *get orders* collide; *get orders from Northwind data* does not.
+  - Avoid technical names such as `Z_...`, and don't paste the name into the description. Name and description are the only prompt Joule gets, so use both.
 - **Create → Joule Skill** asks for a name, an identifier and a description. The class skill: *Greeting User*, `greetingUser`, "Greet the user by their given name".
 
 ![The Create Joule Skill dialog: Name Greeting User, Identifier greetingUser, Description "Greet the user by their…", with Create and Cancel](images/studio-create-skill.png)
@@ -790,6 +792,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
   - Not shown working in class: the update (PUT) call, which failed on its body, and testing the three SuccessFactors skills, which stopped on an SAP-side deployment error.
   - One sentence in 3.8 corrected: an agent project can't go to the *default* environment, but it did deploy to a standalone one.
 - **Lecture 11 (Part A, 4 h; Part B, 7 min) and Lecture 12 (3 h 11) recordings:** read in full (Lecture 11–12 batch). Sources of the connection steps, 3.4a, inputs and outputs, instructions, tools and export.
+  - **Review on 29 Nov 2026:** Lecture 11 Part A captions 1:39:21 to 1:41:49 read again; the naming advice added to 3.4.
 - **Read in full on 21 Nov 2026:** SAP Help, *Add a Tool*; SAP's six Joule Studio Classic tutorials (each has its own page, chapters 5 to 10).
 - **Read in full (SAP Help, Joule Studio, classic edition), on 20 Nov 2026:**
   - *What is Joule Studio, classic edition?*, *Initial Setup and Prerequisites*, *Create a Joule Skill*, *Create a Joule Agent*
