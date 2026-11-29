@@ -15,7 +15,7 @@
 > - **Level:** beginner · **Time:** about 35 minutes
 > - **Builds on:** [The SAP AI landscape](../sap-ai/sap-ai-landscape.md) and [Joule for Consultants](joule-for-consultants.md)
 > - **Prices and dates:** re-check them on [Current facts to re-check](reference-current-facts.md)
-> - **Last checked:** 21 Nov 2026
+> - **Last checked:** 21 Nov 2026; screenshots and click steps from the Lecture 10 Part A recording added 29 Nov 2026
 
 **After this chapter you can:**
 
@@ -107,6 +107,48 @@ Joule: I will add anna@example.com with Subaccount Administrator. Confirm / Canc
 > - **The course:** every question and answer in Joule is one request that consumes AI units.
 > - **SAP's pricing page (20 Nov 2026):** Base AI, which includes everyday Joule in SAP apps, uses no AI units. AI units apply to Premium AI, such as agents, which are billed per action.
 > - This book follows SAP's page (2.8).
+
+**Try the four types (as in class)**
+
+The class used Joule in the BTP cockpit: the diamond icon in the cockpit's top bar opens Joule as a side panel.
+
+1. **Informational:** ask *What is a global account and what is a subaccount?* The answer carries numbered citations, such as [1] and [2], that link to SAP Help.
+
+![Joule open beside the BTP cockpit's Account Explorer: the question "what is a global account and what is a subaccount" and an answer with numbered citations such as [1], [3], [2]; the account name, the subdomain and company-named subaccounts are pixelated](images/joule-btp-informational.png)
+
+2. Scroll to the end of the answer: **Sources** lists the documents behind it.
+
+![The end of the same answer, with copy, like, dislike and Sources (4) below it](images/joule-btp-sources.png)
+
+3. **Navigational:** ask *What are all the subaccounts available in this BTP global account?* Joule lists them with their IDs, a few at a time with *View More*, and ends with **View in Cockpit**, which opens the Account Explorer.
+
+![Joule's list of subaccounts, each name with its ID (company-named subaccounts and all IDs pixelated), ending with View in Cockpit; behind it, System Landscape → Formations](images/joule-btp-navigational.png)
+
+4. **Transactional:** inside a subaccount, ask *Can you create one more user in this subaccount for me?* Joule selects its user-creation assistant and asks for the email address.
+
+![The subaccount's Users page (names and emails pixelated) with Joule's reply: "I can help you add a new user to this subaccount. Please provide the email address of the user you would like to add."](images/joule-btp-create-user.png)
+
+5. Give the email. Joule asks for a role collection and lists the subaccount's role collections, each with **Select**.
+
+![Joule: "You need to provide a valid role collection. You have 20 role collections in the subaccount … Which one should I use?", with CALM_MCP_Admin, CALM_MCP_Editor, CALM_MCP_Viewer, Cloud Connector Administrator and more, each with Select (the email and the subaccount ID pixelated)](images/joule-btp-role-collection.png)
+
+6. Choose *Subaccount Administrator*. Joule shows **Confirm Action** with the user, the subaccount and the role collection, and waits.
+
+![Confirm Action: "Do you want me to add the user … to the subaccount OpenTelApp with the Subaccount Administrator role collection?", with Confirm and Cancel (the email pixelated); behind it, the subaccount's Role Collections page](images/joule-btp-confirm.png)
+
+7. **Confirm.** Joule reports that the user was added, and the user appears in the subaccount's user list.
+
+![After Confirm: "User … was added to subaccount OpenTelApp successfully." (the email pixelated)](images/joule-btp-user-added.png)
+
+8. **Analytical:** in a SAP Build Work Zone site whose Joule is connected to SAP Analytics Cloud, ask *Can you create a chart to show discount by sales manager?*
+   - Joule answers from an SAC model (class: *BestRunJuice_SampleModel*) with a bar chart, and offers follow-ups such as *Discount per Category*.
+   - Per the course, SAC's *Just Ask* indexes the model that Joule reads.
+
+![Joule in a SAP Build Work Zone site: "Here's a visualization based on the data BestRunJuice_SampleModel" and the bar chart Discount per Sales Manager (in m USD), with the follow-ups Discount per Category and Discount per Date](images/joule-analytical-bar-chart.png)
+
+9. Name the chart type to get it: *a pie chart showing gross margin by region* returned a pie chart.
+
+![The pie chart Gross Margin per Location (in m USD): California 73.8%, Oregon 20.6%, Nevada 5.6%](images/joule-analytical-pie-chart.png)
 
 ## 2.3 Assistants, agents and skills
 
@@ -477,6 +519,9 @@ advanced: 1,500 AI units = EUR 10,500 per month
 - **Lecture 9 recording:** captions 0:00 to 1:20 (the Joule family, the levels, progressive disclosure, the Copilot integration, the Joule core service) read in full.
 - **Screenshot (29 Nov 2026):** the Discovery Center frame at 14:12 of the Lecture 9 recording (2.5).
 - **Lecture 10 Part A recording (Lecture 10 batch):** read in full (42 minutes; the hands-on exercise that followed was not recorded). Source of 2.2a.
+  - **Screenshots and click steps (29 Nov 2026):** 9 frames at 1080p, cropped to the shared screen without the participants' gallery: 22:52, 23:56, 24:54, 28:00, 28:32, 29:05, 29:28, 33:24 and 33:53 (2.2a).
+  - Pixelated: the avatar, the global account name and subdomain, company-named subaccounts, subaccount IDs, and people's names and emails.
+  - The four types were shown on SAP Help's *Joule Capabilities* page; its text is not copied here.
 - **Read in full on 21 Nov 2026:** SAP Learning, *Introducing SAP Joule Core Capabilities*.
 - **Read in full (downloaded with your approval):**
   - *Decoding All Things Joule* (course Drive, 31 pages, May 2026). The handbook marks itself as AI-generated, so its dates and prices were checked against SAP's pages.
