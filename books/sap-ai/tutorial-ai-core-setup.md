@@ -15,7 +15,16 @@ If you are an external developer or a customer or a partner kindly refer to this
 - How to look explore the tools for SAP AI Core
 
 ## Intro
-If you want to use SAP AI Core with python, select the tab for **SAP AI Core SDK** or **AI API client SDK**.
+Every tool needs your SAP AI Core keys, so start with 13.1. Then follow the part for your tool from start to finish. Each part has all the steps for that one tool, in order:
+
+| Part | Tool | Steps |
+| --- | --- | --- |
+| 13.2 | SAP AI Launchpad (in the browser, no code) | Get it, set it up, connect, perform an action, nuances |
+| 13.3 | Postman (calls the SAP AI Core REST API) | Get it, set it up, connect, perform an action, nuances, help |
+| 13.4 | Python: SAP AI Core SDK | Install, set up a notebook, connect, perform an action, nuances, help |
+| 13.5 | Python: AI API client SDK | Install, set up a notebook, connect, perform an action, nuances, help |
+
+If you want to use SAP AI Core with python, follow 13.4 (**SAP AI Core SDK**) or 13.5 (**AI API client SDK**).
 
 Please find downloadable sample notebooks for the tutorials : . Note that these tutorials are for demonstration purposes only and should not be used in production environments. To execute them properly, you'll need to set up your own S3 bucket or provision services from BTP, including an AI Core with a standard plan for narrow AI and an extended plan for GenAI HUB. Ensure you input the service keys of these services into the relevant cells of the notebook.
 [Link to notebook](https://github.com/SAP-samples/ai-core-samples/blob/main/02_ai_core/tutorials/01_create_your_first_machine_learning_project_using_sap_ai_core/01_01_set_up_tools_to_connect_with_and_operate_sap_ai_core/setup_create_connection.ipynb)
@@ -42,9 +51,11 @@ The following is a set of keys for **example reference only**. Please generate k
 }
 ```
 
-## 13.2 Get tools to connect to SAP AI Core
+---
 
-<details class="qa"><summary>SAP AI Launchpad</summary>
+## 13.2 SAP AI Launchpad
+
+### 13.2.1 Get SAP AI Launchpad
 
 Subscribe to SAP AI Launchpad on your SAP BTP Cockpit, and add **SAP AI Launchpad** to the **Entitlements** of your subaccount.
 
@@ -52,61 +63,7 @@ Access the app through your SAP BTP Cockpit.
 
 ![image](images/ai-core-setup/img/ail/launch.png)
 
-</details>
-
-<details class="qa"><summary>Postman</summary>
-
-[Download](https://www.postman.com/downloads/) and install Postman.
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
-
-[Download](https://www.python.org/downloads/) python 3.
-
-Start the installer with the following settings.
-
-![image](images/ai-core-setup/img/pyinstall.png)
-
-The command line tool `pip` is the python package installer, it will be installed automatically with python.
-
-Use `pip` to install the SAP AI Core SDK.
-
-```BASH
-pip install ai-core-sdk
-```
-
-![image](images/ai-core-setup/img/aics/pip-install.png)
-
-Use `pip` to install Jupyter Notebook. Jupyter is used to execute python code pieces in the form of reusable cells.
-
-```BASH
-pip install notebook
-```
-
-</details>
-
-<details class="qa"><summary>AI API client SDK</summary>
-
-The command line tool `pip` is the python package installer, it will be installed automatically with python.
-
-Use `pip` to install the AI API client SDK.
-
-```BASH
-pip install ai-api-client-sdk
-```
-
-Use `pip` to install Jupyter Notebook. Jupyter is used to execute python code pieces in the form of reusable cells.
-
-```BASH
-pip install notebook
-```
-
-</details>
-
-## 13.3 Set up tools for usage with SAP AI Core
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
+### 13.2.2 Set up SAP AI Launchpad for usage with SAP AI Core
 
 Click on the **Workspaces** app. Click **Add** to create connection to your SAP AI Core instance.
 
@@ -118,9 +75,39 @@ Enter the name `my-ai-core` for the connection . Fill other details from your SA
 
 ![image](images/ai-core-setup/img/ail/key.png)
 
-</details>
+### 13.2.3 Connect with SAP AI Core
 
-<details class="qa"><summary>Postman</summary>
+Click on `my-ai-core` under the **Workspaces** app. You will observe the connection name on the header. You can find new apps on the side navigation bar, like **SAP AI Core Administration** and **ML Operations**.
+
+![image](images/ai-core-setup/img/ail/connection.png)
+
+Select `default` from the **Resource Groups** Pane. Again this selection is updated in the header.
+
+![image](images/ai-core-setup/img/ail/connection2.png)
+
+### 13.2.4 Perform an action in SAP AI Core
+
+Click on **Scenarios** in the **ML Operations** app. The term Scenario refers to a use case. You may not have any scenario listed. You will learn how to add workflows (AI pipelines) to SAP AI Core in future tutorials, which can then be used to create scenarios.
+
+![image](images/ai-core-setup/img/ail/scn.png)
+
+### 13.2.5 Discover SAP AI Launchpad nuances
+
+If you are don't have apps (like **SAP AI Core Administration** and **ML Operations**) on the navigations pane, please check that you are assigned the required role collections in the SAP BTP Cockpit for SAP AI Launchpad.
+
+If you have assigned the roles and the sections are still not visible then please clear your browser cache and relaunch.
+
+> **INFORMATION**: **New role collections** introduced in new releases of SAP AI Launchpad are not auto-assigned to existing users. The administrator of your SAP BTP Cockpit must ensure that the  correct users are assigned new roles. New role collections and other feature releases can be found in [Release Notes for SAP AI Launchpad](https://help.sap.com/doc/43b304f99a8145809c78f292bfc0bc58/Cloud/en-US/98bf747111574187a7c76f8ced51cfeb.html?sel1=SAP%20AI%20Launchpad).
+
+---
+
+## 13.3 Postman
+
+### 13.3.1 Get Postman
+
+[Download](https://www.postman.com/downloads/) and install Postman.
+
+### 13.3.2 Set up Postman for usage with SAP AI Core
 
 Visit [SAP API Business Hub](https://api.sap.com/api/AI_CORE_API/overview) and search for "SAP AI Core". In this site you can find the latest collections and endpoints available for use with SAP AI Core.
 
@@ -175,71 +162,7 @@ Click on the **Variables** tab. Fill the settings as mentioned below.
 
 2. Click **Save**.
 
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
-
-Start your Jupyter notebook. This will start a Jupyter session in the browser.
-
-```BASH
-jupyter notebook
-```
-
-Create a python notebook.
-
-![image](images/ai-core-setup/img/new.png)
-
-Create a new cell.
-
-![image](images/ai-core-setup/img/cell.png)
-
-Run the cell.
-
-![image](images/ai-core-setup/img/cell_run.png)
-
-Use this notebook in the tutorial to try out python commands for yourself. Please explore how to save, rename and create new cells in the notebook.
-
-</details>
-
-<details class="qa"><summary>AI API client SDK</summary>
-
-Start your Jupyter notebook. This will start a Jupyter session in the browser.
-
-```BASH
-jupyter notebook
-```
-
-Create a python notebook.
-
-![image](images/ai-core-setup/img/new.png)
-
-Create a new cell.
-
-![image](images/ai-core-setup/img/cell.png)
-
-Run the cell.
-
-![image](images/ai-core-setup/img/cell_run.png)
-
-Use this notebook in the tutorial to try out python commands for yourself. Please explore how to save, rename and create new cells in the notebook.
-
-</details>
-
-## 13.4 Connect with SAP AI Core
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Click on `my-ai-core` under the **Workspaces** app. You will observe the connection name on the header. You can find new apps on the side navigation bar, like **SAP AI Core Administration** and **ML Operations**.
-
-![image](images/ai-core-setup/img/ail/connection.png)
-
-Select `default` from the **Resource Groups** Pane. Again this selection is updated in the header.
-
-![image](images/ai-core-setup/img/ail/connection2.png)
-
-</details>
-
-<details class="qa"><summary>Postman</summary>
+### 13.3.3 Connect with SAP AI Core
 
 Click on the collection **AI Core**. Navigate to the **Authorization** tab and scroll below. Click **Get New Access Token**.
 
@@ -255,9 +178,89 @@ Click **Use Token**.
 
 ![image](images/ai-core-setup/img/postman/auth-3.png)
 
-</details>
+### 13.3.4 Perform an action in SAP AI Core
 
-<details class="qa"><summary>SAP AI Core SDK</summary>
+List all the resource groups. Check that there is a resource group named **default** in the response.
+
+![image](images/ai-core-setup/img/postman/rg.png)
+
+>**Troubleshooting (Optional)**
+
+>If you receive the error: `RBAC: Access Denied`:
+
+>1. Click on the collection named **AI Core**, click the **Authorization** tab, and check whether a token is being used or not. It might be that you generated a token but forgot to click **Use Token** in the process.
+
+>2. Click the **Variables** tab and check if the value for `baseUrl` matches the value of `AI_API_URL` and you have the suffix `/v2` at the end.
+
+### 13.3.5 Discover Postman nuances
+
+You added the suffix `/v2` in your `baseUrl`, because the current SAP AI Core endpoint version is `v2`. You will find all the related information in the SAP API Business Hub.
+
+![image](images/ai-core-setup/img/postman/produrl.png)
+
+### 13.3.6 Find help provisions for Postman
+
+If Postman is unable to decipher the schema of the JSON file that you downloaded, you will require the following information, which is stored, for your reference, at [API Business Hub of SAP AI Core](https://api.sap.com/api/AI_CORE_API/resource).
+
+![image](images/ai-core-setup/img/postman/hub2.png)
+
+1. Click on any of the endpoints you would like to know information on, for example, click on **Artifact**.
+
+2. Click on **POST** endpoint.
+
+3. Click the **Schema** tab. Here, you will find the detailed description of the values supported by this endpoint.
+
+---
+
+## 13.4 Python: SAP AI Core SDK
+
+### 13.4.1 Install python, the SAP AI Core SDK and Jupyter
+
+[Download](https://www.python.org/downloads/) python 3.
+
+Start the installer with the following settings.
+
+![image](images/ai-core-setup/img/pyinstall.png)
+
+The command line tool `pip` is the python package installer, it will be installed automatically with python.
+
+Use `pip` to install the SAP AI Core SDK.
+
+```BASH
+pip install ai-core-sdk
+```
+
+![image](images/ai-core-setup/img/aics/pip-install.png)
+
+Use `pip` to install Jupyter Notebook. Jupyter is used to execute python code pieces in the form of reusable cells.
+
+```BASH
+pip install notebook
+```
+
+### 13.4.2 Set up a Jupyter notebook
+
+Start your Jupyter notebook. This will start a Jupyter session in the browser.
+
+```BASH
+jupyter notebook
+```
+
+Create a python notebook.
+
+![image](images/ai-core-setup/img/new.png)
+
+Create a new cell.
+
+![image](images/ai-core-setup/img/cell.png)
+
+Run the cell.
+
+![image](images/ai-core-setup/img/cell_run.png)
+
+Use this notebook in the tutorial to try out python commands for yourself. Please explore how to save, rename and create new cells in the notebook.
+
+### 13.4.3 Connect with SAP AI Core
 
 Edit the command with your SAP AI Core credentials. Please add the suffixes to the values of `base_url` and `auth_url` as shown in the code snippet below. Execute the command.
 
@@ -276,9 +279,84 @@ ai_core_client = AICoreV2Client(
 
 ![image](images/ai-core-setup/img/aics/prefix.png)
 
-</details>
+### 13.4.4 Perform an action in SAP AI Core
 
-<details class="qa"><summary>AI API client SDK</summary>
+Execute the command below to list the GitHub repositories connected to your SAP AI Core. If the response prints `error stack trace`, verify that you used the correct set of keys and added the suffixes mentioned the previous step, when setting the connection.
+
+```PYTHON
+response = ai_core_client.repositories.query()
+print(response.count)
+```
+
+![image](images/ai-core-setup/img/aics/test.png)
+
+### 13.4.5 Discover SAP AI Core SDK nuances
+
+Compare step 13.4.4 with the same step for the AI API client SDK (13.5.4). Whilst both are python packages offered to control SAP AI Core, the AI API client SDK can also control other AI runtimes which implement the AI API. Therefore the AI API client SDK lacks native function support for operations specific to SAP AI Core, like GitHub repository connection control.
+
+### 13.4.6 Find help provisions for the SAP AI Core SDK
+
+1. Use python's `dir` function to list contained modules and functions.
+
+```PYTHON
+print(dir(ai_core_client))
+```
+
+![image](images/ai-core-setup/img/aics/dir.png)
+
+2. Use python's `help` function on a listed module or function to get a `docstring`, which documents what the function does and what parameters it requires.
+
+```PYTHON
+help(ai_core_client.scenario.query)
+```
+
+![image](images/ai-core-setup/img/aics/help.png)
+
+---
+
+## 13.5 Python: AI API client SDK
+
+### 13.5.1 Install python, the AI API client SDK and Jupyter
+
+If you have not installed python 3 yet, [download](https://www.python.org/downloads/) and install it as shown in 13.4.1.
+
+The command line tool `pip` is the python package installer, it will be installed automatically with python.
+
+Use `pip` to install the AI API client SDK.
+
+```BASH
+pip install ai-api-client-sdk
+```
+
+Use `pip` to install Jupyter Notebook. Jupyter is used to execute python code pieces in the form of reusable cells.
+
+```BASH
+pip install notebook
+```
+
+### 13.5.2 Set up a Jupyter notebook
+
+Start your Jupyter notebook. This will start a Jupyter session in the browser.
+
+```BASH
+jupyter notebook
+```
+
+Create a python notebook.
+
+![image](images/ai-core-setup/img/new.png)
+
+Create a new cell.
+
+![image](images/ai-core-setup/img/cell.png)
+
+Run the cell.
+
+![image](images/ai-core-setup/img/cell_run.png)
+
+Use this notebook in the tutorial to try out python commands for yourself. Please explore how to save, rename and create new cells in the notebook.
+
+### 13.5.3 Connect with SAP AI Core
 
 Edit the command with your SAP AI Core credentials. Please add the suffixes to the values of `base_url` and `auth_url` as shown in the code snippet below. Execute the command.
 
@@ -297,48 +375,7 @@ ai_api_client = AIAPIV2Client(
 
 ![image](images/ai-core-setup/img/apisdk/connection.png)
 
-</details>
-
-## 13.5 Perform an action in SAP AI Core
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Click on **Scenarios** in the **ML Operations** app. The term Scenario refers to a use case. You may not have any scenario listed. You will learn how to add workflows (AI pipelines) to SAP AI Core in future tutorials, which can then be used to create scenarios.
-
-![image](images/ai-core-setup/img/ail/scn.png)
-
-</details>
-
-<details class="qa"><summary>Postman</summary>
-
-List all the resource groups. Check that there is a resource group named **default** in the response.
-
-![image](images/ai-core-setup/img/postman/rg.png)
-
->**Troubleshooting (Optional)**
-
->If you receive the error: `RBAC: Access Denied`:
-
->1. Click on the collection named **AI Core**, click the **Authorization** tab, and check whether a token is being used or not. It might be that you generated a token but forgot to click **Use Token** in the process.
-
->2. Click the **Variables** tab and check if the value for `baseUrl` matches the value of `AI_API_URL` and you have the suffix `/v2` at the end.
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
-
-Execute the command below to list the GitHub repositories connected to your SAP AI Core. If the response prints `error stack trace`, verify that you used the correct set of keys and added the suffixes mentioned the previous step, when setting the connection.
-
-```PYTHON
-response = ai_core_client.repositories.query()
-print(response.count)
-```
-
-![image](images/ai-core-setup/img/aics/test.png)
-
-</details>
-
-<details class="qa"><summary>AI API client SDK</summary>
+### 13.5.4 Perform an action in SAP AI Core
 
 Execute the command below to list the GitHub repositories connected to your SAP AI Core. If the response prints `error stack trace`, verify that you used the correct set of keys and added the suffixes mentioned the previous step, when setting the connection.
 
@@ -350,35 +387,7 @@ ai_api_client.rest_client.get(
 
 ![image](images/ai-core-setup/img/apisdk/test.png)
 
-</details>
-
-## 13.6 Discover tool specific nuances
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-If you are don't have apps (like **SAP AI Core Administration** and **ML Operations**) on the navigations pane, please check that you are assigned the required role collections in the SAP BTP Cockpit for SAP AI Launchpad.
-
-If you have assigned the roles and the sections are still not visible then please clear your browser cache and relaunch.
-
-> **INFORMATION**: **New role collections** introduced in new releases of SAP AI Launchpad are not auto-assigned to existing users. The administrator of your SAP BTP Cockpit must ensure that the  correct users are assigned new roles. New role collections and other feature releases can be found in [Release Notes for SAP AI Launchpad](https://help.sap.com/doc/43b304f99a8145809c78f292bfc0bc58/Cloud/en-US/98bf747111574187a7c76f8ced51cfeb.html?sel1=SAP%20AI%20Launchpad).
-
-</details>
-
-<details class="qa"><summary>Postman</summary>
-
-You added the suffix `/v2` in your `baseUrl`, because the current SAP AI Core endpoint version is `v2`. You will find all the related information in the SAP API Business Hub.
-
-![image](images/ai-core-setup/img/postman/produrl.png)
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
-
-Compare the previous step between SAP AI Core SDK and AI API client SDK. Whilst both are python packages offered to control SAP AI Core, the AI API client SDK can also control other AI runtimes which implement the AI API. Therefore the AI API client SDK lacks native function support for operations specific to SAP AI Core, like GitHub repository connection control.
-
-</details>
-
-<details class="qa"><summary>AI API client SDK</summary>
+### 13.5.5 Discover AI API client SDK nuances
 
 When creating a connection to SAP AI Core using the AI API client SDK you must use one of the following:
 
@@ -414,45 +423,7 @@ When creating a connection to SAP AI Core using the AI API client SDK you must u
 
 Visit [SAP API Business Hub](https://api.sap.com/api/AI_CORE_API/resource) to find out which operation endpoints start with `/v2/admin` (Admin operations) and which ones start with `/v2/lm` (lifecycle management).
 
-</details>
-
-## 13.7 Find help provisions for your interface, and the SAP AI Core help page
-
-<details class="qa"><summary>Postman</summary>
-
-If Postman is unable to decipher the schema of the JSON file that you downloaded, you will require the following information, which is stored, for your reference, at [API Business Hub of SAP AI Core](https://api.sap.com/api/AI_CORE_API/resource).
-
-![image](images/ai-core-setup/img/postman/hub2.png)
-
-1. Click on any of the endpoints you would like to know information on, for example, click on **Artifact**.
-
-2. Click on **POST** endpoint.
-
-3. Click the **Schema** tab. Here, you will find the detailed description of the values supported by this endpoint.
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
-
-1. Use python's `dir` function to list contained modules and functions.
-
-```PYTHON
-print(dir(ai_core_client))
-```
-
-![image](images/ai-core-setup/img/aics/dir.png)
-
-2. Use python's `help` function on a listed module or function to get a `docstring`, which documents what the function does and what parameters it requires.
-
-```PYTHON
-help(ai_core_client.scenario.query)
-```
-
-![image](images/ai-core-setup/img/aics/help.png)
-
-</details>
-
-<details class="qa"><summary>AI API client SDK</summary>
+### 13.5.6 Find help provisions for the AI API client SDK
 
 1. Use python's `dir` function to list contained modules and functions.
 
@@ -470,7 +441,9 @@ help(ai_api_client.scenario.query)
 
 ![image](images/ai-core-setup/img/apisdk/help.png)
 
-</details>
+---
+
+## 13.6 The SAP AI Core help page
 
 For support, look at the [Troubleshooting Guide for SAP AI Core](https://help.sap.com/docs/AI_CORE/2d6c5984063c40a59eda62f4a9135bee/3da90ba77bcb401496028d8bd6e819dd.html?locale=en-US). If this does not help resolve your issue, please raise a ticket.
 
