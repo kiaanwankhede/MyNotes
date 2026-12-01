@@ -434,11 +434,11 @@ Now that we’re done with the pre-requisites, we’ll proceed to using the API 
 
 Add the above data in the body of the POST call, then hit ‘Send’ as follows - 
 
-![image](images/ai-core-gpt4o-consumption/img/scene%20detection.png)
+![image](images/ai-core-gpt4o-consumption/img/scene-detection.png)
 
 We get the following output accurately describing the scene in the image:
 
-![image](images/ai-core-gpt4o-consumption/img/scene%20detection%20output.png)
+![image](images/ai-core-gpt4o-consumption/img/scene-detection-output.png)
 
 For more information on the models refer to [Hello GPT-4o](https://openai.com/index/hello-gpt-4o/)
 
@@ -492,11 +492,11 @@ Now that we’re done with the pre-requisites, we’ll proceed to using the API 
 
 Add the above data in the body of the POST call, then hit ‘Send’ as follows - 
 
-![image](images/ai-core-gpt4o-consumption/img/object%20detection.png)
+![image](images/ai-core-gpt4o-consumption/img/object-detection.png)
 
 We get the following output accurately describing the scene in the image:
 
-![image](images/ai-core-gpt4o-consumption/img/object%20detection%20output.png)
+![image](images/ai-core-gpt4o-consumption/img/object-detection-output.png)
 
 For more information on the models refer to [Hello GPT-4o](https://openai.com/index/hello-gpt-4o/)
 
@@ -554,7 +554,7 @@ Add the above data in the body of the POST call, then hit ‘Send’ as follows 
 
 We get the following output accurately describing the scene in the image:
 
-![image](images/ai-core-gpt4o-consumption/img/graph%20analysis%20output.png)
+![image](images/ai-core-gpt4o-consumption/img/graph-analysis-output.png)
 
 For more information on the models refer to [Hello GPT-4o](https://openai.com/index/hello-gpt-4o/)
 
@@ -612,7 +612,7 @@ Add the above data in the body of the POST call, then hit ‘Send’ as follows 
 
 We get the following output accurately describing the scene in the image:
 
-![image](images/ai-core-gpt4o-consumption/img/math%20output.png)
+![image](images/ai-core-gpt4o-consumption/img/math-output.png)
 
 For more information on the models refer to [Hello GPT-4o](https://openai.com/index/hello-gpt-4o/)
 
@@ -670,7 +670,7 @@ Add the above data in the body of the POST call, then hit ‘Send’ as follows 
 
 We get the following output accurately describing the scene in the image:
 
-![image](images/ai-core-gpt4o-consumption/img/imagetotext%20output.png)
+![image](images/ai-core-gpt4o-consumption/img/imagetotext-output.png)
 
 For more information on the models refer to [Hello GPT-4o](https://openai.com/index/hello-gpt-4o/)
 
