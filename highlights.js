@@ -79,13 +79,13 @@
     return allItems().filter(function (h) { return cur && h.book === cur.book && h.ch === cur.ch; });
   }
   function isPub(id) { return !store.items[id] && !!pub[id]; }
-  function loadPub() {   // no token here: show the copy of your highlights that the site publishes, read-only
-    if (token()) return;
-    fetch('highlights-public.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      if (!d || !d.items || token()) return;
+  function viewCopy() { return !token() || status === 'err'; }   // no token, or the saved token fails: show the site's copy
+  function refreshViews() { if (window.linesRefresh) window.linesRefresh(); if (pageMode) page(); else if (cur) render(); }
+  function loadPub() {   // the copy of your highlights that the site publishes, read-only; used when viewCopy() is true
+    fetch('highlights-public.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {   // ?t= so no proxy serves an old copy
+      if (!d || !d.items) return;
       pub = d.items; pubNotes = d.notes || {}; pubDone = d.done || {}; pubAt = d.updated || '';
-      if (window.linesRefresh) window.linesRefresh();
-      if (pageMode) page(); else if (cur) render();
+      if (viewCopy()) refreshViews();
       setStatus(status);
     }).catch(function () {});
   }
@@ -187,7 +187,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function allItems() {
     var out = Object.keys(store.items).map(function (k) { return store.items[k]; }).filter(function (h) { return !h.del; });
-    if (!token()) Object.keys(pub).forEach(function (k) { if (!store.items[k]) out.push(pub[k]); });
+    if (viewCopy()) Object.keys(pub).forEach(function (k) { if (!store.items[k]) out.push(pub[k]); });
     return out;
   }
   function page() {
@@ -299,7 +299,7 @@
   /* ---------- chapter notes (free-text, per book+chapter) ---------- */
   function noteKey() { return cur ? cur.book + '-' + cur.ch : null; }
   function localNote() { var k = noteKey(); var n = k && store.notes[k]; return (n && !n.del) ? n.text : ''; }
-  function pubNote() { var k = noteKey(); return (!token() && k && pubNotes[k]) ? pubNotes[k].text : ''; }
+  function pubNote() { var k = noteKey(); return (viewCopy() && k && pubNotes[k]) ? pubNotes[k].text : ''; }
   function getNote() { return localNote() || pubNote(); }
   function setNote(text) {
     var k = noteKey(); if (!k) return;
@@ -350,12 +350,15 @@
     });
     return { items: out, local: localChanged, remote: remoteChanged };
   }
-  function setStatus(s) { status = s; updateUi(); var el = document.getElementById('hlstatus'); if (el) el.textContent = statusText(); }
+  function setStatus(s) {
+    var was = viewCopy(); status = s; updateUi(); var el = document.getElementById('hlstatus'); if (el) el.textContent = statusText();
+    if (was !== viewCopy() && (Object.keys(pub).length || Object.keys(pubDone).length)) refreshViews();   // a failing token now shows the site's copy, a working one hides it
+  }
   function statusText() {
     if (status === 'ok') return 'Synced ✓';
     if (status === 'busy') return 'Syncing…';
-    if (status === 'err') return 'Sync problem: ' + errMsg;
-    var np = token() ? 0 : Object.keys(pub).length, nn = token() ? 0 : Object.keys(pubNotes).length;
+    if (status === 'err') return 'Sync problem: ' + errMsg + (Object.keys(pub).length ? ' Meanwhile showing the view-only copy from the site' + (pubAt ? ' (copied ' + new Date(pubAt).toLocaleString() + ')' : '') + '.' : '');
+    var np = viewCopy() ? Object.keys(pub).length : 0, nn = viewCopy() ? Object.keys(pubNotes).length : 0;
     if (np || nn) return 'Showing ' + (np ? np + ' highlight' + (np > 1 ? 's' : '') : '') + (np && nn ? ' and ' : '') +
       (nn ? nn + ' chapter note' + (nn > 1 ? 's' : '') : '') + ' copied from your own devices, view only' +
       (pubAt ? ' (copied ' + new Date(pubAt).toLocaleString() + ')' : '') + '. Anything you add here stays on this device.';
@@ -510,7 +513,7 @@
   /* ---------- Done ticks (the line-count page) ---------- */
   function doneMap() {   // ticked chapters and when each was ticked (ms): this device's and the synced ones; with no token, also the published office copy
     var out = {}, d = store.done || {};
-    if (!token()) Object.keys(pubDone).forEach(function (k) { if (pubDone[k] && pubDone[k].on) out[k] = pubDone[k].u || 1; });
+    if (viewCopy()) Object.keys(pubDone).forEach(function (k) { if (pubDone[k] && pubDone[k].on) out[k] = pubDone[k].u || 1; });
     Object.keys(d).forEach(function (k) { if (d[k] && d[k].on) out[k] = d[k].u || 1; else delete out[k]; });
     return out;
   }
