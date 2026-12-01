@@ -2,15 +2,19 @@
 
 *This tutorial demonstrates how to use Prompt Optimization in SAP AI Core to automatically refine prompt templates using labeled datasets and evaluation metrics.*
 
+> **How this chapter is laid out:** shared steps first (34.1–34.4), then one part per tool, each with all of that tool's steps in order: 34.5 SAP AI Launchpad, 34.6 Python SDK, 34.7 Bruno. Follow the part for your tool.
+
 The process optimizes a prompt for a specific model, stores metrics in the ML Tracking Service, and saves the optimized prompt and results back to the Prompt Registry and Object Store.
 
 ## You will learn
+
 - How to prepare datasets and object stores for prompt optimization.
 - How to create and register prompt templates in the Prompt Registry.
 - How to configure and run prompt optimization via AI Launchpad, Bruno, and the Python SDK.
 - How to monitor executions, review metrics, and save optimized prompts for reuse.
 
 ## Prerequisites
+
 1. **BTP Account**  
    Set up your SAP Business Technology Platform (BTP) account.  
    [Create a BTP Account](https://developers.sap.com/group.btp-setup.html)
@@ -29,12 +33,13 @@ The process optimizes a prompt for a specific model, stores metrics in the ML Tr
 7. You've prepared a prompt template and your template is available in the prompt registry. For more information, see [Save a Template](https://help.sap.com/docs/AI_LAUNCHPAD/3f71b1e9d5124e26ace1aa1edb11e450/49d4248485644184ab3ca2ddf36119a6.html?locale=en-US&state=DRAFT&version=DEV)
 
 ## 34.1 Pre-Read
+
 Before starting this tutorial, ensure that you:
 - Understand the basics of Generative AI workflows in SAP AI Core.
 - Are familiar with creating and managing prompt templates, artifacts, and object stores
 - Have the required roles such as genai_manager or custom_evaluation.
 - Have completed the Quick Start tutorial or equivalent setup for SAP AI Core and AI Launchpad access.
-  
+
 ## 34.2 Architecture Overview
 
 - Prompt Optimization in SAP AI Core connects the Prompt Registry, Object Store, and ML Tracking Service to form an end-to-end optimization workflow.
@@ -56,212 +61,7 @@ For hands-on execution and end-to-end reference, use the accompanying [Prompt Op
 - Configure your environment variables such as AICORE_BASE_URL, AICORE_AUTH_TOKEN, and object store credentials .
 - Execute each cell in order to reproduce the complete prompt optimization workflow demonstrated in this tutorial.
 
-## 34.4 Environment Variables Setup
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-- Navigate to your SAP AI Core Launchpad.
-
-- In the Workspaces section, click on "Add" to create a new workspace.
-    - A workspace in SAP AI Core is a logical container that holds your resources (like models and pipelines) and provides the isolation needed for your projects.
-
-- When prompted, enter your AI Core credentials (such as Client ID, Client Secret, and Base URL).
-    - Note: If you're unsure about where to find these credentials, refer to this [guide](https://developers.sap.com/tutorials/ai-core-generative-ai.html#1c4f36d7-f345-4822-be00-c15f133ff7d8). 
-
-- Once the workspace is successfully created, select your desired Resource Group to begin the evaluation process.
-
-Refer to the screenshot below for guidance:
-![img](images/ai-core-genaihub-prompt-optimization/img/image_34.png)
-
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-- Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the .ipynb extension (e.g., prompt_optimization.ipynb).
-- Create a **.env** file in the root directory of your project.
-- Add your **AI Core** and **AWS credentials** as shown below.
-
-```env
-# AICORE CREDENTIALS
-AICORE_CLIENT_ID=<AICORE CLIENT ID>  
-AICORE_CLIENT_SECRET=<AICORE CLIENT SECRET>
-AICORE_AUTH_URL=<AICORE AUTH URL>
-AICORE_BASE_URL=<AICORE BASE URL>
-AICORE_RESOURCE_GROUP=<AICORE RESOURCE GROUP>
-
-# AWS CREDENTIALS
-AWS_ACCESS_KEY=<AWS ACCESS KEY>
-AWS_BUCKET_ID=<AWS BUCKET ID>
-AWS_REGION=<AWS REGION>
-AWS_SECRET_ACCESS_KEY=<AWS SECRET ACCESS KEY> 
-
-# ORCHESTRATION DEPLOYMENT URL
-DEPLOYMENT_URL=<DEPLOYMENT URL>
-```
-
-**Note:** Replace placeholders (e.g., CLIENT_ID, CLIENT_SECRET, etc) with your actual environment credentials.
-
-Refer to the below screenshot for clarity:
-![img](images/ai-core-genaihub-prompt-optimization/img/image_1.png)
-
-### Connect to AI Core Instance
-
-Once the environment variables are set and dependencies are installed, run the following code to connect to your instance:
-
-```PYTHON
-# Loading the credentials from the env file
-from gen_ai_hub.proxy.gen_ai_hub_proxy import GenAIHubProxyClient
-from dotenv import load_dotenv
-import os
-
-load_dotenv(override=True)
-
-# Fetching environment variables
-AICORE_BASE_URL = os.getenv("AICORE_BASE_URL")
-AICORE_RESOURCE_GROUP = os.getenv("AICORE_RESOURCE_GROUP")
-AICORE_AUTH_URL = os.getenv("AICORE_AUTH_URL")
-AICORE_CLIENT_ID = os.getenv("AICORE_CLIENT_ID")
-AICORE_CLIENT_SECRET = os.getenv("AICORE_CLIENT_SECRET")
-
-AWS_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY")
-AWS_BUCKET_ID = os.getenv("AWS_BUCKET_ID")
-AWS_REGION = os.getenv("AWS_REGION")
-AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
-
-# Initializing the GenAIHubProxyClient
-client = GenAIHubProxyClient(
-    base_url=AICORE_BASE_URL,
-    auth_url=AICORE_AUTH_URL,
-    client_id=AICORE_CLIENT_ID,
-    client_secret=AICORE_CLIENT_SECRET,
-    resource_group=AICORE_RESOURCE_GROUP
-)
-```
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-- please follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your environment, refer step - **Set Up Your Environment and Configure Access** and proceed till generating the token
-
-</details>
-
-## 34.5 Register Object Store Secret in AI Core
-
-The object store is used by Prompt Optimization to read datasets and store generated artifacts and results.
-In most environments, a default object store is already registered.
-If your workspace already shows an entry named default under Object Stores, you can skip this step.
-Otherwise, follow the instructions below to register a new one.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-- Open the **SAP AI Core Launchpad** and navigate to the **Administration** tab.
-- Select the **Object Store** section from the left-hand menu.
-- Click on **“Add”** to register a new object store secret.
-- Fill in the required bucket details as shown in the screenshot below.
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_33.png)
-
-In the **Secret** field, use the following structure to provide your AWS credentials:
-
-```json
-{
-    "AWS_ACCESS_KEY_ID": "Enter Your value",
-    "AWS_SECRET_ACCESS_KEY": "Enter Your value"
-}
-```
-
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-If you’re running this tutorial in a Python environment and need to create a new S3-based object store, you can register it manually:
-
-```PYTHON
-def _get_headers():
-    headers = {
-        "Authorization": client.get_ai_core_token(),
-        "AI-Resource-Group": AICORE_RESOURCE_GROUP,
-        "Content-Type": "application/json",
-    }
-    return headers
-```
-
-Register your S3 bucket and credentials as a secret.
-
-```PYTHON
-# Register S3 secret with AI Core which will be used an input source 
-import requests
-
-def register_oss_secret():
-    headers = _get_headers()
-    
-    POST_SECRETS_ENDPOINT = '/v2/admin/objectStoreSecrets'
-    request_url = f"{AICORE_BASE_URL}{POST_SECRETS_ENDPOINT}"
-    
-    request_body = {
-        "name": "default",
-        "data": {
-            "AWS_ACCESS_KEY_ID": AWS_ACCESS_KEY,
-            "AWS_SECRET_ACCESS_KEY": AWS_SECRET_ACCESS_KEY
-        },
-        "type": "S3",
-        "bucket": AWS_BUCKET_ID,
-        "endpoint": "s3-eu-central-1.amazonaws.com",
-        "region": AWS_REGION,
-        "pathPrefix": ""    
-    }
-    try:
-        response = requests.post(
-            request_url, headers=headers, data=json.dumps(request_body), timeout=120
-        )
-        result = response.json()
-        print(result)
-        return result
-    except:
-        logging.error("Error occurred while attempting to create object store secret")
-        raise
-
-register_oss_secret()
-```
-
-After registration, verify that your store is visible under Object Stores in AI Launchpad or through the SDK call:
-
-```python
-client.list_object_stores()
-```
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Generic secrets securely store AWS S3 credentials required for document access
-
-•	Expand **objectStoreSecrets** under admin and select create a secret request
-
-Use the below payload to create a secret for AWS S3 with NoAuthentication as authentication type.
-
-```CODE
-{
-    "name": "default",
-    "data": {
-        "AWS_ACCESS_KEY_ID": "<access key id>",
-        "AWS_SECRET_ACCESS_KEY": "<secret access key>", 
-    },
-    "type": "S3",
-    "bucket": "<bucket>",
-    "endpoint": "<url>",
-    "region": "<region>",
-    "pathPrefix": ""    
-    }
-```
-• Ensure that all values in the data dictionary are Base64-encoded as per AWS S3 credential requirements
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image-br01.png)
-
-</details>
-
-## 34.6 Prepare Dataset
+## 34.4 Prepare Dataset
 
 The dataset provides the examples used by the Prompt Optimization process to evaluate and refine your input prompt.
 Each record should contain a sample input message and its corresponding expected structured JSON output, which represents the correct behavior you want the model to learn.
@@ -308,14 +108,54 @@ Example record from facility-train.json:
 
 - Ensure it’s available locally for upload in the next step.
 
-## 34.7 Register Dataset Artifact
+---
+
+## 34.5 SAP AI Launchpad
+
+### 34.5.1 Environment Variables Setup
+
+- Navigate to your SAP AI Core Launchpad.
+
+- In the Workspaces section, click on "Add" to create a new workspace.
+    - A workspace in SAP AI Core is a logical container that holds your resources (like models and pipelines) and provides the isolation needed for your projects.
+
+- When prompted, enter your AI Core credentials (such as Client ID, Client Secret, and Base URL).
+    - Note: If you're unsure about where to find these credentials, refer to this [guide](https://developers.sap.com/tutorials/ai-core-generative-ai.html#1c4f36d7-f345-4822-be00-c15f133ff7d8). 
+
+- Once the workspace is successfully created, select your desired Resource Group to begin the evaluation process.
+
+Refer to the screenshot below for guidance:
+![img](images/ai-core-genaihub-prompt-optimization/img/image_34.png)
+
+### 34.5.2 Register Object Store Secret in AI Core
+
+The object store is used by Prompt Optimization to read datasets and store generated artifacts and results.
+In most environments, a default object store is already registered.
+If your workspace already shows an entry named default under Object Stores, you can skip this step.
+Otherwise, follow the instructions below to register a new one.
+
+- Open the **SAP AI Core Launchpad** and navigate to the **Administration** tab.
+- Select the **Object Store** section from the left-hand menu.
+- Click on **“Add”** to register a new object store secret.
+- Fill in the required bucket details as shown in the screenshot below.
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_33.png)
+
+In the **Secret** field, use the following structure to provide your AWS credentials:
+
+```json
+{
+    "AWS_ACCESS_KEY_ID": "Enter Your value",
+    "AWS_SECRET_ACCESS_KEY": "Enter Your value"
+}
+```
+
+### 34.5.3 Register Dataset Artifact
 
 The dataset used for optimization must be registered as an artifact in SAP AI Core.
 Artifacts act as the link between your files stored in the object store and the services that use them during prompt optimization runs.Each artifact is uniquely identified by its name and associated with a scenario.
 
 In this step, you’ll create an artifact entry for your prepared dataset (facility-train.json).
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
 
 1. In SAP AI Launchpad, go to the Workspaces app.
 
@@ -376,9 +216,333 @@ A wizard appears to guide you through the process of uploading an artifact for o
 
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_ail01.png)
 
-</details>
+### 34.5.4 Create and save the prompt template
 
-<details class="qa"><summary>Python SDK</summary>
+Prompt templates define how the model interprets each dataset input.
+In this step, you’ll create a structured prompt that guides the model to extract the correct fields (urgency, sentiment, and categories) from a facility-related message and return a well-formatted JSON response.
+The template is registered in the Prompt Registry and later referenced by the optimization execution
+
+#### create the Prompt Template
+
+- In SAP AI Launchpad, go to the left-hand menu and select Generative AI Hub → Prompt Management.
+
+- click on Templates → create
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_007.png)
+
+#### Define the Prompt
+
+In the Message Blocks section:
+
+- Add a System and user role message:
+```json
+system: |-
+  You are a helpful assistant.
+
+user: |-
+  Giving the following message:
+  ---
+  {{?input}}
+  ---
+  Extract and return a JSON object with the following structure:
+  {
+    "urgency": "<one of: high, medium, low>",
+    "sentiment": "<one of: positive, neutral, negative>",
+    "categories": {
+      "emergency_repair_services": <true/false>,
+      "routine_maintenance_requests": <true/false>,
+      "quality_and_safety_concerns": <true/false>,
+      "specialized_cleaning_services": <true/false>,
+      "general_inquiries": <true/false>,
+      "sustainability_and_environmental_practices": <true/false>,
+      "training_and_support_requests": <true/false>,
+      "cleaning_services_scheduling": <true/false>,
+      "customer_feedback_and_complaints": <true/false>,
+      "facility_management_issues": <true/false>
+    }
+  }
+
+  Your response must:
+  - Contain only this JSON structure (no extra text).
+  - Be valid JSON (parsable without errors).
+  - Match the keys and value types exactly.
+```
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_008.png)
+
+#### Save the Template
+
+Click Save Template (top right):
+
+- Scenario → genai-optimizations
+
+- Name → facility-json-template
+
+- Version → 1.0.0
+
+Click Save to persist the template. The template will appear under your Prompt Registry and can be referenced by name in optimization jobs.
+
+#### Verify the Template
+
+Go to Generative AI Hub → Prompt Management → Templates and confirm:
+
+- The template appears with the correct name, scenario, and version.
+
+- Managed By → shows how the template is stored.
+
+- Versioning is tracked automatically
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_ail02.png)
+
+### 34.5.5 Register an Optimization Configuration
+
+The optimization configuration defines how prompt optimization runs — it links the dataset artifact, prompt template, model, and metric into one executable setup.
+When you run the optimization, SAP AI Core uses this configuration to iteratively tune your prompt so that the chosen metric (for example, json_exact_match) is maximized.
+
+1. In SAP AI Launchpad, open the Workspaces app.
+
+2. Select your AI Core runtime connection and the resource group for your Generative AI Hub deployment.
+
+3. In the side navigation, expand Generative AI Hub → Optimizations.
+
+4. Choose Create to launch the configuration wizard
+
+5. On the General Information screen, provide:
+
+    - Scenario: genai-optimizations
+
+    - Name: facility-prompt-optimization
+
+    - Description: Configuration for facility prompt optimization
+
+6. On the Configuration Details page:
+
+    - Dataset: facility-train
+
+    - Prompt Template: facility-json-template
+
+    - Reference Model: select one of the supported base models (e.g., gpt-4o-2024-08-06).
+
+    - Target Models: list the models to optimize for (e.g., gemini-2.5-pro--latest).
+
+    - Metric: json_exact_match
+
+    - Optimization Objective: maximize
+
+7. Review your inputs and click Create.
+
+The configuration will appear in the Optimizations → Configurations list.
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_ail03.png)
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_ail04.png)
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_ail05.png)
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_ail06.png)
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_ail07.png)
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_ail08.png)
+
+⚠️ Note: Model availability and versions (for example, gpt-4o:2024-08-06, gemini-2.5-pro:latest) may vary across SAP AI Core tenants. Always verify available models in Generative AI Hub → Models before use.
+For the latest updates, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766) – Model Availability and Support for Generative AI Hub
+.
+
+### 34.5.6 Run the Prompt Optimization Execution
+
+After registering the optimization configuration, the next step is to execute the optimization run.
+This execution launches the prompt optimization workflow in SAP AI Core, which iteratively refines your prompt using the specified dataset and metric.
+When the execution completes, the optimized prompt and results will be stored automatically in the prompt registry and object store.
+
+Once you complete Review your inputs and click Create in the Register an Optimization Configuration step, the Optimization job starts automatically.
+
+After the job reaches Completed status, you can inspect logs, review evaluation metrics, and view the optimized prompt details.
+
+### 34.5.7 Monitor and View Optimization Progress
+
+After triggering the prompt optimization execution, you can monitor the progress and verify its status in real time.
+Monitoring helps ensure that your run completes successfully and allows you to access intermediate and final optimization results.
+
+- Navigate to Generative AI Hub → ML operations in your connected workspace.
+
+- Open the Executions tab to view all recent prompt optimization runs.
+
+- Each execution displays:
+
+    - Execution ID – unique identifier for the run.
+
+    - Status – shows Pending, Running, Succeeded, or Failed.
+
+    - Start/End Time – indicates when the job started and finished.
+
+- Select a specific execution to open the Logs tab.
+
+    - Review live logs to check model mapping, prompt upload, and metric evaluation progress.
+
+    - A “completed” message indicates the optimization finished successfully.
+
+Once the execution succeeds, proceed to view the generated optimized prompt and metric results in the following step.
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_ail10.png)
+
+### 34.5.8 Review Optimization Results
+
+Once the prompt optimization execution completes successfully, the system generates an optimized version of your prompt and stores it in the Prompt Registry.
+You can review the optimization results, inspect metrics, and compare the base and optimized prompts to understand how performance has improved.
+
+- Navigate to Generative AI Hub → ML Operations → Executions.
+
+- Select your completed execution (status: completed).
+
+- Under the Artifacts, review the linked optimized prompt and result files stored in the Object Store.
+
+- Next, go to Prompt Management under Generative AI Hub and search for the newly created optimized prompt.
+
+    Example: evaluate-base-gemini-2_5-pro:0.0.1
+
+- You can open the prompt entry to review the prompt structure, version, and metadata, including the metric used during optimization.
+
+- To view detailed metric scores, navigate to the Optimization under Generative AI Hub → Runs, click on any Run name which was executed recently.
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_ail11.png)
+
+---
+
+## 34.6 Python SDK
+
+### 34.6.1 Environment Variables Setup
+
+- Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the .ipynb extension (e.g., prompt_optimization.ipynb).
+- Create a **.env** file in the root directory of your project.
+- Add your **AI Core** and **AWS credentials** as shown below.
+
+```env
+# AICORE CREDENTIALS
+AICORE_CLIENT_ID=<AICORE CLIENT ID>  
+AICORE_CLIENT_SECRET=<AICORE CLIENT SECRET>
+AICORE_AUTH_URL=<AICORE AUTH URL>
+AICORE_BASE_URL=<AICORE BASE URL>
+AICORE_RESOURCE_GROUP=<AICORE RESOURCE GROUP>
+
+# AWS CREDENTIALS
+AWS_ACCESS_KEY=<AWS ACCESS KEY>
+AWS_BUCKET_ID=<AWS BUCKET ID>
+AWS_REGION=<AWS REGION>
+AWS_SECRET_ACCESS_KEY=<AWS SECRET ACCESS KEY> 
+
+# ORCHESTRATION DEPLOYMENT URL
+DEPLOYMENT_URL=<DEPLOYMENT URL>
+```
+
+**Note:** Replace placeholders (e.g., CLIENT_ID, CLIENT_SECRET, etc) with your actual environment credentials.
+
+Refer to the below screenshot for clarity:
+![img](images/ai-core-genaihub-prompt-optimization/img/image_1.png)
+
+#### Connect to AI Core Instance
+
+Once the environment variables are set and dependencies are installed, run the following code to connect to your instance:
+
+```PYTHON
+# Loading the credentials from the env file
+from gen_ai_hub.proxy.gen_ai_hub_proxy import GenAIHubProxyClient
+from dotenv import load_dotenv
+import os
+
+load_dotenv(override=True)
+
+# Fetching environment variables
+AICORE_BASE_URL = os.getenv("AICORE_BASE_URL")
+AICORE_RESOURCE_GROUP = os.getenv("AICORE_RESOURCE_GROUP")
+AICORE_AUTH_URL = os.getenv("AICORE_AUTH_URL")
+AICORE_CLIENT_ID = os.getenv("AICORE_CLIENT_ID")
+AICORE_CLIENT_SECRET = os.getenv("AICORE_CLIENT_SECRET")
+
+AWS_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY")
+AWS_BUCKET_ID = os.getenv("AWS_BUCKET_ID")
+AWS_REGION = os.getenv("AWS_REGION")
+AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
+
+# Initializing the GenAIHubProxyClient
+client = GenAIHubProxyClient(
+    base_url=AICORE_BASE_URL,
+    auth_url=AICORE_AUTH_URL,
+    client_id=AICORE_CLIENT_ID,
+    client_secret=AICORE_CLIENT_SECRET,
+    resource_group=AICORE_RESOURCE_GROUP
+)
+```
+
+### 34.6.2 Register Object Store Secret in AI Core
+
+The object store is used by Prompt Optimization to read datasets and store generated artifacts and results.
+In most environments, a default object store is already registered.
+If your workspace already shows an entry named default under Object Stores, you can skip this step.
+Otherwise, follow the instructions below to register a new one.
+
+If you’re running this tutorial in a Python environment and need to create a new S3-based object store, you can register it manually:
+
+```PYTHON
+def _get_headers():
+    headers = {
+        "Authorization": client.get_ai_core_token(),
+        "AI-Resource-Group": AICORE_RESOURCE_GROUP,
+        "Content-Type": "application/json",
+    }
+    return headers
+```
+
+Register your S3 bucket and credentials as a secret.
+
+```PYTHON
+# Register S3 secret with AI Core which will be used an input source 
+import requests
+
+def register_oss_secret():
+    headers = _get_headers()
+    
+    POST_SECRETS_ENDPOINT = '/v2/admin/objectStoreSecrets'
+    request_url = f"{AICORE_BASE_URL}{POST_SECRETS_ENDPOINT}"
+    
+    request_body = {
+        "name": "default",
+        "data": {
+            "AWS_ACCESS_KEY_ID": AWS_ACCESS_KEY,
+            "AWS_SECRET_ACCESS_KEY": AWS_SECRET_ACCESS_KEY
+        },
+        "type": "S3",
+        "bucket": AWS_BUCKET_ID,
+        "endpoint": "s3-eu-central-1.amazonaws.com",
+        "region": AWS_REGION,
+        "pathPrefix": ""    
+    }
+    try:
+        response = requests.post(
+            request_url, headers=headers, data=json.dumps(request_body), timeout=120
+        )
+        result = response.json()
+        print(result)
+        return result
+    except:
+        logging.error("Error occurred while attempting to create object store secret")
+        raise
+
+register_oss_secret()
+```
+
+After registration, verify that your store is visible under Object Stores in AI Launchpad or through the SDK call:
+
+```python
+client.list_object_stores()
+```
+
+### 34.6.3 Register Dataset Artifact
+
+The dataset used for optimization must be registered as an artifact in SAP AI Core.
+Artifacts act as the link between your files stored in the object store and the services that use them during prompt optimization runs.Each artifact is uniquely identified by its name and associated with a scenario.
+
+In this step, you’ll create an artifact entry for your prepared dataset (facility-train.json).
 
 You can register the dataset as an artifact programmatically using the SAP Generative AI SDK:
 
@@ -483,9 +647,229 @@ print(f"Dataset uploaded to {artifact.url}/{dataset_path} -> Artifact ID: {artif
 
 After registration, the artifact will be visible in AI Launchpad → Workspaces → Artifacts, and can be reused in future prompt optimization runs
 
-</details>
+### 34.6.4 Create and save the prompt template
 
-<details class="qa"><summary>Bruno</summary>
+In your notebook or Python environment, you can define and register the same template programmatically using the SAP Generative AI SDK.
+
+```python
+from gen_ai_hub.prompt_registry.client import PromptTemplateClient
+from gen_ai_hub.prompt_registry.models.prompt_template import PromptTemplateSpec, PromptTemplate
+
+# Initialize Prompt Registry Client
+prompt_registry_client = PromptTemplateClient(proxy_client=client)
+
+prompt_template_spec = PromptTemplateSpec(
+    template=[
+        PromptTemplate(
+            role="system",
+            content=(
+                "You are a helpful assistant."
+            )
+        ),
+        PromptTemplate(
+            role="user",
+            content=(
+                """Giving the following message:
+                ---
+                {{?input}}
+                ---
+                Extract and return a json with the follwoing keys and values:
+                - "urgency" as one of `high`, `medium`, `low`
+                - "sentiment" as one of `negative`, `neutral`, `positive`
+                - "categories" Create a dictionary with categories as keys and boolean values (True/False), where the value indicates whether the category is one of the best matching support category tags from: `emergency_repair_services`, `routine_maintenance_requests`, `quality_and_safety_concerns`, `specialized_cleaning_services`, `general_inquiries`, `sustainability_and_environmental_practices`, `training_and_support_requests`, `cleaning_services_scheduling`, `customer_feedback_and_complaints`, `facility_management_issues`
+                Your complete message should be a valid json string that can be read directly and only contain the keys mentioned in the list above. Never enclose it in ```json...```, no newlines, no unnessacary whitespaces."""
+            )
+        )
+    ]
+)
+
+# Create prompt template in registry
+template = prompt_registry_client.create_prompt_template(
+    scenario="genai-optimizations",
+    name="facility-json-template",
+    version="1.0.0",
+    prompt_template_spec=prompt_template_spec
+)
+
+print(f"✅ Created Prompt Template with ID: {template.id}")
+```
+**Notes**
+
+- The placeholder {{?input}} will automatically be replaced by each record’s input field during optimization.
+
+- The resulting optimized prompt version will be saved back into the Prompt Registry.
+
+- Ensure you use the same template name (facility-json-template) in the optimization configuration.
+
+### 34.6.5 Register an Optimization Configuration
+
+The optimization configuration defines how prompt optimization runs — it links the dataset artifact, prompt template, model, and metric into one executable setup.
+When you run the optimization, SAP AI Core uses this configuration to iteratively tune your prompt so that the chosen metric (for example, json_exact_match) is maximized.
+
+You can register the same configuration programmatically in your notebook:
+
+```Python
+old_new_name_mapping = {
+    "gemini-2.5-pro:001": "gemini-2.5-pro--001",
+    "gpt-4o:2024-08-06": "openai/gpt-4o-2024-08-06"
+}
+
+old_new_name_mapping.update({old_new_name_mapping[k]: k for k, v in old_new_name_mapping.items()})
+
+def create_config(metric: str,
+                  reference_model: str,
+                  targets: dict,
+                  dataset_path: str,
+                  scenario: str,
+                  prompt: PromptTemplateSpec) -> str:
+    assert metric in SUPPORTED_METRICS, f"Unsupported metric: {metric}. Supported metrics: {SUPPORTED_METRICS}"
+    assert reference_model in SUPPORTED_MODELS, f"Unsupported reference model: {reference_model}. Supported models: {SUPPORTED_MODELS}"
+    assert all(model in SUPPORTED_MODELS for model in targets.keys()), f"Unsupported target models: {targets}. Supported models: {SUPPORTED_MODELS}"
+    input_parameters = [
+        ParameterBinding(key="dataset", value=dataset_path),
+        ParameterBinding(key="optimizationMetric", value=metric),
+        ParameterBinding(key="basePrompt", value=f'{scenario}/{prompt["name"]}:{prompt["version"]}'),
+        ParameterBinding(key="baseModel", value=reference_model),
+        ParameterBinding(key="targetModels", value=','.join(targets.keys())),
+        ParameterBinding(key="targetPromptMapping", value=",".join([f"{old_new_name_mapping[k]}={v}" for k, v in targets.items()]))
+    ]
+    existing_configs = client.ai_core_client.configuration.query(scenario_id='genai-optimizations', executable_ids=['genai-optimizations'])
+    params = {par.key: par.value for par in input_parameters}
+    for conf in existing_configs.resources:
+        if {par.key: par.value for par in conf.parameter_bindings} == params:
+            return conf.id
+
+    input_artifacts = [InputArtifactBinding(key="prompt-data", artifact_id=artifact.id)]
+
+    response = client.ai_core_client.configuration.create(
+        name = "prompt-optimization-configuration", # custom name of configuration
+        scenario_id = "genai-optimizations", # value from workflow
+        executable_id = "genai-optimizations", # value from workflow
+        resource_group = resource_group,
+        parameter_bindings = input_parameters,
+        input_artifact_bindings = input_artifacts
+    )
+
+    return response.id
+
+# Create the configuration
+configuration_id = create_config(
+    metric=metric,
+    reference_model=reference_model,
+    targets=targets,
+    dataset_path=dataset_path,
+    scenario=scenario,
+    prompt=prompt
+)
+print("Optimization Configuration ID:", configuration_id)
+```
+![img](images/ai-core-genaihub-prompt-optimization/img/image_py02.png)
+
+⚠️ Note: Model availability and versions (for example, gpt-4o:2024-08-06, gemini-2.5-pro:latest) may vary across SAP AI Core tenants. Always verify available models in Generative AI Hub → Models before use.
+For the latest updates, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766) – Model Availability and Support for Generative AI Hub
+.
+
+### 34.6.6 Run the Prompt Optimization Execution
+
+After registering the optimization configuration, the next step is to execute the optimization run.
+This execution launches the prompt optimization workflow in SAP AI Core, which iteratively refines your prompt using the specified dataset and metric.
+When the execution completes, the optimized prompt and results will be stored automatically in the prompt registry and object store.
+
+In your notebook, execute the optimization programmatically using the SDK:
+
+```Python
+response = client.ai_core_client.execution.create(
+    configuration_id = configuration_id, # Change this value.
+    resource_group = resource_group
+)
+
+execution_id = response.id
+print('Execution started with ID:', execution_id)
+```
+![img](images/ai-core-genaihub-prompt-optimization/img/image_br04.png)
+
+When the execution completes, the optimized prompt is stored in the Prompt Registry and the metrics are stored in the ML Tracking Service.
+
+### 34.6.7 Monitor and View Optimization Progress
+
+After triggering the prompt optimization execution, you can monitor the progress and verify its status in real time.
+Monitoring helps ensure that your run completes successfully and allows you to access intermediate and final optimization results.
+
+Use the SDK to programmatically monitor the status of your optimization execution.
+
+```Python
+# Query latest executions
+executions = client.ai_core_client.execution.query(scenario_id="genai-optimizations")
+
+for e in executions.resources:
+    print(f"Execution ID: {e.id}, Status: {e.status}, Created At: {e.created_at}")
+
+# Get detailed information about a specific execution
+execution_id = execution_id
+execution_details = client.ai_core_client.execution.get(execution_id)
+print(execution_details)
+```
+![img](images/ai-core-genaihub-prompt-optimization/img/image_py04.png)
+
+### 34.6.8 Review Optimization Results
+
+Once the prompt optimization execution completes successfully, the system generates an optimized version of your prompt and stores it in the Prompt Registry.
+You can review the optimization results, inspect metrics, and compare the base and optimized prompts to understand how performance has improved.
+
+Use the SDK to programmatically fetch and analyze your optimization results.
+
+```Python
+result = fetch_results(execution_id)
+print_result(result)
+```
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image_py03.png)
+
+---
+
+## 34.7 Bruno
+
+### 34.7.1 Environment Variables Setup
+
+- please follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your environment, refer step - **Set Up Your Environment and Configure Access** and proceed till generating the token
+
+### 34.7.2 Register Object Store Secret in AI Core
+
+The object store is used by Prompt Optimization to read datasets and store generated artifacts and results.
+In most environments, a default object store is already registered.
+If your workspace already shows an entry named default under Object Stores, you can skip this step.
+Otherwise, follow the instructions below to register a new one.
+
+Generic secrets securely store AWS S3 credentials required for document access
+
+•	Expand **objectStoreSecrets** under admin and select create a secret request
+
+Use the below payload to create a secret for AWS S3 with NoAuthentication as authentication type.
+
+```CODE
+{
+    "name": "default",
+    "data": {
+        "AWS_ACCESS_KEY_ID": "<access key id>",
+        "AWS_SECRET_ACCESS_KEY": "<secret access key>", 
+    },
+    "type": "S3",
+    "bucket": "<bucket>",
+    "endpoint": "<url>",
+    "region": "<region>",
+    "pathPrefix": ""    
+    }
+```
+• Ensure that all values in the data dictionary are Base64-encoded as per AWS S3 credential requirements
+
+![img](images/ai-core-genaihub-prompt-optimization/img/image-br01.png)
+
+### 34.7.3 Register Dataset Artifact
+
+The dataset used for optimization must be registered as an artifact in SAP AI Core.
+Artifacts act as the link between your files stored in the object store and the services that use them during prompt optimization runs.Each artifact is uniquely identified by its name and associated with a scenario.
+
+In this step, you’ll create an artifact entry for your prepared dataset (facility-train.json).
 
 Before registering a dataset artifact in Bruno, you must upload your json file to the SAP AI Core object store using the Dataset API.
 Bruno cannot upload files directly to S3; therefore, this step is required.
@@ -548,147 +932,7 @@ Save the ai://… URL — you will use this when creating the dataset artifact.
 
 A successful response returns the artifact ID, which you’ll use later in the optimization configuration.
 
-</details>
-
-## 34.8 Create and save the prompt template
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Prompt templates define how the model interprets each dataset input.
-In this step, you’ll create a structured prompt that guides the model to extract the correct fields (urgency, sentiment, and categories) from a facility-related message and return a well-formatted JSON response.
-The template is registered in the Prompt Registry and later referenced by the optimization execution
-
-### create the Prompt Template
-
-- In SAP AI Launchpad, go to the left-hand menu and select Generative AI Hub → Prompt Management.
-
-- click on Templates → create
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_007.png)
-
-### Define the Prompt
-
-In the Message Blocks section:
-
-- Add a System and user role message:
-```json
-system: |-
-  You are a helpful assistant.
-
-user: |-
-  Giving the following message:
-  ---
-  {{?input}}
-  ---
-  Extract and return a JSON object with the following structure:
-  {
-    "urgency": "<one of: high, medium, low>",
-    "sentiment": "<one of: positive, neutral, negative>",
-    "categories": {
-      "emergency_repair_services": <true/false>,
-      "routine_maintenance_requests": <true/false>,
-      "quality_and_safety_concerns": <true/false>,
-      "specialized_cleaning_services": <true/false>,
-      "general_inquiries": <true/false>,
-      "sustainability_and_environmental_practices": <true/false>,
-      "training_and_support_requests": <true/false>,
-      "cleaning_services_scheduling": <true/false>,
-      "customer_feedback_and_complaints": <true/false>,
-      "facility_management_issues": <true/false>
-    }
-  }
-
-  Your response must:
-  - Contain only this JSON structure (no extra text).
-  - Be valid JSON (parsable without errors).
-  - Match the keys and value types exactly.
-```
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_008.png)
-
-### Save the Template
-
-Click Save Template (top right):
-
-- Scenario → genai-optimizations
-
-- Name → facility-json-template
-
-- Version → 1.0.0
-
-Click Save to persist the template. The template will appear under your Prompt Registry and can be referenced by name in optimization jobs.
-
-### Verify the Template
-
-Go to Generative AI Hub → Prompt Management → Templates and confirm:
-
-- The template appears with the correct name, scenario, and version.
-
-- Managed By → shows how the template is stored.
-
-- Versioning is tracked automatically
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_ail02.png)
-
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-In your notebook or Python environment, you can define and register the same template programmatically using the SAP Generative AI SDK.
-
-```python
-from gen_ai_hub.prompt_registry.client import PromptTemplateClient
-from gen_ai_hub.prompt_registry.models.prompt_template import PromptTemplateSpec, PromptTemplate
-
-# Initialize Prompt Registry Client
-prompt_registry_client = PromptTemplateClient(proxy_client=client)
-
-prompt_template_spec = PromptTemplateSpec(
-    template=[
-        PromptTemplate(
-            role="system",
-            content=(
-                "You are a helpful assistant."
-            )
-        ),
-        PromptTemplate(
-            role="user",
-            content=(
-                """Giving the following message:
-                ---
-                {{?input}}
-                ---
-                Extract and return a json with the follwoing keys and values:
-                - "urgency" as one of `high`, `medium`, `low`
-                - "sentiment" as one of `negative`, `neutral`, `positive`
-                - "categories" Create a dictionary with categories as keys and boolean values (True/False), where the value indicates whether the category is one of the best matching support category tags from: `emergency_repair_services`, `routine_maintenance_requests`, `quality_and_safety_concerns`, `specialized_cleaning_services`, `general_inquiries`, `sustainability_and_environmental_practices`, `training_and_support_requests`, `cleaning_services_scheduling`, `customer_feedback_and_complaints`, `facility_management_issues`
-                Your complete message should be a valid json string that can be read directly and only contain the keys mentioned in the list above. Never enclose it in ```json...```, no newlines, no unnessacary whitespaces."""
-            )
-        )
-    ]
-)
-
-# Create prompt template in registry
-template = prompt_registry_client.create_prompt_template(
-    scenario="genai-optimizations",
-    name="facility-json-template",
-    version="1.0.0",
-    prompt_template_spec=prompt_template_spec
-)
-
-print(f"✅ Created Prompt Template with ID: {template.id}")
-```
-**Notes**
-
-- The placeholder {{?input}} will automatically be replaced by each record’s input field during optimization.
-
-- The resulting optimized prompt version will be saved back into the Prompt Registry.
-
-- Ensure you use the same template name (facility-json-template) in the optimization configuration.
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
+### 34.7.4 Create and save the prompt template
 
 In Bruno, you can create a prompt template by sending a POST request to the AI Core API:
 
@@ -728,127 +972,10 @@ Content-Type: application/json
 ```
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_br_pr.png)
 
-</details>
-
-## 34.9 Register an Optimization Configuration
+### 34.7.5 Register an Optimization Configuration
 
 The optimization configuration defines how prompt optimization runs — it links the dataset artifact, prompt template, model, and metric into one executable setup.
 When you run the optimization, SAP AI Core uses this configuration to iteratively tune your prompt so that the chosen metric (for example, json_exact_match) is maximized.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-1. In SAP AI Launchpad, open the Workspaces app.
-
-2. Select your AI Core runtime connection and the resource group for your Generative AI Hub deployment.
-
-3. In the side navigation, expand Generative AI Hub → Optimizations.
-
-4. Choose Create to launch the configuration wizard
-
-5. On the General Information screen, provide:
-
-    - Scenario: genai-optimizations
-
-    - Name: facility-prompt-optimization
-
-    - Description: Configuration for facility prompt optimization
-
-6. On the Configuration Details page:
-
-    - Dataset: facility-train
-
-    - Prompt Template: facility-json-template
-
-    - Reference Model: select one of the supported base models (e.g., gpt-4o-2024-08-06).
-
-    - Target Models: list the models to optimize for (e.g., gemini-2.5-pro--latest).
-
-    - Metric: json_exact_match
-
-    - Optimization Objective: maximize
-
-7. Review your inputs and click Create.
-
-The configuration will appear in the Optimizations → Configurations list.
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_ail03.png)
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_ail04.png)
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_ail05.png)
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_ail06.png)
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_ail07.png)
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_ail08.png)
-
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-You can register the same configuration programmatically in your notebook:
-
-```Python
-old_new_name_mapping = {
-    "gemini-2.5-pro:001": "gemini-2.5-pro--001",
-    "gpt-4o:2024-08-06": "openai/gpt-4o-2024-08-06"
-}
-
-old_new_name_mapping.update({old_new_name_mapping[k]: k for k, v in old_new_name_mapping.items()})
-
-def create_config(metric: str,
-                  reference_model: str,
-                  targets: dict,
-                  dataset_path: str,
-                  scenario: str,
-                  prompt: PromptTemplateSpec) -> str:
-    assert metric in SUPPORTED_METRICS, f"Unsupported metric: {metric}. Supported metrics: {SUPPORTED_METRICS}"
-    assert reference_model in SUPPORTED_MODELS, f"Unsupported reference model: {reference_model}. Supported models: {SUPPORTED_MODELS}"
-    assert all(model in SUPPORTED_MODELS for model in targets.keys()), f"Unsupported target models: {targets}. Supported models: {SUPPORTED_MODELS}"
-    input_parameters = [
-        ParameterBinding(key="dataset", value=dataset_path),
-        ParameterBinding(key="optimizationMetric", value=metric),
-        ParameterBinding(key="basePrompt", value=f'{scenario}/{prompt["name"]}:{prompt["version"]}'),
-        ParameterBinding(key="baseModel", value=reference_model),
-        ParameterBinding(key="targetModels", value=','.join(targets.keys())),
-        ParameterBinding(key="targetPromptMapping", value=",".join([f"{old_new_name_mapping[k]}={v}" for k, v in targets.items()]))
-    ]
-    existing_configs = client.ai_core_client.configuration.query(scenario_id='genai-optimizations', executable_ids=['genai-optimizations'])
-    params = {par.key: par.value for par in input_parameters}
-    for conf in existing_configs.resources:
-        if {par.key: par.value for par in conf.parameter_bindings} == params:
-            return conf.id
-
-    input_artifacts = [InputArtifactBinding(key="prompt-data", artifact_id=artifact.id)]
-
-    response = client.ai_core_client.configuration.create(
-        name = "prompt-optimization-configuration", # custom name of configuration
-        scenario_id = "genai-optimizations", # value from workflow
-        executable_id = "genai-optimizations", # value from workflow
-        resource_group = resource_group,
-        parameter_bindings = input_parameters,
-        input_artifact_bindings = input_artifacts
-    )
-
-    return response.id
-
-# Create the configuration
-configuration_id = create_config(
-    metric=metric,
-    reference_model=reference_model,
-    targets=targets,
-    dataset_path=dataset_path,
-    scenario=scenario,
-    prompt=prompt
-)
-print("Optimization Configuration ID:", configuration_id)
-```
-![img](images/ai-core-genaihub-prompt-optimization/img/image_py02.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
 
 In Bruno, you can create a configuration by sending a POST request to the AI Core API:
 
@@ -891,46 +1018,15 @@ ai-resource-group: {{resource_group}}
 
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_br03.png)
 
-</details>
-
 ⚠️ Note: Model availability and versions (for example, gpt-4o:2024-08-06, gemini-2.5-pro:latest) may vary across SAP AI Core tenants. Always verify available models in Generative AI Hub → Models before use.
 For the latest updates, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766) – Model Availability and Support for Generative AI Hub
 .
 
-## 34.10 Run the Prompt Optimization Execution
+### 34.7.6 Run the Prompt Optimization Execution
 
 After registering the optimization configuration, the next step is to execute the optimization run.
 This execution launches the prompt optimization workflow in SAP AI Core, which iteratively refines your prompt using the specified dataset and metric.
 When the execution completes, the optimized prompt and results will be stored automatically in the prompt registry and object store.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Once you complete Review your inputs and click Create in the Register an Optimization Configuration step, the Optimization job starts automatically.
-
-After the job reaches Completed status, you can inspect logs, review evaluation metrics, and view the optimized prompt details.
-
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-In your notebook, execute the optimization programmatically using the SDK:
-
-```Python
-response = client.ai_core_client.execution.create(
-    configuration_id = configuration_id, # Change this value.
-    resource_group = resource_group
-)
-
-execution_id = response.id
-print('Execution started with ID:', execution_id)
-```
-![img](images/ai-core-genaihub-prompt-optimization/img/image_br04.png)
-
-When the execution completes, the optimized prompt is stored in the Prompt Registry and the metrics are stored in the ML Tracking Service.
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
 
 You can also trigger the optimization execution using Bruno by sending the following API request.
 
@@ -959,60 +1055,10 @@ ai-resource-group: {{resource_group}}
 
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_br05.png)
 
-</details>
-
-## 34.11 Monitor and View Optimization Progress
+### 34.7.7 Monitor and View Optimization Progress
 
 After triggering the prompt optimization execution, you can monitor the progress and verify its status in real time.
 Monitoring helps ensure that your run completes successfully and allows you to access intermediate and final optimization results.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-- Navigate to Generative AI Hub → ML operations in your connected workspace.
-
-- Open the Executions tab to view all recent prompt optimization runs.
-
-- Each execution displays:
-
-    - Execution ID – unique identifier for the run.
-
-    - Status – shows Pending, Running, Succeeded, or Failed.
-
-    - Start/End Time – indicates when the job started and finished.
-
-- Select a specific execution to open the Logs tab.
-
-    - Review live logs to check model mapping, prompt upload, and metric evaluation progress.
-
-    - A “completed” message indicates the optimization finished successfully.
-
-Once the execution succeeds, proceed to view the generated optimized prompt and metric results in the following step.
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_ail10.png)
-
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-Use the SDK to programmatically monitor the status of your optimization execution.
-
-```Python
-# Query latest executions
-executions = client.ai_core_client.execution.query(scenario_id="genai-optimizations")
-
-for e in executions.resources:
-    print(f"Execution ID: {e.id}, Status: {e.status}, Created At: {e.created_at}")
-
-# Get detailed information about a specific execution
-execution_id = execution_id
-execution_details = client.ai_core_client.execution.get(execution_id)
-print(execution_details)
-```
-![img](images/ai-core-genaihub-prompt-optimization/img/image_py04.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
 
 Use the GET executions request to fetch all executions under your resource group:
 
@@ -1044,47 +1090,10 @@ These messages confirm a successful optimization.
 
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_br06.png)
 
-</details>
-
-## 34.12 Review Optimization Results
+### 34.7.8 Review Optimization Results
 
 Once the prompt optimization execution completes successfully, the system generates an optimized version of your prompt and stores it in the Prompt Registry.
 You can review the optimization results, inspect metrics, and compare the base and optimized prompts to understand how performance has improved.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-- Navigate to Generative AI Hub → ML Operations → Executions.
-
-- Select your completed execution (status: completed).
-
-- Under the Artifacts, review the linked optimized prompt and result files stored in the Object Store.
-
-- Next, go to Prompt Management under Generative AI Hub and search for the newly created optimized prompt.
-
-    Example: evaluate-base-gemini-2_5-pro:0.0.1
-
-- You can open the prompt entry to review the prompt structure, version, and metadata, including the metric used during optimization.
-
-- To view detailed metric scores, navigate to the Optimization under Generative AI Hub → Runs, click on any Run name which was executed recently.
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_ail11.png)
-
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-Use the SDK to programmatically fetch and analyze your optimization results.
-
-```Python
-result = fetch_results(execution_id)
-print_result(result)
-```
-
-![img](images/ai-core-genaihub-prompt-optimization/img/image_py03.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
 
 Use the GET executions by ID request to review the output of your specific optimization execution:
 
@@ -1120,7 +1129,5 @@ Look for the prompt name corresponding to your optimization output, for example:
 ```
 
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_br08.png)
-
-</details>
 
 Previous: [Tutorial: Inference Observability & Feedback Workflow in SAP AI Core](tutorial-ai-core-genaihub-inference-observability.md) · Next: [Tutorial: Prompt Optimization with Tool Calling](tutorial-prompt-optimization-tool-calling.md)

@@ -2,10 +2,14 @@
 
 *In this tutorial, we are going to learn the simple consumption of Gen AI models using the Orchestration.*
 
+> **How this chapter is laid out:** shared steps first (17.1), then one part per tool, each with all of that tool's steps in order: 17.2 SAP AI Launchpad, 17.3 Python SDK, 17.4 JavaScript SDK, 17.5 Bruno. Follow the part for your tool.
+
 ## You will learn
+
 - How to inference GenAI models Using Orchestration Service v2
 
 ## Prerequisites
+
 1. **BTP Account**  
    If you do not already have a commerical SAP Business Technology Platform (BTP) account, you can use **BTP Advanced Trial**.  
    [Create a BTP Account](https://developers.sap.com/group.btp-setup.html)
@@ -47,9 +51,11 @@ By the end of this tutorial,
 
    Refer to the [orchestration documentation](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/orchestration-8d022355037643cebf775cd3bf662cc5?locale=en-US&version=CLOUD) for more information.
 
-## 17.2 Set Up Your Environment and Configure Access
+---
 
-<details class="qa"><summary>AI Launchpad</summary>
+## 17.2 SAP AI Launchpad
+
+### 17.2.1 Set Up Your Environment and Configure Access
 
 •	Open AI Launchpad.
 
@@ -59,104 +65,7 @@ By the end of this tutorial,
 
 For the detailed step follow the tutorial - Setup Generative AI Hub in SAP AI Launchpad
 
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-**Installing sap-ai-sdk-gen**
-
-To install the **SAP Cloud SDK for AI (Python) - generative package** in your system, open your terminal or command prompt and run the following command.
-
-``` python
-pip install sap-ai-sdk-gen
-```
-
-Once the package is installed, you need to configure proxy modules to use the large language models. We recommend setting these values as environment variables for AI Core credentials via a configuration file. The default path for this file is ~/.aicore/config.json.
-
-Open Notepad and replace the placeholder values in the JSON file with your AI Core service keys, which you downloaded from BTP. Save the file by pressing Command + S. When prompted, navigate to ~/.aicore/ and save the file as config.json.
-
-The configuration file should be:
-
-![img](images/ai-core-orchestration-consumption-v2/img/image005.png)
-
-</details>
-
-<details class="qa"><summary>JavaScript SDK</summary>
-
-• [Create a service key](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/create-service-key) for your AI Core service instance and copy the generated JSON object.  
-
-• Set the copied service key as the `AICORE_SERVICE_KEY` environment variable in your local environment. Maintaining a single-line format will prevent parsing errors.
-
-```
-AICORE_SERVICE_KEY='{"clientid":"...","clientsecret":"...","serviceurls":{"AI_API_URL":"..."}}'
-```
-
-The SDK parses the service key from the environment variable to interact with the AI Core service. 
-
-• Optionally, set the AICORE_HOME environment variable to override the default config path.
-
-• Install the required packages:
-
-``` 
-  npm install @sap-ai-sdk/ai-api @sap-ai-sdk/orchestration dotenv
-```
-
-• For detailed setup and usage,refer to the official [GitHub repository](https://github.com/SAP/ai-sdk-js/tree/main?tab=readme-ov-file#sap-ai-sdkorchestration) of **SAP Cloud SDK for AI**.
-
-• For detailed installation and usage of the **SAP Cloud SDK for AI (JavaScript)**, visit the official [GitHub repository](https://github.com/SAP/ai-sdk-js) and [Documentation](https://sap.github.io/ai-sdk/). This page provides comprehensive steps to set up, integrate and test the SDK effectively in your projects.
- 
-**Tip:** 
-
-• Ways to load environment variables might vary based on the framework you are using.
-
-• For example, while the SAP Cloud SDK for AI (JavaScript) uses the [dotenv](https://www.npmjs.com/package/dotenv) library to load environment variables, NextJS uses a [specific configuration](https://nextjs.org/docs/pages/building-your-application/configuring/environment-variables) to load them.
-
-• Installing JavaScript Kernel for Jupyter Notebooks: If you want to use JavaScript in Jupyter Notebooks, you can refer to [Deno v1.37 blog post](https://deno.com/blog/v1.37) for detailed steps to install the Javascript kernel. Follow the instructions provided to set up the environment and enable JavaScript support in Jupyter.  
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-### Download and Import the Bruno Collection
--	Download the [bruno_collections](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-orchestration-consumption-v2/img/Bruno_Collection.json) file
-
--	Navigate to the Bruno Collections section
-
--	Upload the .json file to import the collection. Follow the screenshot attached for reference
-![img](images/ai-core-orchestration-consumption-v2/img/img001.png)
-![img](images/ai-core-orchestration-consumption-v2/img/img003.png)
-![img](images/ai-core-orchestration-consumption-v2/img/img005.png)
-### Set Environment Variables
-- From the imported collection, select the get_token query.
-
-- Click on "No Environment" and then select "Configure".
-
-![img](images/ai-core-orchestration-consumption-v2/img/no_env.png)
-- Populate the following environment variables with values from the service key:
-    -	ai_auth_url → url from the service key.
-    -	ai_api_url → serviceurls.AI_API_URL from the service key.
-    -	client_id → clientid from the service key.
-    -	client_secret → clientsecret from the service key.
-    -	resource_group → Specify a resource group name.
-
-![img](images/ai-core-orchestration-consumption-v2/img/img009.png)
-- Save the environment configuration.
-
-- Click on "No Environment" in the top-right corner and select "Grounding-test".
-![img](images/ai-core-orchestration-consumption-v2/img/env_set.png)
-
-### Generate the Token
-
-- Select the get_token request from the root folder of the imported collection.
-
-- Execute the request to generate the token.
-![img](images/ai-core-orchestration-consumption-v2/img/get_token.png)
-
-**NOTE**: If the token expires at any point during execution, repeat this step to regenerate it.
-
-</details>
-
-## 17.3 Create Configuration for Orchestration deployment - Optional Step
+### 17.2.2 Create Configuration for Orchestration deployment - Optional Step
 
 > Execute this step only if orchestration deployment is not available. Other wise **skip** this step and proceed to the next step `Consume LLM's in Generative AI Hub through Orchestration`
 
@@ -168,8 +77,6 @@ In this step you will be:
 
 * creating the configuration required for the orchestration deployment
 * Creating the Orchestration deployment
-
-<details class="qa"><summary>AI Launchpad</summary>
 
 Go to the Configuration section within your chosen Resource Group. 
 
@@ -197,235 +104,7 @@ Once the deployment begins, continue to the status page. Verify that the Deploym
 
 ![img](images/ai-core-orchestration-consumption-v2/img/image015.png)
 
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-• Create a folder named orchestration, then navigate to this folder using VS Code. 
-
-•  Inside the folder, create a new file with any name but ensure it has the .ipynb extension. 
-
-![img](images/ai-core-orchestration-consumption-v2/img/image010.png)
-
-You'll create a configuration that defines the orchestration setup. Use the following code to initialize your configuration. 
-
-```python
-import time
-import json
-import os
-from IPython.display import clear_output
-from ai_core_sdk.ai_core_v2_client import AICoreV2Client
-from ai_api_client_sdk.models.parameter_binding import ParameterBinding
-from enum import Enum
-
-# Create AI Core client instance
-def create_ai_core_client(credCF):
-    set_environment_vars(credCF)  # Ensure environment variables are set
-    return AICoreV2Client(
-        base_url=os.environ['AICORE_BASE_URL'],
-        auth_url=os.environ['AICORE_AUTH_URL'],
-        client_id=os.environ['AICORE_CLIENT_ID'],
-        client_secret=os.environ['AICORE_CLIENT_SECRET'],
-        resource_group=os.environ['AICORE_RESOURCE_GROUP']
-    )
-
-ai_core_client = create_ai_core_client(credCF)
-
-# Define scenario ID, executable ID, and configuration suffix 
-scenario_id = "orchestration" 
-executable_id = "orchestration" 
-config_suffix = "config-new"   # Enter your configuration name 
-config_name = f"{config_suffix}-orchestration" 
-
-# Create a new configuration 
-config = ai_core_client.configuration.create( 
-    scenario_id=scenario_id, 
-    executable_id=executable_id, 
-    name=config_name 
-) 
-print(f"Configuration created successfully with ID: {config.id} and Name: {config_name}") 
-```
-
-**Note**:  
-
-• scenario_id and executable_id: Both are set to "orchestration" for this tutorial. 
-
-• config_name: Choose a unique name for the configuration (e.g., "config-new-orchestration") 
-
-![img](images/ai-core-orchestration-consumption-v2/img/image011.png)
-
-With the configuration ID, you can proceed to deploy the orchestration and monitor its progress. 
-
-**Create the Deployment:** 
-
-Run the following code to create a deployment using the configuration ID obtained in Step 2. 
-
-```python
-# Create a deployment using the configuration ID from the previous cell 
-
-deployment = ai_core_client.deployment.create(configuration_id=config.id) 
-print(f"Deployment created successfully with ID: {deployment.id}") 
-```
-
-![img](images/ai-core-orchestration-consumption-v2/img/image016.png)
-
-**Monitor Deployment Status:** 
-
-Execute the following code to monitor the deployment until it’s fully active. The status should eventually display as "Running". 
-
-```PYTHON
-from ai_api_client_sdk.models.status import Status 
-
-def spinner(check_callback, timeout=300, check_every_n_seconds=10): 
-    start = time.time() 
-    while time.time() - start < timeout: 
-        return_value = check_callback() 
-        if return_value: 
-            return return_value 
-
-        for char in '|/-\\': 
-            clear_output(wait=True) 
-            print(f'Waiting for the deployment to become ready... {char}') 
-            time.sleep(0.2) 
-
-# Define the callback to check if the deployment is ready 
-def check_ready(): 
-    updated_deployment = ai_core_client.deployment.get(deployment.id) 
-    return updated_deployment if updated_deployment.status == Status.RUNNING else None 
-
-# Wait for the deployment to be ready 
-ready_deployment = spinner(check_ready) 
-print(f"Deployment is ready with status: {ready_deployment.status}") 
-```
-
-Result: The code will display a loading spinner until the deployment status updates to "Running." Refer to the attached screenshot for confirmation. 
-
-**Note:** API note need to be added here 
-
-![img](images/ai-core-orchestration-consumption-v2/img/image017.png)
-
-</details>
-
-<details class="qa"><summary>JavaScript SDK</summary>
-
-In this step, we will create an orchestration configuration using the [`@sap-ai-sdk/ai-api`](https://github.com/SAP/ai-sdk-js/tree/main/packages/ai-api) package of the SAP Cloud SDK for AI (JavaScript). For more information, refer to the official [documentation](https://sap.github.io/ai-sdk/docs/js/ai-core/ai-api). This configuration integrates various parameters needed for orchestration, such as the executable ID and scenario ID. 
-
-• To start, install the dependency in your project.
-
-```
-npm install @sap-ai-sdk/ai-api
-```
-
-• Add the following code to your project to create an orchestration configuration:
-
-```javascript
-import { ConfigurationApi } from '@sap-ai-sdk/ai-api';
-
-const RESOURCE_GROUP = 'YourResourceGroupId'; // Please change to your desired resource group
-
-// Create orchestration configuration using ConfigurationApi
-async function createOrchestrationConfiguration() {
-  try {
-    const response = await ConfigurationApi
-      .configurationCreate({
-        name: 'orchestration-config', // Choose a meaningful name
-        executableId: 'orchestration', // Orchestration executable ID
-        scenarioId: 'orchestration', // Orchestration scenario ID
-      }, {'AI-Resource-Group': RESOURCE_GROUP}).execute();
-
-      return response;
-  } catch (error: any) {
-      // Handle API errors
-      console.error('Configuration creation failed:', error.stack);
-  }
-}
-
-const configuration = await createOrchestrationConfiguration();
-console.log(configuration?.message); // Print the configuration response message
-```
-
-In this step, we will create a deployment from the configuration created in the previous step using the [`@sap-ai-sdk/ai-api`](https://github.com/SAP/ai-sdk-js/tree/main/packages/ai-api) package of the SAP Cloud SDK for AI (JavaScript). For more information, refer to the official [documentation](https://sap.github.io/ai-sdk/docs/js/ai-core/ai-api).
-
-• Add the following code to your project to create an orchestration deployment:
-
-```javascript
-import { DeploymentApi } from '@sap-ai-sdk/ai-api'; 
-import type { AiDeploymentCreationResponse } from '@sap-ai-sdk/ai-api'; 
-
-// Create Orchestration deployment using DeploymentApi
-async function createOrchestrationDeployment() { 
-  // Extract the configuration ID from the result of the previous step 
-  const configurationId = configuration.id;
-
-  try { 
-    const response = await DeploymentApi
-      .deploymentCreate(
-        { configurationId }, 
-        { 'AI-Resource-Group': RESOURCE_GROUP }
-      ).execute();   
-
-    return response;
-  } catch (error: any) { 
-    console.error('Deployment creation failed:', error.stack);
-  } 
-} 
- 
-const deployment = await createOrchestrationDeployment();
-console.log(deployment?.message) // Print the deployment creation response
-```
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-### Create Resource Group
-
-- Expand the 01_resource_group section in the collection.
-
-- Click on the create request and execute it to create a resource group.
-![img](images/ai-core-orchestration-consumption-v2/img/resource_group.png)
--	Next, execute the get_by_id request to verify the resource group status.
-    -	Ensure the status is PROVISIONED.
-
--	Follow the screenshot attached for reference.
-![img](images/ai-core-orchestration-consumption-v2/img/get_resource_group.png)
-
-### Create Configuration
-- Navigate to the configuration request and execute it to create a configuration.
-
-- Copy the ID from the response for use in subsequent steps.
-
-- Follow the screenshot attached for reference.
-![img](images/ai-core-orchestration-consumption-v2/img/deployment_create_config.png)
-
-- Navigate to the create_deployment request.
-
-- Update the Configuration ID in the request body with the ID obtained in the previous step.
-
-- Execute the request to create a deployment. Follow the screenshot attached for reference.
-![img](images/ai-core-orchestration-consumption-v2/img/img021.png)
-
-### Verify Deployment Status
-- Execute the get_deployment request repeatedly until:
-    - The status is RUNNING.
-    - The deploymentUrl appears in the response.
-
-Follow the screenshot attached for reference.
-![img](images/ai-core-orchestration-consumption-v2/img/deployement_running.png)
-
-### Update Environment Variable
-- Copy the deploymentUrl from the response.
-
-- Paste it into the orchestration_service_url field of the Grounding-test environment.
-
-- Save the updated environment. Follow the screenshot attached for reference.
-![img](images/ai-core-orchestration-consumption-v2/img/service_update_creds.png)
-
-</details>
-
-## 17.4 Consume LLM's in Generative AI Hub through Orchestration
-
-<details class="qa"><summary>AI Launchpad</summary>
+### 17.2.3 Consume LLM's in Generative AI Hub through Orchestration
 
 • Navigate to the resource group where your orchestration has been deployed. 
 
@@ -566,9 +245,145 @@ Ensure at least one orchestration deployment is ready to be consumed during this
 
 Data masking and content filtering are available to enhance data privacy and safety. Data masking hides sensitive information like phone numbers or organization names, while content filtering can screen for categories such as hate self-harm, sexual content, and violence. In this tutorial, the response generated by the LLM models may carry sensitive information, such as names and phone numbers. For further enhancement, refer to the next tutorial on implementing these modules. 
 
-</details>
+---
 
-<details class="qa"><summary>Python SDK</summary>
+## 17.3 Python SDK
+
+### 17.3.1 Set Up Your Environment and Configure Access
+
+**Installing sap-ai-sdk-gen**
+
+To install the **SAP Cloud SDK for AI (Python) - generative package** in your system, open your terminal or command prompt and run the following command.
+
+``` python
+pip install sap-ai-sdk-gen
+```
+
+Once the package is installed, you need to configure proxy modules to use the large language models. We recommend setting these values as environment variables for AI Core credentials via a configuration file. The default path for this file is ~/.aicore/config.json.
+
+Open Notepad and replace the placeholder values in the JSON file with your AI Core service keys, which you downloaded from BTP. Save the file by pressing Command + S. When prompted, navigate to ~/.aicore/ and save the file as config.json.
+
+The configuration file should be:
+
+![img](images/ai-core-orchestration-consumption-v2/img/image005.png)
+
+### 17.3.2 Create Configuration for Orchestration deployment - Optional Step
+
+> Execute this step only if orchestration deployment is not available. Other wise **skip** this step and proceed to the next step `Consume LLM's in Generative AI Hub through Orchestration`
+
+> As part of the SAP AI Core onboarding process, an `orchestration deployment` is automatically created in the `default resource group`.
+
+> This means you can start using orchestration in the Generative AI Hub right away—no need to create a separate deployment.
+
+In this step you will be:
+
+* creating the configuration required for the orchestration deployment
+* Creating the Orchestration deployment
+
+• Create a folder named orchestration, then navigate to this folder using VS Code. 
+
+•  Inside the folder, create a new file with any name but ensure it has the .ipynb extension. 
+
+![img](images/ai-core-orchestration-consumption-v2/img/image010.png)
+
+You'll create a configuration that defines the orchestration setup. Use the following code to initialize your configuration. 
+
+```python
+import time
+import json
+import os
+from IPython.display import clear_output
+from ai_core_sdk.ai_core_v2_client import AICoreV2Client
+from ai_api_client_sdk.models.parameter_binding import ParameterBinding
+from enum import Enum
+
+# Create AI Core client instance
+def create_ai_core_client(credCF):
+    set_environment_vars(credCF)  # Ensure environment variables are set
+    return AICoreV2Client(
+        base_url=os.environ['AICORE_BASE_URL'],
+        auth_url=os.environ['AICORE_AUTH_URL'],
+        client_id=os.environ['AICORE_CLIENT_ID'],
+        client_secret=os.environ['AICORE_CLIENT_SECRET'],
+        resource_group=os.environ['AICORE_RESOURCE_GROUP']
+    )
+
+ai_core_client = create_ai_core_client(credCF)
+
+# Define scenario ID, executable ID, and configuration suffix 
+scenario_id = "orchestration" 
+executable_id = "orchestration" 
+config_suffix = "config-new"   # Enter your configuration name 
+config_name = f"{config_suffix}-orchestration" 
+
+# Create a new configuration 
+config = ai_core_client.configuration.create( 
+    scenario_id=scenario_id, 
+    executable_id=executable_id, 
+    name=config_name 
+) 
+print(f"Configuration created successfully with ID: {config.id} and Name: {config_name}") 
+```
+
+**Note**:  
+
+• scenario_id and executable_id: Both are set to "orchestration" for this tutorial. 
+
+• config_name: Choose a unique name for the configuration (e.g., "config-new-orchestration") 
+
+![img](images/ai-core-orchestration-consumption-v2/img/image011.png)
+
+With the configuration ID, you can proceed to deploy the orchestration and monitor its progress. 
+
+**Create the Deployment:** 
+
+Run the following code to create a deployment using the configuration ID obtained in Step 2. 
+
+```python
+# Create a deployment using the configuration ID from the previous cell 
+
+deployment = ai_core_client.deployment.create(configuration_id=config.id) 
+print(f"Deployment created successfully with ID: {deployment.id}") 
+```
+
+![img](images/ai-core-orchestration-consumption-v2/img/image016.png)
+
+**Monitor Deployment Status:** 
+
+Execute the following code to monitor the deployment until it’s fully active. The status should eventually display as "Running". 
+
+```PYTHON
+from ai_api_client_sdk.models.status import Status 
+
+def spinner(check_callback, timeout=300, check_every_n_seconds=10): 
+    start = time.time() 
+    while time.time() - start < timeout: 
+        return_value = check_callback() 
+        if return_value: 
+            return return_value 
+
+        for char in '|/-\\': 
+            clear_output(wait=True) 
+            print(f'Waiting for the deployment to become ready... {char}') 
+            time.sleep(0.2) 
+
+# Define the callback to check if the deployment is ready 
+def check_ready(): 
+    updated_deployment = ai_core_client.deployment.get(deployment.id) 
+    return updated_deployment if updated_deployment.status == Status.RUNNING else None 
+
+# Wait for the deployment to be ready 
+ready_deployment = spinner(check_ready) 
+print(f"Deployment is ready with status: {ready_deployment.status}") 
+```
+
+Result: The code will display a loading spinner until the deployment status updates to "Running." Refer to the attached screenshot for confirmation. 
+
+**Note:** API note need to be added here 
+
+![img](images/ai-core-orchestration-consumption-v2/img/image017.png)
+
+### 17.3.3 Consume LLM's in Generative AI Hub through Orchestration
 
 To begin the consumption process for the orchestration you’ve deployed, follow the process below: 
 
@@ -668,9 +483,122 @@ Ensure at least one orchestration deployment is ready to be consumed during this
 
 Data masking and content filtering are available to enhance data privacy and safety. Data masking hides sensitive information like phone numbers or organization names, while content filtering can screen for categories such as hate self-harm, sexual content, and violence. In this tutorial, the response generated by the LLM models may carry sensitive information, such as names and phone numbers. For further enhancement, refer to the next tutorial on implementing these modules. 
 
-</details>
+---
 
-<details class="qa"><summary>JavaScript SDK</summary>
+## 17.4 JavaScript SDK
+
+### 17.4.1 Set Up Your Environment and Configure Access
+
+• [Create a service key](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/create-service-key) for your AI Core service instance and copy the generated JSON object.  
+
+• Set the copied service key as the `AICORE_SERVICE_KEY` environment variable in your local environment. Maintaining a single-line format will prevent parsing errors.
+
+```
+AICORE_SERVICE_KEY='{"clientid":"...","clientsecret":"...","serviceurls":{"AI_API_URL":"..."}}'
+```
+
+The SDK parses the service key from the environment variable to interact with the AI Core service. 
+
+• Optionally, set the AICORE_HOME environment variable to override the default config path.
+
+• Install the required packages:
+
+``` 
+  npm install @sap-ai-sdk/ai-api @sap-ai-sdk/orchestration dotenv
+```
+
+• For detailed setup and usage,refer to the official [GitHub repository](https://github.com/SAP/ai-sdk-js/tree/main?tab=readme-ov-file#sap-ai-sdkorchestration) of **SAP Cloud SDK for AI**.
+
+• For detailed installation and usage of the **SAP Cloud SDK for AI (JavaScript)**, visit the official [GitHub repository](https://github.com/SAP/ai-sdk-js) and [Documentation](https://sap.github.io/ai-sdk/). This page provides comprehensive steps to set up, integrate and test the SDK effectively in your projects.
+ 
+**Tip:** 
+
+• Ways to load environment variables might vary based on the framework you are using.
+
+• For example, while the SAP Cloud SDK for AI (JavaScript) uses the [dotenv](https://www.npmjs.com/package/dotenv) library to load environment variables, NextJS uses a [specific configuration](https://nextjs.org/docs/pages/building-your-application/configuring/environment-variables) to load them.
+
+• Installing JavaScript Kernel for Jupyter Notebooks: If you want to use JavaScript in Jupyter Notebooks, you can refer to [Deno v1.37 blog post](https://deno.com/blog/v1.37) for detailed steps to install the Javascript kernel. Follow the instructions provided to set up the environment and enable JavaScript support in Jupyter.  
+
+### 17.4.2 Create Configuration for Orchestration deployment - Optional Step
+
+> Execute this step only if orchestration deployment is not available. Other wise **skip** this step and proceed to the next step `Consume LLM's in Generative AI Hub through Orchestration`
+
+> As part of the SAP AI Core onboarding process, an `orchestration deployment` is automatically created in the `default resource group`.
+
+> This means you can start using orchestration in the Generative AI Hub right away—no need to create a separate deployment.
+
+In this step you will be:
+
+* creating the configuration required for the orchestration deployment
+* Creating the Orchestration deployment
+
+In this step, we will create an orchestration configuration using the [`@sap-ai-sdk/ai-api`](https://github.com/SAP/ai-sdk-js/tree/main/packages/ai-api) package of the SAP Cloud SDK for AI (JavaScript). For more information, refer to the official [documentation](https://sap.github.io/ai-sdk/docs/js/ai-core/ai-api). This configuration integrates various parameters needed for orchestration, such as the executable ID and scenario ID. 
+
+• To start, install the dependency in your project.
+
+```
+npm install @sap-ai-sdk/ai-api
+```
+
+• Add the following code to your project to create an orchestration configuration:
+
+```javascript
+import { ConfigurationApi } from '@sap-ai-sdk/ai-api';
+
+const RESOURCE_GROUP = 'YourResourceGroupId'; // Please change to your desired resource group
+
+// Create orchestration configuration using ConfigurationApi
+async function createOrchestrationConfiguration() {
+  try {
+    const response = await ConfigurationApi
+      .configurationCreate({
+        name: 'orchestration-config', // Choose a meaningful name
+        executableId: 'orchestration', // Orchestration executable ID
+        scenarioId: 'orchestration', // Orchestration scenario ID
+      }, {'AI-Resource-Group': RESOURCE_GROUP}).execute();
+
+      return response;
+  } catch (error: any) {
+      // Handle API errors
+      console.error('Configuration creation failed:', error.stack);
+  }
+}
+
+const configuration = await createOrchestrationConfiguration();
+console.log(configuration?.message); // Print the configuration response message
+```
+
+In this step, we will create a deployment from the configuration created in the previous step using the [`@sap-ai-sdk/ai-api`](https://github.com/SAP/ai-sdk-js/tree/main/packages/ai-api) package of the SAP Cloud SDK for AI (JavaScript). For more information, refer to the official [documentation](https://sap.github.io/ai-sdk/docs/js/ai-core/ai-api).
+
+• Add the following code to your project to create an orchestration deployment:
+
+```javascript
+import { DeploymentApi } from '@sap-ai-sdk/ai-api'; 
+import type { AiDeploymentCreationResponse } from '@sap-ai-sdk/ai-api'; 
+
+// Create Orchestration deployment using DeploymentApi
+async function createOrchestrationDeployment() { 
+  // Extract the configuration ID from the result of the previous step 
+  const configurationId = configuration.id;
+
+  try { 
+    const response = await DeploymentApi
+      .deploymentCreate(
+        { configurationId }, 
+        { 'AI-Resource-Group': RESOURCE_GROUP }
+      ).execute();   
+
+    return response;
+  } catch (error: any) { 
+    console.error('Deployment creation failed:', error.stack);
+  } 
+} 
+ 
+const deployment = await createOrchestrationDeployment();
+console.log(deployment?.message) // Print the deployment creation response
+```
+
+### 17.4.3 Consume LLM's in Generative AI Hub through Orchestration
 
 In this step, we will consume the orchestration service using the [`@sap-ai-sdk/orchestration`](https://github.com/SAP/ai-sdk-js/tree/main/packages/orchestration) package of the SAP Cloud SDK for AI (JavaScript). For more information, refer to the official [documentation](https://sap.github.io/ai-sdk/docs/js/orchestration/chat-completion).
 
@@ -754,9 +682,106 @@ Ensure at least one orchestration deployment is ready to be consumed during this
 
 For more information about the orchestration module configurations, refer to the official [documentation](https://sap.github.io/ai-sdk/docs/js/orchestration/chat-completion).
 
-</details>
+---
 
-<details class="qa"><summary>Bruno</summary>
+## 17.5 Bruno
+
+### 17.5.1 Set Up Your Environment and Configure Access
+
+#### Download and Import the Bruno Collection
+-	Download the [bruno_collections](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-orchestration-consumption-v2/img/Bruno_Collection.json) file
+
+-	Navigate to the Bruno Collections section
+
+-	Upload the .json file to import the collection. Follow the screenshot attached for reference
+![img](images/ai-core-orchestration-consumption-v2/img/img001.png)
+![img](images/ai-core-orchestration-consumption-v2/img/img003.png)
+![img](images/ai-core-orchestration-consumption-v2/img/img005.png)
+#### Set Environment Variables
+- From the imported collection, select the get_token query.
+
+- Click on "No Environment" and then select "Configure".
+
+![img](images/ai-core-orchestration-consumption-v2/img/no_env.png)
+- Populate the following environment variables with values from the service key:
+    -	ai_auth_url → url from the service key.
+    -	ai_api_url → serviceurls.AI_API_URL from the service key.
+    -	client_id → clientid from the service key.
+    -	client_secret → clientsecret from the service key.
+    -	resource_group → Specify a resource group name.
+
+![img](images/ai-core-orchestration-consumption-v2/img/img009.png)
+- Save the environment configuration.
+
+- Click on "No Environment" in the top-right corner and select "Grounding-test".
+![img](images/ai-core-orchestration-consumption-v2/img/env_set.png)
+
+#### Generate the Token
+
+- Select the get_token request from the root folder of the imported collection.
+
+- Execute the request to generate the token.
+![img](images/ai-core-orchestration-consumption-v2/img/get_token.png)
+
+**NOTE**: If the token expires at any point during execution, repeat this step to regenerate it.
+
+### 17.5.2 Create Configuration for Orchestration deployment - Optional Step
+
+> Execute this step only if orchestration deployment is not available. Other wise **skip** this step and proceed to the next step `Consume LLM's in Generative AI Hub through Orchestration`
+
+> As part of the SAP AI Core onboarding process, an `orchestration deployment` is automatically created in the `default resource group`.
+
+> This means you can start using orchestration in the Generative AI Hub right away—no need to create a separate deployment.
+
+In this step you will be:
+
+* creating the configuration required for the orchestration deployment
+* Creating the Orchestration deployment
+
+#### Create Resource Group
+
+- Expand the 01_resource_group section in the collection.
+
+- Click on the create request and execute it to create a resource group.
+![img](images/ai-core-orchestration-consumption-v2/img/resource_group.png)
+-	Next, execute the get_by_id request to verify the resource group status.
+    -	Ensure the status is PROVISIONED.
+
+-	Follow the screenshot attached for reference.
+![img](images/ai-core-orchestration-consumption-v2/img/get_resource_group.png)
+
+#### Create Configuration
+- Navigate to the configuration request and execute it to create a configuration.
+
+- Copy the ID from the response for use in subsequent steps.
+
+- Follow the screenshot attached for reference.
+![img](images/ai-core-orchestration-consumption-v2/img/deployment_create_config.png)
+
+- Navigate to the create_deployment request.
+
+- Update the Configuration ID in the request body with the ID obtained in the previous step.
+
+- Execute the request to create a deployment. Follow the screenshot attached for reference.
+![img](images/ai-core-orchestration-consumption-v2/img/img021.png)
+
+#### Verify Deployment Status
+- Execute the get_deployment request repeatedly until:
+    - The status is RUNNING.
+    - The deploymentUrl appears in the response.
+
+Follow the screenshot attached for reference.
+![img](images/ai-core-orchestration-consumption-v2/img/deployement_running.png)
+
+#### Update Environment Variable
+- Copy the deploymentUrl from the response.
+
+- Paste it into the orchestration_service_url field of the Grounding-test environment.
+
+- Save the updated environment. Follow the screenshot attached for reference.
+![img](images/ai-core-orchestration-consumption-v2/img/service_update_creds.png)
+
+### 17.5.3 Consume LLM's in Generative AI Hub through Orchestration
 
 - Go to the 08_consume_model section in the collection.
 
@@ -811,7 +836,5 @@ For more information about the orchestration module configurations, refer to the
 **Optional Advanced Modules**
 
 Data masking and content filtering are available to enhance data privacy and safety. Data masking hides sensitive information like phone numbers or organization names, while content filtering can screen for categories such as hate self-harm, sexual content, and violence. In this tutorial, the response generated by the LLM models may carry sensitive information, such as names and phone numbers etc.. For further enhancement, refer to the next tutorial on implementing these modules. 
-
-</details>
 
 Previous: [Tutorial: Prompt LLMs in the generative AI hub in SAP AI Core & Launchpad](tutorial-ai-core-generative-ai.md) · Next: [Tutorial: Consumption of GenAI models Using Orchestration - A Beginner's Guide (V1, deprecated)](tutorial-ai-core-orchestration-consumption.md)

@@ -2,10 +2,14 @@
 
 *In this tutorial, we will explore optional orchestration service V2 capabilities available in the Gen AI Hub, such as Data Masking, translation and Content Filtering.*
 
+> **How this chapter is laid out:** shared steps first (19.1), then one part per tool, each with all of that tool's steps in order: 19.2 SAP AI Launchpad, 19.3 Python SDK, 19.4 JavaScript SDK, 19.5 Bruno. Follow the part for your tool.
+
 ## You will learn
+
 - Inference of GenAI models using orchestration service V2 along with Data Masking, translation and Content Filtering features
 
 ## Prerequisites
+
 1. **BTP Account**  
    Set up your SAP Business Technology Platform (BTP) account.  
    [Create a BTP Account](https://developers.sap.com/group.btp-setup.html)
@@ -58,7 +62,11 @@ By the end of this tutorial
   
   * Learn how to implement the solution using **SAP AI Launchpad**, **Python SDK**, **Java**, **JavaScript**, and **Bruno**.
 
-## 19.2 Accessing Orchestration Capabilities
+---
+
+## 19.2 SAP AI Launchpad
+
+### 19.2.1 Accessing Orchestration Capabilities
 
 **In this tutorial**, we will build upon the orchestration framework introduced in [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html). The focus will shift from basic orchestration to leveraging optional modules to enhance data privacy and refine response quality. These enhancements include: 
 
@@ -69,8 +77,6 @@ By the end of this tutorial
     **Translation** : Automatically converts input and/or output text between source and target languages to support multilingual processing.
 
 - Here, we use a **sentiment analysis** use case, where orchestration is enhanced by incorporating data masking, translation or content filtering. These additions help improve data privacy, security, and response quality.
-
-<details class="qa"><summary>AI Launchpad</summary>
 
 **Access the Generative AI Hub:** 
 - Navigate to the resource group where your orchestration has been deployed. 
@@ -83,47 +89,7 @@ By the end of this tutorial
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image_ail_orch1.png)
 
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-**NOTE** : If you are continuing with the same notebook from the previous tutorial, skip steps 1 and 2. Otherwise, create a new notebook using the already deployed orchestration URL to access the Harmonized API. 
-
-- The [support-request.txt](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-orchestration-consumption-opt-v2/img/support-request.txt) file, containing the support request content, must be added to the working directory. Use the following code to load the file content:
-
-```python
-from gen_ai_hub.orchestration_v2.utils import load_text_file  
-# Load the support request file content 
-support_request_path = "support-request.txt"  # Specify the correct path to the file 
-support_request = load_text_file(support_request_path) 
-# Print the content to verify it has been loaded 
-print(support_request)
-```
-
-</details>
-
-<details class="qa"><summary>JavaScript SDK</summary>
-
-**NOTE** : If you are continuing with the same project from the previous tutorial, skip steps 1 and 2. Otherwise, create a new project using the already deployed orchestration URL to access the Harmonized API.
-
-For more information, refer to the official [documentation](https://sap.github.io/ai-sdk/docs/js/orchestration/chat-completion) of the [`@sap-ai-sdk/orchestration`](https://github.com/SAP/ai-sdk-js/tree/main/packages/orchestration) package.
-
-- The [support-request.txt](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-orchestration-consumption-opt-v2/img/support-request.txt) file, containing the support request content, must be added to the working directory. Use the following code to load the file content:
-
-```javascript
-const txtContent = await Deno.readTextFile('./support-request.txt');
-console.log(txtContent);
-```
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-**Bruno Setup** : If you have already completed the environment setup, configuration, and deployment as described in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html), you can directly proceed to the Data Masking Configuration. If you're new to this, please follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your environment, configure, and deploy the orchestration before proceeding with the modules.  
-
-</details>
-
-## 19.3 Template Configuration
+### 19.2.2 Template Configuration
 
 The templating module is a mandatory step in orchestration. It allows you to define dynamic inputs using placeholders, construct structured prompts, and generate a final query that will be passed to the model configuration module.
 
@@ -132,8 +98,6 @@ In this step, we create a template that defines how the sentiment analysis promp
 • `system`: Defines assistant behavior and task. 
 
 • `user`: Provides the support request input.
-
-<details class="qa"><summary>AI Launchpad</summary>
 
 - In the **Templating** section, locate the **message** icon with three tabs: **User, Assistance, and System**. 
 
@@ -165,89 +129,13 @@ You are a customer support assistant. Analyze the sentiment of the user request 
 ```
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image005.png)  
 
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-Use the following code to create the template: 
-
-```python
-from gen_ai_hub.orchestration_v2.models.message import SystemMessage, UserMessage
-from gen_ai_hub.orchestration_v2.models.template import Template
-
-# Define the sentiment analysis template
-template = Template(
-    template=[
-        SystemMessage(content="""You are a customer support assistant. Analyze the sentiment of the user request provided and return whether the sentiment is positive, neutral, or negative. Also provide a one-line justification for your classification."""
-        ),
-        UserMessage(content="Please analyze the sentiment of the following support request: {{ ?support_text }}"
-        ),
-    ],
-    defaults=
-        {"support_text":"User is unhappy with the latest update and facing usability issues."}
-)
-```
-- Select the models to be used for this orchestration: 
-
-```python
-from gen_ai_hub.orchestration_v2.models.llm_model_details import LLMModelDetails
-
-llm = LLMModelDetails(name="gpt-5-nano", parameters={"max_completion_tokens": 1028})
-```
-
-</details>
-
-<details class="qa"><summary>JavaScript SDK </summary>
-
-```javascript
-import { OrchestrationClient } from '@sap-ai-sdk/orchestration';
-
-const orchestrationClient = new OrchestrationClient({
-  promptTemplating: {
-    model: {
-      name: 'gpt-4o',
-      params: {
-        max_completion_tokens: 200,
-        temperature: 0
-      }
-    },
-    prompt: {
-      template: [
-        {
-          role: 'system',
-          content:
-            'You are a customer support assistant. Analyze the sentiment of the user request provided and return whether the sentiment is positive, neutral, or negative. Also provide a one-line justification.'
-        },
-        {
-          role: 'user',
-          content:
-            'Please analyze the sentiment of the following support request: {{ ?support_text }}'
-        }
-      ]
-    }
-  }
-});
-
-const response = await orchestrationClient.chatCompletion({
-  placeholderValues: {
-    support_text: 'User is unhappy with the latest update and facing usability issues.'
-  }
-});
-```
-
-Orchestration provides direct access to models without requiring separate deployments, you can use any available models. 
-
-</details>
-
-## 19.4 Setting Up Data Masking Parameters
+### 19.2.3 Setting Up Data Masking Parameters
 
 The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizing sensitive information before it is processed. 
 
     **Anonymization** : Irreversibly replaces personal identifiers with placeholders (e.g., MASKED_ENTITY). 
 
     **Pseudonymization** : Substitutes identifiers with reversible tokens (e.g., MASKED_ENTITY_ID).
-
-<details class="qa"><summary>AI Launchpad</summary>
 
 - Navigate to the **Data Masking** section (see the screenshot below). 
 
@@ -264,109 +152,7 @@ The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizin
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image009.png)
 
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-For this tutorial, we use anonymization: 
-
-```python
-from gen_ai_hub.orchestration_v2.models.data_masking import MaskingModuleConfig, MaskingProviderConfig, MaskingMethod, DPIStandardEntity, ProfileEntity
-
-data_masking_config = MaskingModuleConfig(
-    masking_providers=[MaskingProviderConfig(
-        method=MaskingMethod.ANONYMIZATION,
-        entities=[
-            DPIStandardEntity(type=ProfileEntity.ADDRESS),
-            DPIStandardEntity(type=ProfileEntity.EMAIL),
-            DPIStandardEntity(type=ProfileEntity.PHONE),
-            DPIStandardEntity(type=ProfileEntity.PERSON),
-        ]
-    )],
-
-)
-```
-
-**NOTE:** We are anonymizing name, phone number, address (location), and email to protect user privacy in the support text.  
-
-</details>
-
-<details class="qa"><summary>JavaScript SDK</summary>
-
-For this tutorial, we use anonymization: 
-
-```javascript
-import { buildDpiMaskingProvider } from '@sap-ai-sdk/orchestration';
-
-const maskingProvider = buildDpiMaskingProvider({
-  method: 'anonymization',
-  entities: [
-    'profile-person',
-    'profile-email',
-    'profile-phone',
-    {
-      type: 'custom',
-      // Example: customer / ticket reference IDs
-      regex: '\\b(TICKET|CASE)-[0-9]{4,}\\b',
-      replacement_strategy: {
-        method: 'constant',
-        value: 'MASKED_REFERENCE_ID'
-      }
-    }
-  ],
-  allowlist: ['SAP'] // Optional
-});
-```
-
-**NOTE** : Here, we apply data masking to customer support messages in German, masking sensitive user data like name, phone, and email. 
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-- Before proceeding with the data masking configuration, ensure the following:
-    - You have completed the Bruno collection and setup as per the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html).
-    - The deployment for the orchestration is already done and configured correctly.
-
-**Note**: If you have already completed these setup steps, you can proceed directly to the data masking configuration. If not, please follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to complete the environment setup and deployment.
-
-For this tutorial, we use anonymization:
-
-- Navigate to the **'orchestration'** section.
-
-- In the list of requests, select the **completion** option to open the request designed for consuming the deployed model.
-
-- Expand the Body section of the request. Replace the current JSON in the Body with the following updated JSON, which includes the data masking configuration
-
-```JSON
-"masking": {
-        "masking_providers": [
-          {
-            "type": "sap_data_privacy_integration",
-            "method": "anonymization",
-            "entities": [
-              { "type": "profile-email" },
-              { "type": "profile-person" },
-              { "type": "profile-phone" },
-              { "type": "profile-org" },
-              { "type": "profile-location" }
-            ]
-          }
-        ]
-      }
-```
-
-- After replacing the JSON, click Send to execute the request.
-
-- Upon sending the request, the response will return the masked result, where sensitive information like email, phone numbers, and other personal identifiers are anonymized. For reference, you can check the screenshot provided showing how the masked result will appear.
-
-![img](images/ai-core-orchestration-consumption-opt-v2/img/data_masking.png)
-
-**NOTE:** This will mask sensitive fields from support queries — even if written in non-English languages like German
-
-</details>
-
-## 19.5 Translation
+### 19.2.4 Translation
 
 The Translation Module enables multilingual processing by translating content sent to and received from the generative AI model. This is especially useful when the user input or model output is not in the default language expected by the LLM.
 
@@ -375,8 +161,6 @@ The Translation Module enables multilingual processing by translating content se
  - The target language is mandatory.
 
  - If source language is not specified, it will be automatically detected.
-
-<details class="qa"><summary>AI Launchpad</summary>
 
 Navigate to the Translation section in the orchestration editor.
 
@@ -398,97 +182,9 @@ Refer to the screenshots below for guidance:
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image025.png)
 
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-```Python
-from gen_ai_hub.orchestration_v2.models.translation import TranslationModuleConfig, SAPDocumentTranslation, TranslationConfig
-
-translation_config = TranslationModuleConfig(
-    input=SAPDocumentTranslation(
-        config=TranslationConfig(
-            source_language="de-DE",
-            target_language="en-US"
-        )
-    ),
-    output=SAPDocumentTranslation(
-        config=TranslationConfig(
-            source_language="en-US",
-            target_language="de-DE"
-        )
-    )
-)
-```
-
-</details>
-
-<details class="qa"><summary>JavaScript SDK</summary>
-
-Use the buildTranslationConfig helper to configure translation.
-
-``` javascript
-import { buildTranslationConfig } from '@sap-ai-sdk/orchestration';
-
-const inputTranslation = buildTranslationConfig('input', {
-  sourceLanguage: 'de-DE',
-  targetLanguage: 'en-US'
-});
-
-const outputTranslation = buildTranslationConfig('output', {
-  sourceLanguage: 'en-US',
-  targetLanguage: 'de-DE'
-});
-
-const translationConfig = {
-  input: inputTranslation,
-  output: outputTranslation
-};
-
-console.log('✅ Translation configuration defined successfully');
-```
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-To test translation in Bruno:
-
-1. Open the request in the **05_orchestration** collection.
-
-2. Add both input and output translation configurations under module_configurations.
-
-``` JSON
-"translation": {
-          "input": {
-              "type": "sap_document_translation",
-              "config": {
-                  "source_language": "de-DE",
-                  "target_language": "en-US"
-              }
-          },
-          "output": {
-              "type": "sap_document_translation",
-              "config": {
-                  "source_language": "en-US",
-                  "target_language": "de-DE"
-            }
-          }
-  }
-```
-3. Click Send.
-
-4. The response will show the model output in the target language, with the input also translated before being passed to the LLM.
-
-![img](images/ai-core-orchestration-consumption-opt-v2/img/translation.png)
-
-</details>
-
-## 19.6 Defining Content Filtering Rules
+### 19.2.5 Defining Content Filtering Rules
 
 The **Content Filtering** Module allows screening of both input and output content to remove inappropriate or unwanted elements such as hate speech or violent content. This ensures that sentiment analysis is performed on safe and relevant inputs, and the responses generated are also safe for consumption.
-
-<details class="qa"><summary>AI Launchpad</summary>
 
 Navigate to the **Input Filtering** section. 
 
@@ -536,9 +232,146 @@ Navigate to the Model Configuration section and:
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image019.png) 
 
-</details>
+### 19.2.6 Executing the Orchestration Workflow
 
-<details class="qa"><summary>Python SDK</summary>
+This step runs the orchestration pipeline for each selected LLM model using the provided input text for sentiment analysis. It captures and stores the model-generated responses, enabling comparison of output quality across different models.
+
+- After configuring the filtering and model settings, click on the Test icon and run the orchestration. 
+
+- Check the Result section for the response. 
+
+![img](images/ai-core-orchestration-consumption-opt-v2/img/image023.png)
+
+- You can save the orchestration created for future use like shown in below image
+
+![img](images/ai-core-orchestration-consumption-opt-v2/img/image_ail_sav.png)
+
+---
+
+## 19.3 Python SDK
+
+### 19.3.1 Accessing Orchestration Capabilities
+
+**In this tutorial**, we will build upon the orchestration framework introduced in [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html). The focus will shift from basic orchestration to leveraging optional modules to enhance data privacy and refine response quality. These enhancements include: 
+
+    **Data Masking** : Hiding sensitive information like phone numbers, organizational details, or personal identifiers. 
+
+    **Content Filtering** : Screening for categories such as hate speech, self-harm, explicit content, and violence to ensure safe and relevant responses.
+
+    **Translation** : Automatically converts input and/or output text between source and target languages to support multilingual processing.
+
+- Here, we use a **sentiment analysis** use case, where orchestration is enhanced by incorporating data masking, translation or content filtering. These additions help improve data privacy, security, and response quality.
+
+**NOTE** : If you are continuing with the same notebook from the previous tutorial, skip steps 1 and 2. Otherwise, create a new notebook using the already deployed orchestration URL to access the Harmonized API. 
+
+- The [support-request.txt](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-orchestration-consumption-opt-v2/img/support-request.txt) file, containing the support request content, must be added to the working directory. Use the following code to load the file content:
+
+```python
+from gen_ai_hub.orchestration_v2.utils import load_text_file  
+# Load the support request file content 
+support_request_path = "support-request.txt"  # Specify the correct path to the file 
+support_request = load_text_file(support_request_path) 
+# Print the content to verify it has been loaded 
+print(support_request)
+```
+
+### 19.3.2 Template Configuration
+
+The templating module is a mandatory step in orchestration. It allows you to define dynamic inputs using placeholders, construct structured prompts, and generate a final query that will be passed to the model configuration module.
+
+In this step, we create a template that defines how the sentiment analysis prompt will be structured using message components:
+
+• `system`: Defines assistant behavior and task. 
+
+• `user`: Provides the support request input.
+
+Use the following code to create the template: 
+
+```python
+from gen_ai_hub.orchestration_v2.models.message import SystemMessage, UserMessage
+from gen_ai_hub.orchestration_v2.models.template import Template
+
+# Define the sentiment analysis template
+template = Template(
+    template=[
+        SystemMessage(content="""You are a customer support assistant. Analyze the sentiment of the user request provided and return whether the sentiment is positive, neutral, or negative. Also provide a one-line justification for your classification."""
+        ),
+        UserMessage(content="Please analyze the sentiment of the following support request: {{ ?support_text }}"
+        ),
+    ],
+    defaults=
+        {"support_text":"User is unhappy with the latest update and facing usability issues."}
+)
+```
+- Select the models to be used for this orchestration: 
+
+```python
+from gen_ai_hub.orchestration_v2.models.llm_model_details import LLMModelDetails
+
+llm = LLMModelDetails(name="gpt-5-nano", parameters={"max_completion_tokens": 1028})
+```
+
+### 19.3.3 Setting Up Data Masking Parameters
+
+The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizing sensitive information before it is processed. 
+
+    **Anonymization** : Irreversibly replaces personal identifiers with placeholders (e.g., MASKED_ENTITY). 
+
+    **Pseudonymization** : Substitutes identifiers with reversible tokens (e.g., MASKED_ENTITY_ID).
+
+For this tutorial, we use anonymization: 
+
+```python
+from gen_ai_hub.orchestration_v2.models.data_masking import MaskingModuleConfig, MaskingProviderConfig, MaskingMethod, DPIStandardEntity, ProfileEntity
+
+data_masking_config = MaskingModuleConfig(
+    masking_providers=[MaskingProviderConfig(
+        method=MaskingMethod.ANONYMIZATION,
+        entities=[
+            DPIStandardEntity(type=ProfileEntity.ADDRESS),
+            DPIStandardEntity(type=ProfileEntity.EMAIL),
+            DPIStandardEntity(type=ProfileEntity.PHONE),
+            DPIStandardEntity(type=ProfileEntity.PERSON),
+        ]
+    )],
+
+)
+```
+
+**NOTE:** We are anonymizing name, phone number, address (location), and email to protect user privacy in the support text.  
+
+### 19.3.4 Translation
+
+The Translation Module enables multilingual processing by translating content sent to and received from the generative AI model. This is especially useful when the user input or model output is not in the default language expected by the LLM.
+
+ - The module uses SAP’s Document Translation service.
+
+ - The target language is mandatory.
+
+ - If source language is not specified, it will be automatically detected.
+
+```Python
+from gen_ai_hub.orchestration_v2.models.translation import TranslationModuleConfig, SAPDocumentTranslation, TranslationConfig
+
+translation_config = TranslationModuleConfig(
+    input=SAPDocumentTranslation(
+        config=TranslationConfig(
+            source_language="de-DE",
+            target_language="en-US"
+        )
+    ),
+    output=SAPDocumentTranslation(
+        config=TranslationConfig(
+            source_language="en-US",
+            target_language="de-DE"
+        )
+    )
+)
+```
+
+### 19.3.5 Defining Content Filtering Rules
+
+The **Content Filtering** Module allows screening of both input and output content to remove inappropriate or unwanted elements such as hate speech or violent content. This ensures that sentiment analysis is performed on safe and relevant inputs, and the responses generated are also safe for consumption.
 
 ```python
 from gen_ai_hub.orchestration_v2.models.azure_content_filter import AzureContentFilter, AzureThreshold
@@ -584,9 +417,175 @@ config = OrchestrationConfig(modules=module_config)
 ```
 **NOTE** : Ensure that your orchestration deployment is in Running Status and ready to be consumed during this process. 
 
-</details>
+### 19.3.6 Executing the Orchestration Workflow
 
-<details class="qa"><summary>JavaScript SDK</summary>
+This step runs the orchestration pipeline for each selected LLM model using the provided input text for sentiment analysis. It captures and stores the model-generated responses, enabling comparison of output quality across different models.
+
+Finally, execute the orchestration and collect the results: 
+
+```python
+from gen_ai_hub.orchestration_v2.service import OrchestrationService
+
+orchestration_service = OrchestrationService()
+
+# Run orchestration with the provided input (for example, candidate resume content)
+result = orchestration_service.run(config=config, placeholder_values={"support_text" : support_request})  
+
+# Extract the response content
+response = result.final_result.choices[0].message.content
+print(response)
+```
+
+- response will be generated, containing outputs from the defined llm model.
+
+![img](images/ai-core-orchestration-consumption-opt-v2/img/image_py_resp.png)
+
+---
+
+## 19.4 JavaScript SDK
+
+### 19.4.1 Accessing Orchestration Capabilities
+
+**In this tutorial**, we will build upon the orchestration framework introduced in [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html). The focus will shift from basic orchestration to leveraging optional modules to enhance data privacy and refine response quality. These enhancements include: 
+
+    **Data Masking** : Hiding sensitive information like phone numbers, organizational details, or personal identifiers. 
+
+    **Content Filtering** : Screening for categories such as hate speech, self-harm, explicit content, and violence to ensure safe and relevant responses.
+
+    **Translation** : Automatically converts input and/or output text between source and target languages to support multilingual processing.
+
+- Here, we use a **sentiment analysis** use case, where orchestration is enhanced by incorporating data masking, translation or content filtering. These additions help improve data privacy, security, and response quality.
+
+**NOTE** : If you are continuing with the same project from the previous tutorial, skip steps 1 and 2. Otherwise, create a new project using the already deployed orchestration URL to access the Harmonized API.
+
+For more information, refer to the official [documentation](https://sap.github.io/ai-sdk/docs/js/orchestration/chat-completion) of the [`@sap-ai-sdk/orchestration`](https://github.com/SAP/ai-sdk-js/tree/main/packages/orchestration) package.
+
+- The [support-request.txt](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-orchestration-consumption-opt-v2/img/support-request.txt) file, containing the support request content, must be added to the working directory. Use the following code to load the file content:
+
+```javascript
+const txtContent = await Deno.readTextFile('./support-request.txt');
+console.log(txtContent);
+```
+
+### 19.4.2 Template Configuration
+
+The templating module is a mandatory step in orchestration. It allows you to define dynamic inputs using placeholders, construct structured prompts, and generate a final query that will be passed to the model configuration module.
+
+In this step, we create a template that defines how the sentiment analysis prompt will be structured using message components:
+
+• `system`: Defines assistant behavior and task. 
+
+• `user`: Provides the support request input.
+
+```javascript
+import { OrchestrationClient } from '@sap-ai-sdk/orchestration';
+
+const orchestrationClient = new OrchestrationClient({
+  promptTemplating: {
+    model: {
+      name: 'gpt-4o',
+      params: {
+        max_completion_tokens: 200,
+        temperature: 0
+      }
+    },
+    prompt: {
+      template: [
+        {
+          role: 'system',
+          content:
+            'You are a customer support assistant. Analyze the sentiment of the user request provided and return whether the sentiment is positive, neutral, or negative. Also provide a one-line justification.'
+        },
+        {
+          role: 'user',
+          content:
+            'Please analyze the sentiment of the following support request: {{ ?support_text }}'
+        }
+      ]
+    }
+  }
+});
+
+const response = await orchestrationClient.chatCompletion({
+  placeholderValues: {
+    support_text: 'User is unhappy with the latest update and facing usability issues.'
+  }
+});
+```
+
+Orchestration provides direct access to models without requiring separate deployments, you can use any available models. 
+
+### 19.4.3 Setting Up Data Masking Parameters
+
+The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizing sensitive information before it is processed. 
+
+    **Anonymization** : Irreversibly replaces personal identifiers with placeholders (e.g., MASKED_ENTITY). 
+
+    **Pseudonymization** : Substitutes identifiers with reversible tokens (e.g., MASKED_ENTITY_ID).
+
+For this tutorial, we use anonymization: 
+
+```javascript
+import { buildDpiMaskingProvider } from '@sap-ai-sdk/orchestration';
+
+const maskingProvider = buildDpiMaskingProvider({
+  method: 'anonymization',
+  entities: [
+    'profile-person',
+    'profile-email',
+    'profile-phone',
+    {
+      type: 'custom',
+      // Example: customer / ticket reference IDs
+      regex: '\\b(TICKET|CASE)-[0-9]{4,}\\b',
+      replacement_strategy: {
+        method: 'constant',
+        value: 'MASKED_REFERENCE_ID'
+      }
+    }
+  ],
+  allowlist: ['SAP'] // Optional
+});
+```
+
+**NOTE** : Here, we apply data masking to customer support messages in German, masking sensitive user data like name, phone, and email. 
+
+### 19.4.4 Translation
+
+The Translation Module enables multilingual processing by translating content sent to and received from the generative AI model. This is especially useful when the user input or model output is not in the default language expected by the LLM.
+
+ - The module uses SAP’s Document Translation service.
+
+ - The target language is mandatory.
+
+ - If source language is not specified, it will be automatically detected.
+
+Use the buildTranslationConfig helper to configure translation.
+
+``` javascript
+import { buildTranslationConfig } from '@sap-ai-sdk/orchestration';
+
+const inputTranslation = buildTranslationConfig('input', {
+  sourceLanguage: 'de-DE',
+  targetLanguage: 'en-US'
+});
+
+const outputTranslation = buildTranslationConfig('output', {
+  sourceLanguage: 'en-US',
+  targetLanguage: 'de-DE'
+});
+
+const translationConfig = {
+  input: inputTranslation,
+  output: outputTranslation
+};
+
+console.log('✅ Translation configuration defined successfully');
+```
+
+### 19.4.5 Defining Content Filtering Rules
+
+The **Content Filtering** Module allows screening of both input and output content to remove inappropriate or unwanted elements such as hate speech or violent content. This ensures that sentiment analysis is performed on safe and relevant inputs, and the responses generated are also safe for consumption.
 
 ```javascript
 import { buildAzureContentSafetyFilter } from '@sap-ai-sdk/orchestration';
@@ -665,9 +664,144 @@ Multiple content filters can be applied for both input and output. In this tutor
 
 The `filtering` configuration created in this step will be used in the next step to initialize an `OrchestrationClient` and consume the orchestration service.
 
-</details>
+### 19.4.6 Executing the Orchestration Workflow
 
-<details class="qa"><summary>Bruno</summary>
+This step runs the orchestration pipeline for each selected LLM model using the provided input text for sentiment analysis. It captures and stores the model-generated responses, enabling comparison of output quality across different models.
+
+```javascript
+try {
+  const response = await orchestrationClient.chatCompletion({
+    placeholderValues: {
+      support_text: txtContent
+    }
+  });
+
+  console.log(response.getContent());
+
+} catch (error: any) {
+  console.error('❌ Error during support sentiment analysis');
+  console.error(error.message);
+  console.error(error.cause?.response?.data);
+}
+```
+
+- response will be generated, containing outputs from the defined llm model.  
+
+**Note**: Ensure that your orchestration deployment is in Running Status and ready to be consumed during this process.
+
+![img](images/ai-core-orchestration-consumption-opt-v2/img/image_js_resp.png)
+
+![img](images/ai-core-orchestration-consumption-opt-v2/img/image_js_v2.png)
+
+---
+
+## 19.5 Bruno
+
+### 19.5.1 Accessing Orchestration Capabilities
+
+**In this tutorial**, we will build upon the orchestration framework introduced in [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html). The focus will shift from basic orchestration to leveraging optional modules to enhance data privacy and refine response quality. These enhancements include: 
+
+    **Data Masking** : Hiding sensitive information like phone numbers, organizational details, or personal identifiers. 
+
+    **Content Filtering** : Screening for categories such as hate speech, self-harm, explicit content, and violence to ensure safe and relevant responses.
+
+    **Translation** : Automatically converts input and/or output text between source and target languages to support multilingual processing.
+
+- Here, we use a **sentiment analysis** use case, where orchestration is enhanced by incorporating data masking, translation or content filtering. These additions help improve data privacy, security, and response quality.
+
+**Bruno Setup** : If you have already completed the environment setup, configuration, and deployment as described in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html), you can directly proceed to the Data Masking Configuration. If you're new to this, please follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your environment, configure, and deploy the orchestration before proceeding with the modules.  
+
+### 19.5.2 Setting Up Data Masking Parameters
+
+The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizing sensitive information before it is processed. 
+
+    **Anonymization** : Irreversibly replaces personal identifiers with placeholders (e.g., MASKED_ENTITY). 
+
+    **Pseudonymization** : Substitutes identifiers with reversible tokens (e.g., MASKED_ENTITY_ID).
+
+- Before proceeding with the data masking configuration, ensure the following:
+    - You have completed the Bruno collection and setup as per the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html).
+    - The deployment for the orchestration is already done and configured correctly.
+
+**Note**: If you have already completed these setup steps, you can proceed directly to the data masking configuration. If not, please follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to complete the environment setup and deployment.
+
+For this tutorial, we use anonymization:
+
+- Navigate to the **'orchestration'** section.
+
+- In the list of requests, select the **completion** option to open the request designed for consuming the deployed model.
+
+- Expand the Body section of the request. Replace the current JSON in the Body with the following updated JSON, which includes the data masking configuration
+
+```JSON
+"masking": {
+        "masking_providers": [
+          {
+            "type": "sap_data_privacy_integration",
+            "method": "anonymization",
+            "entities": [
+              { "type": "profile-email" },
+              { "type": "profile-person" },
+              { "type": "profile-phone" },
+              { "type": "profile-org" },
+              { "type": "profile-location" }
+            ]
+          }
+        ]
+      }
+```
+
+- After replacing the JSON, click Send to execute the request.
+
+- Upon sending the request, the response will return the masked result, where sensitive information like email, phone numbers, and other personal identifiers are anonymized. For reference, you can check the screenshot provided showing how the masked result will appear.
+
+![img](images/ai-core-orchestration-consumption-opt-v2/img/data_masking.png)
+
+**NOTE:** This will mask sensitive fields from support queries — even if written in non-English languages like German
+
+### 19.5.3 Translation
+
+The Translation Module enables multilingual processing by translating content sent to and received from the generative AI model. This is especially useful when the user input or model output is not in the default language expected by the LLM.
+
+ - The module uses SAP’s Document Translation service.
+
+ - The target language is mandatory.
+
+ - If source language is not specified, it will be automatically detected.
+
+To test translation in Bruno:
+
+1. Open the request in the **05_orchestration** collection.
+
+2. Add both input and output translation configurations under module_configurations.
+
+``` JSON
+"translation": {
+          "input": {
+              "type": "sap_document_translation",
+              "config": {
+                  "source_language": "de-DE",
+                  "target_language": "en-US"
+              }
+          },
+          "output": {
+              "type": "sap_document_translation",
+              "config": {
+                  "source_language": "en-US",
+                  "target_language": "de-DE"
+            }
+          }
+  }
+```
+3. Click Send.
+
+4. The response will show the model output in the target language, with the input also translated before being passed to the LLM.
+
+![img](images/ai-core-orchestration-consumption-opt-v2/img/translation.png)
+
+### 19.5.4 Defining Content Filtering Rules
+
+The **Content Filtering** Module allows screening of both input and output content to remove inappropriate or unwanted elements such as hate speech or violent content. This ensures that sentiment analysis is performed on safe and relevant inputs, and the responses generated are also safe for consumption.
 
 Update your JSON body for the **05_orchestration** section:
 
@@ -704,80 +838,9 @@ Update your JSON body for the **05_orchestration** section:
 **NOTE** : Adjust thresholds for hate, sexual, self-harm, and violence categories based on your use case.
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image028.png)
 
-</details>
-
-## 19.7 Executing the Orchestration Workflow
+### 19.5.5 Executing the Orchestration Workflow
 
 This step runs the orchestration pipeline for each selected LLM model using the provided input text for sentiment analysis. It captures and stores the model-generated responses, enabling comparison of output quality across different models.
-
-<details class="qa"><summary>AI Launchpad</summary>
-
-- After configuring the filtering and model settings, click on the Test icon and run the orchestration. 
-
-- Check the Result section for the response. 
-
-![img](images/ai-core-orchestration-consumption-opt-v2/img/image023.png)
-
-- You can save the orchestration created for future use like shown in below image
-
-![img](images/ai-core-orchestration-consumption-opt-v2/img/image_ail_sav.png)
-  
-
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
-
-Finally, execute the orchestration and collect the results: 
-
-```python
-from gen_ai_hub.orchestration_v2.service import OrchestrationService
-
-orchestration_service = OrchestrationService()
-
-# Run orchestration with the provided input (for example, candidate resume content)
-result = orchestration_service.run(config=config, placeholder_values={"support_text" : support_request})  
-
-# Extract the response content
-response = result.final_result.choices[0].message.content
-print(response)
-```
-
-- response will be generated, containing outputs from the defined llm model.
-
-![img](images/ai-core-orchestration-consumption-opt-v2/img/image_py_resp.png)
-
-</details>
-
-<details class="qa"><summary>JavaScript SDK</summary>
-
-```javascript
-try {
-  const response = await orchestrationClient.chatCompletion({
-    placeholderValues: {
-      support_text: txtContent
-    }
-  });
-
-  console.log(response.getContent());
-
-} catch (error: any) {
-  console.error('❌ Error during support sentiment analysis');
-  console.error(error.message);
-  console.error(error.cause?.response?.data);
-}
-```
-
-- response will be generated, containing outputs from the defined llm model.  
-
-**Note**: Ensure that your orchestration deployment is in Running Status and ready to be consumed during this process.
-
-![img](images/ai-core-orchestration-consumption-opt-v2/img/image_js_resp.png)
-
-![img](images/ai-core-orchestration-consumption-opt-v2/img/image_js_v2.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
 
 - Click Send to execute the request with the updated configuration. Validate the returned response. It should contain:
 
@@ -914,11 +977,11 @@ By following these steps, you can successfully mask sensitive data and apply con
 ```
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image027.png) 
- 
 
-</details>
+---
 
-## 19.8 Conclusion :
+## 19.6 Conclusion :
+
 Once the orchestration completes, you can observe that the output is now more refined, with sensitive information masked and inappropriate content filtered. This demonstrates the power of modules like data masking and content filtering to enhance privacy and ensure response quality.  
 
 While this tutorial used a sentiment analysis use case, the same principles can be applied to other use cases. You can customize the Data Masking and Content Filtering settings based on your specific requirements to handle sensitive or categorized data effectively.  

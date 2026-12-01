@@ -2,7 +2,10 @@
 
 *In this tutorial, you will learn how to use SAP RPT-1 — SAP's Relational Pretrained Transformer — to run regression and classification predictions on structured business data*
 
+> **How this chapter is laid out:** shared steps first (38.1–38.3), then one part per tool, each with all of that tool's steps in order: 38.4 SAP AI Launchpad, 38.5 Python SDK, 38.6 JavaScript SDK, 38.7 Bruno. Follow the part for your tool.
+
 ## You Will Learn
+
 - What SAP RPT-1 is, how it works, and when to use it
 - How to deploy SAP RPT-1 using SAP AI Launchpad, Python SDK, and Bruno
 - How to prepare your dataset and run regression and classification predictions simultaneously in a single API call
@@ -10,6 +13,7 @@
 - How to authenticate, build the request payload, and call the RPT-1 predict endpoint using Bruno REST API
 
 ## Prerequisites
+
 1. **BTP Account**
    If you do not already have a commercial SAP Business Technology Platform (BTP) account, you can use **BTP Advanced Trial**.
    [Create a BTP Account](https://developers.sap.com/group.btp-setup.html)
@@ -140,9 +144,39 @@ This tutorial is accompanied by two Jupyter notebooks that provide a complete, e
 
 > **Note:** Replace the `#` placeholders above with the actual GitHub repository links once the notebooks are published. Each notebook follows the same step sequence as the corresponding section in this tutorial — credentials setup, dataset loading, context/prediction row split, model call, result parsing, and CSV export.
 
-## 38.3 Deploy SAP RPT-1
+## 38.3 Prepare the Parquet File
 
-<details class="qa"><summary>AI Launchpad</summary>
+This step is run **once** before using any of the prediction methods. The same `payment_transactions.parquet` file is shared across Python SDK (advanced), JavaScript SDK, and Bruno — no need to create it separately for each method.
+
+Run the following Python script from your project folder:
+
+```python
+import pandas as pd
+
+# Read Excel
+df = pd.read_excel("payment-delay-data.xlsx")
+
+# Convert problematic columns to string
+df["Days Late"] = df["Days Late"].astype(str)
+df["Risk Score"] = df["Risk Score"].astype(str)
+
+# Save as Parquet
+df.to_parquet("payment_transactions.parquet", index=False)
+
+print("Parquet file generated successfully!")
+```
+
+**Requirements:** `pip install pandas pyarrow openpyxl`
+
+> **Why Parquet?** Parquet preserves column data types natively and is significantly more compact than CSV for large datasets. It is the required format for the `/predict_parquet` endpoint used by the JavaScript SDK and Bruno.
+
+> **Row ordering rule:** Context rows must appear **before** `[PREDICT]` rows. The script validates this and warns if the ordering is incorrect.
+
+---
+
+## 38.4 SAP AI Launchpad
+
+### 38.4.1 Deploy SAP RPT-1
 
 **Step 1: Open SAP AI Launchpad.**
 
@@ -180,9 +214,19 @@ Once the deployment status shows **Running**, open the deployment details and co
 > The full predict endpoint URL follows this pattern:
 > `https://<AI_API_BASE_URL>/v2/inference/deployments/<DEPLOYMENT_ID>/predict`
 
-</details>
+### 38.4.2 Run Predictions Using SAP RPT-1
 
-<details class="qa"><summary>Python SDK</summary>
+With the deployment running and credentials configured, you are now ready to send prediction requests.
+
+SAP AI Launchpad does not currently provide a direct UI for sending RPT-1 predict payloads.
+
+For production prediction calls, use the **Python SDK**, **Javascript SDK** or **Bruno** methods described in the tabs below.
+
+---
+
+## 38.5 Python SDK
+
+### 38.5.1 Deploy SAP RPT-1
 
 You can also create a configuration and deployment programmatically using `ai-core-sdk`.
 
@@ -288,266 +332,9 @@ print(f'Deployment ID: {ready_deployment.id}')
 
 > **Note:** Copy the Deployment ID printed above — it is required in the prediction steps.
 
-</details>
-
-<details class="qa"><summary>JavaScript SDK</summary>
-
-You can create a configuration and deployment programmatically using `@sap-ai-sdk/ai-api`.
-
-> **Already have a running deployment?** Skip Steps 3 and 4. Add the existing Deployment ID directly into the `AICORE_SERVICE_KEY` JSON in your `.env` file as `"deploymentId": "<YOUR_DEPLOYMENT_ID>"` and proceed to the Run Predictions section.
-
-**Step 1: Install dependencies.**
-
-```bash
-npm install @sap-ai-sdk/rpt @sap-ai-sdk/ai-api dotenv xlsx
-```
-
-**Step 2: Load credentials from the `.env` file.**
-
-Create a `.env` file in your project folder with the full `creds.json` content as `AICORE_SERVICE_KEY`:
-
-```
-AICORE_SERVICE_KEY={"serviceurls":{"AI_API_URL":<AI_API_URL>},"clientid":<CLIENT_ID>,"clientsecret":<CLIENT_SECRET>,"url":"<AUTH_URL>","resourcegroup":<RESOURCE_GROUP>,"deploymentId":<DEPLOYMENT_ID>}
-```
-
-> **Note:** Leave `deploymentId` empty for now — it will be filled in after Step 4. Generate the single-line value in the terminal:
-
-```typescript
-import dotenv from 'npm:dotenv';
-dotenv.config();
-
-const serviceKey     = JSON.parse(process.env.AICORE_SERVICE_KEY!);
-const RESOURCE_GROUP = serviceKey.resourcegroup;
-
-console.log('Credentials loaded');
-console.log('AI API URL     :', serviceKey.serviceurls.AI_API_URL);
-console.log('Resource Group :', RESOURCE_GROUP);
-```
-
-> ⚠️ **Beta notice:** The `@sap-ai-sdk/rpt` package is experimental and subject to change. Do not use in production.
-
-**Step 3: Create a configuration for RPT-1.**
-
-```typescript
-import { ConfigurationApi } from 'npm:@sap-ai-sdk/ai-api';
-
-async function createRptConfiguration() {
-  try {
-    const response = await ConfigurationApi
-      .configurationCreate(
-        {
-          name        : 'sap-rpt-1-small',
-          executableId: 'aicore-sap',
-          scenarioId  : 'foundation-models'
-        },
-        { 'AI-Resource-Group': RESOURCE_GROUP }
-      ).execute();
-    return response;
-  } catch (error: any) {
-    console.error('Configuration creation failed:', error.stack);
-  }
-}
-
-const configuration = await createRptConfiguration();
-console.log(configuration?.message);
-console.log('Configuration ID:', configuration?.id);
-```
-
-> **Note:** `executableId: 'aicore-sap'` is the fixed value for SAP-hosted models. `scenarioId: 'foundation-models'` is the fixed scenario for foundation models on SAP AI Core. To use the large model, change the `name` to `sap-rpt-1-large`.
-
-**Step 4: Create the deployment and wait until Running.**
-
-```typescript
-import { DeploymentApi } from 'npm:@sap-ai-sdk/ai-api';
-import type { AiDeploymentCreationResponse } from 'npm:@sap-ai-sdk/ai-api';
-
-async function createRptDeployment() {
-  const configurationId = configuration!.id;
-  try {
-    const response = await DeploymentApi
-      .deploymentCreate(
-        { configurationId },
-        { 'AI-Resource-Group': RESOURCE_GROUP }
-      ).execute();
-    return response;
-  } catch (error: any) {
-    console.error('Deployment creation failed:', error.stack);
-  }
-}
-
-const deployment = await createRptDeployment();
-console.log(deployment?.message);
-console.log('Deployment ID:', deployment?.id);
-```
-
-> **Important:** A new deployment takes a few minutes to become ready. Monitor the deployment status in SAP AI Launchpad under **Deployments** and wait until the status shows **Running** before running prediction steps.
-> Once Running, copy the Deployment ID and update your `.env` file — add `"deploymentId": "<COPIED_ID>"` inside the `AICORE_SERVICE_KEY` JSON value.
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-This tutorial provides a purpose-built Bruno collection scoped entirely to the payment transaction use case — with the correct endpoint, dataset, and prediction configuration pre-filled. Download it and follow the steps below.
-
-**Step 1: Download Bruno and the tutorial collection.**
-
-1. Download and install Bruno from [usebruno.com/downloads](https://www.usebruno.com/downloads)
-2. Download the tutorial Bruno collection from github link: ([SAP RPT-1 — Payment Transactions](GITHUB REPOSITORY TO BE PROVIDED ))
-3. Extract the zip file to a local folder of your choice
-4. In Bruno, click **Open Collection** and navigate to the extracted `SAP RPT-1 — Payment Transactions/` folder to load the collection
-
-The collection contains four requests at the root level, executed in this sequence:
-
-| Seq | Request | Purpose |
-|---|---|---|
-| 1 | `get_token` | Fetch OAuth token — auto-saves to `bearerToken` |
-| 2 | `create_configuration` | Create RPT-1 model configuration — auto-saves `configurationId` |
-| 3 | `create_deployment` | Deploy the model — auto-saves `deploymentId` |
-| 4 | `predict_parquet` | Send parquet file and receive predictions |
-
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/br_collc.png)
-
-The collection contains the following structure:
-
-```
-SAP RPT-1 — Payment Transactions/
-├── bruno.json                               ← Collection metadata
-├── get_token.bru                            ← Step 1: Fetch OAuth token
-├── create_configuration.bru                 ← Step 2: Create RPT-1 configuration
-├── create_deployment.bru                    ← Step 3: Create deployment
-├── predict_parquet.bru                      ← Step 4: Run predictions
-├── environments/
-│   └── sap-rpt-1-payment-transactions.json ← Environment variables template
-└── data/
-    ├── generate_parquet.py                  ← Run once to create the parquet file
-    └── payment_transactions.parquet         ← Dataset (generate before first run)
-```
-
-> **Note:** All `.bru` request files are placed at the collection root level. Bruno requires request files to be either at the root or inside a folder that contains a `folder.bru` descriptor file. Placing them at the root is the simplest approach and ensures all requests are visible immediately when you open the collection.
-
-**Step 2: Configure the environment variables.**
-
-In Bruno, click **No Environment** in the top right and select **Configure**.
-
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/bruno_no_env.png)
-
-Select **sap-rpt-1-payment-transactions** from the environment list. Fill in the following values — all sourced from your `creds.json` service key file and SAP AI Launchpad:
-
-| Variable | Source | Example value |
-|---|---|---|
-| `baseUrl` | `serviceurls.AI_API_URL` from `creds.json` | `https://api.ai.prod.eu-central-1.aws.ml.hana.ondemand.com` |
-| `authUrl` | `url` from `creds.json` + `/oauth/token` | `https://<subdomain>.authentication.eu10.hana.ondemand.com/oauth/token` |
-| `clientId` | `clientid` from `creds.json` | `sb-abc123...` |
-| `clientSecret` | `clientsecret` from `creds.json` | *(paste value — stored as secret)* |
-| `resourceGroup` | Your AI Core resource group | `default` |
-| `configurationId` | Auto-filled after running `create_configuration` | *(auto-filled by post-response script)* |
-| `deploymentId` | Auto-filled after running `create_deployment` | *(auto-filled by post-response script)* |
-
-> **Important:** `baseUrl` and `authUrl` must be updated from their placeholder values before running any request. `baseUrl` is the raw AI API URL — do **not** append `/v2` here; the request files handle the path themselves. `authUrl` must end with `/oauth/token`.
-
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/bruno_env_vars.png)
-
-Click **Save** and select the environment from the **No Environment** dropdown.
-
-**Step 3: Generate an OAuth token.**
-
-Open the **get_token** request from the collection root and click **Send**.
-
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/bruno_get_token.png)
-
-This sends a `POST` request to your `authUrl` with `grant_type=client_credentials`. A post-response script automatically writes the returned `access_token` into the `bearerToken` environment variable — no manual copy-paste required.
-
-> **Note:** If you receive a `401 Unauthorized` error at any later step, re-run the **get_token** request to refresh the token. Tokens expire after a fixed period.
-
-**Step 4: Create the RPT-1 configuration.**
-
-Open the **create_configuration** request and click **Send**.
-
-This sends a `POST` to `{{baseUrl}}/v2/lm/configurations` with the following body:
-
-```json
-{
-  "name": "sap-rpt-1-small",
-  "executableId": "aicore-sap",
-  "scenarioId": "foundation-models",
-  "versionId": "0.0.1",
-  "parameterBindings": [
-    { "key": "modelName",    "value": "sap-rpt-1-small" },
-    { "key": "modelVersion", "value": "latest" }
-  ],
-  "inputArtifactBindings": []
-}
-```
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/br_config.png)
-
-The post-response script automatically saves the returned `id` into the `configurationId`.
-
-> **Note:** To use the large model instead, change `modelName` value to `sap-rpt-1-large` before sending. `executableId: aicore-sap` is the fixed value for SAP-hosted models — refer to SAP Note 3437766 for verification.
-
-**Step 5: Create the deployment.**
-
-Open the **create_deployment** request and click **Send**.
-
-This sends a `POST` to `{{baseUrl}}/v2/lm/deployments` with the body:
-
-```json
-{
-  "configurationId": "{{configurationId}}"
-}
-```
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/br_deploy.png)
-
-The `configurationId` from the previous step to be filled here. The post-response script saves the returned deployment `id` into the `deploymentId` environment variable.
-
-> **Important:** A new deployment takes a few minutes to become ready. Monitor the status in SAP AI Launchpad under **Deployments** and wait until the status shows **Running** before proceeding to the predict step.
-
-</details>
-
----
-
-## 38.4 Prepare the Parquet File
-
-This step is run **once** before using any of the prediction methods. The same `payment_transactions.parquet` file is shared across Python SDK (advanced), JavaScript SDK, and Bruno — no need to create it separately for each method.
-
-Run the following Python script from your project folder:
-
-```python
-import pandas as pd
-
-# Read Excel
-df = pd.read_excel("payment-delay-data.xlsx")
-
-# Convert problematic columns to string
-df["Days Late"] = df["Days Late"].astype(str)
-df["Risk Score"] = df["Risk Score"].astype(str)
-
-# Save as Parquet
-df.to_parquet("payment_transactions.parquet", index=False)
-
-print("Parquet file generated successfully!")
-```
-
-**Requirements:** `pip install pandas pyarrow openpyxl`
-
-> **Why Parquet?** Parquet preserves column data types natively and is significantly more compact than CSV for large datasets. It is the required format for the `/predict_parquet` endpoint used by the JavaScript SDK and Bruno.
-
-> **Row ordering rule:** Context rows must appear **before** `[PREDICT]` rows. The script validates this and warns if the ordering is incorrect.
-
----
-
-## 38.5 Run Predictions Using SAP RPT-1
+### 38.5.2 Run Predictions Using SAP RPT-1
 
 With the deployment running and credentials configured, you are now ready to send prediction requests.
-
-<details class="qa"><summary>AI Launchpad</summary>
-
-SAP AI Launchpad does not currently provide a direct UI for sending RPT-1 predict payloads.
-
-For production prediction calls, use the **Python SDK**, **Javascript SDK** or **Bruno** methods described in the tabs below.
-
-</details>
-
-<details class="qa"><summary>Python SDK</summary>
 
 **Step 5: Load and prepare the dataset.**
 
@@ -689,9 +476,106 @@ print(f'Results exported to rpt1_predictions.csv ({len(results_df)} rows)')
 
 Ensure your RPT-1 deployment status is **Running** in AI Launchpad before executing the prediction steps. Calls to a stopped or pending deployment will return a `404` error.
 
-</details>
+---
 
-<details class="qa"><summary>JavaScript SDK</summary>
+## 38.6 JavaScript SDK
+
+### 38.6.1 Deploy SAP RPT-1
+
+You can create a configuration and deployment programmatically using `@sap-ai-sdk/ai-api`.
+
+> **Already have a running deployment?** Skip Steps 3 and 4. Add the existing Deployment ID directly into the `AICORE_SERVICE_KEY` JSON in your `.env` file as `"deploymentId": "<YOUR_DEPLOYMENT_ID>"` and proceed to the Run Predictions section.
+
+**Step 1: Install dependencies.**
+
+```bash
+npm install @sap-ai-sdk/rpt @sap-ai-sdk/ai-api dotenv xlsx
+```
+
+**Step 2: Load credentials from the `.env` file.**
+
+Create a `.env` file in your project folder with the full `creds.json` content as `AICORE_SERVICE_KEY`:
+
+```
+AICORE_SERVICE_KEY={"serviceurls":{"AI_API_URL":<AI_API_URL>},"clientid":<CLIENT_ID>,"clientsecret":<CLIENT_SECRET>,"url":"<AUTH_URL>","resourcegroup":<RESOURCE_GROUP>,"deploymentId":<DEPLOYMENT_ID>}
+```
+
+> **Note:** Leave `deploymentId` empty for now — it will be filled in after Step 4. Generate the single-line value in the terminal:
+
+```typescript
+import dotenv from 'npm:dotenv';
+dotenv.config();
+
+const serviceKey     = JSON.parse(process.env.AICORE_SERVICE_KEY!);
+const RESOURCE_GROUP = serviceKey.resourcegroup;
+
+console.log('Credentials loaded');
+console.log('AI API URL     :', serviceKey.serviceurls.AI_API_URL);
+console.log('Resource Group :', RESOURCE_GROUP);
+```
+
+> ⚠️ **Beta notice:** The `@sap-ai-sdk/rpt` package is experimental and subject to change. Do not use in production.
+
+**Step 3: Create a configuration for RPT-1.**
+
+```typescript
+import { ConfigurationApi } from 'npm:@sap-ai-sdk/ai-api';
+
+async function createRptConfiguration() {
+  try {
+    const response = await ConfigurationApi
+      .configurationCreate(
+        {
+          name        : 'sap-rpt-1-small',
+          executableId: 'aicore-sap',
+          scenarioId  : 'foundation-models'
+        },
+        { 'AI-Resource-Group': RESOURCE_GROUP }
+      ).execute();
+    return response;
+  } catch (error: any) {
+    console.error('Configuration creation failed:', error.stack);
+  }
+}
+
+const configuration = await createRptConfiguration();
+console.log(configuration?.message);
+console.log('Configuration ID:', configuration?.id);
+```
+
+> **Note:** `executableId: 'aicore-sap'` is the fixed value for SAP-hosted models. `scenarioId: 'foundation-models'` is the fixed scenario for foundation models on SAP AI Core. To use the large model, change the `name` to `sap-rpt-1-large`.
+
+**Step 4: Create the deployment and wait until Running.**
+
+```typescript
+import { DeploymentApi } from 'npm:@sap-ai-sdk/ai-api';
+import type { AiDeploymentCreationResponse } from 'npm:@sap-ai-sdk/ai-api';
+
+async function createRptDeployment() {
+  const configurationId = configuration!.id;
+  try {
+    const response = await DeploymentApi
+      .deploymentCreate(
+        { configurationId },
+        { 'AI-Resource-Group': RESOURCE_GROUP }
+      ).execute();
+    return response;
+  } catch (error: any) {
+    console.error('Deployment creation failed:', error.stack);
+  }
+}
+
+const deployment = await createRptDeployment();
+console.log(deployment?.message);
+console.log('Deployment ID:', deployment?.id);
+```
+
+> **Important:** A new deployment takes a few minutes to become ready. Monitor the deployment status in SAP AI Launchpad under **Deployments** and wait until the status shows **Running** before running prediction steps.
+> Once Running, copy the Deployment ID and update your `.env` file — add `"deploymentId": "<COPIED_ID>"` inside the `AICORE_SERVICE_KEY` JSON value.
+
+### 38.6.2 Run Predictions Using SAP RPT-1
+
+With the deployment running and credentials configured, you are now ready to send prediction requests.
 
 > ⚠️ **Beta notice:** The `@sap-ai-sdk/rpt` package is experimental and subject to change. Do not use in production environments.
 
@@ -998,9 +882,129 @@ console.table(parquetResults);
 
 Ensure your RPT-1 deployment status is **Running** in AI Launchpad before running any prediction steps.
 
-</details>
+---
 
-<details class="qa"><summary>Bruno</summary>
+## 38.7 Bruno
+
+### 38.7.1 Deploy SAP RPT-1
+
+This tutorial provides a purpose-built Bruno collection scoped entirely to the payment transaction use case — with the correct endpoint, dataset, and prediction configuration pre-filled. Download it and follow the steps below.
+
+**Step 1: Download Bruno and the tutorial collection.**
+
+1. Download and install Bruno from [usebruno.com/downloads](https://www.usebruno.com/downloads)
+2. Download the tutorial Bruno collection from github link: ([SAP RPT-1 — Payment Transactions](GITHUB REPOSITORY TO BE PROVIDED ))
+3. Extract the zip file to a local folder of your choice
+4. In Bruno, click **Open Collection** and navigate to the extracted `SAP RPT-1 — Payment Transactions/` folder to load the collection
+
+The collection contains four requests at the root level, executed in this sequence:
+
+| Seq | Request | Purpose |
+|---|---|---|
+| 1 | `get_token` | Fetch OAuth token — auto-saves to `bearerToken` |
+| 2 | `create_configuration` | Create RPT-1 model configuration — auto-saves `configurationId` |
+| 3 | `create_deployment` | Deploy the model — auto-saves `deploymentId` |
+| 4 | `predict_parquet` | Send parquet file and receive predictions |
+
+![img](images/ai-core-genaihub-sap-rpt-model-usage/img/br_collc.png)
+
+The collection contains the following structure:
+
+```
+SAP RPT-1 — Payment Transactions/
+├── bruno.json                               ← Collection metadata
+├── get_token.bru                            ← Step 1: Fetch OAuth token
+├── create_configuration.bru                 ← Step 2: Create RPT-1 configuration
+├── create_deployment.bru                    ← Step 3: Create deployment
+├── predict_parquet.bru                      ← Step 4: Run predictions
+├── environments/
+│   └── sap-rpt-1-payment-transactions.json ← Environment variables template
+└── data/
+    ├── generate_parquet.py                  ← Run once to create the parquet file
+    └── payment_transactions.parquet         ← Dataset (generate before first run)
+```
+
+> **Note:** All `.bru` request files are placed at the collection root level. Bruno requires request files to be either at the root or inside a folder that contains a `folder.bru` descriptor file. Placing them at the root is the simplest approach and ensures all requests are visible immediately when you open the collection.
+
+**Step 2: Configure the environment variables.**
+
+In Bruno, click **No Environment** in the top right and select **Configure**.
+
+![img](images/ai-core-genaihub-sap-rpt-model-usage/img/bruno_no_env.png)
+
+Select **sap-rpt-1-payment-transactions** from the environment list. Fill in the following values — all sourced from your `creds.json` service key file and SAP AI Launchpad:
+
+| Variable | Source | Example value |
+|---|---|---|
+| `baseUrl` | `serviceurls.AI_API_URL` from `creds.json` | `https://api.ai.prod.eu-central-1.aws.ml.hana.ondemand.com` |
+| `authUrl` | `url` from `creds.json` + `/oauth/token` | `https://<subdomain>.authentication.eu10.hana.ondemand.com/oauth/token` |
+| `clientId` | `clientid` from `creds.json` | `sb-abc123...` |
+| `clientSecret` | `clientsecret` from `creds.json` | *(paste value — stored as secret)* |
+| `resourceGroup` | Your AI Core resource group | `default` |
+| `configurationId` | Auto-filled after running `create_configuration` | *(auto-filled by post-response script)* |
+| `deploymentId` | Auto-filled after running `create_deployment` | *(auto-filled by post-response script)* |
+
+> **Important:** `baseUrl` and `authUrl` must be updated from their placeholder values before running any request. `baseUrl` is the raw AI API URL — do **not** append `/v2` here; the request files handle the path themselves. `authUrl` must end with `/oauth/token`.
+
+![img](images/ai-core-genaihub-sap-rpt-model-usage/img/bruno_env_vars.png)
+
+Click **Save** and select the environment from the **No Environment** dropdown.
+
+**Step 3: Generate an OAuth token.**
+
+Open the **get_token** request from the collection root and click **Send**.
+
+![img](images/ai-core-genaihub-sap-rpt-model-usage/img/bruno_get_token.png)
+
+This sends a `POST` request to your `authUrl` with `grant_type=client_credentials`. A post-response script automatically writes the returned `access_token` into the `bearerToken` environment variable — no manual copy-paste required.
+
+> **Note:** If you receive a `401 Unauthorized` error at any later step, re-run the **get_token** request to refresh the token. Tokens expire after a fixed period.
+
+**Step 4: Create the RPT-1 configuration.**
+
+Open the **create_configuration** request and click **Send**.
+
+This sends a `POST` to `{{baseUrl}}/v2/lm/configurations` with the following body:
+
+```json
+{
+  "name": "sap-rpt-1-small",
+  "executableId": "aicore-sap",
+  "scenarioId": "foundation-models",
+  "versionId": "0.0.1",
+  "parameterBindings": [
+    { "key": "modelName",    "value": "sap-rpt-1-small" },
+    { "key": "modelVersion", "value": "latest" }
+  ],
+  "inputArtifactBindings": []
+}
+```
+![img](images/ai-core-genaihub-sap-rpt-model-usage/img/br_config.png)
+
+The post-response script automatically saves the returned `id` into the `configurationId`.
+
+> **Note:** To use the large model instead, change `modelName` value to `sap-rpt-1-large` before sending. `executableId: aicore-sap` is the fixed value for SAP-hosted models — refer to SAP Note 3437766 for verification.
+
+**Step 5: Create the deployment.**
+
+Open the **create_deployment** request and click **Send**.
+
+This sends a `POST` to `{{baseUrl}}/v2/lm/deployments` with the body:
+
+```json
+{
+  "configurationId": "{{configurationId}}"
+}
+```
+![img](images/ai-core-genaihub-sap-rpt-model-usage/img/br_deploy.png)
+
+The `configurationId` from the previous step to be filled here. The post-response script saves the returned deployment `id` into the `deploymentId` environment variable.
+
+> **Important:** A new deployment takes a few minutes to become ready. Monitor the status in SAP AI Launchpad under **Deployments** and wait until the status shows **Running** before proceeding to the predict step.
+
+### 38.7.2 Run Predictions Using SAP RPT-1
+
+With the deployment running and credentials configured, you are now ready to send prediction requests.
 
 The SAP RPT-1 Bruno collection supports two predict request types. This tutorial uses the **predict-parquet** approach — the recommended method for file-based datasets — which sends your data as a Parquet file via `multipart/form-data` alongside a JSON prediction configuration.
 
@@ -1136,9 +1140,9 @@ Follow the screenshot attached for reference.
 
 Ensure your RPT-1 deployment status is **Running** in AI Launchpad before sending the predict request. If you receive a `401 Unauthorized` error, re-run the **get_token** request to refresh your token before retrying.
 
-</details>
+---
 
-## 38.6 Context Row Best Practices
+## 38.8 Context Row Best Practices
 
 Regardless of which access method you use, the quality of your context rows directly affects prediction accuracy.
 
@@ -1150,9 +1154,7 @@ Regardless of which access method you use, the quality of your context rows dire
 | Use recency-biased sampling for drifting data | If your data changes over time, weight sampling toward recent records |
 | Use descriptive column names | The model reads column names as semantic signals — `PAYMENT_RISK_LABEL` gives more signal than `COL_7` |
 
----
-
-## 38.7 Troubleshooting
+## 38.9 Troubleshooting
 
 | Error | Likely Cause | Fix |
 |---|---|---|
@@ -1162,9 +1164,7 @@ Regardless of which access method you use, the quality of your context rows dire
 | All rows returning the same prediction | All context rows belong to one class | Ensure context rows contain examples of all possible target categories |
 | Regression predictions returning `None` | Unparseable value from model | Wrap parsing in `try/except`; check that context rows contain numeric values in the regression target column |
 
----
-
-## 38.8 Summary
+## 38.10 Summary
 
 You have now covered all four ways to work with SAP RPT-1, from the point-and-click AI Launchpad for deployment management, to the Python SDK,JavaScript SDK and Bruno REST API for full programmatic control.
 

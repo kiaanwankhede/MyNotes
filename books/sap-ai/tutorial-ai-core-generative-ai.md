@@ -2,7 +2,10 @@
 
 *Understand the principles of prompt engineering and learn to create effective prompts for AI models like ChatGPT. Prompt engineering is crucial for obtaining desired outputs from AI models. It helps in guiding the model's response in a particular direction.*
 
+> **How this chapter is laid out:** shared steps first (16.1), then one part per tool, each with all of that tool's steps in order: 16.2 SAP AI Launchpad, 16.3 Python: generative AI hub SDK, 16.4 Bruno. Follow the part for your tool.
+
 ## Prerequisites
+
 - A BTP global account
 If you are an SAP Developer or SAP employee, please refer to the following links ( **for internal SAP stakeholders only** ) - 
 [How to create a BTP Account (internal)](https://me.sap.com/notes/3493139)
@@ -17,6 +20,7 @@ If you are an external developer or a customer or a partner kindly refer to this
 For more information, see [SAP AI Core documentation](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/initial-setup).
 
 ## You will learn
+
 - How to deploy an LLM model.
 - How to use the models to execute different queries.
 
@@ -93,44 +97,17 @@ Click `Start` when you are ready.
 
 ![Start the booster](images/ai-core-generative-ai/images/lpboosterstart.png)
 
-## 16.2 Checking for foundation-models scenario
+---
 
-<details class="qa"><summary>SAP AI Launchpad</summary>
+## 16.2 SAP AI Launchpad
+
+### 16.2.1 Checking for foundation-models scenario
 
 Go to **ML Operations** -> **Scenarios**. Check whether the **foundation-models** scenario is present in your AI-Core workspace.
 
 ![image](images/ai-core-generative-ai/images/ail05.png)
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Open the **Foundation-Models-Demo** Bruno collection and click on **Environments** in the top bar. Select the **default** environment and fill in the following variables with your SAP AI Core service key values:
-
-- `AI_API_URL` — your AI API URL (append `/v2`)
-- `AUTH_URL` — your OAuth token endpoint base URL
-- `CLIENT_ID` — your client ID
-- `CLIENT_SECRET` — your client secret
-
-Click **Save**.
-
-> **Note:** The requests in this collection use `AI-Resource-Group: default` as the resource group header. If your resource group has a different name, update the `AI-Resource-Group` header value in each request's **Headers** tab before sending.
-
-![image](images/ai-core-generative-ai/images/brunoEnvironment.png)
-
-Open `Administrative > 1 - Get Auth Token` and click the send button. The post-response script automatically saves the bearer token to the `TOKEN` environment variable — no manual copy-paste needed.
-
-![image](images/ai-core-generative-ai/images/brunoAuthToken.png)
-
-Open `Administrative > 2 - List Scenarios` and send the request. Verify that the **foundation-models** scenario is present in the response.
-
-![image](images/ai-core-generative-ai/images/brunoScenarioList.png)
-
-</details>
-
-## 16.3 Creating a configuration
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
+### 16.2.2 Creating a configuration
 
 Go to **ML Operations** -> **Configurations**. Click on the **Create** button
 
@@ -161,54 +138,7 @@ Implement one of the following model upgrade options:
 
 - **Manual Upgrade:** Patch an LLM configuration with your chosen replacement model version. This model version will be used in your deployments irrespective of updates to the models supported by SAP AI Core.
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Open `Administrative > 4 - Create Model Configuration` and update the request body with your desired model. For example, to use GPT-4o:
-
-```JSON
-{
-    "name": "yourNameChoice",
-    "executableId": "azure-openai",
-    "scenarioId": "foundation-models",
-    "versionId": "0.0.1",
-    "parameterBindings": [
-        {
-            "key": "modelName",
-            "value": "gpt-4o"
-        },
-        {
-            "key": "modelVersion",
-            "value": "latest"
-        }
-    ]
-}
-```
-
-- `name` is your free choice of identifier.
-- `scenarioId` must be `foundation-models`.
-- `versionId` is the version of the foundation-models scenario.
-
-Send the request. The post-response script automatically saves the returned configuration ID to the `MODEL_CONFIG_ID` environment variable.
-
-![image](images/ai-core-generative-ai/images/brunoCreateConfig.png)
-
-Note that the model version can be set to *latest*, to use the latest version of the model. If the model version is not specified, it will be set to *latest* by default.
-
-Model versions have deprecation dates. Where a model version is specified, the deployment will stop working on the deprecation date of that model version.
-
-Implement one of the following model upgrade options:
-
-- **Auto Upgrade:** Create or patch an LLM configuration with model version latest. When a new model version is supported by SAP AI Core, existing deployments will automatically use the latest version of the given model.
-
-- **Manual Upgrade:** Patch an LLM configuration with your chosen replacement model version. This model version will be used in your deployments irrespective of updates to the models supported by SAP AI Core.
-
-</details>
-
-## 16.4 Creating a deployment
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
+### 16.2.3 Creating a deployment
 
 You can make LLM available for use by creating a virtual LLM deployment. You can do so once for each model and model version.
 
@@ -226,25 +156,7 @@ Once you create the deployment, wait for the current status to be set to *RUNNIN
 
 Once the deployment is running, you can access your models in the Generative AI Hub.
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-You can make an LLM available for use by creating a virtual LLM deployment. You can do so once for each model and model version.
-
-Open `Administrative > 5 - Create Model Deployment` and send the request. The `MODEL_CONFIG_ID` saved in the previous step is automatically used. The response will show the deployment status as `UNKNOWN` initially.
-
-![image](images/ai-core-generative-ai/images/brunoCreateDeployment.png)
-
-Open `Administrative > 6 - List Deployments` and send the request. The post-response script automatically saves the deployment URL to `MODEL_DEPLOYMENT_URL`. Keep re-sending this request every minute or so until the status shows `RUNNING` — once it does, `MODEL_DEPLOYMENT_URL` is populated and you are ready to query the model.
-
-![image](images/ai-core-generative-ai/images/brunoListDeployments.png)
-
-</details>
-
-## 16.5 Querying the LLMs
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
+### 16.2.4 Querying the LLMs
 
 Navigate to the Generative AI Hub in AI Launchpad. 
 
@@ -296,94 +208,7 @@ Choose the prompt and click **Select** to open the prompt.
 
 ![image](images/ai-core-generative-ai/images/p_edit01.png)
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Open `Inference > 1 - Inference GPT` and update the request body with your query:
-
-```JSON
-{
-    "messages": [
-        {
-            "role": "user",
-            "content": "What's the difference between flammable and inflammable?"
-        }
-    ],
-    "max_tokens": 100,
-    "temperature": 0.0,
-    "frequency_penalty": 0,
-    "presence_penalty": 0,
-    "stop": "null"
-}
-```
-
-The `Authorization: Bearer {{TOKEN}}` header is already set. Make sure the `AI-Resource-Group` header value matches your resource group name. Send the request to get the response.
-
-> **Note:** The example above uses a GPT deployment. If you want to query a Claude model instead, create a configuration with `executableId: "aws-bedrock"` and deploy it, then use the `Inference > 1 - Inference Claude` endpoint instead. For the `executableId` of other models, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766).
-
-The request body must include:
-
-`messages` — your query.
-
-You can also include optional parameters such as:
-
-`max_tokens` — the maximum number of tokens allowed for the generated answer. The default value is 4,096.
-
-`temperature` — a number between 0 and 2. Higher values make the output more random, lower values make it more focused and deterministic.
-
-`frequency_penalty` — a number between -2.0 and 2.0. Positive values penalize new tokens based on their existing frequency in the text so far, decreasing the model's likelihood to repeat the same line verbatim.
-
-`presence_penalty` — a number between -2.0 and 2.0. Positive values penalize new tokens based on whether they appear in the text so far, increasing the model's likelihood to talk about new topics.
-
-`stop` — can be a string or array, which if found, will stop generating further output.
-
-</details>
-
-<details class="qa"><summary>GENERATIVE AI HUB SDK</summary>
-
-To install the generative-ai-hub-sdk package in your system, open your terminal or command prompt and run the following command.
-
-```TEXT
-pip3 install generative-ai-hub-sdk[all]
-```
-
-Now you have generative-ai-hub-sdk installed in your system.
-
-You have to configure proxy modules to use the large language models. 
-
-We recommend setting these values as environment variables for AI core creds via config file. The default path for this file is ~/.aicore/config.json.
-
-open Notepad and replace the values in below json with your AI core Service keys that you downloaded from BTP and press `Command + S` to save file. A pop up will appear on the screen where navigate to ~/.aicore/ and location and save the file as config.json
-
-```JSON
-{
-  "AICORE_AUTH_URL": "https://* * * .authentication.sap.hana.ondemand.com",
-  "AICORE_CLIENT_ID": "* * * ",
-  "AICORE_CLIENT_SECRET": "* * * ",
-  "AICORE_RESOURCE_GROUP": "* * * ",
-  "AICORE_BASE_URL": "https://api.ai.* * *.cfapps.sap.hana.ondemand.com/v2"
-}
-```
-
-You can use the gen_ai_hub for prompting large language models such as gpt-3.5, gpt-4 and falcon-40b.
-
-Open a python programming environment of your choice and run the following code we deployed these models at step 3.
-
-```PYTHON
-from gen_ai_hub.proxy.langchain.init_models import init_llm
- 
-llm = init_llm('gpt-4', temperature=0.0, max_tokens=256)
-response = llm.invoke('What is generative AI?').content 
-print('Response:', response)
-```
-![image](images/ai-core-generative-ai/images/step5OP.png)
-
-</details>
-
-## 16.6 Prompt Management
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
+### 16.2.5 Prompt Management
 
 In the Generative AI Hub, you can manage your prompts in the Prompt Management page. Go to **Generative AI Hub** -> **Prompt Management**. Here you can click on a prompt to go to its details page.
 
@@ -413,11 +238,7 @@ You can also select multiple prompts and delete them.
 
 ![image](images/ai-core-generative-ai/images/p_manage01.png)
 
-</details>
-
-## 16.7 Prompt Administration
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
+### 16.2.6 Prompt Administration
 
 Go to **Generative AI Hub** -> **Administration**.
 
@@ -429,13 +250,9 @@ If the user data is found, the **Delete** button will become active. Click on th
 
 ![image](images/ai-core-generative-ai/images/adm01.png)
 
-</details>
-
-## 16.8 Text Summarization
+### 16.2.7 Text Summarization
 
 This example tasks the LLM with condensing and summarizing a given text. The text, clearly demarcated with triple backticks, is expected to be distilled into a concise summary of no more than 30 words. The focus is on extracting the most salient points and presenting them in a succinct manner, ensuring that the essence of the original content is retained without excessive verbosity. This format is designed to challenge the LLM's capability to discern key details and convey them efficiently. For this demo we have taken 2 pages from SAP annual report 2 on Independent Assurance Practitioner's Report by KPMG.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
 
 Go to **Generative AI Hub** -> **Prompt Editor**.
 
@@ -498,19 +315,276 @@ Wiegand Wirtschaftsprufer [German Public Auditor]
 
 ![image](images/ai-core-generative-ai/images/ail12.png)
 
-</details>
+### 16.2.8 Question Answering
 
-<details class="qa"><summary>Bruno</summary>
+This example instructs the LLM to formulate a concise response to a specific question, with the context provided for reference. The LLM's answer should be encapsulated within triple backticks, ensuring a clear distinction between the question and the response. If the LLM is uncertain about the correct answer based on the provided context, it is instructed to reply with "Unsure about answer", offering a clear acknowledgment of uncertainty rather than providing potentially inaccurate information. Where we took a part of memo by Christian Klein from SAP Annual report.
 
-Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
+Go to **Generative AI Hub** -> **Prompt Editor**.
 
-```JSON
-{{deploymentUrl}}/chat/completions?api-version=latest
+Copy the following text into the message box and click on the **Run** button.
+
+```TEXT
+Answer the question  based on the context below. Keep the answer short and concise. 
+Respond "Unsure about answer" if not sure about the answer.
+Context: Dear Fellow Shareholders,
+It's hard to summarize the year 2022 in a few words – as the pandemic continued, the world also faced new and unexpected challenges, such as the terrible war in Ukraine, that hugely impacted all of our lives. We have faced conflicts and geopolitical tensions, climate change, the energy crisis, inflation, and volatile markets. Yet, once again, we have seen solidarity in times of crisis – people coming together to provide support to those in need when it mattered most. Despite the ongoing uncertainties in the world, SAP has remained in a strong position.
+2022 marked the 50th anniversary of SAP, which we celebrated together with our customers, partners, and colleagues across the world. Five decades ago, our founders set out to redefine business software and in doing so, forever changed the way the world runs. Their innovative thinking, pioneering spirit, and drive laid the foundation for the rise of SAP – and they are still the basis for our success today, as we are carrying their legacy forward to drive positive change for our planet and its people – something that has never been more relevant or important than today.
+Our hearts remain with the people impacted by the war in Ukraine. As announced, SAP has stopped all sales in Russia and Belarus, and we are in the process of a total withdrawal from these markets. For 2023, while business wind-down continues, our focus is on further reducing the remaining SAP footprint in Russia. We hope for the swift restoration of peace and will continue to help those affected by this war.
+7/335
+  SAP Integrated Report 2022
+ To Our Stakeholders
+    Combined Group Consolidated Financial Further Information on Management Report Statements IFRS Sustainability
+  Additional Information
+  The last year was a stark reminder that no one business, government, or society can tackle the greatest challenges of our time alone. For that, a change is needed, and technology plays a key role in finding solutions to our global challenges.
+Over two years ago, we embarked on our transformation journey to move SAP towards a cloud company. This, together with our vision to enable every organization and every industry to become a network of intelligent, sustainable enterprises, is perfectly aligned with the challenges our customers face. From increasing speed and agility, building transparent and resilient supply chains, and recording, reporting, and acting on sustainability, our solutions provide the value our customers need:
+– With RISE with SAP, we enable organizations to become agile, intelligent enterprises.
+– With the SAP Business Network, we connect millions of companies, allowing organizations to
+benefit from connected networks.
+– With our SAP sustainability solutions, we enable organizations to truly operate sustainably.
+Looking at our financial numbers, we met all of our outlook metrics in 2022. Our strong full-year 2022 results at a glance:
+– Cloud revenue continued to be our main growth driver, increasing by 24%1.
+– Current cloud backlog increased by 24%1.
+– Total revenue grew 5%1.
+– IFRS Operating profit was flat, while non-IFRS operating profit decreased by 7%1.
+– Free cash flow was €4.35 billion.
+2022 was a volatile year on the market, with technology stocks particularly hard hit. Our shares were not immune from this overall trend. Our share price decreased 22.8% in 2022, below the DAX, which lost 12.4%, but better than the NASDAQ 100, which decreased 33% over the course of the year. We want our shareholders to participate in our success. Therefore, we have proposed an annual dividend of €2.05 per share2,  an increase of approximately 5% over the prior year's regular dividend.
+Customer Net Promoter Score (NPS) decreased 7 points year over year to 3 in 2022, hitting the lower end of the revised outlook range. SAP's Employee Engagement Index decreased 3 percentage points to 80%, a continued high level of engagement at the low end of the revised outlook range. The software as a service-industry scores overall have declined over the past few years of the pandemic. SAP continues to get feedback about needed improvements around pricing increases, licensing structure, product-related topics, support, service and stability of account team relationships. This type of transparent feedback and accountability helps provide us with the information to better focus investments and further improve our customer relationships. SAP's retention rate was 92.3% (2021: 92.8%). Further, the proportion of women in management increased to 29.4% (2021: 28.3%) and we also reached 35% of women in the workforce. Net carbon emissions continued to decrease, at 85 kilotons in 2022, down 25 kt year over year.
+In addition to driving our ESG goals internally, we also take our wider social and environmental responsibility very seriously:
+– In total, SAP donated more than €4.2 million to support Ukraine in cooperation with organizations such as UNICEF, UNHCR, and the German Red Cross. This includes our employee donation campaign which became SAP's largest employee donation campaign to date.
+– SAP extended its partnership with UNICEF through Generation Unlimited (GenU), focusing on employability. The partnership also supports SAP Educate to Employ, a new program educating
+1 At constant currencies
+2 Pending approval of Annual General Meeting of Shareholders
+ 8/335
+
+  SAP Integrated Report 2022
+ To Our Stakeholders
+    Combined Group Consolidated Financial Further Information on Management Report Statements IFRS Sustainability
+  Additional Information
+  youth in need on soft skills, foundational knowledge, and SAP skills to enable a pathway to a successful career in the SAP ecosystem.
+– Together with partners, we launched the TRANSFORM Support Hub offering virtual pro bono consulting opportunities worldwide, connecting SAP employees to social enterprises.
+Net-net: We believe that together with our customers, colleagues, and partners around the world, we can turn the world's greatest challenges into opportunities for a prosperous and greener future. 2022 was one of the most important years in our history. As we head into 2023, we are committed to further optimizing and improving our business. We are deepening our focus on delivering lifetime value to current and new customers in the cloud and on high-growth opportunities where SAP can lead. Across SAP, we are laying the foundation for SAP's ongoing success, expanding our position as the #1 Enterprise Application company on the planet, powered by our leading platform. 
+Finally, I want to express my deepest thanks for your continuous trust in SAP. I certainly look back on 2022 with pride and gratitude for the many ways SAP's teams around the world are making a difference. I'm very much looking forward to 2023, and the great achievements our over 100,000 colleagues will continue to deliver as we pursue our vision to enable every organization and every industry to become a network of intelligent, sustainable enterprises.
+Sincerely,
+Christian Klein CEO, SAP SE
+9/335
+
+  
+ SAP Integrated Report 2022
+To Our Stakeholders
+Combined Group Consolidated Financial Further Information on Management Report Statements IFRS Sustainability
+Additional Information
+SAP Executive Board
+Question: How is SAP performing?
 ```
 
-</details>
+![image](images/ai-core-generative-ai/images/ail13.png)
 
-<details class="qa"><summary>GENERATIVE AI HUB SDK</summary>
+### 16.2.9 Text Classification - Sentiment Analysis
+
+This example directs an LLM to perform sentiment analysis on a provided product review. The LLM is instructed to assess the sentiment of the review text and respond with a single word, either "positive" or "negative". The review text is clearly delineated using triple backticks, ensuring clarity about which portion of the text needs to be analyzed. This format aims to extract concise and direct sentiment evaluations without any ambiguity.
+
+Go to **Generative AI Hub** -> **Prompt Editor**.
+
+Copy the following text into the message box and click on the **Run** button.
+
+```TEXT
+What is the sentiment of the following product review, 
+which is delimited with triple single quotes?
+
+Give your answer as a single word, either "positive" or "negative".
+
+Review text: '''SAP has Best work Environment and Best ERP product'''
+```
+![image](images/ai-core-generative-ai/images/ail14.png)
+
+### 16.2.10 Expansion
+
+Here in this demo we are going to try out show text expansion qualities of AI core, where we wrote a few sentences about AI core and asked the LLM model to write a 500 word blog post or paragraph based on the context it understands.
+
+Go to **Generative AI Hub** -> **Prompt Editor**.
+
+Copy the following text into the message box and click on the **Run** button.
+
+```TEXT
+Expand it into a 500 word blog post
+SAP AI core is a platform for building AI applications. which can be used to train and deploy AI applications. as well as act as a model and dataset artifactory.
+```
+
+![image](images/ai-core-generative-ai/images/ail17.png)
+
+### 16.2.11 Tone adjustment
+
+Here in tone Adjustment we are trying to showcase use the LLM's capabilities to change/modify the tone of a text written by a new employee at SAP to proper professional tone.
+
+Go to **Generative AI Hub** -> **Prompt Editor**.
+
+Copy the following text into the message box and click on the **Run** button.
+
+```TEXT
+Translate the following input to a Corporate language
+Sap Blue a new product from SAP. that is a gig based product. launched in 2016 relaunched in 2023.
+```
+
+![image](images/ai-core-generative-ai/images/ail18.png)
+
+### 16.2.12 Spell-check / Grammar-check
+
+Here we picked a paragraph on SAP and made a few spelling and grammatical errors. Now we will be asking the LLM to fix those errors by proofreading the content.
+
+Go to **Generative AI Hub** -> **Prompt Editor**.
+
+Copy the following text into the message box and click on the **Run** button.
+
+```TEXT
+proofread and correct this review: SAP SE is a German multinationl software company based in Walldorf, Baden-Wurttemberg. It develops enterprise software to manage business operations and customer relations. The company is the world leading enterprise resource planing software vendor.
+```
+
+![image](images/ai-core-generative-ai/images/ail19.png)
+
+### 16.2.13 Doing multiple tasks at once
+
+We picked up a random review from trust pilot on SAP ERP and want the LLM to perform multiple tasks at once which include sentiment analysis, checking if the user is angry with the product, which product/item they are talking about and which brand does it belong to.
+
+Go to **Generative AI Hub** -> **Prompt Editor**.
+
+Copy the following text into the message box and click on the **Run** button.
+
+```TEXT
+Identify the following items from the review text: 
+- Sentiment (positive or negative)
+- Is the reviewer expressing anger? (true or false)
+- Item purchased by reviewer
+- Company that made the item
+
+The review is delimited with triple backticks.
+Format your response as a JSON object with "Sentiment", "Anger", "Item" and "Brand" as the keys.
+If the information isn't present, use "unknown" as the value.
+Make your response as short as possible. Format the Anger value as a boolean.
+
+Review text: '''A true ERP software available in the market which captures 60% of market share and known as a ERP leader. The best part about the product that it can be used cloud based and it can be integrated with several modules which are equally relevant as a department. I have been a part of SAP from past 12+ years and I am extremely happy of using and referring this product to others as well. This isn't only beneficial for companies but can also make careers for humans as well. Now a days cloud based functionality and integration with API tools are the best part in it. Easy to customize according to the requirement of a client. It has several features and capabilities 1. Cost efficient, 2. Advance data management, 3. Saves time, 4. Increase productivity, 5. Real time data saving to server's, 6. Avoid duplication and ensures transparency. Best product available in the market.'''
+```
+
+![image](images/ai-core-generative-ai/images/ail20.png)
+
+### 16.2.14 Few-Shot Prompting
+
+The following example demonstrates a few-shot learning approach in prompt engineering, where the model is provided with a couple of examples to understand the desired task and format. Instead of explicitly stating the task, the LLM is given a context in which it should operate.
+
+- **Contextual Setup:** The "Child" and "Grandparent" dialog sets up a context. The model is implicitly being taught that it should generate responses in the style of a wise grandparent answering a child's questions.
+- **Example Provided:** The first complete interaction (about *patience*) serves as a *shot* or *example*, guiding the model on how it should structure its response.
+- **Task Indication:** The second interaction (about *unity*) is incomplete, indicating the task the model needs to perform. The goal is to get the model to continue the pattern and provide a similarly styled, profound answer to the child's new question.
+
+The model's generated completion is then printed, providing insight into its understanding and continuation of the provided examples.
+
+In summary, by using a few-shot learning approach, the model is guided to understand and emulate the style of the conversation without explicitly being told the exact format or context. This method leverages the model's ability to generalize from few examples and produce consistent and contextually relevant outputs.
+
+Go to **Generative AI Hub** -> **Prompt Editor**.
+
+Copy the following text into the message box and click on the **Run** button.
+
+```TEXT
+Your task is to answer in a consistent style.
+
+Child: Teach me about patience.
+
+Grandparent: The river that carves the deepest 
+valley flows from a modest spring;
+the grandest symphony originates from a single note; 
+the most intricate tapestry begins with a solitary thread.
+
+Child: Teach me about unity.
+
+Grandparent:
+```
+
+![image](images/ai-core-generative-ai/images/ail21.png)
+
+### 16.2.15 Zero-Shot prompting
+
+The following example showcases an advanced application of prompt engineering that encapsulates a multi-step task for the LLM.
+
+- **Role Emulation:** The initial statement sets the stage by instructing the LLM to assume the role of a customer service AI assistant. This prepares the model to respond in a specific, customer-service oriented manner.
+
+- **Multi-step Instruction:** The prompt is divided into two distinct steps, each guiding the model to perform a specific action:
+
+    - Step 1: **Sentiment Analysis** - The model is directed to discern the sentiment of a provided customer review. This sentiment could be positive, negative, or neutral.
+    - Step 2: **Contextual Reply** - Based on the extracted sentiment, the model must generate an appropriate email reply. The instructions are clear:
+        - Positive or Neutral Sentiment: Express gratitude.
+        - Negative Sentiment: Offer an apology and provide an avenue for further assistance. The model is also guided to incorporate details from the review to ensure the response feels tailored and specific to the customer's concerns.
+
+- **Tone and Format:** The instructions emphasize writing in a concise and professional tone. Moreover, the model is guided to sign off the email as "AI customer agent", reinforcing the context and ensuring the generated response follows a proper email format.
+
+- **Multi-step Continuation:** This prompt is an excellent example of multi-step continuation. The LLM first determines the sentiment of the review and then uses that sentiment to guide its next action, which is generating a contextually appropriate email reply.
+
+In summary, from a prompt engineering standpoint, this example effectively leverages a structured, multi-step instruction set to guide the LLM through a complex task. The clarity and specificity of the instructions, combined with the defined role and context, aim to elicit a precise and contextually relevant response from the model.
+
+Go to **Generative AI Hub** -> **Prompt Editor**.
+
+Copy the following text into the message box and click on the **Run** button.
+
+```TEXT
+You are a customer service AI assistant. 
+Given the customer email, perform the following steps: 
+
+Step 1: Extract the sentiment of the customer review as positive, negative and neutral. 
+
+Step 2: Now, Your task is to send an email reply to a valued customer.
+Generate a reply to thank the customer for their review.
+If the sentiment is positive or neutral, thank them for their review.
+If the sentiment is negative, apologize and suggest that they can reach out to customer service. 
+Make sure to use specific details from the review. Write in a concise and professional tone.
+Sign the email as `AI customer agent`.
+Customer review: So, they still had the 17 piece system on seasonal sale for around $49 in the month of November, about half off, but for some reason (call it price gouging) around the second week of December the prices all went up to about anywhere from between $70-$89 for the same system. And the 11 piece system went up around $10 or so in price also from the earlier sale price of $29. So it looks okay, but if you look at the base, the part where the blade locks into place doesn't look as good as in previous editions from a few years ago, but I plan to be very gentle with it (example, I crush very hard items like beans, ice, rice, etc. in the blender first then pulverize them in the serving size I want in the blender then switch to the whipping blade for a finer flour, and use the cross cutting blade first when making smoothies, then use the flat blade if I need them finer/less pulpy). Special tip when making smoothies, finely cut and freeze the fruits and vegetables (if using spinach-lightly stew soften the spinach then freeze until ready for use-and if making sorbet, use a small to medium sized food processor) that you plan to use that way you can avoid adding so much ice if at all-when making your smoothie. After about a year, the motor was making a funny noise. I called customer service, but the warranty expired already, so I had to buy another one. FYI: The overall quality has gone done in these types of products, so they are kind of counting on brand recognition and consumer loyalty to maintain sales. Got it in about two days.
+```
+
+![image](images/ai-core-generative-ai/images/ail22.png)
+
+---
+
+## 16.3 Python: generative AI hub SDK
+
+### 16.3.1 Querying the LLMs
+
+To install the generative-ai-hub-sdk package in your system, open your terminal or command prompt and run the following command.
+
+```TEXT
+pip3 install generative-ai-hub-sdk[all]
+```
+
+Now you have generative-ai-hub-sdk installed in your system.
+
+You have to configure proxy modules to use the large language models. 
+
+We recommend setting these values as environment variables for AI core creds via config file. The default path for this file is ~/.aicore/config.json.
+
+open Notepad and replace the values in below json with your AI core Service keys that you downloaded from BTP and press `Command + S` to save file. A pop up will appear on the screen where navigate to ~/.aicore/ and location and save the file as config.json
+
+```JSON
+{
+  "AICORE_AUTH_URL": "https://* * * .authentication.sap.hana.ondemand.com",
+  "AICORE_CLIENT_ID": "* * * ",
+  "AICORE_CLIENT_SECRET": "* * * ",
+  "AICORE_RESOURCE_GROUP": "* * * ",
+  "AICORE_BASE_URL": "https://api.ai.* * *.cfapps.sap.hana.ondemand.com/v2"
+}
+```
+
+You can use the gen_ai_hub for prompting large language models such as gpt-3.5, gpt-4 and falcon-40b.
+
+Open a python programming environment of your choice and run the following code we deployed these models at step 3.
+
+```PYTHON
+from gen_ai_hub.proxy.langchain.init_models import init_llm
+ 
+llm = init_llm('gpt-4', temperature=0.0, max_tokens=256)
+response = llm.invoke('What is generative AI?').content 
+print('Response:', response)
+```
+![image](images/ai-core-generative-ai/images/step5OP.png)
+
+### 16.3.2 Text Summarization
+
+This example tasks the LLM with condensing and summarizing a given text. The text, clearly demarcated with triple backticks, is expected to be distilled into a concise summary of no more than 30 words. The focus is on extracting the most salient points and presenting them in a succinct manner, ensuring that the essence of the original content is retained without excessive verbosity. This format is designed to challenge the LLM's capability to discern key details and convey them efficiently. For this demo we have taken 2 pages from SAP annual report 2 on Independent Assurance Practitioner's Report by KPMG.
 
 open Jupyter notebook or python IDE and run the following code to inference the model using GPT-3.5-turbo .
 
@@ -576,87 +650,9 @@ print('Response:', response)
 ```
 ![image](images/ai-core-generative-ai/images/step6OP.png)
 
-</details>
-
-## 16.9 Question Answering
+### 16.3.3 Question Answering
 
 This example instructs the LLM to formulate a concise response to a specific question, with the context provided for reference. The LLM's answer should be encapsulated within triple backticks, ensuring a clear distinction between the question and the response. If the LLM is uncertain about the correct answer based on the provided context, it is instructed to reply with "Unsure about answer", offering a clear acknowledgment of uncertainty rather than providing potentially inaccurate information. Where we took a part of memo by Christian Klein from SAP Annual report.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Go to **Generative AI Hub** -> **Prompt Editor**.
-
-Copy the following text into the message box and click on the **Run** button.
-
-```TEXT
-Answer the question  based on the context below. Keep the answer short and concise. 
-Respond "Unsure about answer" if not sure about the answer.
-Context: Dear Fellow Shareholders,
-It's hard to summarize the year 2022 in a few words – as the pandemic continued, the world also faced new and unexpected challenges, such as the terrible war in Ukraine, that hugely impacted all of our lives. We have faced conflicts and geopolitical tensions, climate change, the energy crisis, inflation, and volatile markets. Yet, once again, we have seen solidarity in times of crisis – people coming together to provide support to those in need when it mattered most. Despite the ongoing uncertainties in the world, SAP has remained in a strong position.
-2022 marked the 50th anniversary of SAP, which we celebrated together with our customers, partners, and colleagues across the world. Five decades ago, our founders set out to redefine business software and in doing so, forever changed the way the world runs. Their innovative thinking, pioneering spirit, and drive laid the foundation for the rise of SAP – and they are still the basis for our success today, as we are carrying their legacy forward to drive positive change for our planet and its people – something that has never been more relevant or important than today.
-Our hearts remain with the people impacted by the war in Ukraine. As announced, SAP has stopped all sales in Russia and Belarus, and we are in the process of a total withdrawal from these markets. For 2023, while business wind-down continues, our focus is on further reducing the remaining SAP footprint in Russia. We hope for the swift restoration of peace and will continue to help those affected by this war.
-7/335
-  SAP Integrated Report 2022
- To Our Stakeholders
-    Combined Group Consolidated Financial Further Information on Management Report Statements IFRS Sustainability
-  Additional Information
-  The last year was a stark reminder that no one business, government, or society can tackle the greatest challenges of our time alone. For that, a change is needed, and technology plays a key role in finding solutions to our global challenges.
-Over two years ago, we embarked on our transformation journey to move SAP towards a cloud company. This, together with our vision to enable every organization and every industry to become a network of intelligent, sustainable enterprises, is perfectly aligned with the challenges our customers face. From increasing speed and agility, building transparent and resilient supply chains, and recording, reporting, and acting on sustainability, our solutions provide the value our customers need:
-– With RISE with SAP, we enable organizations to become agile, intelligent enterprises.
-– With the SAP Business Network, we connect millions of companies, allowing organizations to
-benefit from connected networks.
-– With our SAP sustainability solutions, we enable organizations to truly operate sustainably.
-Looking at our financial numbers, we met all of our outlook metrics in 2022. Our strong full-year 2022 results at a glance:
-– Cloud revenue continued to be our main growth driver, increasing by 24%1.
-– Current cloud backlog increased by 24%1.
-– Total revenue grew 5%1.
-– IFRS Operating profit was flat, while non-IFRS operating profit decreased by 7%1.
-– Free cash flow was €4.35 billion.
-2022 was a volatile year on the market, with technology stocks particularly hard hit. Our shares were not immune from this overall trend. Our share price decreased 22.8% in 2022, below the DAX, which lost 12.4%, but better than the NASDAQ 100, which decreased 33% over the course of the year. We want our shareholders to participate in our success. Therefore, we have proposed an annual dividend of €2.05 per share2,  an increase of approximately 5% over the prior year's regular dividend.
-Customer Net Promoter Score (NPS) decreased 7 points year over year to 3 in 2022, hitting the lower end of the revised outlook range. SAP's Employee Engagement Index decreased 3 percentage points to 80%, a continued high level of engagement at the low end of the revised outlook range. The software as a service-industry scores overall have declined over the past few years of the pandemic. SAP continues to get feedback about needed improvements around pricing increases, licensing structure, product-related topics, support, service and stability of account team relationships. This type of transparent feedback and accountability helps provide us with the information to better focus investments and further improve our customer relationships. SAP's retention rate was 92.3% (2021: 92.8%). Further, the proportion of women in management increased to 29.4% (2021: 28.3%) and we also reached 35% of women in the workforce. Net carbon emissions continued to decrease, at 85 kilotons in 2022, down 25 kt year over year.
-In addition to driving our ESG goals internally, we also take our wider social and environmental responsibility very seriously:
-– In total, SAP donated more than €4.2 million to support Ukraine in cooperation with organizations such as UNICEF, UNHCR, and the German Red Cross. This includes our employee donation campaign which became SAP's largest employee donation campaign to date.
-– SAP extended its partnership with UNICEF through Generation Unlimited (GenU), focusing on employability. The partnership also supports SAP Educate to Employ, a new program educating
-1 At constant currencies
-2 Pending approval of Annual General Meeting of Shareholders
- 8/335
-
-  SAP Integrated Report 2022
- To Our Stakeholders
-    Combined Group Consolidated Financial Further Information on Management Report Statements IFRS Sustainability
-  Additional Information
-  youth in need on soft skills, foundational knowledge, and SAP skills to enable a pathway to a successful career in the SAP ecosystem.
-– Together with partners, we launched the TRANSFORM Support Hub offering virtual pro bono consulting opportunities worldwide, connecting SAP employees to social enterprises.
-Net-net: We believe that together with our customers, colleagues, and partners around the world, we can turn the world's greatest challenges into opportunities for a prosperous and greener future. 2022 was one of the most important years in our history. As we head into 2023, we are committed to further optimizing and improving our business. We are deepening our focus on delivering lifetime value to current and new customers in the cloud and on high-growth opportunities where SAP can lead. Across SAP, we are laying the foundation for SAP's ongoing success, expanding our position as the #1 Enterprise Application company on the planet, powered by our leading platform. 
-Finally, I want to express my deepest thanks for your continuous trust in SAP. I certainly look back on 2022 with pride and gratitude for the many ways SAP's teams around the world are making a difference. I'm very much looking forward to 2023, and the great achievements our over 100,000 colleagues will continue to deliver as we pursue our vision to enable every organization and every industry to become a network of intelligent, sustainable enterprises.
-Sincerely,
-Christian Klein CEO, SAP SE
-9/335
-
-  
- SAP Integrated Report 2022
-To Our Stakeholders
-Combined Group Consolidated Financial Further Information on Management Report Statements IFRS Sustainability
-Additional Information
-SAP Executive Board
-Question: How is SAP performing?
-```
-
-![image](images/ai-core-generative-ai/images/ail13.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
-
-```JSON
-{{deploymentUrl}}/chat/completions?api-version=latest
-```
-
-</details>
-
-<details class="qa"><summary>GENERATIVE AI HUB SDK</summary>
 
 Similarly change the value for prompt and re-run the cell in Jupyter notebook.
 
@@ -722,41 +718,9 @@ print('Response:', response)
 ```
 ![image](images/ai-core-generative-ai/images/step7OP.png)
 
-</details>
-
-## 16.10 Text Classification - Sentiment Analysis
+### 16.3.4 Text Classification - Sentiment Analysis
 
 This example directs an LLM to perform sentiment analysis on a provided product review. The LLM is instructed to assess the sentiment of the review text and respond with a single word, either "positive" or "negative". The review text is clearly delineated using triple backticks, ensuring clarity about which portion of the text needs to be analyzed. This format aims to extract concise and direct sentiment evaluations without any ambiguity.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Go to **Generative AI Hub** -> **Prompt Editor**.
-
-Copy the following text into the message box and click on the **Run** button.
-
-```TEXT
-What is the sentiment of the following product review, 
-which is delimited with triple single quotes?
-
-Give your answer as a single word, either "positive" or "negative".
-
-Review text: '''SAP has Best work Environment and Best ERP product'''
-```
-![image](images/ai-core-generative-ai/images/ail14.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
-
-```JSON
-{{deploymentUrl}}/chat/completions?api-version=latest
-```
-
-</details>
-
-<details class="qa"><summary>GENERATIVE AI HUB SDK</summary>
 
 Similarly change the value for prompt and re-run the cell in Jupyter notebook.
 
@@ -776,38 +740,9 @@ print('Response:', response)
 ```
 ![image](images/ai-core-generative-ai/images/step8OP.png)
 
-</details>
-
-## 16.11 Expansion
+### 16.3.5 Expansion
 
 Here in this demo we are going to try out show text expansion qualities of AI core, where we wrote a few sentences about AI core and asked the LLM model to write a 500 word blog post or paragraph based on the context it understands.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Go to **Generative AI Hub** -> **Prompt Editor**.
-
-Copy the following text into the message box and click on the **Run** button.
-
-```TEXT
-Expand it into a 500 word blog post
-SAP AI core is a platform for building AI applications. which can be used to train and deploy AI applications. as well as act as a model and dataset artifactory.
-```
-
-![image](images/ai-core-generative-ai/images/ail17.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
-
-```JSON
-{{deploymentUrl}}/chat/completions?api-version=latest
-```
-
-</details>
-
-<details class="qa"><summary>GENERATIVE AI HUB SDK</summary>
 
 Similarly change the value for prompt and re-run the cell in Jupyter notebook.
 
@@ -824,38 +759,9 @@ print('Response:', response)
 ```
 ![image](images/ai-core-generative-ai/images/step9OP.png)
 
-</details>
-
-## 16.12 Tone adjustment
+### 16.3.6 Tone adjustment
 
 Here in tone Adjustment we are trying to showcase use the LLM's capabilities to change/modify the tone of a text written by a new employee at SAP to proper professional tone.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Go to **Generative AI Hub** -> **Prompt Editor**.
-
-Copy the following text into the message box and click on the **Run** button.
-
-```TEXT
-Translate the following input to a Corporate language
-Sap Blue a new product from SAP. that is a gig based product. launched in 2016 relaunched in 2023.
-```
-
-![image](images/ai-core-generative-ai/images/ail18.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
-
-```JSON
-{{deploymentUrl}}/chat/completions?api-version=latest
-```
-
-</details>
-
-<details class="qa"><summary>GENERATIVE AI HUB SDK</summary>
 
 Similarly change the value for prompt and re-run the cell in Jupyter notebook.
 
@@ -871,37 +777,9 @@ print('Response:', response)
 ```
 ![image](images/ai-core-generative-ai/images/step10OP.png)
 
-</details>
-
-## 16.13 Spell-check / Grammar-check
+### 16.3.7 Spell-check / Grammar-check
 
 Here we picked a paragraph on SAP and made a few spelling and grammatical errors. Now we will be asking the LLM to fix those errors by proofreading the content.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Go to **Generative AI Hub** -> **Prompt Editor**.
-
-Copy the following text into the message box and click on the **Run** button.
-
-```TEXT
-proofread and correct this review: SAP SE is a German multinationl software company based in Walldorf, Baden-Wurttemberg. It develops enterprise software to manage business operations and customer relations. The company is the world leading enterprise resource planing software vendor.
-```
-
-![image](images/ai-core-generative-ai/images/ail19.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
-
-```JSON
-{{deploymentUrl}}/chat/completions?api-version=latest
-```
-
-</details>
-
-<details class="qa"><summary>GENERATIVE AI HUB SDK</summary>
 
 Similarly change the value for prompt and re-run the cell in Jupyter notebook.
 
@@ -916,48 +794,9 @@ print('Response:', response)
 ```
 ![image](images/ai-core-generative-ai/images/step11OP.png)
 
-</details>
-
-## 16.14 Doing multiple tasks at once
+### 16.3.8 Doing multiple tasks at once
 
 We picked up a random review from trust pilot on SAP ERP and want the LLM to perform multiple tasks at once which include sentiment analysis, checking if the user is angry with the product, which product/item they are talking about and which brand does it belong to.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Go to **Generative AI Hub** -> **Prompt Editor**.
-
-Copy the following text into the message box and click on the **Run** button.
-
-```TEXT
-Identify the following items from the review text: 
-- Sentiment (positive or negative)
-- Is the reviewer expressing anger? (true or false)
-- Item purchased by reviewer
-- Company that made the item
-
-The review is delimited with triple backticks.
-Format your response as a JSON object with "Sentiment", "Anger", "Item" and "Brand" as the keys.
-If the information isn't present, use "unknown" as the value.
-Make your response as short as possible. Format the Anger value as a boolean.
-
-Review text: '''A true ERP software available in the market which captures 60% of market share and known as a ERP leader. The best part about the product that it can be used cloud based and it can be integrated with several modules which are equally relevant as a department. I have been a part of SAP from past 12+ years and I am extremely happy of using and referring this product to others as well. This isn't only beneficial for companies but can also make careers for humans as well. Now a days cloud based functionality and integration with API tools are the best part in it. Easy to customize according to the requirement of a client. It has several features and capabilities 1. Cost efficient, 2. Advance data management, 3. Saves time, 4. Increase productivity, 5. Real time data saving to server's, 6. Avoid duplication and ensures transparency. Best product available in the market.'''
-```
-
-![image](images/ai-core-generative-ai/images/ail20.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
-
-```JSON
-{{deploymentUrl}}/chat/completions?api-version=latest
-```
-
-</details>
-
-<details class="qa"><summary>GENERATIVE AI HUB SDK</summary>
 
 Similarly change the value for prompt and re-run the cell in Jupyter notebook.
 
@@ -983,9 +822,197 @@ print('Response:', response)
 ```
 ![image](images/ai-core-generative-ai/images/step12OP.png)
 
-</details>
+---
 
-## 16.15 Few-Shot Prompting
+## 16.4 Bruno
+
+### 16.4.1 Checking for foundation-models scenario
+
+Open the **Foundation-Models-Demo** Bruno collection and click on **Environments** in the top bar. Select the **default** environment and fill in the following variables with your SAP AI Core service key values:
+
+- `AI_API_URL` — your AI API URL (append `/v2`)
+- `AUTH_URL` — your OAuth token endpoint base URL
+- `CLIENT_ID` — your client ID
+- `CLIENT_SECRET` — your client secret
+
+Click **Save**.
+
+> **Note:** The requests in this collection use `AI-Resource-Group: default` as the resource group header. If your resource group has a different name, update the `AI-Resource-Group` header value in each request's **Headers** tab before sending.
+
+![image](images/ai-core-generative-ai/images/brunoEnvironment.png)
+
+Open `Administrative > 1 - Get Auth Token` and click the send button. The post-response script automatically saves the bearer token to the `TOKEN` environment variable — no manual copy-paste needed.
+
+![image](images/ai-core-generative-ai/images/brunoAuthToken.png)
+
+Open `Administrative > 2 - List Scenarios` and send the request. Verify that the **foundation-models** scenario is present in the response.
+
+![image](images/ai-core-generative-ai/images/brunoScenarioList.png)
+
+### 16.4.2 Creating a configuration
+
+Open `Administrative > 4 - Create Model Configuration` and update the request body with your desired model. For example, to use GPT-4o:
+
+```JSON
+{
+    "name": "yourNameChoice",
+    "executableId": "azure-openai",
+    "scenarioId": "foundation-models",
+    "versionId": "0.0.1",
+    "parameterBindings": [
+        {
+            "key": "modelName",
+            "value": "gpt-4o"
+        },
+        {
+            "key": "modelVersion",
+            "value": "latest"
+        }
+    ]
+}
+```
+
+- `name` is your free choice of identifier.
+- `scenarioId` must be `foundation-models`.
+- `versionId` is the version of the foundation-models scenario.
+
+Send the request. The post-response script automatically saves the returned configuration ID to the `MODEL_CONFIG_ID` environment variable.
+
+![image](images/ai-core-generative-ai/images/brunoCreateConfig.png)
+
+Note that the model version can be set to *latest*, to use the latest version of the model. If the model version is not specified, it will be set to *latest* by default.
+
+Model versions have deprecation dates. Where a model version is specified, the deployment will stop working on the deprecation date of that model version.
+
+Implement one of the following model upgrade options:
+
+- **Auto Upgrade:** Create or patch an LLM configuration with model version latest. When a new model version is supported by SAP AI Core, existing deployments will automatically use the latest version of the given model.
+
+- **Manual Upgrade:** Patch an LLM configuration with your chosen replacement model version. This model version will be used in your deployments irrespective of updates to the models supported by SAP AI Core.
+
+### 16.4.3 Creating a deployment
+
+You can make an LLM available for use by creating a virtual LLM deployment. You can do so once for each model and model version.
+
+Open `Administrative > 5 - Create Model Deployment` and send the request. The `MODEL_CONFIG_ID` saved in the previous step is automatically used. The response will show the deployment status as `UNKNOWN` initially.
+
+![image](images/ai-core-generative-ai/images/brunoCreateDeployment.png)
+
+Open `Administrative > 6 - List Deployments` and send the request. The post-response script automatically saves the deployment URL to `MODEL_DEPLOYMENT_URL`. Keep re-sending this request every minute or so until the status shows `RUNNING` — once it does, `MODEL_DEPLOYMENT_URL` is populated and you are ready to query the model.
+
+![image](images/ai-core-generative-ai/images/brunoListDeployments.png)
+
+### 16.4.4 Querying the LLMs
+
+Open `Inference > 1 - Inference GPT` and update the request body with your query:
+
+```JSON
+{
+    "messages": [
+        {
+            "role": "user",
+            "content": "What's the difference between flammable and inflammable?"
+        }
+    ],
+    "max_tokens": 100,
+    "temperature": 0.0,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "stop": "null"
+}
+```
+
+The `Authorization: Bearer {{TOKEN}}` header is already set. Make sure the `AI-Resource-Group` header value matches your resource group name. Send the request to get the response.
+
+> **Note:** The example above uses a GPT deployment. If you want to query a Claude model instead, create a configuration with `executableId: "aws-bedrock"` and deploy it, then use the `Inference > 1 - Inference Claude` endpoint instead. For the `executableId` of other models, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766).
+
+The request body must include:
+
+`messages` — your query.
+
+You can also include optional parameters such as:
+
+`max_tokens` — the maximum number of tokens allowed for the generated answer. The default value is 4,096.
+
+`temperature` — a number between 0 and 2. Higher values make the output more random, lower values make it more focused and deterministic.
+
+`frequency_penalty` — a number between -2.0 and 2.0. Positive values penalize new tokens based on their existing frequency in the text so far, decreasing the model's likelihood to repeat the same line verbatim.
+
+`presence_penalty` — a number between -2.0 and 2.0. Positive values penalize new tokens based on whether they appear in the text so far, increasing the model's likelihood to talk about new topics.
+
+`stop` — can be a string or array, which if found, will stop generating further output.
+
+### 16.4.5 Text Summarization
+
+This example tasks the LLM with condensing and summarizing a given text. The text, clearly demarcated with triple backticks, is expected to be distilled into a concise summary of no more than 30 words. The focus is on extracting the most salient points and presenting them in a succinct manner, ensuring that the essence of the original content is retained without excessive verbosity. This format is designed to challenge the LLM's capability to discern key details and convey them efficiently. For this demo we have taken 2 pages from SAP annual report 2 on Independent Assurance Practitioner's Report by KPMG.
+
+Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
+
+```JSON
+{{deploymentUrl}}/chat/completions?api-version=latest
+```
+
+### 16.4.6 Question Answering
+
+This example instructs the LLM to formulate a concise response to a specific question, with the context provided for reference. The LLM's answer should be encapsulated within triple backticks, ensuring a clear distinction between the question and the response. If the LLM is uncertain about the correct answer based on the provided context, it is instructed to reply with "Unsure about answer", offering a clear acknowledgment of uncertainty rather than providing potentially inaccurate information. Where we took a part of memo by Christian Klein from SAP Annual report.
+
+Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
+
+```JSON
+{{deploymentUrl}}/chat/completions?api-version=latest
+```
+
+### 16.4.7 Text Classification - Sentiment Analysis
+
+This example directs an LLM to perform sentiment analysis on a provided product review. The LLM is instructed to assess the sentiment of the review text and respond with a single word, either "positive" or "negative". The review text is clearly delineated using triple backticks, ensuring clarity about which portion of the text needs to be analyzed. This format aims to extract concise and direct sentiment evaluations without any ambiguity.
+
+Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
+
+```JSON
+{{deploymentUrl}}/chat/completions?api-version=latest
+```
+
+### 16.4.8 Expansion
+
+Here in this demo we are going to try out show text expansion qualities of AI core, where we wrote a few sentences about AI core and asked the LLM model to write a 500 word blog post or paragraph based on the context it understands.
+
+Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
+
+```JSON
+{{deploymentUrl}}/chat/completions?api-version=latest
+```
+
+### 16.4.9 Tone adjustment
+
+Here in tone Adjustment we are trying to showcase use the LLM's capabilities to change/modify the tone of a text written by a new employee at SAP to proper professional tone.
+
+Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
+
+```JSON
+{{deploymentUrl}}/chat/completions?api-version=latest
+```
+
+### 16.4.10 Spell-check / Grammar-check
+
+Here we picked a paragraph on SAP and made a few spelling and grammatical errors. Now we will be asking the LLM to fix those errors by proofreading the content.
+
+Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
+
+```JSON
+{{deploymentUrl}}/chat/completions?api-version=latest
+```
+
+### 16.4.11 Doing multiple tasks at once
+
+We picked up a random review from trust pilot on SAP ERP and want the LLM to perform multiple tasks at once which include sentiment analysis, checking if the user is angry with the product, which product/item they are talking about and which brand does it belong to.
+
+Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
+
+```JSON
+{{deploymentUrl}}/chat/completions?api-version=latest
+```
+
+### 16.4.12 Few-Shot Prompting
 
 The following example demonstrates a few-shot learning approach in prompt engineering, where the model is provided with a couple of examples to understand the desired task and format. Instead of explicitly stating the task, the LLM is given a context in which it should operate.
 
@@ -997,42 +1024,13 @@ The model's generated completion is then printed, providing insight into its und
 
 In summary, by using a few-shot learning approach, the model is guided to understand and emulate the style of the conversation without explicitly being told the exact format or context. This method leverages the model's ability to generalize from few examples and produce consistent and contextually relevant outputs.
 
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Go to **Generative AI Hub** -> **Prompt Editor**.
-
-Copy the following text into the message box and click on the **Run** button.
-
-```TEXT
-Your task is to answer in a consistent style.
-
-Child: Teach me about patience.
-
-Grandparent: The river that carves the deepest 
-valley flows from a modest spring;
-the grandest symphony originates from a single note; 
-the most intricate tapestry begins with a solitary thread.
-
-Child: Teach me about unity.
-
-Grandparent:
-```
-
-![image](images/ai-core-generative-ai/images/ail21.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
 Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
 
 ```JSON
 {{deploymentUrl}}/chat/completions?api-version=latest
 ```
 
-</details>
-
-## 16.16 Zero-Shot prompting
+### 16.4.13 Zero-Shot prompting
 
 The following example showcases an advanced application of prompt engineering that encapsulates a multi-step task for the LLM.
 
@@ -1051,42 +1049,15 @@ The following example showcases an advanced application of prompt engineering th
 
 In summary, from a prompt engineering standpoint, this example effectively leverages a structured, multi-step instruction set to guide the LLM through a complex task. The clarity and specificity of the instructions, combined with the defined role and context, aim to elicit a precise and contextually relevant response from the model.
 
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Go to **Generative AI Hub** -> **Prompt Editor**.
-
-Copy the following text into the message box and click on the **Run** button.
-
-```TEXT
-You are a customer service AI assistant. 
-Given the customer email, perform the following steps: 
-
-Step 1: Extract the sentiment of the customer review as positive, negative and neutral. 
-
-Step 2: Now, Your task is to send an email reply to a valued customer.
-Generate a reply to thank the customer for their review.
-If the sentiment is positive or neutral, thank them for their review.
-If the sentiment is negative, apologize and suggest that they can reach out to customer service. 
-Make sure to use specific details from the review. Write in a concise and professional tone.
-Sign the email as `AI customer agent`.
-Customer review: So, they still had the 17 piece system on seasonal sale for around $49 in the month of November, about half off, but for some reason (call it price gouging) around the second week of December the prices all went up to about anywhere from between $70-$89 for the same system. And the 11 piece system went up around $10 or so in price also from the earlier sale price of $29. So it looks okay, but if you look at the base, the part where the blade locks into place doesn't look as good as in previous editions from a few years ago, but I plan to be very gentle with it (example, I crush very hard items like beans, ice, rice, etc. in the blender first then pulverize them in the serving size I want in the blender then switch to the whipping blade for a finer flour, and use the cross cutting blade first when making smoothies, then use the flat blade if I need them finer/less pulpy). Special tip when making smoothies, finely cut and freeze the fruits and vegetables (if using spinach-lightly stew soften the spinach then freeze until ready for use-and if making sorbet, use a small to medium sized food processor) that you plan to use that way you can avoid adding so much ice if at all-when making your smoothie. After about a year, the motor was making a funny noise. I called customer service, but the warranty expired already, so I had to buy another one. FYI: The overall quality has gone done in these types of products, so they are kind of counting on brand recognition and consumer loyalty to maintain sales. Got it in about two days.
-```
-
-![image](images/ai-core-generative-ai/images/ail22.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
 Open `Inference > 1 - Inference GPT` and update the request body with the prompt shown above, then send the request.
 
 ```JSON
 {{deploymentUrl}}/chat/completions?api-version=latest
 ```
 
-</details>
+---
 
-## 16.17 Visual Prompting
+## 16.5 Visual Prompting
 
 The next example allows us to evaluate visual prompting capabilities in AI Launchpad.
 

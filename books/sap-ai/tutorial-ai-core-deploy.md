@@ -2,7 +2,10 @@
 
 *Deploy AI models and set up serving pipelines to scale prediction server.*
 
+> **How this chapter is laid out:** shared steps first (44.1–44.4), then one part per tool, each with all of that tool's steps in order: 44.5 SAP AI Launchpad, 44.6 Python: SAP AI Core SDK. Follow the part for your tool.
+
 ## Prerequisites
+
 - A BTP global account
 If you are an SAP Developer or SAP employee, please refer to the following links ( **for internal SAP stakeholders only** ) - 
 [How to create a BTP Account (internal)](https://me.sap.com/notes/3493139)
@@ -13,19 +16,19 @@ If you are an external developer or a customer or a partner kindly refer to this
  - You know how to locate artifacts. This is explained in [this tutorial](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-deploy/ai-core-data).
 
 ## You will learn
+
   - How to create deployment server an for AI model
   - How to set up scaling options for your deployment server
   - How to swap a deployed AI model with a different new model
 
 ## Intro
+
 You will create a deployment server for AI models to use in online inferencing. It is possible to change the names of components mentioned in this tutorial, without breaking the functionality, unless stated explicitly.
 
 The deployment server demonstrated in this tutorial can only be used in the backend of your AI project. For security reasons, in your real set up you will not be able to directly make prediction calls from your front end application to the deployment server. Doing so will lead to an inevitable Cross-origin Resource Sharing (CORS) error. As a temporary resolution, please deploy another application between your front end application and this deployment server. This middle application should use the SAP AI Core SDK (python package) to make calls to the deployment server.
 
 Please find downloadable sample notebooks for the tutorials : . Note that these tutorials are for demonstration purposes only and should not be used in production environments. To execute them properly, you'll need to set up your own S3 bucket or provision services from BTP, including an AI Core with a standard plan for narrow AI and an extended plan for Generative AI Hub. Ensure you input the service keys of these services into the relevant cells of the notebook. 
 [Link to notebook](https://github.com/SAP-samples/ai-core-samples/blob/main/02_ai_core/tutorials/01_create_your_first_machine_learning_project_using_sap_ai_core/01_05_make_predictions_for_house_prices_with_sap_ai_core/make-prediction.ipynb)
-
----
 
 ## 44.1 Write code for serving engine
 
@@ -262,9 +265,11 @@ spec:
 6. You use the placeholder `env` to pass your `inputs` values as environment variables in your Docker image.
 7. You use the model placeholder value (reference to cloud storage) `STORAGE_URI` through the environment variables. The model files stored in your cloud storage (referenced by the value of your input artifacts placeholder) will be copied to the path `/mnt/models` inside your Docker image.
 
-## 44.5 Select a model to deploy using a configuration
+---
 
-<details class="qa"><summary>SAP AI Launchpad</summary>
+## 44.5 SAP AI Launchpad
+
+### 44.5.1 Select a model to deploy using a configuration
 
 Click **ML Operations > Configuration > Create**. Enter the following details and click **Next**.
 
@@ -282,38 +287,9 @@ Locate your model artifact in the **Available Artifacts** pane, by using the uni
 
 Click **Review** > **Create**.
 
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
-
-Paste and edit the code snippet. The key value pair for `housepricemodel` allows your to use the configuration to pass values to placeholders of artifacts that you prepared earlier in your workflows. You should locate your model artifact ID by listing all artifacts and using the relevant ID.
-
-```PYTHON
-from ai_api_client_sdk.models.parameter_binding import ParameterBinding
-from ai_api_client_sdk.models.input_artifact_binding import InputArtifactBinding
-
-response = ai_core_client.configuration.create(
-    name = "House Price Predictor Jan",
-    scenario_id = "learning-datalines",
-    executable_id = "server-pipeline",
-    input_artifact_bindings = [
-        InputArtifactBinding(key = "housepricemodel", artifact_id = "<YOUR_MODEL_ARTIFACT_ID>") # placeholder  name as key
-    ],
-    parameter_bindings = [
-        ParameterBinding(key = "greetmessage", value = "Hi AI Core server") # placeholder name as key
-    ],
-    resource_group = "default"
-)
-print(response.__dict__)
-```
-
-</details>
-
 >**IMPORTANT** An artifact is a reference to files stored in your cloud storage. A single artifact can refer to a location containing multiple files. For model artifacts, your artifact must not point to a directory which contains a subdirectory. For example, if your artifact points to `s3://my/storage/of/house/modelv2`, `modelv2` must not contain sub-directories.
 
-## 44.6 Start a deployment
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
+### 44.5.2 Start a deployment
 
 Click **Start Deployment** in the configuration details page.
 
@@ -331,26 +307,7 @@ On the **Logs** tab of your deployment, you will see the serving engine start.
 
 ![deploy log](images/ai-core-deploy/img/ail/deploy2.jpg)
 
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
-
-Paste and edit the snippet below. Your should use the configuration ID generated from previous step.
-
-```PYTHON
-response = ai_core_client.deployment.create(
-    configuration_id="YOUR_CONFIGURATION_ID",
-    resource_group='default'
-)
-
-print(response.__dict__)
-```
-
-</details>
-
-## 44.7 Make a prediction
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
+### 44.5.3 Make a prediction
 
 Copy your deployment URL.
 
@@ -392,9 +349,89 @@ POST `<DEPLOYMENT_URL>/v2/predict`
 > - If the **Endpoint** is correct.
 > - The **POST** or **GET** method used.
 
-</details>
+The prediction value is expressed in hundreds of thousands of dollars ($100,000) for [this specific use case](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset).
 
-<details class="qa"><summary>SAP AI Core SDK</summary>
+### 44.5.4 Switch the deployed model
+
+Switching between deployed models means that you can update the model used in your deployment server, without affecting the deployment URL.
+
+To create a new configuration, click **ML Operations > Configuration > Create**. Enter the following details and click **Next**.
+
+![configuration create](images/ai-core-deploy/img/ail/config21.jpg)
+
+Select a different model in the **Input Artifact** step.
+
+![configuration model](images/ai-core-deploy/img/ail/config22.jpg)
+
+Click **Review** and **Create**.
+
+To update your existing deployment with this newly created configuration, click **ML Operations > Deployment**.
+
+Click on your deployment row in the table, then click **Update**.
+
+![deployment update](images/ai-core-deploy/img/ail/dep_update1.png)
+
+Select the configuration named `House Predictor Feb` and click **Update**.
+
+![deployment update 2](images/ai-core-deploy/img/ail/dep_update2.jpg)
+
+The **Current Status** of your deployment changes to **Unknown** while your new model is copied to the serving engine. After the deployment has been copied successfully, the status changes to **Running** and is ready to make new predictions.
+
+![deployment update](images/ai-core-deploy/img/ail/dep_update3.jpg)
+
+### 44.5.5 Stop a deployment
+
+A running deployment incurs cost because it is allocated cloud resources. Stopping the deployment frees up these resources and therefore there is no charge for a deployment of status **Stopped**.
+
+On the deployment details page, click **Stop**.
+
+![stop](images/ai-core-deploy/img/ail/stop.jpg)
+
+>Note: You cannot restart a deployment. You must create a new deployment, reusing the configuration. Each deployment will have a different URL.
+
+---
+
+## 44.6 Python: SAP AI Core SDK
+
+### 44.6.1 Select a model to deploy using a configuration
+
+Paste and edit the code snippet. The key value pair for `housepricemodel` allows your to use the configuration to pass values to placeholders of artifacts that you prepared earlier in your workflows. You should locate your model artifact ID by listing all artifacts and using the relevant ID.
+
+```PYTHON
+from ai_api_client_sdk.models.parameter_binding import ParameterBinding
+from ai_api_client_sdk.models.input_artifact_binding import InputArtifactBinding
+
+response = ai_core_client.configuration.create(
+    name = "House Price Predictor Jan",
+    scenario_id = "learning-datalines",
+    executable_id = "server-pipeline",
+    input_artifact_bindings = [
+        InputArtifactBinding(key = "housepricemodel", artifact_id = "<YOUR_MODEL_ARTIFACT_ID>") # placeholder  name as key
+    ],
+    parameter_bindings = [
+        ParameterBinding(key = "greetmessage", value = "Hi AI Core server") # placeholder name as key
+    ],
+    resource_group = "default"
+)
+print(response.__dict__)
+```
+
+>**IMPORTANT** An artifact is a reference to files stored in your cloud storage. A single artifact can refer to a location containing multiple files. For model artifacts, your artifact must not point to a directory which contains a subdirectory. For example, if your artifact points to `s3://my/storage/of/house/modelv2`, `modelv2` must not contain sub-directories.
+
+### 44.6.2 Start a deployment
+
+Paste and edit the snippet below. Your should use the configuration ID generated from previous step.
+
+```PYTHON
+response = ai_core_client.deployment.create(
+    configuration_id="YOUR_CONFIGURATION_ID",
+    resource_group='default'
+)
+
+print(response.__dict__)
+```
+
+### 44.6.3 Make a prediction
 
 To query the deployment status, paste and edit the snippet below. You should use the deployment ID from the previous step.
 
@@ -442,39 +479,11 @@ print('Inference result:', response.json())
 
 ![prediction](images/ai-core-deploy/img/aics/predict.png)
 
-</details>
-
 The prediction value is expressed in hundreds of thousands of dollars ($100,000) for [this specific use case](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset).
 
-## 44.8 Switch the deployed model
+### 44.6.4 Switch the deployed model
 
 Switching between deployed models means that you can update the model used in your deployment server, without affecting the deployment URL.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-To create a new configuration, click **ML Operations > Configuration > Create**. Enter the following details and click **Next**.
-
-![configuration create](images/ai-core-deploy/img/ail/config21.jpg)
-
-Select a different model in the **Input Artifact** step.
-
-![configuration model](images/ai-core-deploy/img/ail/config22.jpg)
-
-Click **Review** and **Create**.
-
-To update your existing deployment with this newly created configuration, click **ML Operations > Deployment**.
-
-Click on your deployment row in the table, then click **Update**.
-
-![deployment update](images/ai-core-deploy/img/ail/dep_update1.png)
-
-Select the configuration named `House Predictor Feb` and click **Update**.
-
-![deployment update 2](images/ai-core-deploy/img/ail/dep_update2.jpg)
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
 
 To create a new configuration, paste and edit the code snippet below.
 
@@ -506,25 +515,13 @@ response = ai_core_client.deployment.modify(
 print(response.__dict__)
 ```
 
-</details>
-
 The **Current Status** of your deployment changes to **Unknown** while your new model is copied to the serving engine. After the deployment has been copied successfully, the status changes to **Running** and is ready to make new predictions.
 
 ![deployment update](images/ai-core-deploy/img/ail/dep_update3.jpg)
 
-## 44.9 Stop a deployment
+### 44.6.5 Stop a deployment
 
 A running deployment incurs cost because it is allocated cloud resources. Stopping the deployment frees up these resources and therefore there is no charge for a deployment of status **Stopped**.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-On the deployment details page, click **Stop**.
-
-![stop](images/ai-core-deploy/img/ail/stop.jpg)
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
 
 Use the following code snippet:
 
@@ -539,13 +536,11 @@ response = ai_core_client.deployment.modify(
 print(response.__dict__)
 ```
 
-</details>
-
 >Note: You cannot restart a deployment. You must create a new deployment, reusing the configuration. Each deployment will have a different URL.
 
 ---
 
-## 44.10 Check Running Resources (optional)
+## 44.7 Check Running Resources (optional)
 
 You can check the current running Pods Using in AI Launchpad, choosing the Deployment, and clicking on Scaling tab
 

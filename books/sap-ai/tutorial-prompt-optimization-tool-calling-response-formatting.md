@@ -2,7 +2,10 @@
 
 *This tutorial demonstrates how to use Prompt Optimization in SAP AI Core for tool calling scenarios using a BFCL v3 dataset, and pairs it with SAP AI Core's **Response Formatting** feature so you can enforce structured output in two complementary ways. The process loads and normalizes a BFCL v3 parallel-multiple dataset, splits it into train and test sets, uploads all files to AI Core's built-in dataset storage, registers a dataset artifact, pushes a base prompt template to the Prompt Registry, and runs an optimization execution targeting Gemini 2.5 Pro with GPT-4o as the reference model using the `JSON_Match` metric. Alongside the optimizer, it introduces the Orchestration Service `response_format` parameter (`text`, `json_object`, `json_schema`) — an API-level way to guarantee valid JSON independent of prompt wording — and builds a JSON Schema from the unioned tool definitions. After completion, the optimized prompt is retrieved and compared against the base prompt through live inference, both with and without a `response_format` schema attached.*
 
+> **How this chapter is laid out:** shared steps first (36.1–36.3), then one part per tool, each with all of that tool's steps in order: 36.4 Python SDK, 36.5 Bruno. Follow the part for your tool.
+
 ## You will learn
+
 - How to load and normalize BFCL v3 parallel-multiple data into the SAP optimizer golden format.
 - How Response Formatting works (`text`, `json_object`, `json_schema`) and how it complements prompt optimization.
 - How to build a `json_schema` `response_format` from the unioned BFCL tool definitions.
@@ -14,6 +17,7 @@
 - How to compare base vs optimized prompt outputs through live inference, with and without a `response_format` schema.
 
 ## Prerequisites
+
 1. **BTP Account**  
    Set up your SAP Business Technology Platform (BTP) account.  
    [Create a BTP Account](https://developers.sap.com/group.btp-setup.html)
@@ -34,6 +38,7 @@
 9. A **running Orchestration Service deployment** in your resource group. Response Formatting and the live inference comparison are executed through the Orchestration `/completion` endpoint, so you need its deployment URL. See [Create a Deployment for Orchestration](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/orchestration).
 
 ## 36.1 Pre-Read
+
 Before starting this tutorial, ensure that you:
 - Understand the basics of Generative AI workflows in SAP AI Core.
 - Are familiar with function calling / tool calling concepts in LLMs.
@@ -68,9 +73,9 @@ For hands-on execution and end-to-end reference, use the accompanying notebook `
 
 ---
 
-## 36.4 Environment Variables Setup
+## 36.4 Python SDK
 
-<details class="qa"><summary>Python SDK</summary>
+### 36.4.1 Environment Variables Setup
 
 - Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the `.ipynb` extension (e.g., `Prompt_Optimization_With_Tool_Calling_And_Response_Formatting.ipynb`).
 - Create a **`.env`** file in the root directory of your project.
@@ -87,7 +92,7 @@ AICORE_RESOURCE_GROUP=<AICORE RESOURCE GROUP>
 
 **Note:** Replace placeholders (e.g., `CLIENT_ID`, `CLIENT_SECRET`, etc.) with your actual environment credentials. These values come from the **service key** of your AI Core service instance in the SAP BTP cockpit — the JSON service key contains `clientid`, `clientsecret`, the OAuth `url` (→ `AICORE_AUTH_URL`), and the API `serviceurls.AI_API_URL` (→ `AICORE_BASE_URL`). This tutorial uploads files directly to AI Core's built-in dataset storage — no S3 or external object store credentials are required.
 
-### Install Dependencies and Connect to AI Core
+#### Install Dependencies and Connect to AI Core
 
 Install the required packages and initialize the AI Core client. Every later step re-uses this single `client` object (either directly, or via `client.ai_core_client.base_url` / `client.request_header` to build raw REST calls):
 
@@ -128,22 +133,7 @@ print(f"   Resource group: {resource_group}")
 
 `✅ Connected to AI Core` confirms the OAuth handshake succeeded and `client` is ready to use. The printed **resource group** is the namespace all subsequent artifacts, configurations, prompts, and executions will be created inside.
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-- Follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your Bruno environment, refer to the step **Set Up Your Environment and Configure Access** and proceed until generating the token.
-- Ensure the following Bruno variables are configured:
-  - `base_url` — your AI Core base URL (e.g., `https://<your-tenant>.ai.ml.hana.ondemand.com/v2`)
-  - `access_token` — Bearer token obtained after authentication
-  - `resource_group` — the resource group you are working in
-  - `orchestration_url` — the deployment URL of your **running Orchestration Service deployment** (used later for Response Formatting and the inference comparison, e.g. `https://<your-tenant>.ai.ml.hana.ondemand.com/v2/inference/deployments/<deployment_id>`)
-
-</details>
-
----
-
-## 36.5 Configure Optimization Parameters
+### 36.4.2 Configure Optimization Parameters
 
 Before running the pipeline, define the key configuration constants used throughout the notebook.
 
@@ -151,8 +141,6 @@ Before running the pipeline, define the key configuration constants used through
 - The **target model(s)** (`TARGET_MODELS`) are the model(s) the final optimized prompt is actually tuned *for*.
 - **Train samples** (`N_TRAIN_SAMPLES = 25`) are used to *generate and refine* candidate prompts; **test samples** (`N_TEST_SAMPLES = 15`) are held out and only used to *score* each candidate, so the reported score reflects genuine generalization.
 - **`JSON_Match`** does a structural comparison between the candidate's JSON output and the golden answer — simpler to set up than a custom LLM-as-a-judge metric and well suited to exact structural correctness.
-
-<details class="qa"><summary>Python SDK</summary>
 
 ```python
 # ── Configuration ─────────────────────────────────────────────────────────────
@@ -194,31 +182,9 @@ prompt = PromptTemplateSpec(template=[
 ])
 ```
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-These parameters are defined in the Python notebook. For Bruno, the equivalent values will be used directly in the request bodies of each step:
-
-| Parameter | Value |
-|---|---|
-| Scenario | `genai-optimizations` |
-| Base Prompt Name | `bfcl-tool-base` |
-| Base Prompt Version | `0.0.1` |
-| Reference Model | `gpt-4o:2024-08-06` |
-| Target Model | `gemini-2.5-pro:001` |
-| Optimized Prompt Name | `bfcl-tool-optimized-gemini25:0.0.1` |
-| Metric | `JSON_Match` |
-
-</details>
-
----
-
-## 36.6 Load and Normalize the BFCL v3 Dataset
+### 36.4.3 Load and Normalize the BFCL v3 Dataset
 
 The BFCL v3 dataset contains parallel and multi-tool function calling samples. The notebook uses a robust reader that handles three file formats — JSON array, standard JSONL, and concatenated JSON objects — before normalizing samples into the SAP optimizer golden format. The optimizer expects each example as a **golden record**: `{"fields": {"question": ...}, "answer": "<JSON string>"}`.
-
-<details class="qa"><summary>Python SDK</summary>
 
 **BFCL v3 File Reader**
 
@@ -473,23 +439,9 @@ tool_call_schema = build_tool_call_json_schema(tools)
 print(f"Built JSON schema with {len(tool_call_schema['properties'])} tool properties.")
 ```
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-The dataset loading, normalization, and JSON-schema building are handled entirely in the Python notebook. For Bruno, you only need the locally prepared dataset files (`bfcl_train.json`, `bfcl_test.json`, `bfcl_tools.json`, `bfcl_prompt_template.json`) ready for upload.
-
-Run the Python notebook up to the "Local files written." output before proceeding with Bruno API calls. The `bfcl_tools.json` file also serves as the source for the `tools` array and `response_format` schema used in the final comparison step.
-
-</details>
-
----
-
-## 36.7 Upload Files and Register Dataset Artifact
+### 36.4.4 Upload Files and Register Dataset Artifact
 
 All four files — train goldens, test goldens, tool definitions, and the prompt template — are serialized locally and then uploaded to a shared folder in AI Core's dataset storage. The shared folder is then registered as a single artifact.
-
-<details class="qa"><summary>Python SDK</summary>
 
 **Serialize Files Locally**
 
@@ -563,84 +515,9 @@ print(f"Artifact ID: {optimizer_artifact_id}")
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_upload.png)
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Upload each file using a `PUT` request to the AI Core dataset files endpoint.
-
-**URL pattern (repeat for each file):**
-
-```bash
-PUT {{ai_api_url}}/v2/lm/dataset/files/default%2Fdatasets%2Fbfcl-optimizer%2F<File Name>?overwrite=true
-```
-
-**Headers:**
-
-```
-Authorization: Bearer {{access_token}}
-Content-Type: application/json
-ai-resource-group: {{resource_group}}
-```
-
-Upload the following four files in sequence, replacing `<filename>` each time:
-- `bfcl_train.json`
-- `bfcl_test.json`
-- `bfcl_tools.json`
-- `bfcl_prompt_template.json`
-
-A successful response for each file:
-
-```json
-{
-  "message": "File default/datasets/bfcl-optimizer/bfcl_train.json created successfully.",
-  "url": "ai://default/datasets/bfcl-optimizer/bfcl_train.json"
-}
-```
-
-**Register the Artifact**
-
-After uploading all files, register the shared folder as a single artifact:
-
-**URL:**
-
-```bash
-POST {{ai_api_url}}/v2/lm/artifacts
-```
-
-**Headers:**
-
-```
-Authorization: Bearer {{access_token}}
-Content-Type: application/json
-ai-resource-group: {{resource_group}}
-```
-
-**Body (JSON):**
-
-```json
-{
-  "name": "bfcl-optimizer-data",
-  "kind": "dataset",
-  "url": "ai://default/datasets/bfcl-optimizer",
-  "scenarioId": "genai-optimizations",
-  "description": "BFCL train/test goldens, tools, and prompt template"
-}
-```
-
-💡 Save the returned artifact `id` — it is required when creating the optimization configuration.
-
-![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_upload.png)
-
-</details>
-
----
-
-## 36.8 Create and Register the Base Prompt Template
+### 36.4.5 Create and Register the Base Prompt Template
 
 The base prompt template is pushed to the Prompt Registry. It is intentionally minimal — system `"You are a helpful assistant."` and user `{{?question}}` — so the optimizer has maximum room to add structure (JSON-only output instructions, tool schemas, reasoning steps) and you can clearly see the value it adds in the final comparison.
-
-<details class="qa"><summary>Python SDK</summary>
 
 ```python
 def push_prompt(spec: PromptTemplateSpec, name: str, version: str, scenario: str):
@@ -665,69 +542,9 @@ A successful registration returns HTTP `200` with message `Prompt updated succes
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_prompt.png)
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-**URL:**
-
-```bash
-POST {{ai_api_url}}/v2/lm/promptTemplates
-```
-
-**Headers:**
-
-```
-Authorization: Bearer {{access_token}}
-Content-Type: application/json
-ai-resource-group: {{resource_group}}
-```
-
-**Body (JSON):**
-
-```json
-{
-  "name": "bfcl-tool-base",
-  "version": "0.0.1",
-  "scenario": "genai-optimizations",
-  "spec": {
-    "template": [
-      {
-        "role": "system",
-        "content": "You are a helpful assistant."
-      },
-      {
-        "role": "user",
-        "content": "PLACEHOLDER"
-      }
-    ]
-  }
-}
-```
-
-A successful response:
-
-```json
-{
-  "message": "Prompt created successfully.",
-  "id": "<PROMPT_ID>",
-  "scenario": "genai-optimizations",
-  "name": "bfcl-tool-base",
-  "version": "0.0.1"
-}
-```
-
-![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_prompt.png)
-
-</details>
-
----
-
-## 36.9 Register an Optimization Configuration
+### 36.4.6 Register an Optimization Configuration
 
 The optimization configuration links the artifact, base prompt, reference model, target model, and metric into one executable setup. Creating a configuration does not run anything yet — think of it as saving a recipe.
-
-<details class="qa"><summary>Python SDK</summary>
 
 ```python
 def create_config(
@@ -810,71 +627,12 @@ print(f"Configuration ID: {configuration_id}")
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_config.png)
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-**URL:**
-
-```bash
-POST {{ai_api_url}}/v2/lm/configurations
-```
-
-**Headers:**
-
-```
-Authorization: Bearer {{access_token}}
-Content-Type: application/json
-Accept: application/json
-ai-resource-group: {{resource_group}}
-```
-
-**Body (JSON):**
-
-```json
-{
-  "name": "bfcl-tool-config",
-  "scenarioId": "genai-optimizations",
-  "executableId": "genai-optimizations",
-  "parameterBindings": [
-    { "key": "optimizationMetric",     "value": "JSON_Match" },
-    { "key": "basePrompt",             "value": "genai-optimizations/bfcl-tool-base:0.0.1" },
-    { "key": "baseModel",              "value": "gpt-4o:2024-08-06" },
-    { "key": "targetModels",           "value": "gemini-2.5-pro:001" },
-    { "key": "targetPromptMapping",    "value": "gemini-2.5-pro:001=bfcl-tool-optimized-gemini25:0.0.1" },
-    { "key": "trainDataset",           "value": "bfcl_train.json" },
-    { "key": "testDataset",            "value": "bfcl_test.json" },
-    { "key": "maximize",               "value": "true" },
-    { "key": "correctnessCutoff",      "value": "none" },
-    { "key": "includeFewShotExamples", "value": "false" },
-    { "key": "promptTemplateScope",    "value": "tenant" },
-    { "key": "prototypeMode",          "value": "false" },
-    { "key": "fieldEvaluationMetrics", "value": "none" },
-    { "key": "modelParams",            "value": "none" },
-    { "key": "customMetricId",         "value": "none" }
-  ],
-  "inputArtifactBindings": [
-    { "key": "prompt-data", "artifactId": "<ARTIFACT_ID>" }
-  ]
-}
-```
-
-💡 Save the returned configuration `id` — it is used in the next step to trigger the execution.
-
-![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_config.png)
-
-</details>
-
 ⚠️ **Note:** Model availability and versions (for example, `gpt-4o:2024-08-06`, `gemini-2.5-pro:001`) may vary across SAP AI Core tenants. Always verify available models in Generative AI Hub → Models before use.  
 For the latest updates, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766) – Model Availability and Support for Generative AI Hub.
 
----
-
-## 36.10 Run the Prompt Optimization Execution
+### 36.4.7 Run the Prompt Optimization Execution
 
 After registering the configuration, trigger the optimization execution. The optimizer iteratively refines the base prompt using the train goldens and evaluates candidate prompts against the test goldens using the `JSON_Match` metric.
-
-<details class="qa"><summary>Python SDK</summary>
 
 ```python
 execution = client.ai_core_client.execution.create(
@@ -887,56 +645,9 @@ print(f"Execution ID: {execution_id}")
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_exec.png)
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-**URL:**
-
-```bash
-POST {{ai_api_url}}/v2/lm/executions
-```
-
-**Headers:**
-
-```
-Authorization: Bearer {{access_token}}
-Content-Type: application/json
-Accept: application/json
-ai-resource-group: {{resource_group}}
-```
-
-**Body (JSON):**
-
-```json
-{
-  "configurationId": "<CONFIGURATION_ID>"
-}
-```
-
-A successful response returns the execution `id`:
-
-```json
-{
-  "id": "<EXECUTION_ID>",
-  "message": "Execution created successfully.",
-  "status": "UNKNOWN"
-}
-```
-
-💡 Save the returned `id` — you will use it in the next step to monitor status.
-
-![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_exec.png)
-
-</details>
-
----
-
-## 36.11 Monitor Optimization Progress
+### 36.4.8 Monitor Optimization Progress
 
 After triggering the execution, monitor its status. The execution transitions through `UNKNOWN` → `RUNNING` (with progress updates) → `COMPLETED`. Expect roughly 20–30 minutes for 25 train + 15 test samples. The notebook also fetches logs automatically if the execution fails.
-
-<details class="qa"><summary>Python SDK</summary>
 
 ```python
 TERMINAL_STATES = {"COMPLETED", "FAILED", "DEAD", "STOPPED"}
@@ -977,51 +688,9 @@ The execution continues running server-side even if you interrupt the polling lo
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_monitor.png)
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-**Get execution status by ID:**
-
-**URL:**
-
-```bash
-GET {{ai_api_url}}/v2/lm/executions/{{execution_id}}
-```
-
-**Headers:**
-
-```
-Authorization: Bearer {{access_token}}
-ai-resource-group: {{resource_group}}
-```
-
-A completed execution response:
-
-```json
-{
-  "id": "<EXECUTION_ID>",
-  "status": "COMPLETED",
-  "scenarioId": "genai-optimizations",
-  "configurationId": "<CONFIGURATION_ID>",
-  "targetStatus": "COMPLETED",
-  "submissionTime": "2025-11-06T06:48:53Z",
-  "startTime": "...",
-  "completionTime": "..."
-}
-```
-
-![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_monitor.png)
-
-</details>
-
----
-
-## 36.12 Review Optimization Results
+### 36.4.9 Review Optimization Results
 
 Once the execution completes, the optimized prompt is stored in the Prompt Registry. Retrieve it by its ID to inspect how the optimizer refined the base prompt.
-
-<details class="qa"><summary>Python SDK</summary>
 
 List all prompt templates to find the optimized one's ID, then fetch it directly:
 
@@ -1050,61 +719,9 @@ Look for the entry `name=bfcl-tool-optimized-gemini25  version=0.0.1`. The optim
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_results1.png)
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-**List all prompt templates:**
-
-**URL:**
-
-```bash
-GET {{ai_api_url}}/v2/lm/promptTemplates
-```
-
-**Headers:**
-
-```
-Authorization: Bearer {{access_token}}
-ai-resource-group: {{resource_group}}
-```
-
-Look for the optimized prompt in the response:
-
-```json
-{
-  "name": "bfcl-tool-optimized-gemini25",
-  "version": "0.0.1",
-  "scenario": "genai-optimizations"
-}
-```
-
-**Fetch by ID:**
-
-**URL:**
-
-```bash
-GET {{base_url}}/lm/promptTemplates/{{optimized_prompt_id}}
-```
-
-**Headers:**
-
-```
-Authorization: Bearer {{access_token}}
-ai-resource-group: {{resource_group}}
-```
-
-![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_results.png)
-
-</details>
-
----
-
-## 36.13 Compare Base vs Optimized Prompt via Live Inference (with Response Formatting)
+### 36.4.10 Compare Base vs Optimized Prompt via Live Inference (with Response Formatting)
 
 After retrieving both prompt templates, run live inference on the same test questions to compare output quality between the base and optimized prompts — and, additionally, demonstrate what `response_format=json_schema` adds on top of the optimized prompt.
-
-<details class="qa"><summary>Python SDK</summary>
 
 **Load both prompt templates and build the inference helper**
 
@@ -1268,11 +885,353 @@ OPTIMIZED    → valid JSON ✅ | tools called: ['currency_conversion', 'event_f
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_results.png)
 
-</details>
+---
+
+## 36.5 Bruno
+
+### 36.5.1 Environment Variables Setup
+
+- Follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your Bruno environment, refer to the step **Set Up Your Environment and Configure Access** and proceed until generating the token.
+- Ensure the following Bruno variables are configured:
+  - `base_url` — your AI Core base URL (e.g., `https://<your-tenant>.ai.ml.hana.ondemand.com/v2`)
+  - `access_token` — Bearer token obtained after authentication
+  - `resource_group` — the resource group you are working in
+  - `orchestration_url` — the deployment URL of your **running Orchestration Service deployment** (used later for Response Formatting and the inference comparison, e.g. `https://<your-tenant>.ai.ml.hana.ondemand.com/v2/inference/deployments/<deployment_id>`)
+
+### 36.5.2 Configure Optimization Parameters
+
+Before running the pipeline, define the key configuration constants used throughout the notebook.
+
+- The **reference model** (`REFERENCE_MODEL`, e.g. `gpt-4o:2024-08-06`) acts as a *teacher* the optimizer compares against while searching for a better prompt.
+- The **target model(s)** (`TARGET_MODELS`) are the model(s) the final optimized prompt is actually tuned *for*.
+- **Train samples** (`N_TRAIN_SAMPLES = 25`) are used to *generate and refine* candidate prompts; **test samples** (`N_TEST_SAMPLES = 15`) are held out and only used to *score* each candidate, so the reported score reflects genuine generalization.
+- **`JSON_Match`** does a structural comparison between the candidate's JSON output and the golden answer — simpler to set up than a custom LLM-as-a-judge metric and well suited to exact structural correctness.
+
+These parameters are defined in the Python notebook. For Bruno, the equivalent values will be used directly in the request bodies of each step:
+
+| Parameter | Value |
+|---|---|
+| Scenario | `genai-optimizations` |
+| Base Prompt Name | `bfcl-tool-base` |
+| Base Prompt Version | `0.0.1` |
+| Reference Model | `gpt-4o:2024-08-06` |
+| Target Model | `gemini-2.5-pro:001` |
+| Optimized Prompt Name | `bfcl-tool-optimized-gemini25:0.0.1` |
+| Metric | `JSON_Match` |
+
+### 36.5.3 Load and Normalize the BFCL v3 Dataset
+
+The BFCL v3 dataset contains parallel and multi-tool function calling samples. The notebook uses a robust reader that handles three file formats — JSON array, standard JSONL, and concatenated JSON objects — before normalizing samples into the SAP optimizer golden format. The optimizer expects each example as a **golden record**: `{"fields": {"question": ...}, "answer": "<JSON string>"}`.
+
+The dataset loading, normalization, and JSON-schema building are handled entirely in the Python notebook. For Bruno, you only need the locally prepared dataset files (`bfcl_train.json`, `bfcl_test.json`, `bfcl_tools.json`, `bfcl_prompt_template.json`) ready for upload.
+
+Run the Python notebook up to the "Local files written." output before proceeding with Bruno API calls. The `bfcl_tools.json` file also serves as the source for the `tools` array and `response_format` schema used in the final comparison step.
+
+### 36.5.4 Upload Files and Register Dataset Artifact
+
+All four files — train goldens, test goldens, tool definitions, and the prompt template — are serialized locally and then uploaded to a shared folder in AI Core's dataset storage. The shared folder is then registered as a single artifact.
+
+Upload each file using a `PUT` request to the AI Core dataset files endpoint.
+
+**URL pattern (repeat for each file):**
+
+```bash
+PUT {{ai_api_url}}/v2/lm/dataset/files/default%2Fdatasets%2Fbfcl-optimizer%2F<File Name>?overwrite=true
+```
+
+**Headers:**
+
+```
+Authorization: Bearer {{access_token}}
+Content-Type: application/json
+ai-resource-group: {{resource_group}}
+```
+
+Upload the following four files in sequence, replacing `<filename>` each time:
+- `bfcl_train.json`
+- `bfcl_test.json`
+- `bfcl_tools.json`
+- `bfcl_prompt_template.json`
+
+A successful response for each file:
+
+```json
+{
+  "message": "File default/datasets/bfcl-optimizer/bfcl_train.json created successfully.",
+  "url": "ai://default/datasets/bfcl-optimizer/bfcl_train.json"
+}
+```
+
+**Register the Artifact**
+
+After uploading all files, register the shared folder as a single artifact:
+
+**URL:**
+
+```bash
+POST {{ai_api_url}}/v2/lm/artifacts
+```
+
+**Headers:**
+
+```
+Authorization: Bearer {{access_token}}
+Content-Type: application/json
+ai-resource-group: {{resource_group}}
+```
+
+**Body (JSON):**
+
+```json
+{
+  "name": "bfcl-optimizer-data",
+  "kind": "dataset",
+  "url": "ai://default/datasets/bfcl-optimizer",
+  "scenarioId": "genai-optimizations",
+  "description": "BFCL train/test goldens, tools, and prompt template"
+}
+```
+
+💡 Save the returned artifact `id` — it is required when creating the optimization configuration.
+
+![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_upload.png)
+
+### 36.5.5 Create and Register the Base Prompt Template
+
+The base prompt template is pushed to the Prompt Registry. It is intentionally minimal — system `"You are a helpful assistant."` and user `{{?question}}` — so the optimizer has maximum room to add structure (JSON-only output instructions, tool schemas, reasoning steps) and you can clearly see the value it adds in the final comparison.
+
+**URL:**
+
+```bash
+POST {{ai_api_url}}/v2/lm/promptTemplates
+```
+
+**Headers:**
+
+```
+Authorization: Bearer {{access_token}}
+Content-Type: application/json
+ai-resource-group: {{resource_group}}
+```
+
+**Body (JSON):**
+
+```json
+{
+  "name": "bfcl-tool-base",
+  "version": "0.0.1",
+  "scenario": "genai-optimizations",
+  "spec": {
+    "template": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": "PLACEHOLDER"
+      }
+    ]
+  }
+}
+```
+
+A successful response:
+
+```json
+{
+  "message": "Prompt created successfully.",
+  "id": "<PROMPT_ID>",
+  "scenario": "genai-optimizations",
+  "name": "bfcl-tool-base",
+  "version": "0.0.1"
+}
+```
+
+![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_prompt.png)
+
+### 36.5.6 Register an Optimization Configuration
+
+The optimization configuration links the artifact, base prompt, reference model, target model, and metric into one executable setup. Creating a configuration does not run anything yet — think of it as saving a recipe.
+
+**URL:**
+
+```bash
+POST {{ai_api_url}}/v2/lm/configurations
+```
+
+**Headers:**
+
+```
+Authorization: Bearer {{access_token}}
+Content-Type: application/json
+Accept: application/json
+ai-resource-group: {{resource_group}}
+```
+
+**Body (JSON):**
+
+```json
+{
+  "name": "bfcl-tool-config",
+  "scenarioId": "genai-optimizations",
+  "executableId": "genai-optimizations",
+  "parameterBindings": [
+    { "key": "optimizationMetric",     "value": "JSON_Match" },
+    { "key": "basePrompt",             "value": "genai-optimizations/bfcl-tool-base:0.0.1" },
+    { "key": "baseModel",              "value": "gpt-4o:2024-08-06" },
+    { "key": "targetModels",           "value": "gemini-2.5-pro:001" },
+    { "key": "targetPromptMapping",    "value": "gemini-2.5-pro:001=bfcl-tool-optimized-gemini25:0.0.1" },
+    { "key": "trainDataset",           "value": "bfcl_train.json" },
+    { "key": "testDataset",            "value": "bfcl_test.json" },
+    { "key": "maximize",               "value": "true" },
+    { "key": "correctnessCutoff",      "value": "none" },
+    { "key": "includeFewShotExamples", "value": "false" },
+    { "key": "promptTemplateScope",    "value": "tenant" },
+    { "key": "prototypeMode",          "value": "false" },
+    { "key": "fieldEvaluationMetrics", "value": "none" },
+    { "key": "modelParams",            "value": "none" },
+    { "key": "customMetricId",         "value": "none" }
+  ],
+  "inputArtifactBindings": [
+    { "key": "prompt-data", "artifactId": "<ARTIFACT_ID>" }
+  ]
+}
+```
+
+💡 Save the returned configuration `id` — it is used in the next step to trigger the execution.
+
+![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_config.png)
+
+⚠️ **Note:** Model availability and versions (for example, `gpt-4o:2024-08-06`, `gemini-2.5-pro:001`) may vary across SAP AI Core tenants. Always verify available models in Generative AI Hub → Models before use.  
+For the latest updates, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766) – Model Availability and Support for Generative AI Hub.
+
+### 36.5.7 Run the Prompt Optimization Execution
+
+After registering the configuration, trigger the optimization execution. The optimizer iteratively refines the base prompt using the train goldens and evaluates candidate prompts against the test goldens using the `JSON_Match` metric.
+
+**URL:**
+
+```bash
+POST {{ai_api_url}}/v2/lm/executions
+```
+
+**Headers:**
+
+```
+Authorization: Bearer {{access_token}}
+Content-Type: application/json
+Accept: application/json
+ai-resource-group: {{resource_group}}
+```
+
+**Body (JSON):**
+
+```json
+{
+  "configurationId": "<CONFIGURATION_ID>"
+}
+```
+
+A successful response returns the execution `id`:
+
+```json
+{
+  "id": "<EXECUTION_ID>",
+  "message": "Execution created successfully.",
+  "status": "UNKNOWN"
+}
+```
+
+💡 Save the returned `id` — you will use it in the next step to monitor status.
+
+![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_exec.png)
+
+### 36.5.8 Monitor Optimization Progress
+
+After triggering the execution, monitor its status. The execution transitions through `UNKNOWN` → `RUNNING` (with progress updates) → `COMPLETED`. Expect roughly 20–30 minutes for 25 train + 15 test samples. The notebook also fetches logs automatically if the execution fails.
+
+**Get execution status by ID:**
+
+**URL:**
+
+```bash
+GET {{ai_api_url}}/v2/lm/executions/{{execution_id}}
+```
+
+**Headers:**
+
+```
+Authorization: Bearer {{access_token}}
+ai-resource-group: {{resource_group}}
+```
+
+A completed execution response:
+
+```json
+{
+  "id": "<EXECUTION_ID>",
+  "status": "COMPLETED",
+  "scenarioId": "genai-optimizations",
+  "configurationId": "<CONFIGURATION_ID>",
+  "targetStatus": "COMPLETED",
+  "submissionTime": "2025-11-06T06:48:53Z",
+  "startTime": "...",
+  "completionTime": "..."
+}
+```
+
+![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_monitor.png)
+
+### 36.5.9 Review Optimization Results
+
+Once the execution completes, the optimized prompt is stored in the Prompt Registry. Retrieve it by its ID to inspect how the optimizer refined the base prompt.
+
+**List all prompt templates:**
+
+**URL:**
+
+```bash
+GET {{ai_api_url}}/v2/lm/promptTemplates
+```
+
+**Headers:**
+
+```
+Authorization: Bearer {{access_token}}
+ai-resource-group: {{resource_group}}
+```
+
+Look for the optimized prompt in the response:
+
+```json
+{
+  "name": "bfcl-tool-optimized-gemini25",
+  "version": "0.0.1",
+  "scenario": "genai-optimizations"
+}
+```
+
+**Fetch by ID:**
+
+**URL:**
+
+```bash
+GET {{base_url}}/lm/promptTemplates/{{optimized_prompt_id}}
+```
+
+**Headers:**
+
+```
+Authorization: Bearer {{access_token}}
+ai-resource-group: {{resource_group}}
+```
+
+![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_results.png)
 
 ---
 
-## 36.14 Summary
+## 36.6 Summary
 
 In this tutorial, you optimized a function-calling prompt using SAP AI Core with a BFCL v3 dataset, and paired it with Response Formatting for API-level structured-output guarantees:
 

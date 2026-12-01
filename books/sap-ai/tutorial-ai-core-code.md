@@ -2,7 +2,10 @@
 
 *Build portable AI code with Docker and use it with SAP AI Core.*
 
+> **How this chapter is laid out:** shared steps first (42.1–42.8), then one part per tool, each with all of that tool's steps in order: 42.10 SAP AI Launchpad, 42.11 Python: SAP AI Core SDK, 42.12 Postman. Follow the part for your tool. Steps that are the same for every tool but come midway are in 42.9; each tool part tells you when to do them.
+
 ## Prerequisites
+
 - A BTP global account
 If you are an SAP Developer or SAP employee, please refer to the following links ( **for internal SAP stakeholders only** ) - 
 [How to create a BTP Account (internal)](https://me.sap.com/notes/3493139)
@@ -11,19 +14,19 @@ If you are an external developer or a customer or a partner kindly refer to this
 - You have created your first workflow with SAP AI Core, using [this tutorial](https://developers.sap.com/tutorials/ai-core-helloworld.html/#)
 
 ## You will learn
+
 - How to build Docker images from code.
 - How to use Docker images with SAP AI Core
 - How to check and debug execution logs for errors.
 
 ## Intro
+
 By the end of the tutorial you will have your AI code in form of a Docker image, connected to your AI workflow. You will also know how to use Docker images together with AI core and how to debug your code if the **Execution** goes to an unexpected state. This tutorial is a precursor to the set up of data pipelines and model generation.
 
 You may still complete this tutorial if you are not familiar with the Python programming language.
 
 Please find downloadable sample notebooks for the tutorials : . Note that these tutorials are for demonstration purposes only and should not be used in production environments. To execute them properly, you'll need to set up your own S3 bucket or provision services from BTP, including an AI Core with a standard plan for narrow AI and an extended plan for GenAI HUB. Ensure you input the service keys of these services into the relevant cells of the notebook.
 [Link to notebook](https://github.com/SAP-samples/ai-core-samples/blob/main/02_ai_core/tutorials/01_create_your_first_machine_learning_project_using_sap_ai_core/01_03_build_a_house_price_predictor_with_sap_ai_core/build-house-predictor.ipynb)
-
----
 
 ## 42.1 Create a Docker account and generate a Docker access token
 
@@ -173,77 +176,7 @@ docker push docker.io/<YOUR_USERNAME>/house-price:01
 
 ![image](images/ai-core-code/img/docker-push.png)
 
-## 42.7 Store your Docker credentials in SAP AI Core as a Docker registry secret
-
-This step is required once. Storing Docker credentials enables SAP AI Core to pull (download) your Docker images from a **private** Docker repository. Use of a private Docker image prevents others from seeing your content.
-
-> **WARNING** SAP AI Core does not verify your docker credentials, please ensure that you are storing the correct credentials.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Select your SAP AI Core connection under the **Workspaces** app.
-
-Click **Docker Registry Secrets** in the **AI Core Administration** app. Click **Add**.
-
-![image](images/ai-core-code/img/ail/1.png)
-
-Name your secret, and paste and edit the snippet into the `Secret` field.
-
-```JSON
-{
-        ".dockerconfigjson": "{\"auths\":{\"YOUR_DOCKER_REGISTRY_URL\":{\"username\":\"YOUR_DOCKER_USERNAME\",\"password\":\"YOUR_DOCKER_ACCESS_TOKEN\"}}}"    }
-```
-
-![image](images/ai-core-code/img/ail/DockerSecret.png)
-
-</details>
-
-<details class="qa"><summary>Postman</summary>
-
-**BODY**
-
-Click on POST Create a secret. Paste and edit the snippet into the body of the request, using the information below as a guide.
-
-```JSON
-{
-    "data": {
-        ".dockerconfigjson": "{\"auths\":{\"YOUR_DOCKER_REGISTRY_URL\":{\"username\":\"YOUR_DOCKER_USERNAME\",\"password\":\"YOUR_DOCKER_ACCESS_TOKEN\"}}}"
-    },
-    "name": "credstutorialrepo"
-}
-```
-
-![image](images/ai-core-code/img/postman/docker.png)
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
-
-Paste and edit the snippet into the body of the request, using the information below as a guide.
-
-```PYTHON
-response = ai_core_client.docker_registry_secrets.create(
-    name = "credstutorialrepo",
-    data = {
-        ".dockerconfigjson": "{\"auths\":{\"YOUR_DOCKER_REGISTRY_URL\":{\"username\":\"YOUR_DOCKER_USERNAME\",\"password\":\"YOUR_DOCKER_ACCESS_TOKEN\"}}}"
-    }
-)
-
-print(response.__dict__)
-```
-
-![image](images/ai-core-code/img/aics/docker.png)
-
-</details>
-
-1. **Name**: Enter `credstutorialrepo`. This is becomes an identifier for your Docker credentials within SAP AI Core. This value is your docker registry secret.
-2. **URL**: If you have used your organization's Docker registry then use its URL, otherwise, enter `https://index.docker.io`.
-3. **Username**: Your Docker username.
-4. **Access Token**: The access token generated previously, in the Docker account settings.
-
-> **TIP** You can store multiple Docker credentials in SAP AI Core.
-
-## 42.8 Reference a Docker image in your AI workflow
+## 42.7 Reference a Docker image in your AI workflow
 
 This step requires the GitHub folder that you synced in [this tutorial](https://developers.sap.com/tutorials/ai-core-helloworld.html/#). In this folder, create another YAML file called `code-pipeline.yaml`. (This filename is not used as an identifier within SAP AI Core.)
 
@@ -282,7 +215,7 @@ spec:
         - "python /app/src/main.py"
 ```
 
-## 42.9 Description of edits in your workflow.
+## 42.8 Description of edits in your workflow.
 
 Observe the difference between the `hello.yaml` (created in the prerequisite tutorial) and `code-pipeline.yaml`.
 
@@ -291,9 +224,82 @@ Observe the difference between the `hello.yaml` (created in the prerequisite tut
 1. `imagePullSecrets`: A key that specifies which credentials will be used to access the Docker registry. The value `credstutorialrepo` specifies the Docker registry secret that you created previously to store Docker information in SAP AI Core.
 2. `image`: A key that specifies which code to use in the workflow and which commands to execute within the Docker image.
 
-## 42.10 Check the sync status of your workflow
+---
 
-<details class="qa"><summary>SAP AI Launchpad</summary>
+## 42.9 Shared steps you do midway
+
+These steps are the same for every tool. Each tool part below tells you when to do them.
+
+### 42.9.1 Fix and update code
+
+Update the highlighted line in `main.py`. Set the parameter `data_home` of function `dataset.fetch_california_housing` to `/app/src`. You had already set elevated permissions for this directory in your `Dockerfile`.
+
+![image](images/ai-core-code/img/code-update.png)
+
+Build your code again, this time with a new tag. We use `02`, i.e. the second version of your Docker image.
+
+```BASH
+docker build -t docker.io/<YOUR_DOCKER_USERNAME>/house-price:02 .
+```
+
+![image](images/ai-core-code/img/code-build-2.png)
+
+Upload your code to your Docker registry.
+
+```BASH
+docker push docker.io/<YOUR_DOCKER_USERNAME>/house-price:02
+```
+
+![image](images/ai-core-code/img/code-push-2.png)
+
+### 42.9.2 Update your AI workflow
+
+Locate your workflow (YAML file) in GitHub. Click on the **Pencil Icon** to edit your workflow. The original code is also available by following [this link](https://raw.githubusercontent.com/SAP-samples/ai-core-samples/main/02_ai_core/tutorials/01_create_your_first_machine_learning_project_using_sap_ai_core/01_03_build_a_house_price_predictor_with_sap_ai_core/step-8-code-pipeline.yaml)
+
+![image](images/ai-core-code/img/pipeline-update.png)
+
+Update your workflow by adding the new `02` tag to the `ai.sap.com/version` and the Docker image name.
+
+![image](images/ai-core-code/img/pipeline-update2.png)
+
+Click **Commit Changes** after editing.
+
+> #### Why update the version each time you make changes to your workflow?
+> The executable version is denoted by `ai.sap.com/version`. SAP AI Core syncs you workflows every three minutes and the version number is easily observable. You can be confident that your changes have synced. An alternative method of checking is to check that the latest **REVISION** number from GitHub is reflected in AI Core.
+
+---
+
+## 42.10 SAP AI Launchpad
+
+### 42.10.1 Store your Docker credentials in SAP AI Core as a Docker registry secret
+
+This step is required once. Storing Docker credentials enables SAP AI Core to pull (download) your Docker images from a **private** Docker repository. Use of a private Docker image prevents others from seeing your content.
+
+> **WARNING** SAP AI Core does not verify your docker credentials, please ensure that you are storing the correct credentials.
+
+Select your SAP AI Core connection under the **Workspaces** app.
+
+Click **Docker Registry Secrets** in the **AI Core Administration** app. Click **Add**.
+
+![image](images/ai-core-code/img/ail/1.png)
+
+Name your secret, and paste and edit the snippet into the `Secret` field.
+
+```JSON
+{
+        ".dockerconfigjson": "{\"auths\":{\"YOUR_DOCKER_REGISTRY_URL\":{\"username\":\"YOUR_DOCKER_USERNAME\",\"password\":\"YOUR_DOCKER_ACCESS_TOKEN\"}}}"    }
+```
+
+![image](images/ai-core-code/img/ail/DockerSecret.png)
+
+1. **Name**: Enter `credstutorialrepo`. This is becomes an identifier for your Docker credentials within SAP AI Core. This value is your docker registry secret.
+2. **URL**: If you have used your organization's Docker registry then use its URL, otherwise, enter `https://index.docker.io`.
+3. **Username**: Your Docker username.
+4. **Access Token**: The access token generated previously, in the Docker account settings.
+
+> **TIP** You can store multiple Docker credentials in SAP AI Core.
+
+### 42.10.2 Check the sync status of your workflow
 
 Click **Workspaces** >  **Applications** > **your SAP AI Core connection** in SAP AI Launchpad.
 
@@ -307,46 +313,109 @@ Under scenarios, you will also see a scenario named `Code (Tutorial)`.
 
 ![image](images/ai-core-code/img/ail/scenario.png)
 
-</details>
+> #### How is a different Scenario created even when the application is syncing the your GitHub folder?
+> The application's only task is to sync and look for syntax errors in YAML files. By modifying annotations (`scenarios.ai.sap.com/id`, `scenarios.ai.sap.com/name` and `scenarios.ai.sap.com/description`) within the YAML you create new scenario.
 
-<details class="qa"><summary>Postman</summary>
+### 42.10.3 Run your AI workflow
 
-Click **Collections** > GET Returns the `ArgoCD` application status.
+In the **Workspaces** app, select the `default` resource group.
 
-![image](images/ai-core-code/img/postman/status.png)
+In the **ML Operations** App, click **Configurations**.
 
-**Response**
+Click **Create**.
 
-```JSON
-...
-{
-    "kind": "WorkflowTemplate",
-    "message": "workflowtemplate.argoproj.io/code-pipeline configured",
-    "name": "code-pipeline",
-    "status": "Synced"
-},
-...
+![image](images/ai-core-code/img/ail/conf.png)
+
+Follow the guided process of creating configurations.
+
+![image](images/ai-core-code/img/ail/conf-1.png)
+
+1. **Configuration Name**: write `code-workflow-1`.
+2. **Scenario Name**: select `Code (Tutorial)`.
+3. **Version**: select `1.0`.
+4. **Executable**: select `House Price (Sklearn Example)` (refers to the Executable Name).
+
+Click **Next** to review the remaining steps, and click **Create**.
+
+![image](images/ai-core-code/img/ail/conf-2.png)
+
+Click **Create Execution**. You will be redirected to your execution details page, and your Docker image will start executing.
+
+![image](images/ai-core-code/img/ail/run-1.png)
+
+Click the **refresh icon**.
+
+The execution will go from **UNKNOWN** to **RUNNING** then to the **DEAD** state. Resolving this is covered in next step.
+
+### 42.10.4 Look for error logs in execution
+
+In the **Overview** tab in the **Status details** section, you will find the most recent log from your execution. You should see a stack trace of errors.
+
+![image](images/ai-core-code/img/ail/status.png)
+
+> **INFORMATION**: In the rare case that you observe the status: `Task currently un-schedulable due to lack of resource`, wait for a few minutes, it will automatically resolve itself and your execution will continue to run.
+
+Click the **Logs** tab to see the stack trace generated from your code.
+
+![image](images/ai-core-code/img/ail/log.png)
+
+We can see that `scikit-learn` was unable to create directory for caching. Let's resolve this in the next step.
+
+### 42.10.5 Fix and update code
+
+Same for every tool: do **42.9.1 Fix and update code** in 42.9 above, then continue with the next step.
+
+### 42.10.6 Update your AI workflow
+
+Same for every tool: do **42.9.2 Update your AI workflow** in 42.9 above, then continue with the next step.
+
+### 42.10.7 Create execution
+
+Go to SAP AI Launchpad. Click **ML Operations** > **Configuration**.
+
+Look at the **Scenario** version in the configuration named `code-workflow-1`. If it shows `Version 2.0`, it has synced successfully, if not, please wait for ~ 3 minutes and refresh the page.
+
+![image](images/ai-core-code/img/ail/run-2.png)
+
+Click on `code-workflow-1` to see your configuration details. Click **Create Execution**. A new run of your workflow will start.
+
+Check the status of your execution. When the status turns to **COMPLETED**, you will see the output of the `print` statement from your code. You may need to check the **Logs** to see this.
+
+![image](images/ai-core-code/img/ail/final.png)
+
+---
+
+## 42.11 Python: SAP AI Core SDK
+
+### 42.11.1 Store your Docker credentials in SAP AI Core as a Docker registry secret
+
+This step is required once. Storing Docker credentials enables SAP AI Core to pull (download) your Docker images from a **private** Docker repository. Use of a private Docker image prevents others from seeing your content.
+
+> **WARNING** SAP AI Core does not verify your docker credentials, please ensure that you are storing the correct credentials.
+
+Paste and edit the snippet into the body of the request, using the information below as a guide.
+
+```PYTHON
+response = ai_core_client.docker_registry_secrets.create(
+    name = "credstutorialrepo",
+    data = {
+        ".dockerconfigjson": "{\"auths\":{\"YOUR_DOCKER_REGISTRY_URL\":{\"username\":\"YOUR_DOCKER_USERNAME\",\"password\":\"YOUR_DOCKER_ACCESS_TOKEN\"}}}"
+    }
+)
+
+print(response.__dict__)
 ```
 
-List all available scenarios by clicking **Collections** > **Scenarios** > GET get list of scenarios.
+![image](images/ai-core-code/img/aics/docker.png)
 
-![image](images/ai-core-code/img/postman/listscenarios.png)
+1. **Name**: Enter `credstutorialrepo`. This is becomes an identifier for your Docker credentials within SAP AI Core. This value is your docker registry secret.
+2. **URL**: If you have used your organization's Docker registry then use its URL, otherwise, enter `https://index.docker.io`.
+3. **Username**: Your Docker username.
+4. **Access Token**: The access token generated previously, in the Docker account settings.
 
-**Response**
+> **TIP** You can store multiple Docker credentials in SAP AI Core.
 
-```JSON
-{
-    "createdAt": "2022-04-15T04:30:52+00:00",
-    "description": "Tutorial to add custom code to SAP AI Core",
-    "id": "learning-code",
-    "modifiedAt": "2022-04-15T04:30:52+00:00",
-    "name": "Code (Tutorial)"
-},
-```
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
+### 42.11.2 Check the sync status of your workflow
 
 Get the application status.
 
@@ -382,95 +451,10 @@ for executable in response.resources:
 {'id': 'code-pipeline', 'scenario_id': 'learning-code', 'version_id': '1.0', 'name': 'House Price (Sklearn Example)', 'description': 'Trains model on median house prices', 'deployable': False, 'parameters': [], 'input_artifacts': [], ...}
 ```
 
-</details>
-
-> ### How is a different Scenario created even when the application is syncing the your GitHub folder?
+> #### How is a different Scenario created even when the application is syncing the your GitHub folder?
 > The application's only task is to sync and look for syntax errors in YAML files. By modifying annotations (`scenarios.ai.sap.com/id`, `scenarios.ai.sap.com/name` and `scenarios.ai.sap.com/description`) within the YAML you create new scenario.
 
-## 42.11 Run your AI workflow
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-In the **Workspaces** app, select the `default` resource group.
-
-In the **ML Operations** App, click **Configurations**.
-
-Click **Create**.
-
-![image](images/ai-core-code/img/ail/conf.png)
-
-Follow the guided process of creating configurations.
-
-![image](images/ai-core-code/img/ail/conf-1.png)
-
-1. **Configuration Name**: write `code-workflow-1`.
-2. **Scenario Name**: select `Code (Tutorial)`.
-3. **Version**: select `1.0`.
-4. **Executable**: select `House Price (Sklearn Example)` (refers to the Executable Name).
-
-Click **Next** to review the remaining steps, and click **Create**.
-
-![image](images/ai-core-code/img/ail/conf-2.png)
-
-Click **Create Execution**. You will be redirected to your execution details page, and your Docker image will start executing.
-
-![image](images/ai-core-code/img/ail/run-1.png)
-
-Click the **refresh icon**.
-
-</details>
-
-<details class="qa"><summary>Postman</summary>
-
-Create a configuration with the **BODY**:
-
-```JSON
-{
-    "executableId": "code-pipeline",
-    "name": "code-workflow-1",
-    "scenarioId": "learning-code"
-}
-```
-
-**Example Response**
-
-```JSON
-{
-    "id": "abe8e956-945e-46ca-9b90-9b9e5f41867a",
-    "message": "Configuration created"
-}
-```
-
->Note The configuration ID differs every time you create one, and for all users.
-
-Use your own configuration ID to start an execution with the **BODY**:
-
-```JSON
-{
-    "configurationId": "8430138e-da18-475f-8fa9-26feddb3d7e6"
-}
-```
-
-**Example Response**
-
-```JSON
-{
-    "id": "e9d69a2f9c525325",
-    "message": "Execution scheduled",
-    "status": "UNKNOWN",
-    "targetStatus": "COMPLETED"
-}
-```
-
->Note The configuration ID differs every time you create one, and for all users.
-
-Use your execution ID to get information on the status of your execution.
-
-![image](images/ai-core-code/img/postman/dead.png)
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
+### 42.11.3 Run your AI workflow
 
 Create a configuration using the following code snippet:
 
@@ -528,37 +512,9 @@ response = ai_core_client.execution.get(
 response.__dict__
 ```
 
-</details>
-
 The execution will go from **UNKNOWN** to **RUNNING** then to the **DEAD** state. Resolving this is covered in next step.
 
-## 42.12 Look for error logs in execution
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-In the **Overview** tab in the **Status details** section, you will find the most recent log from your execution. You should see a stack trace of errors.
-
-![image](images/ai-core-code/img/ail/status.png)
-
-> **INFORMATION**: In the rare case that you observe the status: `Task currently un-schedulable due to lack of resource`, wait for a few minutes, it will automatically resolve itself and your execution will continue to run.
-
-Click the **Logs** tab to see the stack trace generated from your code.
-
-![image](images/ai-core-code/img/ail/log.png)
-
-</details>
-
-<details class="qa"><summary>Postman</summary>
-
-Use your execution ID to get the logs from SAP AI Core. You should see a stack trace of errors.
-
-> **WARNING**: You are required to use the `start` parameter when getting logs from an execution older than an hour.
-
-![image](images/ai-core-code/img/postman/log.png)
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
+### 42.11.4 Look for error logs in execution
 
 To query the execution logs, paste and edit the snippet below, using your execution ID. You should see a stack trace of errors.
 
@@ -576,76 +532,17 @@ for log in response.data.result:
 
 ![image](images/ai-core-code/img/aics/logs.png)
 
-</details>
-
 We can see that `scikit-learn` was unable to create directory for caching. Let's resolve this in the next step.
 
-## 42.13 Fix and update code
+### 42.11.5 Fix and update code
 
-Update the highlighted line in `main.py`. Set the parameter `data_home` of function `dataset.fetch_california_housing` to `/app/src`. You had already set elevated permissions for this directory in your `Dockerfile`.
+Same for every tool: do **42.9.1 Fix and update code** in 42.9 above, then continue with the next step.
 
-![image](images/ai-core-code/img/code-update.png)
+### 42.11.6 Update your AI workflow
 
-Build your code again, this time with a new tag. We use `02`, i.e. the second version of your Docker image.
+Same for every tool: do **42.9.2 Update your AI workflow** in 42.9 above, then continue with the next step.
 
-```BASH
-docker build -t docker.io/<YOUR_DOCKER_USERNAME>/house-price:02 .
-```
-
-![image](images/ai-core-code/img/code-build-2.png)
-
-Upload your code to your Docker registry.
-
-```BASH
-docker push docker.io/<YOUR_DOCKER_USERNAME>/house-price:02
-```
-
-![image](images/ai-core-code/img/code-push-2.png)
-
-## 42.14 Update your AI workflow
-
-Locate your workflow (YAML file) in GitHub. Click on the **Pencil Icon** to edit your workflow. The original code is also available by following [this link](https://raw.githubusercontent.com/SAP-samples/ai-core-samples/main/02_ai_core/tutorials/01_create_your_first_machine_learning_project_using_sap_ai_core/01_03_build_a_house_price_predictor_with_sap_ai_core/step-8-code-pipeline.yaml)
-
-![image](images/ai-core-code/img/pipeline-update.png)
-
-Update your workflow by adding the new `02` tag to the `ai.sap.com/version` and the Docker image name.
-
-![image](images/ai-core-code/img/pipeline-update2.png)
-
-Click **Commit Changes** after editing.
-
-> ### Why update the version each time you make changes to your workflow?
-> The executable version is denoted by `ai.sap.com/version`. SAP AI Core syncs you workflows every three minutes and the version number is easily observable. You can be confident that your changes have synced. An alternative method of checking is to check that the latest **REVISION** number from GitHub is reflected in AI Core.
-
-## 42.15 Create execution
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Go to SAP AI Launchpad. Click **ML Operations** > **Configuration**.
-
-Look at the **Scenario** version in the configuration named `code-workflow-1`. If it shows `Version 2.0`, it has synced successfully, if not, please wait for ~ 3 minutes and refresh the page.
-
-![image](images/ai-core-code/img/ail/run-2.png)
-
-Click on `code-workflow-1` to see your configuration details. Click **Create Execution**. A new run of your workflow will start.
-
-Check the status of your execution. When the status turns to **COMPLETED**, you will see the output of the `print` statement from your code. You may need to check the **Logs** to see this.
-
-![image](images/ai-core-code/img/ail/final.png)
-
-</details>
-
-<details class="qa"><summary>Postman</summary>
-
-On Postman, list the executables in the same way as before, for the scenario `learning-code`. You should see that the version has updated to `2.0`. If not please wait for ~ 3 minutes and list the executables again.
-
-Create a new execution, using the procedure and configuration ID from the previous steps.
-
-Check the status of your execution. When the status turns to **COMPLETED**, you will see the output of the `print` statement from your code. You may need to check the **Logs** to see this.
-
-</details>
-
-<details class="qa"><summary>SAP AI Core SDK</summary>
+### 42.11.7 Create execution
 
 Use the code snippet to list the executables for the scenario `learning-code`. You should see that the version has updated to `2.0`. If not please wait for ~ 3 minutes and list the executables again.
 
@@ -662,9 +559,155 @@ Create a new execution, using the procedure and configuration ID from the previo
 
 Check the status of your execution. When the status turns to **COMPLETED**, you will see the output of the `print` statement from your code. You may need to check the **Logs** to see this.
 
-</details>
+---
 
-## 42.16 Scheduling Execution (optional)
+## 42.12 Postman
+
+### 42.12.1 Store your Docker credentials in SAP AI Core as a Docker registry secret
+
+This step is required once. Storing Docker credentials enables SAP AI Core to pull (download) your Docker images from a **private** Docker repository. Use of a private Docker image prevents others from seeing your content.
+
+> **WARNING** SAP AI Core does not verify your docker credentials, please ensure that you are storing the correct credentials.
+
+**BODY**
+
+Click on POST Create a secret. Paste and edit the snippet into the body of the request, using the information below as a guide.
+
+```JSON
+{
+    "data": {
+        ".dockerconfigjson": "{\"auths\":{\"YOUR_DOCKER_REGISTRY_URL\":{\"username\":\"YOUR_DOCKER_USERNAME\",\"password\":\"YOUR_DOCKER_ACCESS_TOKEN\"}}}"
+    },
+    "name": "credstutorialrepo"
+}
+```
+
+![image](images/ai-core-code/img/postman/docker.png)
+
+1. **Name**: Enter `credstutorialrepo`. This is becomes an identifier for your Docker credentials within SAP AI Core. This value is your docker registry secret.
+2. **URL**: If you have used your organization's Docker registry then use its URL, otherwise, enter `https://index.docker.io`.
+3. **Username**: Your Docker username.
+4. **Access Token**: The access token generated previously, in the Docker account settings.
+
+> **TIP** You can store multiple Docker credentials in SAP AI Core.
+
+### 42.12.2 Check the sync status of your workflow
+
+Click **Collections** > GET Returns the `ArgoCD` application status.
+
+![image](images/ai-core-code/img/postman/status.png)
+
+**Response**
+
+```JSON
+...
+{
+    "kind": "WorkflowTemplate",
+    "message": "workflowtemplate.argoproj.io/code-pipeline configured",
+    "name": "code-pipeline",
+    "status": "Synced"
+},
+...
+```
+
+List all available scenarios by clicking **Collections** > **Scenarios** > GET get list of scenarios.
+
+![image](images/ai-core-code/img/postman/listscenarios.png)
+
+**Response**
+
+```JSON
+{
+    "createdAt": "2022-04-15T04:30:52+00:00",
+    "description": "Tutorial to add custom code to SAP AI Core",
+    "id": "learning-code",
+    "modifiedAt": "2022-04-15T04:30:52+00:00",
+    "name": "Code (Tutorial)"
+},
+```
+
+> #### How is a different Scenario created even when the application is syncing the your GitHub folder?
+> The application's only task is to sync and look for syntax errors in YAML files. By modifying annotations (`scenarios.ai.sap.com/id`, `scenarios.ai.sap.com/name` and `scenarios.ai.sap.com/description`) within the YAML you create new scenario.
+
+### 42.12.3 Run your AI workflow
+
+Create a configuration with the **BODY**:
+
+```JSON
+{
+    "executableId": "code-pipeline",
+    "name": "code-workflow-1",
+    "scenarioId": "learning-code"
+}
+```
+
+**Example Response**
+
+```JSON
+{
+    "id": "abe8e956-945e-46ca-9b90-9b9e5f41867a",
+    "message": "Configuration created"
+}
+```
+
+>Note The configuration ID differs every time you create one, and for all users.
+
+Use your own configuration ID to start an execution with the **BODY**:
+
+```JSON
+{
+    "configurationId": "8430138e-da18-475f-8fa9-26feddb3d7e6"
+}
+```
+
+**Example Response**
+
+```JSON
+{
+    "id": "e9d69a2f9c525325",
+    "message": "Execution scheduled",
+    "status": "UNKNOWN",
+    "targetStatus": "COMPLETED"
+}
+```
+
+>Note The configuration ID differs every time you create one, and for all users.
+
+Use your execution ID to get information on the status of your execution.
+
+![image](images/ai-core-code/img/postman/dead.png)
+
+The execution will go from **UNKNOWN** to **RUNNING** then to the **DEAD** state. Resolving this is covered in next step.
+
+### 42.12.4 Look for error logs in execution
+
+Use your execution ID to get the logs from SAP AI Core. You should see a stack trace of errors.
+
+> **WARNING**: You are required to use the `start` parameter when getting logs from an execution older than an hour.
+
+![image](images/ai-core-code/img/postman/log.png)
+
+We can see that `scikit-learn` was unable to create directory for caching. Let's resolve this in the next step.
+
+### 42.12.5 Fix and update code
+
+Same for every tool: do **42.9.1 Fix and update code** in 42.9 above, then continue with the next step.
+
+### 42.12.6 Update your AI workflow
+
+Same for every tool: do **42.9.2 Update your AI workflow** in 42.9 above, then continue with the next step.
+
+### 42.12.7 Create execution
+
+On Postman, list the executables in the same way as before, for the scenario `learning-code`. You should see that the version has updated to `2.0`. If not please wait for ~ 3 minutes and list the executables again.
+
+Create a new execution, using the procedure and configuration ID from the previous steps.
+
+Check the status of your execution. When the status turns to **COMPLETED**, you will see the output of the `print` statement from your code. You may need to check the **Logs** to see this.
+
+---
+
+## 42.13 Scheduling Execution (optional)
 
 AI core Also provides the functionality to auto schedule Executions based on Time. 
 

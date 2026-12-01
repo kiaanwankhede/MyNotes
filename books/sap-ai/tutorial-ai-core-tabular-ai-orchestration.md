@@ -2,7 +2,10 @@
 
 *This tutorial demonstrates how to use **Tabular AI** in SAP AI Core to predict missing values in tabular data, using your own dataset as retrieval context. The process deploys the `tabular-orchestration` scenario, registers a data destination and a tabular artifact against a dataset stored in SAP HANA Data Lake (HDL), creates a scenario configuration that binds the two, and then runs predictions where selected cells are marked with a `[PREDICT]` placeholder. Instead of sending the whole dataset with every call, Tabular AI retrieves comparable rows from the registered dataset at inference time — and the tutorial walks through each **context selection strategy** (`random`, `heuristic`, `auto`, `none`) so you can see how retrieval quality changes both the predicted values and their confidence scores. The full flow is executed twice: once with the Python and once with a Bruno collection.*
 
+> **How this chapter is laid out:** shared steps first (39.1–39.4), then one part per tool, each with all of that tool's steps in order: 39.5 Python, 39.6 Bruno. Follow the part for your tool.
+
 ## You will learn
+
 - How the Tabular AI flow is structured: deployment, context registry, prediction.
 - How to create a configuration and a virtual deployment for the `tabular-orchestration` scenario.
 - How to register a data destination pointing at a dataset in SAP HANA Data Lake Files.
@@ -13,6 +16,7 @@
 - How to compare strategies to judge whether retrieval is actually helping.
 
 ## Prerequisites
+
 1. **BTP Account**  
    Set up your SAP Business Technology Platform (BTP) account.  
    [Create a BTP Account](https://developers.sap.com/group.btp-setup.html)
@@ -33,6 +37,7 @@
 9. **Read access to that storage from your resource group.** HDL Files authorizes clients by certificate: the subject pattern of your resource group's certificate must be registered in the HDL instance, otherwise reads fail with `401 ... may not be registered in HDL`.
 
 ## 39.1 Pre-Read
+
 Before starting this tutorial, ensure that you:
 - Understand the basics of Generative AI workflows in SAP AI Core.
 - Are familiar with creating configurations and deployments in SAP AI Core.
@@ -62,11 +67,28 @@ For hands-on execution, use the accompanying Bruno collection `TabularAI`. It ru
 - Fill in `clientid`, `clientsecret`, `auth_url`, `ai_api_url` from your AI Core service key, and set `test_prefix` to something unique to you — every object you create is named with that prefix, so it will not collide with other users' objects.
 - Run `GET Bearer Token` first, then work down the numbered folders.
 
+## 39.4 Subject Pattern Configuration in HANA Data Lake
+
+If the resource group certificate is not yet registered in the HANA Data Lake Files instance, configure the subject patterns before registering the Tabular Artifact.
+
+**1. Go to the HANA Data Lake Files instance in SAP HANA Cloud Central and click `Manage Configuration`.**
+
+![img](images/ai-core-tabular-ai-orchestration/img/10.png)
+
+**2. Click the `Data Lake Files` tab.**
+
+![img](images/ai-core-tabular-ai-orchestration/img/11.png)
+
+**3. Go to `Authorizations` and create the required User Role Authorizations, ensuring that the subject patterns are filled in.**
+
+![img](images/ai-core-tabular-ai-orchestration/img/12.png)
+10. Free deployment capacity in the resource group. Virtual deployments count against the deployment quota, so clean up unused deployments before starting.
+
 ---
 
-## 39.4 Environment Variables Setup
+## 39.5 Python
 
-<details class="qa"><summary>Python</summary>
+### 39.5.1 Environment Variables Setup
 
 - Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the `.ipynb` extension (e.g., `Tabular_AI_Predictions_With_Context_Registry.ipynb`).
 - Create a **`.env`** file in the root directory of your project.
@@ -90,7 +112,7 @@ HDL_FILE_PATH=/github-pipeline/used-cars-1m.csv
 
 ⚠️ `AICORE_AUTH_URL` is the `*.authentication.*.hana.ondemand.com` host and `AICORE_BASE_URL` is the `api.ai.*.ml.hana.ondemand.com` host. Mixing the two produces a hostname that resolves but never completes a TLS handshake, which surfaces as an unhelpful "error occurred while executing the request".
 
-### Install Dependencies and Connect to AI Core
+#### Install Dependencies and Connect to AI Core
 
 ```python
 %pip install --quiet requests pandas python-dotenv generative-ai-hub-sdk
@@ -187,41 +209,7 @@ def show(obj, limit=4000):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/25.png)
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Open the `TabularAI` collection in Bruno and select your environment. The environment holds:
-
-| Variable | Source |
-|---|---|
-| `clientid` | AI Core service key |
-| `clientsecret` | AI Core service key (stored as a secret, so it is not shipped with the collection) |
-| `auth_url` | service key `url` |
-| `ai_api_url` | service key `serviceurls.AI_API_URL` |
-| `test_prefix` | your unique prefix for object names |
-| `bearer_token` | written automatically by `GET Bearer Token` |
-| `deployment_id` | written automatically by `POST Create Virtual Deployment` |
-
-Run **`GET Bearer Token`** first:
-
-```bash
-POST {{auth_url}}/oauth/token?grant_type=client_credentials
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/Access_token.png)
-
-Use Basic auth with `clientid` / `clientsecret`. Its post-response script writes `bearer_token` into the environment. Tokens expire after a few hours — rerun this request whenever other requests start returning `401`.
-
-💡 Do not add an `Authorization` header manually anywhere in the collection. Set the request's **Auth** tab to Bearer with `{{bearer_token}}` and let Bruno build the header; adding both produces a malformed value and an authentication-format error.
-
-</details>
-
----
-
-## 39.5 Create a Configuration and Virtual Deployment
-
-<details class="qa"><summary>Python</summary>
+### 39.5.2 Create a Configuration and Virtual Deployment
 
 Look up the scenario, create a configuration for it, then create a virtual deployment and wait for it to run:
 
@@ -311,49 +299,7 @@ print("Deployment URL:", DEPLOYMENT_URL)
 
 A `404` on the scenario means Tabular AI is not available in this landscape — stop here, because nothing downstream will work.
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Run the requests in the **`1. AI Core`** folder in order.
-
-**1. GET Scenario - tabular-orchestration** — expect `200`. A `404` means Tabular AI is not available in this landscape, so stop here.
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_scenario.png)
-
-**2. GET Executables - tabular-orchestration** — expect `200` with the executable list.
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_executables.png)
-
-**3. POST Create Configuration** — expect `201`. Copy the returned `id`.
-
-![img](images/ai-core-tabular-ai-orchestration/img/create_configuration.png)
-
-**4. POST Create Virtual Deployment** — expect `201`. Its post-response script writes `deployment_id` into the environment.
-
-**Body (JSON):**
-
-```json
-{
-  "configurationId": "<id from step 3>"
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/Create_Virtual_deployment.png)
-
-**5. GET Virtual Deployment status** — poll until the status is `RUNNING`.
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_virtual_deployment_status.png)
-
-💡 The collection ships with a hardcoded `configurationId` and a leftover `deployment_id` from whoever exported it. Replace the `configurationId` with the one you created in step 3, and let step 4 overwrite `deployment_id`. Predictions against a deployment that is not yet `RUNNING` will fail.
-
-</details>
-
----
-
-## 39.6 Register the Data Destination
-
-<details class="qa"><summary>Python</summary>
+### 39.5.3 Register the Data Destination
 
 The data destination tells the Context Registry where your dataset lives:
 
@@ -427,64 +373,7 @@ if status not in (200, 201, 202, 204, 409):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/16.png)
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Run **`2. Context Registry (Pre-step)` → `1. Register Data Destination`**, then **`1b. Get Data Destination status`** and wait until it reports a ready state.
-
-**URL:**
-
-```bash
-PUT {{ai_api_url}}/v2/admin/tcr/dataDestinations/{{test_prefix}}-platform-test-dd
-```
-
-**Headers:**
-
-```
-Authorization: Bearer {{bearer_token}}
-Content-Type: application/json
-AI-Resource-Group: default
-x-aicore-service-plan: sap-internal
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/register_data_destination.png)
-
-Read the destination back to check its status:
-
-```bash
-GET {{ai_api_url}}/v2/admin/tcr/dataDestinations/{{test_prefix}}-platform-test-dd
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_data_destination.png)
-
-💡 A `RBAC: access denied` here means your credentials or resource group lack Context Registry permissions — check the `AI-Resource-Group` and `x-aicore-service-plan` headers against a working request before assuming the URL is wrong.
-
-</details>
-
----
-## 39.7 Subject Pattern Configuration in HANA Data Lake
-
-If the resource group certificate is not yet registered in the HANA Data Lake Files instance, configure the subject patterns before registering the Tabular Artifact.
-
-**1. Go to the HANA Data Lake Files instance in SAP HANA Cloud Central and click `Manage Configuration`.**
-
-![img](images/ai-core-tabular-ai-orchestration/img/10.png)
-
-**2. Click the `Data Lake Files` tab.**
-
-![img](images/ai-core-tabular-ai-orchestration/img/11.png)
-
-**3. Go to `Authorizations` and create the required User Role Authorizations, ensuring that the subject patterns are filled in.**
-
-![img](images/ai-core-tabular-ai-orchestration/img/12.png)
-10. Free deployment capacity in the resource group. Virtual deployments count against the deployment quota, so clean up unused deployments before starting.
-
----
-
-## 39.8 Register the Tabular Artifact
-
-<details class="qa"><summary>Python</summary>
+### 39.5.4 Register the Tabular Artifact
 
 The artifact points at the specific file within the destination and declares its schema:
 
@@ -548,9 +437,329 @@ if status != 200:
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/17.png)
 
-</details>
+### 39.5.5 Register the Scenario Configuration
 
-<details class="qa"><summary>Bruno</summary>
+The scenario configuration is the named object that prediction requests reference:
+
+```python
+scm_body = {
+    "tabularArtifacts": [
+        {
+            "name": ARTIFACT_NAME
+        }
+    ]
+}
+
+scenario_config_url = f"{TCR}/scenarioConfigurations/{SCENARIO_CONFIG_NAME}"
+
+status, body = tcr_call(
+    "PUT",
+    scenario_config_url,
+    scm_body,
+    expected=(200, 201, 202, 204, 409),
+)
+
+print("PUT status:", status)
+show(body)
+
+if status not in (200, 201, 202, 204, 409):
+    raise RuntimeError("Scenario Configuration registration failed.")
+```
+![img](images/ai-core-tabular-ai-orchestration/img/18.png)
+
+### 39.5.6 Run Predictions
+
+Send a small table with the cells to predict marked `[PREDICT]`, and declare those columns in `targetColumns`:
+
+```python
+PREDICT_URL = f"{BASE_URL}/v2/inference/deployments/{deployment_id}/predict"
+
+QUERY_COLUMNS = {
+    "Car Brand": ["Hyundai", "Maruti", "Tata"],
+    "Model": ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
+    "Price": ["330399", "350199", "229199"],
+    "Model Year": ["2016", "2011", "2011"],
+    "Location": ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
+    "Fuel": [
+    "[PREDICT]",
+    "Petrol",
+    "Petrol"
+]
+}
+PREDICT_HEADERS = {
+    "Authorization": f"Bearer {TOKEN}",
+    "AI-Resource-Group": RESOURCE_GROUP,
+    "Content-Type": "application/json",
+    
+}
+TARGET_COLUMNS = [{
+    "name": "Location",
+    "predictionPlaceholder": "[PREDICT]",
+    "taskType": "classification"
+}]
+
+def build_payload(context_config=None, columns=None, target_columns=None):
+    payload = {
+        "modelName": MODEL_NAME,
+        "scenarioConfigName": SCENARIO_CONFIG_NAME,
+        "predictionConfig": {
+            "targetColumns": target_columns or TARGET_COLUMNS
+        },
+        "columns": columns or QUERY_COLUMNS
+    }
+    if context_config is not None:
+        payload["contextSelectionConfig"] = context_config
+    return payload
+
+result = requests.post(
+    PREDICT_URL,
+    headers=PREDICT_HEADERS,
+    json=build_payload({"strategy": "random"}),
+    timeout=120,
+)
+
+print("Status:", result.status_code)
+print("Response:", result.text)
+
+show(result)
+```
+![img](images/ai-core-tabular-ai-orchestration/img/19.png)
+
+#### Summarize Predictions:
+
+```python
+def summarize(result, column="Location"):
+
+    if hasattr(result, "json"):
+        result = result.json()
+
+    if not isinstance(result, dict) or "predictions" not in result:
+        print("No predictions:", str(result)[:500])
+        return
+
+    meta = result.get("metadata", {})
+
+    print(
+        "context rows:", meta.get("num_rows"),
+        "| query rows:", meta.get("num_query_rows")
+    )
+
+    for i, row in enumerate(result["predictions"]):
+        for cand in row.get(column, []):
+            print(
+                f"row {i}: {cand.get('prediction')} "
+                f"(confidence {cand.get('confidence')})"
+            )
+summarize(result)
+```
+![img](images/ai-core-tabular-ai-orchestration/img/20.png)
+
+### 39.5.7 Compare Context Selection Strategies
+
+Only `contextSelectionConfig` changes between runs, so sweep it:
+
+```python
+STRATEGIES = [
+    ("random (default)", {"strategy": "random"}),
+    ("random, 100 rows", {"strategy": "random", "numRows": 100}),
+    ("random, 100000 rows", {"strategy": "random", "numRows": 100000}),
+    ("heuristic", {"strategy": "heuristic", "indexColumn": "idx"}),
+    ("auto", {"strategy": "auto"}),
+]
+
+runs = {}
+
+for label, cfg in STRATEGIES:
+    print(f"=== {label} ===")
+    out = call(
+        "POST",
+        PREDICT_URL,
+        build_payload(cfg),
+        expected=(200, 201, 400, 500)
+    )
+    runs[label] = out
+    summarize(out)
+    print()
+```
+![img](images/ai-core-tabular-ai-orchestration/img/21.png)
+
+#### Top K Predictions:
+```python
+topk_targets = [{
+    "name": "Location",
+    "predictionPlaceholder": "[PREDICT]",
+    "taskType": "classification",
+    "topK": 3
+}]
+
+topk_result = call(
+    "POST",
+    PREDICT_URL,
+    build_payload({"strategy": "random"}, target_columns=topk_targets),
+    expected=(200, 201, 400, 500)
+)
+
+summarize(topk_result)
+```
+![img](images/ai-core-tabular-ai-orchestration/img/22.png)
+```python
+INLINE_COLUMNS = {
+    "Car Brand": ["Hyundai", "Maruti", "Tata", "Hyundai", "Maruti"],
+    "Model": ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI", "EonERA", "Wagon R 1.0LXI"],
+    "Price": ["330399", "350199", "229199", "330399", "350199"],
+    "Model Year": ["2016", "2011", "2011", "2016", "2011"],
+    "Location": ["[PREDICT]", "[PREDICT]", "[PREDICT]", "Hyderabad", "Hyderabad"],
+    "Fuel": ["Petrol", "Petrol", "Petrol", "Petrol", "Petrol"]
+}
+
+inline = call(
+    "POST",
+    PREDICT_URL,
+    build_payload({"strategy": "none"}, columns=INLINE_COLUMNS),
+    expected=(200, 201, 400, 500)
+)
+
+runs["none, inline context"] = inline
+summarize(inline)
+```
+![img](images/ai-core-tabular-ai-orchestration/img/23.png)
+
+#### Side By Side Comparison:
+```python
+rows = []
+
+for label, out in runs.items():
+    if not isinstance(out, dict) or "predictions" not in out:
+        rows.append({"strategy": label, "context rows": None, "result": "failed"})
+        continue
+
+    meta = out.get("metadata", {})
+
+    for i, pred in enumerate(out["predictions"]):
+        top = (pred.get("Location") or [{}])[0]
+        rows.append({
+            "strategy": label,
+            "context rows": meta.get("num_rows"),
+            "query row": i,
+            "prediction": top.get("prediction"),
+            "confidence": top.get("confidence")
+        })
+
+comparison = pd.DataFrame(rows)
+display(comparison)
+
+if "prediction" in comparison.columns:
+    summary = (
+        comparison
+        .groupby("strategy")
+        .agg(
+            context_rows=("context rows", "first"),
+            distinct_predictions=("prediction", "nunique"),
+            mean_confidence=("confidence", "mean")
+        )
+        .sort_values("mean_confidence", ascending=False)
+    )
+    display(summary)
+```
+![img](images/ai-core-tabular-ai-orchestration/img/24.png)
+What to look for: retrieval-aware strategies should produce more differentiated predictions and higher confidence than `random`. If they do not, the retrieval is not adding value for this query set — which is itself a useful result.
+
+---
+
+## 39.6 Bruno
+
+### 39.6.1 Environment Variables Setup
+
+Open the `TabularAI` collection in Bruno and select your environment. The environment holds:
+
+| Variable | Source |
+|---|---|
+| `clientid` | AI Core service key |
+| `clientsecret` | AI Core service key (stored as a secret, so it is not shipped with the collection) |
+| `auth_url` | service key `url` |
+| `ai_api_url` | service key `serviceurls.AI_API_URL` |
+| `test_prefix` | your unique prefix for object names |
+| `bearer_token` | written automatically by `GET Bearer Token` |
+| `deployment_id` | written automatically by `POST Create Virtual Deployment` |
+
+Run **`GET Bearer Token`** first:
+
+```bash
+POST {{auth_url}}/oauth/token?grant_type=client_credentials
+```
+
+![img](images/ai-core-tabular-ai-orchestration/img/Access_token.png)
+
+Use Basic auth with `clientid` / `clientsecret`. Its post-response script writes `bearer_token` into the environment. Tokens expire after a few hours — rerun this request whenever other requests start returning `401`.
+
+💡 Do not add an `Authorization` header manually anywhere in the collection. Set the request's **Auth** tab to Bearer with `{{bearer_token}}` and let Bruno build the header; adding both produces a malformed value and an authentication-format error.
+
+### 39.6.2 Create a Configuration and Virtual Deployment
+
+Run the requests in the **`1. AI Core`** folder in order.
+
+**1. GET Scenario - tabular-orchestration** — expect `200`. A `404` means Tabular AI is not available in this landscape, so stop here.
+
+![img](images/ai-core-tabular-ai-orchestration/img/get_scenario.png)
+
+**2. GET Executables - tabular-orchestration** — expect `200` with the executable list.
+
+![img](images/ai-core-tabular-ai-orchestration/img/get_executables.png)
+
+**3. POST Create Configuration** — expect `201`. Copy the returned `id`.
+
+![img](images/ai-core-tabular-ai-orchestration/img/create_configuration.png)
+
+**4. POST Create Virtual Deployment** — expect `201`. Its post-response script writes `deployment_id` into the environment.
+
+**Body (JSON):**
+
+```json
+{
+  "configurationId": "<id from step 3>"
+}
+```
+
+![img](images/ai-core-tabular-ai-orchestration/img/Create_Virtual_deployment.png)
+
+**5. GET Virtual Deployment status** — poll until the status is `RUNNING`.
+
+![img](images/ai-core-tabular-ai-orchestration/img/get_virtual_deployment_status.png)
+
+💡 The collection ships with a hardcoded `configurationId` and a leftover `deployment_id` from whoever exported it. Replace the `configurationId` with the one you created in step 3, and let step 4 overwrite `deployment_id`. Predictions against a deployment that is not yet `RUNNING` will fail.
+
+### 39.6.3 Register the Data Destination
+
+Run **`2. Context Registry (Pre-step)` → `1. Register Data Destination`**, then **`1b. Get Data Destination status`** and wait until it reports a ready state.
+
+**URL:**
+
+```bash
+PUT {{ai_api_url}}/v2/admin/tcr/dataDestinations/{{test_prefix}}-platform-test-dd
+```
+
+**Headers:**
+
+```
+Authorization: Bearer {{bearer_token}}
+Content-Type: application/json
+AI-Resource-Group: default
+x-aicore-service-plan: sap-internal
+```
+
+![img](images/ai-core-tabular-ai-orchestration/img/register_data_destination.png)
+
+Read the destination back to check its status:
+
+```bash
+GET {{ai_api_url}}/v2/admin/tcr/dataDestinations/{{test_prefix}}-platform-test-dd
+```
+
+![img](images/ai-core-tabular-ai-orchestration/img/get_data_destination.png)
+
+💡 A `RBAC: access denied` here means your credentials or resource group lack Context Registry permissions — check the `AI-Resource-Group` and `x-aicore-service-plan` headers against a working request before assuming the URL is wrong.
+
+### 39.6.4 Register the Tabular Artifact
 
 Run **`2. Register Tabular Artifact`**, then **`2b. Get Tabular Artifact status`** until it reports registered.
 
@@ -643,45 +852,7 @@ Your resource group's certificate is not authorized in the HDL instance. This ca
 
 Access works, but the file is not at that path — correct `path` and re-register. If the artifact name already exists from the failed attempt, delete it first using the request in the `Others` folder.
 
-</details>
-
----
-
-## 39.9 Register the Scenario Configuration
-
-<details class="qa"><summary>Python</summary>
-
-The scenario configuration is the named object that prediction requests reference:
-
-```python
-scm_body = {
-    "tabularArtifacts": [
-        {
-            "name": ARTIFACT_NAME
-        }
-    ]
-}
-
-scenario_config_url = f"{TCR}/scenarioConfigurations/{SCENARIO_CONFIG_NAME}"
-
-status, body = tcr_call(
-    "PUT",
-    scenario_config_url,
-    scm_body,
-    expected=(200, 201, 202, 204, 409),
-)
-
-print("PUT status:", status)
-show(body)
-
-if status not in (200, 201, 202, 204, 409):
-    raise RuntimeError("Scenario Configuration registration failed.")
-```
-![img](images/ai-core-tabular-ai-orchestration/img/18.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
+### 39.6.5 Register the Scenario Configuration
 
 Run **`3. Register Scenario Configurations`**, then **`3b. Get Scenario Configuration status`** until it is ready.
 
@@ -707,102 +878,7 @@ Check the status:
 
 💡 This name must match the `scenarioConfigName` used by the prediction requests, which is built from `{{test_prefix}}`. If you change `test_prefix` between registration and prediction, the prediction will fail to find the configuration.
 
-</details>
-
----
-
-## 39.10 Run Predictions
-
-<details class="qa"><summary>Python</summary>
-
-Send a small table with the cells to predict marked `[PREDICT]`, and declare those columns in `targetColumns`:
-
-```python
-PREDICT_URL = f"{BASE_URL}/v2/inference/deployments/{deployment_id}/predict"
-
-QUERY_COLUMNS = {
-    "Car Brand": ["Hyundai", "Maruti", "Tata"],
-    "Model": ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
-    "Price": ["330399", "350199", "229199"],
-    "Model Year": ["2016", "2011", "2011"],
-    "Location": ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
-    "Fuel": [
-    "[PREDICT]",
-    "Petrol",
-    "Petrol"
-]
-}
-PREDICT_HEADERS = {
-    "Authorization": f"Bearer {TOKEN}",
-    "AI-Resource-Group": RESOURCE_GROUP,
-    "Content-Type": "application/json",
-    
-}
-TARGET_COLUMNS = [{
-    "name": "Location",
-    "predictionPlaceholder": "[PREDICT]",
-    "taskType": "classification"
-}]
-
-def build_payload(context_config=None, columns=None, target_columns=None):
-    payload = {
-        "modelName": MODEL_NAME,
-        "scenarioConfigName": SCENARIO_CONFIG_NAME,
-        "predictionConfig": {
-            "targetColumns": target_columns or TARGET_COLUMNS
-        },
-        "columns": columns or QUERY_COLUMNS
-    }
-    if context_config is not None:
-        payload["contextSelectionConfig"] = context_config
-    return payload
-
-result = requests.post(
-    PREDICT_URL,
-    headers=PREDICT_HEADERS,
-    json=build_payload({"strategy": "random"}),
-    timeout=120,
-)
-
-print("Status:", result.status_code)
-print("Response:", result.text)
-
-show(result)
-```
-![img](images/ai-core-tabular-ai-orchestration/img/19.png)
-
-## 39.11 Summarize Predictions:
-
-```python
-def summarize(result, column="Location"):
-
-    if hasattr(result, "json"):
-        result = result.json()
-
-    if not isinstance(result, dict) or "predictions" not in result:
-        print("No predictions:", str(result)[:500])
-        return
-
-    meta = result.get("metadata", {})
-
-    print(
-        "context rows:", meta.get("num_rows"),
-        "| query rows:", meta.get("num_query_rows")
-    )
-
-    for i, row in enumerate(result["predictions"]):
-        for cand in row.get(column, []):
-            print(
-                f"row {i}: {cand.get('prediction')} "
-                f"(confidence {cand.get('confidence')})"
-            )
-summarize(result)
-```
-![img](images/ai-core-tabular-ai-orchestration/img/20.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
+### 39.6.6 Run Predictions
 
 Run **`3. Tabular Orchestration` → `1. Get predictions`**.
 
@@ -845,125 +921,7 @@ POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
 
 `modelName` comes from the folder-level variable — change it there (right-click the folder → **Settings** → **Vars**) to try a different tabular model, for example a smaller `sap-rpt` variant.
 
-</details>
-
----
-
-## 39.12 Compare Context Selection Strategies
-
-<details class="qa"><summary>Python</summary>
-
-Only `contextSelectionConfig` changes between runs, so sweep it:
-
-```python
-STRATEGIES = [
-    ("random (default)", {"strategy": "random"}),
-    ("random, 100 rows", {"strategy": "random", "numRows": 100}),
-    ("random, 100000 rows", {"strategy": "random", "numRows": 100000}),
-    ("heuristic", {"strategy": "heuristic", "indexColumn": "idx"}),
-    ("auto", {"strategy": "auto"}),
-]
-
-runs = {}
-
-for label, cfg in STRATEGIES:
-    print(f"=== {label} ===")
-    out = call(
-        "POST",
-        PREDICT_URL,
-        build_payload(cfg),
-        expected=(200, 201, 400, 500)
-    )
-    runs[label] = out
-    summarize(out)
-    print()
-```
-![img](images/ai-core-tabular-ai-orchestration/img/21.png)
-
-## 39.13 Top K Predictions:
-```python
-topk_targets = [{
-    "name": "Location",
-    "predictionPlaceholder": "[PREDICT]",
-    "taskType": "classification",
-    "topK": 3
-}]
-
-topk_result = call(
-    "POST",
-    PREDICT_URL,
-    build_payload({"strategy": "random"}, target_columns=topk_targets),
-    expected=(200, 201, 400, 500)
-)
-
-summarize(topk_result)
-```
-![img](images/ai-core-tabular-ai-orchestration/img/22.png)
-```python
-INLINE_COLUMNS = {
-    "Car Brand": ["Hyundai", "Maruti", "Tata", "Hyundai", "Maruti"],
-    "Model": ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI", "EonERA", "Wagon R 1.0LXI"],
-    "Price": ["330399", "350199", "229199", "330399", "350199"],
-    "Model Year": ["2016", "2011", "2011", "2016", "2011"],
-    "Location": ["[PREDICT]", "[PREDICT]", "[PREDICT]", "Hyderabad", "Hyderabad"],
-    "Fuel": ["Petrol", "Petrol", "Petrol", "Petrol", "Petrol"]
-}
-
-inline = call(
-    "POST",
-    PREDICT_URL,
-    build_payload({"strategy": "none"}, columns=INLINE_COLUMNS),
-    expected=(200, 201, 400, 500)
-)
-
-runs["none, inline context"] = inline
-summarize(inline)
-```
-![img](images/ai-core-tabular-ai-orchestration/img/23.png)
-
-## 39.14 Side By Side Comparison:
-```python
-rows = []
-
-for label, out in runs.items():
-    if not isinstance(out, dict) or "predictions" not in out:
-        rows.append({"strategy": label, "context rows": None, "result": "failed"})
-        continue
-
-    meta = out.get("metadata", {})
-
-    for i, pred in enumerate(out["predictions"]):
-        top = (pred.get("Location") or [{}])[0]
-        rows.append({
-            "strategy": label,
-            "context rows": meta.get("num_rows"),
-            "query row": i,
-            "prediction": top.get("prediction"),
-            "confidence": top.get("confidence")
-        })
-
-comparison = pd.DataFrame(rows)
-display(comparison)
-
-if "prediction" in comparison.columns:
-    summary = (
-        comparison
-        .groupby("strategy")
-        .agg(
-            context_rows=("context rows", "first"),
-            distinct_predictions=("prediction", "nunique"),
-            mean_confidence=("confidence", "mean")
-        )
-        .sort_values("mean_confidence", ascending=False)
-    )
-    display(summary)
-```
-![img](images/ai-core-tabular-ai-orchestration/img/24.png)
-What to look for: retrieval-aware strategies should produce more differentiated predictions and higher confidence than `random`. If they do not, the retrieval is not adding value for this query set — which is itself a useful result.
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
+### 39.6.7 Compare Context Selection Strategies
 
 The numbered requests in **`3. Tabular Orchestration`** each set a different `contextSelectionConfig`. They all use the same URL — only the body changes:
 
@@ -971,7 +929,7 @@ The numbered requests in **`3. Tabular Orchestration`** each set a different `co
 POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
 ```
 
-### 1. Random strategy, extra placeholder in an undeclared column
+#### 1. Random strategy, extra placeholder in an undeclared column
 
 `Fuel` contains a `[PREDICT]` but is not listed in `targetColumns`, so it is returned untouched.
 
@@ -1004,7 +962,7 @@ POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
 
 ![img](images/ai-core-tabular-ai-orchestration/img/get_predictions.png)
 
-### 2. Random strategy with a small context (`numRows: 100`)
+#### 2. Random strategy with a small context (`numRows: 100`)
 
 ```json
 {
@@ -1036,7 +994,7 @@ POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
 
 ![img](images/ai-core-tabular-ai-orchestration/img/2.png)
 
-### 3. Random strategy with a row count above the model limit (`numRows: 100000`)
+#### 3. Random strategy with a row count above the model limit (`numRows: 100000`)
 
 ```json
 {
@@ -1068,7 +1026,7 @@ POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
 
 ![img](images/ai-core-tabular-ai-orchestration/img/3.png)
 
-### 4. Top-K candidate values per cell (`topK: 3`)
+#### 4. Top-K candidate values per cell (`topK: 3`)
 
 `topK` is a *prediction* option, not a context strategy — it returns the three most likely values for each cell instead of one.
 
@@ -1099,7 +1057,7 @@ POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
 
 ![img](images/ai-core-tabular-ai-orchestration/img/4.png)
 
-### 5. Random strategy, all context columns known
+#### 5. Random strategy, all context columns known
 
 ```json
 {
@@ -1130,7 +1088,7 @@ POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
 
 ![img](images/ai-core-tabular-ai-orchestration/img/5.png)
 
-### 6. Heuristic strategy (requires `indexColumn`)
+#### 6. Heuristic strategy (requires `indexColumn`)
 
 ```json
 {
@@ -1164,7 +1122,7 @@ POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
 
 ⚠️ `indexColumn` belongs inside `contextSelectionConfig`. Omitting it returns `Value error, 'indexColumn' is required when strategy is 'heuristic'`, and placing it under `predictionConfig` returns `Extra inputs are not permitted`.
 
-### 7. Auto strategy
+#### 7. Auto strategy
 
 ```json
 {
@@ -1195,7 +1153,7 @@ POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
 
 ![img](images/ai-core-tabular-ai-orchestration/img/7.png)
 
-### 8. No retrieval, with context rows supplied inline
+#### 8. No retrieval, with context rows supplied inline
 
 The last two rows have a known `Location` and act as the context; the first three are the query rows.
 
@@ -1228,7 +1186,7 @@ The last two rows have a known `Location` and act as the context; the first thre
 
 ![img](images/ai-core-tabular-ai-orchestration/img/8.png)
 
-### 9. No retrieval, without context rows — expected to fail
+#### 9. No retrieval, without context rows — expected to fail
 
 ```json
 {
@@ -1261,11 +1219,9 @@ The last two rows have a known `Location` and act as the context; the first thre
 
 ⚠️ `strategy: "none"` disables retrieval, but the tabular model still requires at least two context rows. Without them the request fails with `Not enough context rows provided. Minimum is 2.` — this is expected behaviour, not a defect.
 
-</details>
-
 ---
 
-## 39.15 Summary
+## 39.7 Summary
 
 In this tutorial, you ran the complete Tabular AI flow in SAP AI Core and compared its context selection strategies:
 

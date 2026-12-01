@@ -2,14 +2,18 @@
 
 *This tutorial demonstrates how to use SAP AI Core Custom Evaluation to benchmark Large Language Models (LLMs) using **Orchestration Registry**. It guides you through  environment setup, configuration creation, execution, and result analysis in a unified and simplified workflow.*
 
+> **How this chapter is laid out:** shared steps first (31.1–31.2), then one part per tool, each with all of that tool's steps in order: 31.3 SAP AI Launchpad, 31.4 Python, 31.5 Bruno. Follow the part for your tool.
+
 It extends the Quick Start tutorial and is intended for Application Developers and Data Scientists who already know the basics of GenAI workflows in SAP AI Core.
 
 ## You will learn
+
 - How to prepare and organize datasets for evaluation.
 - How to configure and run evaluations in SAP AI Core.
 - How to analyze and interpret aggregated evaluation results.
 
 ## Prerequisites
+
 1. **BTP Account**  
    Set up your SAP Business Technology Platform (BTP) account.  
    [Create a BTP Account](https://developers.sap.com/group.btp-setup.html)
@@ -41,514 +45,7 @@ Download [requirements.txt](https://github.com/sap-tutorials/Tutorials/blob/mast
 This tutorial which showcases how a user can use AI Core custom evaluation to benchmark their large language models, evaluate orchestration configuration or prompts for their use case.
 It uses publicly available [MedicationQA dataset](https://langtest.org/docs/pages/benchmarks/medical/medicationqa/) which consists of commonly asked consumer questions about medications. The workload computes industry standard metrics to check the reliability of the response generate by llm.
 
-## 31.1 Environment Variables Setup
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-- Navigate to your SAP AI Core Launchpad.
-
-- In the Workspaces section, click on "Add" to create a new workspace.
-    - A workspace in SAP AI Core is a logical container that holds your resources (like models and pipelines) and provides the isolation needed for your projects.
-
-- When prompted, enter your AI Core credentials (such as Client ID, Client Secret, and Base URL).
-    - Note: If you're unsure about where to find these credentials, refer to this [guide](https://developers.sap.com/tutorials/ai-core-generative-ai.html#1c4f36d7-f345-4822-be00-c15f133ff7d8). 
-
-- Once the workspace is successfully created, select your desired Resource Group to begin the evaluation process.
-
-Refer to the screenshot below for guidance:
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_34.png)
-
-</details>
-
-<details class="qa"><summary>Python</summary>
-
-- Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the .ipynb extension (e.g., custom_evaluation.ipynb).
-- Create a **.env** file in the root directory of your project.
-- Add your **AI Core** and **AWS credentials** as shown below.
-
-```env
-# AICORE CREDENTIALS
-AICORE_CLIENT_ID=<AICORE CLIENT ID>  
-AICORE_CLIENT_SECRET=<AICORE CLIENT SECRET>
-AICORE_AUTH_URL=<AICORE AUTH URL>
-AICORE_BASE_URL=<AICORE BASE URL>
-AICORE_RESOURCE_GROUP=<AICORE RESOURCE GROUP>
-
-# AWS CREDENTIALS
-AWS_ACCESS_KEY=<AWS ACCESS KEY>
-AWS_BUCKET_ID=<AWS BUCKET ID>
-AWS_REGION=<AWS REGION>
-AWS_SECRET_ACCESS_KEY=<AWS SECRET ACCESS KEY> 
-
-# ORCHESTRATION DEPLOYMENT URL
-DEPLOYMENT_URL=<DEPLOYMENT URL>
-```
-
-**Note:** Replace placeholders (e.g., CLIENT_ID, CLIENT_SECRET, etc) with your actual environment credentials.
-
-Refer to the below screenshot for clarity:
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_1.png)
-
-### Install Dependencies
-
-Install the required packages using the [requirements.txt](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-genaihub-evaluation-comprehensive/img/requirements.txt) file you downloaded in the Prerequisites section.
-```bash
-pip install -r requirements.txt
-```
-### Connect to AI Core Instance
-
-Once the environment variables are set and dependencies are installed, run the following code to connect to your instance:
-
-```PYTHON
-# Loading the credentials from the env file
-from gen_ai_hub.proxy.gen_ai_hub_proxy import GenAIHubProxyClient
-from dotenv import load_dotenv
-import os
-
-load_dotenv(override=True)
-
-# Fetching environment variables
-AICORE_BASE_URL = os.getenv("AICORE_BASE_URL")
-AICORE_RESOURCE_GROUP = os.getenv("AICORE_RESOURCE_GROUP")
-AICORE_AUTH_URL = os.getenv("AICORE_AUTH_URL")
-AICORE_CLIENT_ID = os.getenv("AICORE_CLIENT_ID")
-AICORE_CLIENT_SECRET = os.getenv("AICORE_CLIENT_SECRET")
-
-AWS_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY")
-AWS_BUCKET_ID = os.getenv("AWS_BUCKET_ID")
-AWS_REGION = os.getenv("AWS_REGION")
-AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
-DEPLOYMENT_URL = os.getenv("DEPLOYMENT_URL")
-
-# Initializing the GenAIHubProxyClient
-client = GenAIHubProxyClient(
-    base_url=AICORE_BASE_URL,
-    auth_url=AICORE_AUTH_URL,
-    client_id=AICORE_CLIENT_ID,
-    client_secret=AICORE_CLIENT_SECRET,
-    resource_group=AICORE_RESOURCE_GROUP
-)
-```
-
-**NOTE:** 
-- Ensure the **requirements.txt** installation completes successfully before running the code.
-- If you face any issues, recheck your **.env** values and installed packages.
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-- Download the [Bruno_collections](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-genaihub-evaluation-comprehensive/img/AI_Core.json) file
-
-- please follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your environment, refer step - **Set Up Your Environment and Configure Access** and proceed till generating the token
-
-</details>
-
-## 31.2 Preparing Dataset Files
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-> **Note:** This step involves local setup using Python and does not require any action on the SAP AI Launchpad.
-
-</details>
-
-<details class="qa"><summary>Python</summary>
-
-In this step, the evaluation notebook dynamically detects the dataset file from a predefined folder structure.
-You are not required to hardcode the dataset filename.
-
-```Python
-import os
-import json
-
-def get_dataset_file_name(folder_path):
-    """
-    Retrieves the name of the first file in the specified folder.
-    """
-    if not os.path.isdir(folder_path):
-        print(f"The folder path '{folder_path}' does not exist.")
-        return None
-
-    items_in_folder = os.listdir(folder_path)
-
-    for item in items_in_folder:
-        item_path = os.path.join(folder_path, item)
-        if os.path.isfile(item_path):
-            return item
-
-    print(f"No files were found in the folder '{folder_path}'.")
-    return None
-
-# --- MAIN EXECUTION ---
-DATASET_FOLDER = "../DATASET"
-
-DATASET_NAME = get_dataset_file_name(DATASET_FOLDER)
-
-if DATASET_NAME:
-    print(f"Dataset name: {DATASET_NAME}")
-else:
-    print("Missing run or dataset file.")
-    raise SystemExit("Exiting due to missing run/dataset file.")
-```
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_py_dtst.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-> **Note:** This step involves local setup using Python and does not require any action on Bruno.
-
-</details>
-
-## 31.3 Registering an Object Store Secret in AI Core
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-- Open the **SAP AI Core Launchpad** and navigate to the **Administration** tab.
-- Select the **Object Store** section from the left-hand menu.
-- Click on **“Add”** to register a new object store secret.
-- Fill in the required bucket details as shown in the screenshot below.
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_33.png)
-
-In the **Secret** field, use the following structure to provide your AWS credentials:
-
-```json
-{
-    "AWS_ACCESS_KEY_ID": "Enter Your value",
-    "AWS_SECRET_ACCESS_KEY": "Enter Your value"
-}
-```
-
-</details>
-
-<details class="qa"><summary>Python</summary>
-
-To make your evaluation files available for AI Core orchestration, you need to:
-
-- Upload them to an object store (e.g., AWS S3).
-- Register the object store secret in AI Core.
-
-### **Setup Authentication and Headers**
-
-First, define the authentication headers for AI Core REST API calls.
-
-```PYTHON
-def _get_headers():
-    headers = {
-        "Authorization": client.get_ai_core_token(),
-        "AI-Resource-Group": AICORE_RESOURCE_GROUP,
-        "Content-Type": "application/json",
-    }
-    return headers
-```
-
-### **Register Object Store Secret in AI Core**
-
-Register your S3 bucket and credentials as a secret.
-
-```PYTHON
-# Register S3 secret with AI Core which will be used an input source 
-import requests
-import json
-import logging
-
-def delete_oss_secret(oss_name=""):
-    headers = _get_headers()
-    
-    DELETE_SECRETS_ENDPOINT = f'/v2/admin/objectStoreSecrets/{oss_name}'
-    request_url = f"{AICORE_BASE_URL}{DELETE_SECRETS_ENDPOINT}"
-    
-    try:
-        response = requests.delete(request_url, headers=headers, timeout=120)
-        if response.status_code == 202:
-            print(f"Successfully deleted object store secret: {oss_name}")
-        elif response.status_code == 404:
-            print(f"Object store secret not found: {oss_name}. It may not exist.")
-        else:
-            logging.error(f"Failed to delete object store secret: {oss_name}, Status Code: {response.status_code}")
-    except Exception as e:
-        logging.error(f"Error occurred while attempting to delete object store secret: {e}")
-        raise
-
-def register_oss_secret(oss_name="", path_prefix=""):
-    headers = _get_headers()
-    
-    POST_SECRETS_ENDPOINT = '/v2/admin/objectStoreSecrets'
-    request_url = f"{AICORE_BASE_URL}{POST_SECRETS_ENDPOINT}"
-    
-    request_body = {
-        "name": oss_name,
-        "data": {
-            "AWS_ACCESS_KEY_ID": AWS_ACCESS_KEY,
-            "AWS_SECRET_ACCESS_KEY": AWS_SECRET_ACCESS_KEY
-        },
-        "type": "S3",
-        "bucket": AWS_BUCKET_ID,
-        "endpoint": "s3-eu-central-1.amazonaws.com",
-        "region": AWS_REGION,
-        "pathPrefix": path_prefix,
-        "verifyssl": "0",
-        "usehttps": "1",
-    }
-    try:
-        response = requests.post(
-            request_url, headers=headers, data=json.dumps(request_body), timeout=120
-        )
-        result = response.json()
-        return result
-    except:
-        logging.error("Error occurred while attempting to create object store secret")
-        raise
-        
-delete_oss_secret(oss_name="default")
-delete_oss_secret(oss_name="genai-simplified-notebook")
-        
-register_oss_secret(oss_name="default", path_prefix="")
-register_oss_secret(oss_name="genai-simplified-notebook", path_prefix="")
-```
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_objsec.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Generic secrets securely store AWS S3 credentials required for document access
-
-•	Expand **objectStoreSecrets** under admin and select create a secret request
-
-Use the below payload to create a secret for AWS S3 with NoAuthentication as authentication type.
-
-```CODE
-{
-    "name": "genai-data",
-    "data": {
-        "AWS_ACCESS_KEY_ID": "<access key id>",
-        "AWS_SECRET_ACCESS_KEY": "<secret access key>", 
-    },
-    "type": "S3",
-    "bucket": "<bucket>",
-    "endpoint": "<url>",
-    "region": "<region>",
-    "pathPrefix": ""    
-    }
-```
-• Ensure that all values in the data dictionary are Base64-encoded as per AWS S3 credential requirements
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br01.png)
-
-</details>
-
-> ⚠️ **Important Note (Must Read)**
->
-> - You must **create an object store secret** with a user defined name (for eg: default) to store **output artifacts** from orchestration runs. This is **mandatory**.
-> - For **input artifacts**, you may create additional object store secrets with different names if needed.
-> - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
-
-## 31.4 Upload and Register Dataset
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core.
-
-### **Register Uploaded Files as Artifact in AI Core**
-
-To register your evaluation dataset with SAP AI Core, you need to upload it as an artifact. Follow the instructions below using the **SAP AI Launchpad UI**.
-
----
-
-- Open the **SAP AI Core Launchpad**.
-- Navigate to the **Generative AI/Optimization/Artifacts** section to create dataset artifact.
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_19.png)
-
-- On the **Artifacts** section, click **add**.
-
----
-
-- On the **General Information** screen, enter the following:
-
-  - **Select Scenario:** `genai-evaluations`  
-  - **Name:** `genai-eval-test-data`  
-  - **Description:** `Demo artifacts for evaluation flow.`
-  - **Select Object Store:** `genai-data`
-  - **Sub-folder path:** `genaiEvaluation/<your-user-id>`
-
-   > 💡 Replace `<your-user-id>` with your **SAP BTP user ID** or the folder path in your object store where the evaluation files are uploaded.
-
-- On the **Labels** screen, click **“Add Label”** and provide the following:
-
-  - **Key:** `prompt-evaluation`  
-  - **Value:** `true`  
-  *(Note: The prefix `ext.ai.sap.com/` is automatically pre-filled in the UI.)*
-
-  ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_21.png)
-
-- Review all entered details carefully.
-- Click **“Add”** to complete the artifact registration.
-
-</details>
-
-<details class="qa"><summary>Python</summary>
-
-After creating the secret, organize your evaluation files into the eval/ folder testdata. Upload them to S3 and register as artifacts in AI Core.
-
-### **Upload Files to S3 Bucket**
-```python
-# uploading these files to Object store to register as an artifact inside ai core
-
-import boto3
-import os
-import uuid
-
-def upload_folder_to_s3(folder_path, bucket_name, s3_prefix=""):
-    """
-    Upload a folder to an S3 bucket recursively.
-
-    :param folder_path: The local folder path to upload.
-    :param bucket_name: The name of the S3 bucket.
-    :param s3_prefix: Optional prefix to use for the S3 keys (e.g., subfolder in the bucket).
-    """
-    s3_client = boto3.client(
-            's3',
-            aws_access_key_id=AWS_ACCESS_KEY,
-            aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
-            region_name=AWS_REGION
-            )
-
-    for root, dirs, files in os.walk(folder_path):
-        for file_name in files:
-            print("val of root is ", file_name)
-            local_path = os.path.join(root, file_name)
-            # Compute the relative path for the S3 key
-            relative_path = os.path.relpath(local_path, folder_path)
-            s3_key = os.path.join(s3_prefix, relative_path).replace("\\", "/")  # Ensure S3-compatible paths
-            print("val of s3 key is ", s3_key)
-            print(f"Uploading {local_path} to s3://{bucket_name}/{s3_key}")
-            
-            # Upload the file
-            s3_client.upload_file(local_path, bucket_name, s3_key)
-
-# Example usage
-folder_to_upload_testdata = "../DATASET"
-user_directory_prefix = "" # replace with your i-number as string here
-prefix_guid = user_directory_prefix if user_directory_prefix is not None else str(uuid.uuid4().hex)
-s3_testdata_prefix = f"genaiEvaluation/{prefix_guid}/testdata" # Leave empty for root of the bucket
-
-upload_folder_to_s3(folder_to_upload_testdata, AWS_BUCKET_ID, s3_testdata_prefix)
-input_artifact_path = f"ai://genai-simplified-notebook/genaiEvaluation/{prefix_guid}"
-```
- ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_5.png)
-
-### **Register Uploaded Files as Artifact in AI Core**
-
-```Python
-import requests
-import logging
-# Registering the uploaded files from AWS as artifacts to use inside configuration.
-
-def register_artifact():
-    headers = _get_headers()
-    
-    GET_ARTIFACTS_ENDPOINT = '/v2/lm/artifacts'
-    request_url = f"{AICORE_BASE_URL}{GET_ARTIFACTS_ENDPOINT}"
-    
-    request_body = {
-        "labels": [
-            {
-            "key": "ext.ai.sap.com/prompt-evaluation",
-            "value": "true"
-            }
-        ],
-        "name": "genai-eval-simplified-test-data",
-        "kind": "other",
-        "url": input_artifact_path, # input artifact path
-        "description": "demo artifacts for evaluation flow.",
-        "scenarioId": "genai-evaluations"
-    }
-    try:
-        response = requests.post(
-            request_url, headers=headers, data=json.dumps(request_body), timeout=120
-        )
-        result = response.json()
-        print(result)
-        return result['id']
-    except:
-        print("Error occurred while attempting to create an execution")
-        raise
-        
-artifact_id = register_artifact()
-```
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_6.png)
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Before registering a dataset artifact in Bruno, you must upload your CSV file to the SAP AI Core object store using the Dataset API.
-Bruno cannot upload files directly to S3; therefore, this step is required.
-
-**Prerequisites**
-
-    - An object store secret must already exist in your resource group.Typically, this is the default secret named **default**.
-
-    - The Dataset API currently supports:
-
-        - S3 object stores only
-
-        - CSV file uploads
-
-**Upload Your Dataset**
-
-Use the Dataset API – Upload File request in Bruno:
-
-```bash
-PUT:{{ai_api_url}}/v2/lm/dataset/files/{{secretName}}/{{datasetPath}}
-```
-
-**Headers**
-
-```json
-Authorization: Bearer {{token}}
-AI-Resource-Group: {{resourceGroup}}
-Content-Type: text/csv
-```
-
-**Body**
-
-Upload your .csv file directly as binary in Bruno’s Body 
-
-Example Path Values:
-
-    - secretName: default
-
-    - datasetPath: testdata/medicalqna_dataset.csv
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_br_dt.png)
-
-**Note:** 
-
-Save the ai://… URL — you will use this when creating the dataset artifact.
-
-**Register the Dataset Artifact**
-
-- Click  on **Register artifact** under lm -> artifacts in bruno collection to register the artifact
-
-```CODE
-{
-    "name": "aiconfig",
-    "kind": "dataset",
-    "url": "ai://default/testdata/medicalqna_dataset.csv",
-    "scenarioId": "genai-evaluations"
-}
-```
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br02.png)
-
-</details>
-
-## 31.5 Approach Selection – How to Provide Prompts (Read-Up)
+## 31.1 Approach Selection – How to Provide Prompts (Read-Up)
 
 In this evaluation workflow, prompts can be provided in two different ways.
 Before proceeding, understand the available approaches and choose the one that fits your requirement.
@@ -581,140 +78,7 @@ If you want reusable, versioned prompts that can be managed independently.
 
 If the prompt is specific to this evaluation and does not need reuse or versioning.
 
-## 31.6 Create a Prompt Template in Orchestration Registry
-
-In this tutorial, we will use the **Orchestration Registry (Inline Prompt)** approach.
-
-**Create Orchestration Registry Configuration**
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Go to Generative AI Hub → Orchestration → Orchestration Configurations
-
-- click create
-
-- In templating  add the system prompt
-
-```json
-List the benefits and side effects of the drug in the following consumer health question: {{?question}}.
-```
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_ail_or1.png)
-
-- select the model in model configuration and save the orchestration registry
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_ail_or2.png)
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_ail_or3.png)
-
-</details>
-
-<details class="qa"><summary>Python</summary>
-
-The following code defines a function `create_orchestration_registry_config()` that creates a new **Orchestration Configuration** in **Orchestration Registry**.
-
-```python
-def create_orchestration_registry_config():
-    headers = _get_headers()
-    prompt_template = {
-    "template": [
-      {
-        "role": "user",
-        "content": "List the benefits and side effects of the drug in the following consumer health question: {{?question}}."
-      }
-    ]
-    }
-    CREATE_ORCHESTRATION_REGISTRY = '/v2/registry/v2/orchestrationConfigs'
-    request_url = f"{AICORE_BASE_URL}{CREATE_ORCHESTRATION_REGISTRY}"
-    model_name,model_version=selected_models_str.split(":")
-    request_body = {
-      "name": "genai-eval-test",
-      "version": "1.0.0",
-      "scenario": "genai-evaluations",
-      "spec": {
-        "modules": {
-          "prompt_templating": {
-            "model": {
-              "name": model_name,
-              "version": model_version
-            },
-            "prompt": prompt_template
-          }
-        }
-      }
-    }
-    try:
-        response = requests.post(
-            request_url, headers=headers, data=json.dumps(request_body), timeout=120
-        )
-        if(response.status_code != 200):
-            print(response.json())
-            raise
-        result = response.json()
-        print(result)
-        return result['id']
-    except:
-        logging.error("Error occurred while attempting to create a orchestration registry id")
-        raise
-orchestration_registry_id = create_orchestration_registry_config()
-```
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_py_or1.png)
-
-**Note** : If you wish to use an existing orchestration config, skip executing this cell and add the orchestration config id in `orchestration_registry_id` string in the next cell.
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-You can paste this directly into a Bruno .bru file or create a new request inside Bruno.
-
-**Url:** 
-```bash
-POST {{AICORE_BASE_URL}}/v2/registry/v2/orchestrationConfigs
-```
-
-**headers:** 
-```
-{
-    Authorization: Bearer {{token}}
-    AI-Resource-Group: {{resource_group}}
-    Content-Type: application/json
-  }
-```
-
-**body:** 
-```json
-{
-  "name": "genai-eval-test",
-  "version": "1.0.0",
-  "scenario": "genai-evaluations",
-  "spec": {
-    "modules": {
-      "prompt_templating": {
-        "model": {
-          "name": "model_name",
-          "version": "model_version" 
-        },
-        "prompt": {
-          "template": [
-            {
-              "role": "user",
-              "content": "List the benefits and side effects of the drug in the following consumer health question: {{?question}}."
-            }
-          ],
-          "defaults": {}
-        }
-      }
-    }
-  }
-}
-```
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_br_or1.png)
-
-</details>
-
-## 31.7 Understanding Metrics (Pre-Read)
+## 31.2 Understanding Metrics (Pre-Read)
 
 Metrics determine how your model outputs are evaluated during an evaluation run. They define the scoring logic that SAP AI Core uses to compare models, measure quality, and validate improvements over time.
 
@@ -842,13 +206,121 @@ The system defines a structure for the judge prompts and users provide the metri
 
     - Evaluation service depends on this specific model version
 
-## 31.8 Providing Models and Metrics for Evaluation
+---
+
+## 31.3 SAP AI Launchpad
+
+### 31.3.1 Environment Variables Setup
+
+- Navigate to your SAP AI Core Launchpad.
+
+- In the Workspaces section, click on "Add" to create a new workspace.
+    - A workspace in SAP AI Core is a logical container that holds your resources (like models and pipelines) and provides the isolation needed for your projects.
+
+- When prompted, enter your AI Core credentials (such as Client ID, Client Secret, and Base URL).
+    - Note: If you're unsure about where to find these credentials, refer to this [guide](https://developers.sap.com/tutorials/ai-core-generative-ai.html#1c4f36d7-f345-4822-be00-c15f133ff7d8). 
+
+- Once the workspace is successfully created, select your desired Resource Group to begin the evaluation process.
+
+Refer to the screenshot below for guidance:
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_34.png)
+
+### 31.3.2 Preparing Dataset Files
+
+> **Note:** This step involves local setup using Python and does not require any action on the SAP AI Launchpad.
+
+### 31.3.3 Registering an Object Store Secret in AI Core
+
+- Open the **SAP AI Core Launchpad** and navigate to the **Administration** tab.
+- Select the **Object Store** section from the left-hand menu.
+- Click on **“Add”** to register a new object store secret.
+- Fill in the required bucket details as shown in the screenshot below.
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_33.png)
+
+In the **Secret** field, use the following structure to provide your AWS credentials:
+
+```json
+{
+    "AWS_ACCESS_KEY_ID": "Enter Your value",
+    "AWS_SECRET_ACCESS_KEY": "Enter Your value"
+}
+```
+
+> ⚠️ **Important Note (Must Read)**
+>
+> - You must **create an object store secret** with a user defined name (for eg: default) to store **output artifacts** from orchestration runs. This is **mandatory**.
+> - For **input artifacts**, you may create additional object store secrets with different names if needed.
+> - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
+
+### 31.3.4 Upload and Register Dataset
+
+After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core.
+
+#### **Register Uploaded Files as Artifact in AI Core**
+
+To register your evaluation dataset with SAP AI Core, you need to upload it as an artifact. Follow the instructions below using the **SAP AI Launchpad UI**.
+
+---
+
+- Open the **SAP AI Core Launchpad**.
+- Navigate to the **Generative AI/Optimization/Artifacts** section to create dataset artifact.
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_19.png)
+
+- On the **Artifacts** section, click **add**.
+
+---
+
+- On the **General Information** screen, enter the following:
+
+  - **Select Scenario:** `genai-evaluations`  
+  - **Name:** `genai-eval-test-data`  
+  - **Description:** `Demo artifacts for evaluation flow.`
+  - **Select Object Store:** `genai-data`
+  - **Sub-folder path:** `genaiEvaluation/<your-user-id>`
+
+   > 💡 Replace `<your-user-id>` with your **SAP BTP user ID** or the folder path in your object store where the evaluation files are uploaded.
+
+- On the **Labels** screen, click **“Add Label”** and provide the following:
+
+  - **Key:** `prompt-evaluation`  
+  - **Value:** `true`  
+  *(Note: The prefix `ext.ai.sap.com/` is automatically pre-filled in the UI.)*
+
+  ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_21.png)
+
+- Review all entered details carefully.
+- Click **“Add”** to complete the artifact registration.
+
+### 31.3.5 Create a Prompt Template in Orchestration Registry
+
+In this tutorial, we will use the **Orchestration Registry (Inline Prompt)** approach.
+
+**Create Orchestration Registry Configuration**
+
+Go to Generative AI Hub → Orchestration → Orchestration Configurations
+
+- click create
+
+- In templating  add the system prompt
+
+```json
+List the benefits and side effects of the drug in the following consumer health question: {{?question}}.
+```
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_ail_or1.png)
+
+- select the model in model configuration and save the orchestration registry
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_ail_or2.png)
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_ail_or3.png)
+
+### 31.3.6 Providing Models and Metrics for Evaluation
 
 Metrics determine how your model outputs are evaluated during an evaluation run. They define the scoring logic that SAP AI Core uses to compare models, measure quality, and validate improvements over time.
 
 Metrics must be supplied before creating an Evaluation Configuration.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
 
 In SAP AI Launchpad, metrics are selected visually during the Evaluation Configuration creation flow.
 
@@ -881,7 +353,7 @@ No manual JSON input is needed—the UI provides a selectable list of available 
 
 - Click **Next** to go to Metrics selection.
 
-### Select Evaluation Metrics
+#### Select Evaluation Metrics
 
 Choose the metrics you want to evaluate.
 
@@ -907,11 +379,529 @@ You may choose one or multiple system-defined or custom metrics—examples:
 
 > **Note: You may select additional metrics based on your use case.**
 
+**Note**
+
+To evaluate and compare multiple models in a single execution, you must create a distinct orchestration registry ID for each model you wish to test. Assign a different foundation model to each registry ID, and then pass this list of registry IDs into your evaluation configuration. This ensures the system generates separate, comparable runs for each model simultaneously.
+
+### 31.3.7 Define and Create Evaluation Configurations
+
+Once your dataset artifact is registered and you have completed creating Orchestration Registry, the next step is to create an Evaluation Configuration.
+
+An Evaluation Configuration tells SAP AI Core:
+
+    - which dataset to evaluate
+
+    - which prompt/model or orchestration config to use
+
+    - which metrics to compute
+
+    - which orchestration deployment endpoint to call
+
+    - how many repetitions to run
+
+    - which test dataset file to load
+
+This configuration becomes the blueprint for your evaluation execution.
+
+**Steps to Create Evaluation Configuration**
+
+In Additional Configuration
+
+- Set **Number of Repetitions** to `1`.
+- Choose an existing deployment for **Orchestration Endpoint**.
+
+    ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_29.png)
 ---
 
-</details>
+#### Final Review & Start
 
-<details class="qa"><summary>Python</summary>
+- Review all the details on the summary page.
+- Once confirmed, click **Create** to start the evaluation job.
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_40.png)
+
+> ✅ You have now successfully configured and triggered a Generative AI Evaluation.
+
+### 31.3.8 Create and Run Evaluation Execution
+
+After creating the Evaluation Configuration, the next step is to execute it.
+
+Execution triggers the evaluation workflow, which:
+
+    - Reads the test dataset
+
+    - Generates submissions to the orchestration service
+
+    - Collects model outputs
+
+    - Computes all selected metrics
+
+    - Produces aggregate and raw evaluation results
+
+The process is identical for SAP AI Launchpad, Python, and Bruno, with only the invocation method differing.
+
+- Once the evaluation configuration is created, the system automatically triggers an evaluation execution.
+
+- Follow these steps to monitor its progress and verify completion:
+
+    - Navigate to **ML Operations** in the SAP AI Core Launchpad.
+
+    - In the sidebar, click **Executions**.
+    
+    ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_41.png)
+
+    - Locate the most recent execution triggered by your evaluation configuration. You can use the timestamp or configuration name to identify it.
+
+    - Click on the execution entry to open its details. The Current Status will update as the process runs.
+
+    ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_31.png)
+
+- Once the Target Status reaches **COMPLETED** , your evaluation has successfully finished.
+
+> [For More information](https://help.sap.com/docs/sap-ai-core/generative-ai-hub/create-evaluation)
+
+Track Execution Status
+
+The execution page will show:
+
+    - Unknown
+
+    - Pending
+
+    - Running
+
+    - Completed
+
+Once completed, you can navigate to:
+
+    - Outputs → Tracking Metrics (aggregate results)
+
+    - Output Artifacts (raw results stored in the SQLite DB)
+
+### 31.3.9 View and Analyze Evaluation Results
+
+Once the evaluation execution is complete, SAP AI Core generates both aggregated metrics and detailed instance-level results.
+These results help compare model performance, understand quality metrics, and debug issues.
+
+Once the evaluation workflow execution is completed, this step retrieves the aggregated evaluation metrics from the SAP AI Core service by specifying the run name.
+
+1. Go to Optimizations 
+
+2. In the runs section , select the run you created
+
+3. you can View detailed results of a run across your selected metrics.
+
+This is the easiest way to visually inspect evaluation outcomes and you can also compare multiple model runs.
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_46_01.png)
+
+- Compare run performance across your selected metrics. Metrics are aggregated at run level.
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_46.png)
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_46a.png)
+
+### 31.3.10 Delete Evaluation Artifacts and Configurations
+
+Over time, your workspace may accumulate old configurations, executions, and metrics.
+SAP AI Core allows you to safely delete these resources once they are no longer needed.
+
+This section explains how to delete:
+
+    - Evaluation Executions
+
+    - Evaluation Configurations
+
+⚠️ Important:
+
+Deletions are permanent and cannot be undone.
+
+**Delete Executions**
+
+1. Go to ML Operations → Executions
+
+2. Select the execution
+
+3. Click Delete
+
+4. Confirm the deletion
+
+**Delete Evaluation Configurations**
+
+1. Go to ML Operations → Configurations
+
+2. Select the configuration you created
+
+3. Click Delete
+
+---
+
+## 31.4 Python
+
+### 31.4.1 Environment Variables Setup
+
+- Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the .ipynb extension (e.g., custom_evaluation.ipynb).
+- Create a **.env** file in the root directory of your project.
+- Add your **AI Core** and **AWS credentials** as shown below.
+
+```env
+# AICORE CREDENTIALS
+AICORE_CLIENT_ID=<AICORE CLIENT ID>  
+AICORE_CLIENT_SECRET=<AICORE CLIENT SECRET>
+AICORE_AUTH_URL=<AICORE AUTH URL>
+AICORE_BASE_URL=<AICORE BASE URL>
+AICORE_RESOURCE_GROUP=<AICORE RESOURCE GROUP>
+
+# AWS CREDENTIALS
+AWS_ACCESS_KEY=<AWS ACCESS KEY>
+AWS_BUCKET_ID=<AWS BUCKET ID>
+AWS_REGION=<AWS REGION>
+AWS_SECRET_ACCESS_KEY=<AWS SECRET ACCESS KEY> 
+
+# ORCHESTRATION DEPLOYMENT URL
+DEPLOYMENT_URL=<DEPLOYMENT URL>
+```
+
+**Note:** Replace placeholders (e.g., CLIENT_ID, CLIENT_SECRET, etc) with your actual environment credentials.
+
+Refer to the below screenshot for clarity:
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_1.png)
+
+#### Install Dependencies
+
+Install the required packages using the [requirements.txt](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-genaihub-evaluation-comprehensive/img/requirements.txt) file you downloaded in the Prerequisites section.
+```bash
+pip install -r requirements.txt
+```
+#### Connect to AI Core Instance
+
+Once the environment variables are set and dependencies are installed, run the following code to connect to your instance:
+
+```PYTHON
+# Loading the credentials from the env file
+from gen_ai_hub.proxy.gen_ai_hub_proxy import GenAIHubProxyClient
+from dotenv import load_dotenv
+import os
+
+load_dotenv(override=True)
+
+# Fetching environment variables
+AICORE_BASE_URL = os.getenv("AICORE_BASE_URL")
+AICORE_RESOURCE_GROUP = os.getenv("AICORE_RESOURCE_GROUP")
+AICORE_AUTH_URL = os.getenv("AICORE_AUTH_URL")
+AICORE_CLIENT_ID = os.getenv("AICORE_CLIENT_ID")
+AICORE_CLIENT_SECRET = os.getenv("AICORE_CLIENT_SECRET")
+
+AWS_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY")
+AWS_BUCKET_ID = os.getenv("AWS_BUCKET_ID")
+AWS_REGION = os.getenv("AWS_REGION")
+AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
+DEPLOYMENT_URL = os.getenv("DEPLOYMENT_URL")
+
+# Initializing the GenAIHubProxyClient
+client = GenAIHubProxyClient(
+    base_url=AICORE_BASE_URL,
+    auth_url=AICORE_AUTH_URL,
+    client_id=AICORE_CLIENT_ID,
+    client_secret=AICORE_CLIENT_SECRET,
+    resource_group=AICORE_RESOURCE_GROUP
+)
+```
+
+**NOTE:** 
+- Ensure the **requirements.txt** installation completes successfully before running the code.
+- If you face any issues, recheck your **.env** values and installed packages.
+
+### 31.4.2 Preparing Dataset Files
+
+In this step, the evaluation notebook dynamically detects the dataset file from a predefined folder structure.
+You are not required to hardcode the dataset filename.
+
+```Python
+import os
+import json
+
+def get_dataset_file_name(folder_path):
+    """
+    Retrieves the name of the first file in the specified folder.
+    """
+    if not os.path.isdir(folder_path):
+        print(f"The folder path '{folder_path}' does not exist.")
+        return None
+
+    items_in_folder = os.listdir(folder_path)
+
+    for item in items_in_folder:
+        item_path = os.path.join(folder_path, item)
+        if os.path.isfile(item_path):
+            return item
+
+    print(f"No files were found in the folder '{folder_path}'.")
+    return None
+
+# --- MAIN EXECUTION ---
+DATASET_FOLDER = "../DATASET"
+
+DATASET_NAME = get_dataset_file_name(DATASET_FOLDER)
+
+if DATASET_NAME:
+    print(f"Dataset name: {DATASET_NAME}")
+else:
+    print("Missing run or dataset file.")
+    raise SystemExit("Exiting due to missing run/dataset file.")
+```
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_py_dtst.png)
+
+### 31.4.3 Registering an Object Store Secret in AI Core
+
+To make your evaluation files available for AI Core orchestration, you need to:
+
+- Upload them to an object store (e.g., AWS S3).
+- Register the object store secret in AI Core.
+
+#### **Setup Authentication and Headers**
+
+First, define the authentication headers for AI Core REST API calls.
+
+```PYTHON
+def _get_headers():
+    headers = {
+        "Authorization": client.get_ai_core_token(),
+        "AI-Resource-Group": AICORE_RESOURCE_GROUP,
+        "Content-Type": "application/json",
+    }
+    return headers
+```
+
+#### **Register Object Store Secret in AI Core**
+
+Register your S3 bucket and credentials as a secret.
+
+```PYTHON
+# Register S3 secret with AI Core which will be used an input source 
+import requests
+import json
+import logging
+
+def delete_oss_secret(oss_name=""):
+    headers = _get_headers()
+    
+    DELETE_SECRETS_ENDPOINT = f'/v2/admin/objectStoreSecrets/{oss_name}'
+    request_url = f"{AICORE_BASE_URL}{DELETE_SECRETS_ENDPOINT}"
+    
+    try:
+        response = requests.delete(request_url, headers=headers, timeout=120)
+        if response.status_code == 202:
+            print(f"Successfully deleted object store secret: {oss_name}")
+        elif response.status_code == 404:
+            print(f"Object store secret not found: {oss_name}. It may not exist.")
+        else:
+            logging.error(f"Failed to delete object store secret: {oss_name}, Status Code: {response.status_code}")
+    except Exception as e:
+        logging.error(f"Error occurred while attempting to delete object store secret: {e}")
+        raise
+
+def register_oss_secret(oss_name="", path_prefix=""):
+    headers = _get_headers()
+    
+    POST_SECRETS_ENDPOINT = '/v2/admin/objectStoreSecrets'
+    request_url = f"{AICORE_BASE_URL}{POST_SECRETS_ENDPOINT}"
+    
+    request_body = {
+        "name": oss_name,
+        "data": {
+            "AWS_ACCESS_KEY_ID": AWS_ACCESS_KEY,
+            "AWS_SECRET_ACCESS_KEY": AWS_SECRET_ACCESS_KEY
+        },
+        "type": "S3",
+        "bucket": AWS_BUCKET_ID,
+        "endpoint": "s3-eu-central-1.amazonaws.com",
+        "region": AWS_REGION,
+        "pathPrefix": path_prefix,
+        "verifyssl": "0",
+        "usehttps": "1",
+    }
+    try:
+        response = requests.post(
+            request_url, headers=headers, data=json.dumps(request_body), timeout=120
+        )
+        result = response.json()
+        return result
+    except:
+        logging.error("Error occurred while attempting to create object store secret")
+        raise
+        
+delete_oss_secret(oss_name="default")
+delete_oss_secret(oss_name="genai-simplified-notebook")
+        
+register_oss_secret(oss_name="default", path_prefix="")
+register_oss_secret(oss_name="genai-simplified-notebook", path_prefix="")
+```
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_objsec.png)
+
+> ⚠️ **Important Note (Must Read)**
+>
+> - You must **create an object store secret** with a user defined name (for eg: default) to store **output artifacts** from orchestration runs. This is **mandatory**.
+> - For **input artifacts**, you may create additional object store secrets with different names if needed.
+> - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
+
+### 31.4.4 Upload and Register Dataset
+
+After creating the secret, organize your evaluation files into the eval/ folder testdata. Upload them to S3 and register as artifacts in AI Core.
+
+#### **Upload Files to S3 Bucket**
+```python
+# uploading these files to Object store to register as an artifact inside ai core
+
+import boto3
+import os
+import uuid
+
+def upload_folder_to_s3(folder_path, bucket_name, s3_prefix=""):
+    """
+    Upload a folder to an S3 bucket recursively.
+
+    :param folder_path: The local folder path to upload.
+    :param bucket_name: The name of the S3 bucket.
+    :param s3_prefix: Optional prefix to use for the S3 keys (e.g., subfolder in the bucket).
+    """
+    s3_client = boto3.client(
+            's3',
+            aws_access_key_id=AWS_ACCESS_KEY,
+            aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
+            region_name=AWS_REGION
+            )
+
+    for root, dirs, files in os.walk(folder_path):
+        for file_name in files:
+            print("val of root is ", file_name)
+            local_path = os.path.join(root, file_name)
+            # Compute the relative path for the S3 key
+            relative_path = os.path.relpath(local_path, folder_path)
+            s3_key = os.path.join(s3_prefix, relative_path).replace("\\", "/")  # Ensure S3-compatible paths
+            print("val of s3 key is ", s3_key)
+            print(f"Uploading {local_path} to s3://{bucket_name}/{s3_key}")
+            
+            # Upload the file
+            s3_client.upload_file(local_path, bucket_name, s3_key)
+
+# Example usage
+folder_to_upload_testdata = "../DATASET"
+user_directory_prefix = "" # replace with your i-number as string here
+prefix_guid = user_directory_prefix if user_directory_prefix is not None else str(uuid.uuid4().hex)
+s3_testdata_prefix = f"genaiEvaluation/{prefix_guid}/testdata" # Leave empty for root of the bucket
+
+upload_folder_to_s3(folder_to_upload_testdata, AWS_BUCKET_ID, s3_testdata_prefix)
+input_artifact_path = f"ai://genai-simplified-notebook/genaiEvaluation/{prefix_guid}"
+```
+ ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_5.png)
+
+#### **Register Uploaded Files as Artifact in AI Core**
+
+```Python
+import requests
+import logging
+# Registering the uploaded files from AWS as artifacts to use inside configuration.
+
+def register_artifact():
+    headers = _get_headers()
+    
+    GET_ARTIFACTS_ENDPOINT = '/v2/lm/artifacts'
+    request_url = f"{AICORE_BASE_URL}{GET_ARTIFACTS_ENDPOINT}"
+    
+    request_body = {
+        "labels": [
+            {
+            "key": "ext.ai.sap.com/prompt-evaluation",
+            "value": "true"
+            }
+        ],
+        "name": "genai-eval-simplified-test-data",
+        "kind": "other",
+        "url": input_artifact_path, # input artifact path
+        "description": "demo artifacts for evaluation flow.",
+        "scenarioId": "genai-evaluations"
+    }
+    try:
+        response = requests.post(
+            request_url, headers=headers, data=json.dumps(request_body), timeout=120
+        )
+        result = response.json()
+        print(result)
+        return result['id']
+    except:
+        print("Error occurred while attempting to create an execution")
+        raise
+        
+artifact_id = register_artifact()
+```
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_6.png)
+
+### 31.4.5 Create a Prompt Template in Orchestration Registry
+
+In this tutorial, we will use the **Orchestration Registry (Inline Prompt)** approach.
+
+**Create Orchestration Registry Configuration**
+
+The following code defines a function `create_orchestration_registry_config()` that creates a new **Orchestration Configuration** in **Orchestration Registry**.
+
+```python
+def create_orchestration_registry_config():
+    headers = _get_headers()
+    prompt_template = {
+    "template": [
+      {
+        "role": "user",
+        "content": "List the benefits and side effects of the drug in the following consumer health question: {{?question}}."
+      }
+    ]
+    }
+    CREATE_ORCHESTRATION_REGISTRY = '/v2/registry/v2/orchestrationConfigs'
+    request_url = f"{AICORE_BASE_URL}{CREATE_ORCHESTRATION_REGISTRY}"
+    model_name,model_version=selected_models_str.split(":")
+    request_body = {
+      "name": "genai-eval-test",
+      "version": "1.0.0",
+      "scenario": "genai-evaluations",
+      "spec": {
+        "modules": {
+          "prompt_templating": {
+            "model": {
+              "name": model_name,
+              "version": model_version
+            },
+            "prompt": prompt_template
+          }
+        }
+      }
+    }
+    try:
+        response = requests.post(
+            request_url, headers=headers, data=json.dumps(request_body), timeout=120
+        )
+        if(response.status_code != 200):
+            print(response.json())
+            raise
+        result = response.json()
+        print(result)
+        return result['id']
+    except:
+        logging.error("Error occurred while attempting to create a orchestration registry id")
+        raise
+orchestration_registry_id = create_orchestration_registry_config()
+```
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_py_or1.png)
+
+**Note** : If you wish to use an existing orchestration config, skip executing this cell and add the orchestration config id in `orchestration_registry_id` string in the next cell.
+
+### 31.4.6 Providing Models and Metrics for Evaluation
+
+Metrics determine how your model outputs are evaluated during an evaluation run. They define the scoring logic that SAP AI Core uses to compare models, measure quality, and validate improvements over time.
+
+Metrics must be supplied before creating an Evaluation Configuration.
 
 **Select your Models**
  
@@ -1072,136 +1062,11 @@ print("✅ All processed metric IDs:", custom_metric_ids_str)
 
 This ensures all required metrics are available before launching the evaluation.
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-Bruno supports two ways of providing metrics:
-
-**Use System-Defined Metrics**
-
-You can directly pass system metrics in your configuration:
-
-Example:
-
-```json
-"metrics": "Pointwise Answer Relevance, Pointwise Instruction Following"
-```
-
-If you want to register custom metrics, you must call:
-
-➡️ **Create Custom Metric**
-
-```bash
-POST {{ai_api_url}}/v2/lm/evaluationMetrics
-```
-**Body example:**
-
-```json
-{
-    "name": "test-metric",
-    "scenario": "genai-evaluations-test",
-    "version": "0.0.1",
-    "evaluationMethod": "llm-as-a-judge",
-    "managedBy": "imperative",    
-    "metricType": "evaluation",
-    "spec": {
-      "outputType": "numerical",
-      "promptType": "structured",
-      "configuration": {
-        "modelConfiguration": {
-          "name": "gpt-4.1-mini",
-          "version": "2025-08-07",
-          "parameters": [
-            {
-              "key": "max_tokens",
-              "value": "10000"
-            }
-          ]
-        },
-        "promptConfiguration": {
-          "definition": "You are an expert evaluator. Your task is to evaluate the quality of the responses generated by AI models. We will provide you with a reference and an AI-generated response. You should first read the user input carefully for analyzing the task, and then evaluate the quality of the responses based on the criteria provided in the Evaluation section below. You will assign the response a rating following the Rating Rubric and Evaluation Steps. Give step-by-step explanations for your rating, and only choose ratings from the Rating Rubric.\n\n## Metric Definition\nYou are an INFORMATION OVERLAP classifier providing the overlap of information between a response and reference.\n\n## Criteria\nGroundedness: The of information between a response generated by AI models and provided reference.\n\n## Rating Rubric\n5: (Fully grounded). The response and the reference are fully overlapped.\n4: (Mostly grounded). The response and the reference are mostly overlapped.\n3: (Somewhat grounded). The response and the reference are somewhat overlapped.\n2: (Poorly grounded). The response and the reference are slightly overlapped.\n1: (Not grounded). There is no overlap between the response and the reference.\n\n## Evaluation Steps\nSTEP 1: Assess the response in aspects of Groundedness. Identify any information in the response and provide assessment according to the Criteria.\nSTEP 2: Score based on the rating rubric. Give a brief rationale to explain your evaluation considering Groundedness.\n\nReference: {{?reference}}\nResponse: {{?aicore_llm_completion}}\n\nBegin your evaluation by providing a short explanation. Be as unbiased as possible. After providing your explanation, please rate the response according to the rubric and outputs STRICTLY following this JSON format:\n\n{ \"explanation\": string, \"rating\": integer }\n\nOutput:\n",
-          "evaluationTask": "You are an expert evaluator. Your task is to evaluate the quality of the responses generated by AI models. We will provide you with a reference and an AI-generated response. You should first read the user input carefully for analyzing the task, and then evaluate the quality of the responses based on the criteria provided in the Evaluation section below. You will assign the response a rating following the Rating Rubric and Evaluation Steps. Give step-by-step explanations for your rating, and only choose ratings from the Rating Rubric.\n\n## Metric Definition\nYou are an INFORMATION OVERLAP classifier providing the overlap of information between a response and reference.\n\n## Criteria\nGroundedness: The of information between a response generated by AI models and provided reference.\n\n## Rating Rubric\n5: (Fully grounded). The response and the reference are fully overlapped.\n4: (Mostly grounded). The response and the reference are mostly overlapped.\n3: (Somewhat grounded). The response and the reference are somewhat overlapped.\n2: (Poorly grounded). The response and the reference are slightly overlapped.\n1: (Not grounded). There is no overlap between the response and the reference.\n\n## Evaluation Steps\nSTEP 1: Assess the response in aspects of Groundedness. Identify any information in the response and provide assessment according to the Criteria.\nSTEP 2: Score based on the rating rubric. Give a brief rationale to explain your evaluation considering Groundedness.\n\nReference: {{?reference}}\nResponse: {{?aicore_llm_completion}}\n\nBegin your evaluation by providing a short explanation. Be as unbiased as possible. After providing your explanation, please rate the response according to the rubric and outputs STRICTLY following this JSON format:\n\n{ \"explanation\": string, \"rating\": integer }\n\nOutput:\n",
-          "criteria": "You should strictly follow the instruction given to you. Please act as an impartial judge and evaluate the quality of the responses based on the prompt and following criteria:",
-          "ratingRubric": [
-            {
-              "rating": 3,
-              "rule": "Response is completely factual with no unsupported claims"
-            },
-            {
-              "rating": 2,
-              "rule": "Response has minor inaccuracies but no major contradictions"
-            },
-            {
-              "rating": 1,
-              "rule": "Response contains significant factual errors or hallucinations"
-            }
-          ]
-        }
-      }
-    }
-  }
-```
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_br_mtrs.png)
-
-You will receive:
-
-```json
-"id": "<metric_id>"
-```
-
-This metric ID can be directly passed into the evaluation configuration.
-
-</details>
-
 **Note**
 
 To evaluate and compare multiple models in a single execution, you must create a distinct orchestration registry ID for each model you wish to test. Assign a different foundation model to each registry ID, and then pass this list of registry IDs into your evaluation configuration. This ensures the system generates separate, comparable runs for each model simultaneously.
 
-## 31.9 Define and Create Evaluation Configurations
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Once your dataset artifact is registered and you have completed creating Orchestration Registry, the next step is to create an Evaluation Configuration.
-
-An Evaluation Configuration tells SAP AI Core:
-
-    - which dataset to evaluate
-
-    - which prompt/model or orchestration config to use
-
-    - which metrics to compute
-
-    - which orchestration deployment endpoint to call
-
-    - how many repetitions to run
-
-    - which test dataset file to load
-
-This configuration becomes the blueprint for your evaluation execution.
-
-**Steps to Create Evaluation Configuration**
-
-In Additional Configuration
-
-- Set **Number of Repetitions** to `1`.
-- Choose an existing deployment for **Orchestration Endpoint**.
-
-    ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_29.png)
----
-
-### Final Review & Start
-
-- Review all the details on the summary page.
-- Once confirmed, click **Create** to start the evaluation job.
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_40.png)
-
-> ✅ You have now successfully configured and triggered a Generative AI Evaluation.
-
-</details>
-
-<details class="qa"><summary>Python</summary>
+### 31.4.7 Define and Create Evaluation Configurations
 
 When using the Python notebook, the evaluation configuration is created automatically based on your selections.
 Before creating the configuration, the notebook will:
@@ -1228,7 +1093,7 @@ orchestration_deployment_url = deployment_url
 repetitions = "1"
 ```
 
-### Create Configuration Body
+#### Create Configuration Body
 
 The notebook builds the configuration using the required SAP AI Core fields:
 
@@ -1317,62 +1182,7 @@ You will receive a configuration ID, which is required for the next step (Execut
 
 SAP AI Core returns a configuration ID, which is used to trigger the evaluation execution.
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-When creating an Evaluation Configuration through Bruno, you call:
-
-```bash
-POST {{api_url}}/v2/lm/configurations
-```
-
-Below is the sample request body to create configuration.
-
-```json
-{
-  "name": "genai-eval-conf",
-  "scenarioId": "genai-evaluations",
-  "executableId": "genai-evaluations-simplified",
-  "inputArtifactBindings": [
-    {
-      "key": "datasetFolder",
-      "artifactId": "{{artifactId}}"
-    }
-  ],
-  "parameterBindings": [
-    {
-      "key": "repetitions",
-      "value": "1"
-    },
-    {
-      "key": "orchestrationDeploymentURL",
-      "value": "{{deployment_url}}"
-    },
-    {
-      "key": "metrics",
-      "value": "BERT Score, Pointwise Conciseness"
-    },
-    {
-      "key": "testDataset",
-      "value": "{\"path\": \"testdata/{{dataset_file}}\", \"type\": \"csv\"}"
-    },
-    {
-      "key": "orchestrationRegistryIds",
-      "value": "{{orchestrationRegistryIds}}"
-    },
-    {
-      "key": "models",
-      "value": "{{model_name}}:{{model_version}}"
-    }
-  ]
-}
-```
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br03.png)
-
-</details>
-
-## 31.10 Create and Run Evaluation Execution
+### 31.4.8 Create and Run Evaluation Execution
 
 After creating the Evaluation Configuration, the next step is to execute it.
 
@@ -1389,50 +1199,6 @@ Execution triggers the evaluation workflow, which:
     - Produces aggregate and raw evaluation results
 
 The process is identical for SAP AI Launchpad, Python, and Bruno, with only the invocation method differing.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-- Once the evaluation configuration is created, the system automatically triggers an evaluation execution.
-
-- Follow these steps to monitor its progress and verify completion:
-
-    - Navigate to **ML Operations** in the SAP AI Core Launchpad.
-
-    - In the sidebar, click **Executions**.
-    
-    ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_41.png)
-
-    - Locate the most recent execution triggered by your evaluation configuration. You can use the timestamp or configuration name to identify it.
-
-    - Click on the execution entry to open its details. The Current Status will update as the process runs.
-
-    ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_31.png)
-
-- Once the Target Status reaches **COMPLETED** , your evaluation has successfully finished.
-
-> [For More information](https://help.sap.com/docs/sap-ai-core/generative-ai-hub/create-evaluation)
-
-Track Execution Status
-
-The execution page will show:
-
-    - Unknown
-
-    - Pending
-
-    - Running
-
-    - Completed
-
-Once completed, you can navigate to:
-
-    - Outputs → Tracking Metrics (aggregate results)
-
-    - Output Artifacts (raw results stored in the SQLite DB)
-
-</details>
-
-<details class="qa"><summary>Python</summary>
 
 Once the configuration is ready, the next step is to trigger an execution.
 An execution is a single evaluation run based on the configuration you defined.
@@ -1467,7 +1233,7 @@ execution_id = create_execution()
 ```
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_44.png)
 
-### Monitor Execution Status
+#### Monitor Execution Status
 
 The execution progresses through states:
 
@@ -1495,7 +1261,7 @@ def get_execution_status(execution_id):
 get_execution_status(execution_id)
 ```
 
-### Automatic Polling
+#### Automatic Polling
 
 To continuously monitor until the evaluation finishes:
 
@@ -1522,57 +1288,10 @@ def poll_execution_status(execution_id, timeout_minutes=1800, poll_interval=30):
 
 ✅ Once the execution status shows COMPLETED, the evaluation results are available and can be analyzed in the next step.
 
-</details>
-
-<details class="qa"><summary>Bruno</summary>
-
-After creating the configuration, the next step is to trigger the evaluation workload by creating an AI Core execution.
-
-**Create an Execution with the Created Configuration**
-
-- Click on create execution under executions, pass the configuration id created in previous step
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br04.png)
-
-- The status field progresses through different states over time:
-UNKNOWN → PENDING → RUNNING → COMPLETED.
-
-**Get Execution Status**
-
-check the status of created execution by passing the execution ID, The Current Status will update as the process runs. please refer the below image
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br05.png)
-
-</details>
-
-## 31.11 View and Analyze Evaluation Results
+### 31.4.9 View and Analyze Evaluation Results
 
 Once the evaluation execution is complete, SAP AI Core generates both aggregated metrics and detailed instance-level results.
 These results help compare model performance, understand quality metrics, and debug issues.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-Once the evaluation workflow execution is completed, this step retrieves the aggregated evaluation metrics from the SAP AI Core service by specifying the run name.
-
-1. Go to Optimizations 
-
-2. In the runs section , select the run you created
-
-3. you can View detailed results of a run across your selected metrics.
-
-This is the easiest way to visually inspect evaluation outcomes and you can also compare multiple model runs.
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_46_01.png)
-
-- Compare run performance across your selected metrics. Metrics are aggregated at run level.
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_46.png)
-
-![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_46a.png)
-
-</details>
-
-<details class="qa"><summary>Python</summary>
 
 The notebook includes utility scripts to retrieve aggregated metrics, download detailed artifacts, and inspect SQLite results.This returns all metric values per evaluated run.
 
@@ -1739,7 +1458,7 @@ connection.close()
 
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_py_rk.png)
 
-### Process and Rank Results
+#### Process and Rank Results
 
 This step generates a leaderboard ranking models by their Win Rate (percentage of pairwise victories), providing a robust, comparative measure of the best-performing model and prompt configuration.
 
@@ -2003,9 +1722,396 @@ else:
 ```
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_py_rnk1.png)
 
-</details>
+### 31.4.10 Delete Evaluation Artifacts and Configurations
 
-<details class="qa"><summary>Bruno</summary>
+Over time, your workspace may accumulate old configurations, executions, and metrics.
+SAP AI Core allows you to safely delete these resources once they are no longer needed.
+
+This section explains how to delete:
+
+    - Evaluation Executions
+
+    - Evaluation Configurations
+
+⚠️ Important:
+
+Deletions are permanent and cannot be undone.
+
+**1. Delete an Evaluation Execution**
+
+```python
+#Delete Execution Id
+def delete_execution():
+    headers = _get_headers()
+    EXEC_ID = execution_id
+    GET_EXECUTIONS_ENDPOINT = '/v2/lm/executions/'
+    request_url = f"{AICORE_BASE_URL}{GET_EXECUTIONS_ENDPOINT}{EXEC_ID}"
+    try:
+        response = requests.delete(
+                request_url, headers=headers, params={"AI-Resource-Group":AICORE_RESOURCE_GROUP}, timeout=120
+            )
+        print(response)
+        if(response.status_code != 202):
+            raise
+        result = response.json()
+        print(result)
+    except:
+        logging.error("Error occurred while attempting to delete a Configuration")
+        raise
+    
+delete_execution()
+```
+**2. Delete an Evaluation Configuration**
+
+```python
+def delete_configuration(configuration_id):
+    headers = _get_headers()
+    endpoint = f"/v2/lm/configurations/{configuration_id}"
+    url = f"{AICORE_BASE_URL}{endpoint}"
+
+    response = requests.delete(url, headers=headers)
+    print("Status:", response.status_code)
+    print(response.text)
+
+# Example:
+delete_configuration(configuration_id)
+```
+
+---
+
+## 31.5 Bruno
+
+### 31.5.1 Environment Variables Setup
+
+- Download the [Bruno_collections](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-genaihub-evaluation-comprehensive/img/AI_Core.json) file
+
+- please follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your environment, refer step - **Set Up Your Environment and Configure Access** and proceed till generating the token
+
+### 31.5.2 Preparing Dataset Files
+
+> **Note:** This step involves local setup using Python and does not require any action on Bruno.
+
+### 31.5.3 Registering an Object Store Secret in AI Core
+
+Generic secrets securely store AWS S3 credentials required for document access
+
+•	Expand **objectStoreSecrets** under admin and select create a secret request
+
+Use the below payload to create a secret for AWS S3 with NoAuthentication as authentication type.
+
+```CODE
+{
+    "name": "genai-data",
+    "data": {
+        "AWS_ACCESS_KEY_ID": "<access key id>",
+        "AWS_SECRET_ACCESS_KEY": "<secret access key>", 
+    },
+    "type": "S3",
+    "bucket": "<bucket>",
+    "endpoint": "<url>",
+    "region": "<region>",
+    "pathPrefix": ""    
+    }
+```
+• Ensure that all values in the data dictionary are Base64-encoded as per AWS S3 credential requirements
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br01.png)
+
+> ⚠️ **Important Note (Must Read)**
+>
+> - You must **create an object store secret** with a user defined name (for eg: default) to store **output artifacts** from orchestration runs. This is **mandatory**.
+> - For **input artifacts**, you may create additional object store secrets with different names if needed.
+> - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
+
+### 31.5.4 Upload and Register Dataset
+
+Before registering a dataset artifact in Bruno, you must upload your CSV file to the SAP AI Core object store using the Dataset API.
+Bruno cannot upload files directly to S3; therefore, this step is required.
+
+**Prerequisites**
+
+    - An object store secret must already exist in your resource group.Typically, this is the default secret named **default**.
+
+    - The Dataset API currently supports:
+
+        - S3 object stores only
+
+        - CSV file uploads
+
+**Upload Your Dataset**
+
+Use the Dataset API – Upload File request in Bruno:
+
+```bash
+PUT:{{ai_api_url}}/v2/lm/dataset/files/{{secretName}}/{{datasetPath}}
+```
+
+**Headers**
+
+```json
+Authorization: Bearer {{token}}
+AI-Resource-Group: {{resourceGroup}}
+Content-Type: text/csv
+```
+
+**Body**
+
+Upload your .csv file directly as binary in Bruno’s Body 
+
+Example Path Values:
+
+    - secretName: default
+
+    - datasetPath: testdata/medicalqna_dataset.csv
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_br_dt.png)
+
+**Note:** 
+
+Save the ai://… URL — you will use this when creating the dataset artifact.
+
+**Register the Dataset Artifact**
+
+- Click  on **Register artifact** under lm -> artifacts in bruno collection to register the artifact
+
+```CODE
+{
+    "name": "aiconfig",
+    "kind": "dataset",
+    "url": "ai://default/testdata/medicalqna_dataset.csv",
+    "scenarioId": "genai-evaluations"
+}
+```
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br02.png)
+
+### 31.5.5 Create a Prompt Template in Orchestration Registry
+
+In this tutorial, we will use the **Orchestration Registry (Inline Prompt)** approach.
+
+**Create Orchestration Registry Configuration**
+
+You can paste this directly into a Bruno .bru file or create a new request inside Bruno.
+
+**Url:** 
+```bash
+POST {{AICORE_BASE_URL}}/v2/registry/v2/orchestrationConfigs
+```
+
+**headers:** 
+```
+{
+    Authorization: Bearer {{token}}
+    AI-Resource-Group: {{resource_group}}
+    Content-Type: application/json
+  }
+```
+
+**body:** 
+```json
+{
+  "name": "genai-eval-test",
+  "version": "1.0.0",
+  "scenario": "genai-evaluations",
+  "spec": {
+    "modules": {
+      "prompt_templating": {
+        "model": {
+          "name": "model_name",
+          "version": "model_version" 
+        },
+        "prompt": {
+          "template": [
+            {
+              "role": "user",
+              "content": "List the benefits and side effects of the drug in the following consumer health question: {{?question}}."
+            }
+          ],
+          "defaults": {}
+        }
+      }
+    }
+  }
+}
+```
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_br_or1.png)
+
+### 31.5.6 Providing Models and Metrics for Evaluation
+
+Metrics determine how your model outputs are evaluated during an evaluation run. They define the scoring logic that SAP AI Core uses to compare models, measure quality, and validate improvements over time.
+
+Metrics must be supplied before creating an Evaluation Configuration.
+
+Bruno supports two ways of providing metrics:
+
+**Use System-Defined Metrics**
+
+You can directly pass system metrics in your configuration:
+
+Example:
+
+```json
+"metrics": "Pointwise Answer Relevance, Pointwise Instruction Following"
+```
+
+If you want to register custom metrics, you must call:
+
+➡️ **Create Custom Metric**
+
+```bash
+POST {{ai_api_url}}/v2/lm/evaluationMetrics
+```
+**Body example:**
+
+```json
+{
+    "name": "test-metric",
+    "scenario": "genai-evaluations-test",
+    "version": "0.0.1",
+    "evaluationMethod": "llm-as-a-judge",
+    "managedBy": "imperative",    
+    "metricType": "evaluation",
+    "spec": {
+      "outputType": "numerical",
+      "promptType": "structured",
+      "configuration": {
+        "modelConfiguration": {
+          "name": "gpt-4.1-mini",
+          "version": "2025-08-07",
+          "parameters": [
+            {
+              "key": "max_tokens",
+              "value": "10000"
+            }
+          ]
+        },
+        "promptConfiguration": {
+          "definition": "You are an expert evaluator. Your task is to evaluate the quality of the responses generated by AI models. We will provide you with a reference and an AI-generated response. You should first read the user input carefully for analyzing the task, and then evaluate the quality of the responses based on the criteria provided in the Evaluation section below. You will assign the response a rating following the Rating Rubric and Evaluation Steps. Give step-by-step explanations for your rating, and only choose ratings from the Rating Rubric.\n\n## Metric Definition\nYou are an INFORMATION OVERLAP classifier providing the overlap of information between a response and reference.\n\n## Criteria\nGroundedness: The of information between a response generated by AI models and provided reference.\n\n## Rating Rubric\n5: (Fully grounded). The response and the reference are fully overlapped.\n4: (Mostly grounded). The response and the reference are mostly overlapped.\n3: (Somewhat grounded). The response and the reference are somewhat overlapped.\n2: (Poorly grounded). The response and the reference are slightly overlapped.\n1: (Not grounded). There is no overlap between the response and the reference.\n\n## Evaluation Steps\nSTEP 1: Assess the response in aspects of Groundedness. Identify any information in the response and provide assessment according to the Criteria.\nSTEP 2: Score based on the rating rubric. Give a brief rationale to explain your evaluation considering Groundedness.\n\nReference: {{?reference}}\nResponse: {{?aicore_llm_completion}}\n\nBegin your evaluation by providing a short explanation. Be as unbiased as possible. After providing your explanation, please rate the response according to the rubric and outputs STRICTLY following this JSON format:\n\n{ \"explanation\": string, \"rating\": integer }\n\nOutput:\n",
+          "evaluationTask": "You are an expert evaluator. Your task is to evaluate the quality of the responses generated by AI models. We will provide you with a reference and an AI-generated response. You should first read the user input carefully for analyzing the task, and then evaluate the quality of the responses based on the criteria provided in the Evaluation section below. You will assign the response a rating following the Rating Rubric and Evaluation Steps. Give step-by-step explanations for your rating, and only choose ratings from the Rating Rubric.\n\n## Metric Definition\nYou are an INFORMATION OVERLAP classifier providing the overlap of information between a response and reference.\n\n## Criteria\nGroundedness: The of information between a response generated by AI models and provided reference.\n\n## Rating Rubric\n5: (Fully grounded). The response and the reference are fully overlapped.\n4: (Mostly grounded). The response and the reference are mostly overlapped.\n3: (Somewhat grounded). The response and the reference are somewhat overlapped.\n2: (Poorly grounded). The response and the reference are slightly overlapped.\n1: (Not grounded). There is no overlap between the response and the reference.\n\n## Evaluation Steps\nSTEP 1: Assess the response in aspects of Groundedness. Identify any information in the response and provide assessment according to the Criteria.\nSTEP 2: Score based on the rating rubric. Give a brief rationale to explain your evaluation considering Groundedness.\n\nReference: {{?reference}}\nResponse: {{?aicore_llm_completion}}\n\nBegin your evaluation by providing a short explanation. Be as unbiased as possible. After providing your explanation, please rate the response according to the rubric and outputs STRICTLY following this JSON format:\n\n{ \"explanation\": string, \"rating\": integer }\n\nOutput:\n",
+          "criteria": "You should strictly follow the instruction given to you. Please act as an impartial judge and evaluate the quality of the responses based on the prompt and following criteria:",
+          "ratingRubric": [
+            {
+              "rating": 3,
+              "rule": "Response is completely factual with no unsupported claims"
+            },
+            {
+              "rating": 2,
+              "rule": "Response has minor inaccuracies but no major contradictions"
+            },
+            {
+              "rating": 1,
+              "rule": "Response contains significant factual errors or hallucinations"
+            }
+          ]
+        }
+      }
+    }
+  }
+```
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_br_mtrs.png)
+
+You will receive:
+
+```json
+"id": "<metric_id>"
+```
+
+This metric ID can be directly passed into the evaluation configuration.
+
+**Note**
+
+To evaluate and compare multiple models in a single execution, you must create a distinct orchestration registry ID for each model you wish to test. Assign a different foundation model to each registry ID, and then pass this list of registry IDs into your evaluation configuration. This ensures the system generates separate, comparable runs for each model simultaneously.
+
+### 31.5.7 Define and Create Evaluation Configurations
+
+When creating an Evaluation Configuration through Bruno, you call:
+
+```bash
+POST {{api_url}}/v2/lm/configurations
+```
+
+Below is the sample request body to create configuration.
+
+```json
+{
+  "name": "genai-eval-conf",
+  "scenarioId": "genai-evaluations",
+  "executableId": "genai-evaluations-simplified",
+  "inputArtifactBindings": [
+    {
+      "key": "datasetFolder",
+      "artifactId": "{{artifactId}}"
+    }
+  ],
+  "parameterBindings": [
+    {
+      "key": "repetitions",
+      "value": "1"
+    },
+    {
+      "key": "orchestrationDeploymentURL",
+      "value": "{{deployment_url}}"
+    },
+    {
+      "key": "metrics",
+      "value": "BERT Score, Pointwise Conciseness"
+    },
+    {
+      "key": "testDataset",
+      "value": "{\"path\": \"testdata/{{dataset_file}}\", \"type\": \"csv\"}"
+    },
+    {
+      "key": "orchestrationRegistryIds",
+      "value": "{{orchestrationRegistryIds}}"
+    },
+    {
+      "key": "models",
+      "value": "{{model_name}}:{{model_version}}"
+    }
+  ]
+}
+```
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br03.png)
+
+### 31.5.8 Create and Run Evaluation Execution
+
+After creating the Evaluation Configuration, the next step is to execute it.
+
+Execution triggers the evaluation workflow, which:
+
+    - Reads the test dataset
+
+    - Generates submissions to the orchestration service
+
+    - Collects model outputs
+
+    - Computes all selected metrics
+
+    - Produces aggregate and raw evaluation results
+
+The process is identical for SAP AI Launchpad, Python, and Bruno, with only the invocation method differing.
+
+After creating the configuration, the next step is to trigger the evaluation workload by creating an AI Core execution.
+
+**Create an Execution with the Created Configuration**
+
+- Click on create execution under executions, pass the configuration id created in previous step
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br04.png)
+
+- The status field progresses through different states over time:
+UNKNOWN → PENDING → RUNNING → COMPLETED.
+
+**Get Execution Status**
+
+check the status of created execution by passing the execution ID, The Current Status will update as the process runs. please refer the below image
+
+![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br05.png)
+
+### 31.5.9 View and Analyze Evaluation Results
+
+Once the evaluation execution is complete, SAP AI Core generates both aggregated metrics and detailed instance-level results.
+These results help compare model performance, understand quality metrics, and debug issues.
 
 Retrieve Aggregate Metrics
 
@@ -2062,9 +2168,7 @@ Open the SQLite DB in any client to inspect:
 
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_49.png)
 
-</details>
-
-## 31.12 Delete Evaluation Artifacts and Configurations
+### 31.5.10 Delete Evaluation Artifacts and Configurations
 
 Over time, your workspace may accumulate old configurations, executions, and metrics.
 SAP AI Core allows you to safely delete these resources once they are no longer needed.
@@ -2078,74 +2182,6 @@ This section explains how to delete:
 ⚠️ Important:
 
 Deletions are permanent and cannot be undone.
-
-<details class="qa"><summary>SAP AI Launchpad</summary>
-
-**Delete Executions**
-
-1. Go to ML Operations → Executions
-
-2. Select the execution
-
-3. Click Delete
-
-4. Confirm the deletion
-
-**Delete Evaluation Configurations**
-
-1. Go to ML Operations → Configurations
-
-2. Select the configuration you created
-
-3. Click Delete
-
-</details>
-
-<details class="qa"><summary>Python</summary>
-
-**1. Delete an Evaluation Execution**
-
-```python
-#Delete Execution Id
-def delete_execution():
-    headers = _get_headers()
-    EXEC_ID = execution_id
-    GET_EXECUTIONS_ENDPOINT = '/v2/lm/executions/'
-    request_url = f"{AICORE_BASE_URL}{GET_EXECUTIONS_ENDPOINT}{EXEC_ID}"
-    try:
-        response = requests.delete(
-                request_url, headers=headers, params={"AI-Resource-Group":AICORE_RESOURCE_GROUP}, timeout=120
-            )
-        print(response)
-        if(response.status_code != 202):
-            raise
-        result = response.json()
-        print(result)
-    except:
-        logging.error("Error occurred while attempting to delete a Configuration")
-        raise
-    
-delete_execution()
-```
-**2. Delete an Evaluation Configuration**
-
-```python
-def delete_configuration(configuration_id):
-    headers = _get_headers()
-    endpoint = f"/v2/lm/configurations/{configuration_id}"
-    url = f"{AICORE_BASE_URL}{endpoint}"
-
-    response = requests.delete(url, headers=headers)
-    print("Status:", response.status_code)
-    print(response.text)
-
-# Example:
-delete_configuration(configuration_id)
-```
-
-</details>
-
-<details class="qa"><summary>Bruno</summary>
 
 **1. Delete Execution**
 
@@ -2163,7 +2199,5 @@ AI-Resource-Group: {{resource_group}}
 ```bash
 DELETE {{apiurl}}/v2/lm/configurations/{{configuration_id}}
 ```
-
-</details>
 
 Previous: [Tutorial: Generative AI Custom Evaluation - Quickstart](tutorial-ai-core-genaihub-evaluation.md) · Next: [Tutorial: GenAI Grounding Evaluations with SAP AI Core](tutorial-ai-core-genaihub-evaluation-with-grounding.md)
