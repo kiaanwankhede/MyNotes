@@ -209,6 +209,7 @@ article table td:first-child strong{white-space:nowrap}
 .lcard small{color:var(--muted);font-size:.85rem}
 .lstats h2{font-size:1.15rem}.lstats .note{color:var(--muted);font-size:.9rem}
 .lstats tr.me td{background:var(--accent-soft);font-weight:600}
+.lstats tr.dday td{background:var(--code-bg);font-weight:600}.lstats tr.dch td{font-size:.92em}.lstats tr.dch td:first-child{padding-left:1.6em}
 @media (max-width:700px){.lines table{font-size:.72rem;min-width:0;width:100%}.lines th,.lines td{padding:5px 3px}.lines th.ck,.lines td.ck{padding:5px 2px}.lines td.ck input{width:15px;height:15px}.lines th.n{white-space:normal}.lines .dl{white-space:normal}}
 /* Line numbers: each block shows the line of the chapter file it starts on. Drawn by CSS, so the page text is unchanged */
 #doc{position:relative}
@@ -403,7 +404,8 @@ function linesStats(){ /* the Stats tab: pace from the dates the chapters were t
     var n=+tr.getAttribute('data-n'), k=tr.getAttribute('data-k'); all+=n; cn++;
     if(!tr.querySelector('input').checked) return;
     var u=+m[k]; if(!(u>1e12)) u=now;
-    var d=dayStart(u); done+=n; dn++; byDay[d]=byDay[d]||[0,0]; byDay[d][0]++; byDay[d][1]+=n; if(!first||d<first) first=d;
+    var d=dayStart(u), a=tr.children[3].querySelector('a'); done+=n; dn++; byDay[d]=byDay[d]||[0,0,[]]; byDay[d][0]++; byDay[d][1]+=n; if(!first||d<first) first=d;
+    byDay[d][2].push({t:u,k:k,n:n,b:tr.children[2].textContent,c:a?a.textContent:''});
   });
   var left=all-done, days=first?Math.round((today-first)/86400000)+1:0, avg=days?done/days:0;
   function card(label,val,sub){ return '<div class="lcard"><span>'+label+'</span><b>'+val+'</b><small>'+sub+'</small></div>'; }
@@ -419,10 +421,11 @@ function linesStats(){ /* the Stats tab: pace from the dates the chapters were t
     +'<div class="tbl"><table><thead><tr><th class="n">Lines a day</th><th class="n">Days needed</th><th>Finish date</th></tr></thead><tbody>';
   if(pace) h+='<tr class="me"><td class="n">'+fmtN(Math.round(avg))+' (your average)</td><td class="n">'+fmtN(pace.d)+'</td><td>'+fmtDate(pace.date)+'</td></tr>';
   [500,600,700,800,900,1000].forEach(function(r){ var p=plan(r); h+='<tr><td class="n">'+fmtN(r)+'</td><td class="n">'+(left>0?fmtN(p.d):'0')+'</td><td>'+(left>0?fmtDate(p.date):'\u2014')+'</td></tr>'; });
-  h+='</tbody></table></div><h2>Lines done per day</h2>';
+  h+='</tbody></table></div><h2>Chapters and lines done per day</h2>';
   var ds=Object.keys(byDay).map(Number).sort(function(a,b){return b-a;});
-  h+=ds.length?'<div class="tbl"><table><thead><tr><th>Date</th><th class="n">Chapters</th><th class="n">Lines</th></tr></thead><tbody>'
-      +ds.map(function(d){ return '<tr><td>'+fmtDate(d)+'</td><td class="n">'+byDay[d][0]+'</td><td class="n">'+fmtN(byDay[d][1])+'</td></tr>'; }).join('')+'</tbody></table></div>'
+  h+=ds.length?'<div class="tbl"><table><thead><tr><th>Date</th><th>Chapters</th><th class="n">Lines</th></tr></thead><tbody>'
+      +ds.map(function(d){ return '<tr class="dday"><td>'+fmtDate(d)+'</td><td>'+chs(byDay[d][0])+'</td><td class="n">'+fmtN(byDay[d][1])+'</td></tr>'
+        +byDay[d][2].sort(function(x,y){return x.t-y.t;}).map(function(x){ return '<tr class="dch"><td colspan="2">'+esc(x.b)+' \u00b7 <a href="#'+x.k+'">'+esc(x.c)+'</a></td><td class="n">'+fmtN(x.n)+'</td></tr>'; }).join(''); }).join('')+'</tbody></table></div>'
     :'<p class="note">No chapters ticked yet.</p>';
   h+='<p class="note">A chapter counts on the day you tick it, so ticking chapters you read earlier puts them on today. The average is lines done \u00f7 days since your first tick, today included.</p>';
   box.innerHTML=h;
