@@ -441,6 +441,50 @@ When the user asks for order information:
 
 ![The Tools tab: two skills attached, get order details ("get order details from the northwind odata") and Greeting User ("Greet the user by their given name"), with Add Tool; below it, Agent Output with Format Markdown](images/studio-agent-tools.png)
 
+**Document grounding for the Documents tool (as in class, Lecture 16)**
+
+The Documents tool searches your documents through SAP AI Core's grounding pipeline ([SAP AI chapter 12.5](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Set up three things, then attach it.
+
+1. **A destination to SAP AI Core**, in the Joule Studio subaccount (*Connectivity → Destinations*): HTTP, *OAuth2ClientCredentials*, with the AI Core key's AI API URL, client ID and secret, and `<url>/oauth/token` as the token URL.
+   - Additional property: `sap-joule-studio-document-grounding-ai-core` = `true`.
+
+![BTP cockpit, Destinations in the Joule Studio subaccount (its name pixelated): the destination ai-core with its URL, Client Secret (hidden), the Token Service URL (pixelated) and Token Service URL Type Dedicated; under Additional Properties, the key sap-joule-studio-document-grounding-ai-core with the value true](images/studio-grounding-destination-aicore.png)
+
+2. **A destination to the object store:** URL `https://s3.<region>.amazonaws.com`, *OAuth2ClientCredentials* with the **read** key's access key ID and secret as client ID and secret, and the same S3 URL as the token URL.
+   - Additional properties: `region`, `bucket`, `username`, `type` = `S3`, and `sap-joule-studio-document-grounding-object-store` = `true`.
+   - Without its grounding property, a destination isn't offered in the next step (trainer).
+
+![The destination objectstore in the same subaccount: Additional Properties region us-east-1, bucket and username (values pixelated), type S3, and sap-joule-studio-document-grounding-object-store set to true](images/studio-grounding-destination-objectstore.png)
+
+3. **Control Tower → Document Grounding → Add** (the list is called *Document Analyses*): a name, a description and the type.
+   - **Simple** creates the resource group and the pipeline in SAP AI Core. Steps: General Information, AI Core Destination, Object Store Destination.
+   - **Advanced** uses a resource group and pipeline that already exist. Steps: General Information, AI Core Destination, Resource Group, Pipeline.
+
+![Control Tower → Document Grounding, Add Document Analysis: the steps General Information, AI Core Destination and Object Store Destination; Name tutorial, Description "test documents from s3", and Type Simple ("automatically creates resource groups and pipelines in the AI Core instance") or Advanced ("allows you to select from pre-configured resource groups and pipelines")](images/studio-document-analysis-add.png)
+
+4. **Wait for *Completed*.** *Status details* list the checks: the AI Core connection, the resource group's grounding, the pipelines found and each pipeline's status.
+   - SAP's tutorial: the status may show *Error* for a while first.
+5. **Agent → Tools → Add Tool → Documents:** a description and the document analysis. Grounding is set per agent; attach the tool to each agent that needs it (trainer).
+6. **Instructions** from class, ending with a guardrail:
+
+```text
+You are a question answering agent. You can use the attached tool to perform document grounding and
+give answers to users only based on the grounded context. Do not invent facts when you don't have a
+grounded context. Tell that to the user.
+```
+
+- **Always add a negative instruction**, like the last two sentences: agents tend to "overthink" (trainer).
+
+**What happened in class**
+
+- **Advanced listed no resource groups.** The AI Core destination still held the secret of a deleted service key. With the new secret, the resource group and the pipeline appeared.
+- **Then every document analysis showed Error:** the pipeline status check failed, which the trainer put down to an SAP-side outage (HTTP 500).
+  - With no document analysis to pick, the Documents tool couldn't be added, so the grounded agent wasn't finished.
+
+![Document Analyses (3): insurance (Advanced), tutorial (Simple) and test (Advanced), each for All Environments with status Error; Status details: Check AI Core connection: successful, Resource group grounding is provisioned, 1 Pipeline(s) found for resource group grounding, and the pipeline's status ERROR (pipeline IDs pixelated)](images/studio-document-analysis-status.png)
+
+![Add Tool on the insurance policy agent: Description "document source for policy", Document Analysis "Select an option" with the error "Document analysis is required", and the note that document analyses are maintained in the control tower](images/studio-documents-tool-empty.png)
+
 ## 3.6 Skill or agent? Loops, tools and MCP
 
 - **A skill** runs its flow once, from trigger to end. If the API call fails, it fails.
@@ -767,6 +811,10 @@ agent, 1 step: stopped: maximum number of thinking steps reached
   - Pixelated: avatars, learners' emails, and environment and project names that carry the trainer's name.
   - Not shown working in class: the update (PUT) call, which failed on its body, and testing the three SuccessFactors skills, which stopped on an SAP-side deployment error.
   - One sentence in 3.8 corrected: an agent project can't go to the *default* environment, but it did deploy to a standalone one.
+- **Lecture 16 recording (BT193):** captions 0:48 to 1:40 read in full: document grounding for Joule Studio and the agent that uses it (3.5).
+  - 5 frames at 1080p: 1:09:56, 1:10:24, 1:11:59, 1:17:27 and 1:21:22 (3.5). Pixelated: account and subaccount names, the token service URL, the bucket and username values, pipeline IDs and avatars.
+  - Checked against SAP's tutorial *Use Joule Studio, Classic Edition with Document Grounding* (read 6 Dec 2026): the destinations and their property names match. The tutorial has no Simple/Advanced choice; the class tenant had one.
+  - Not shown working in class: the grounded agent; every document analysis stayed in Error.
 - **Lecture 11 (Part A, 4 h; Part B, 7 min) and Lecture 12 (3 h 11) recordings:** read in full (Lecture 11–12 batch). Sources of the connection steps, 3.4a, inputs and outputs, instructions, tools and export.
   - **Review on 29 Nov 2026:** Lecture 11 Part A captions 1:39:21 to 1:41:49 read again; the naming advice added to 3.4.
 - **Read in full on 21 Nov 2026:** SAP Help, *Add a Tool*; SAP's six Joule Studio Classic tutorials (each has its own page, chapters 5 to 10).
@@ -788,6 +836,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 
 - Mentors Pool course, Lecture 9 recording (BT020)
 - Mentors Pool course, Lecture 15 recording (BT192)
+- Mentors Pool course, Lecture 16 recording (BT193)
 - SAP Business Accelerator Hub (SuccessFactors › User Management): https://api.sap.com
 - SAP Help, *What is Joule Studio, classic edition?*: https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/what-is-joule-studio-classic-edition
 - SAP Help, *Initial Setup and Prerequisites*: https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/initial-setup-and-prerequisites
@@ -800,6 +849,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - SAP Help, *Add a Tool*: https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/add-tool
 - Mentors Pool course, Lecture 11 Part A and Part B (BT023, BT024) and Lecture 12 (BT025) recordings
 - SAP Developer Center, *Build Your First Joule Skill in Joule Studio, Classic Edition* (tutorial group): https://developers.sap.com/group.joule-studio-first-skill.html
+- SAP Developer Center, *Use Joule Studio, Classic Edition with Document Grounding*: https://developers.sap.com/tutorials/joulestudio-document-grounding.html
 - SAP Help, SAP Build Process Automation, *Environments*: https://help.sap.com/docs/build-process-automation/sap-build-process-automation/environments
 - SAP Architecture Center, *Joule Skills with Joule Studio*: https://architecture.learning.sap.com/docs/golden-path/ai-golden-path/build-and-deliver/joule-skills
 - Northwind OData service (public sample data): https://services.odata.org/V4/Northwind/Northwind.svc/

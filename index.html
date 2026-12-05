@@ -213,8 +213,8 @@ article table td:first-child strong{white-space:nowrap}
 @media (max-width:700px){.lines table{font-size:.72rem;min-width:0;width:100%}.lines th,.lines td{padding:5px 3px}.lines th.ck,.lines td.ck{padding:5px 2px}.lines td.ck input{width:15px;height:15px}.lines th.n{white-space:normal}.lines .dl{white-space:normal}}
 /* Line numbers: each block shows the line of the chapter file it starts on. Drawn by CSS, so the page text is unchanged */
 #doc{position:relative}
-/* Long addresses (for example in Sources) wrap instead of running off a phone screen */
-#doc a{overflow-wrap:anywhere}
+/* Long addresses (for example in Sources), long inline code and picture captions wrap instead of running off a phone screen */
+#doc a,#doc :not(pre)>code,#doc figcaption{overflow-wrap:anywhere}
 #doc.ln{padding-left:64px}
 /* line-height 1lh = the line height of the numbered block, so the number sits on its first line; 30px is the fallback for older browsers */
 #doc.ln [data-line]::before{content:attr(data-line);position:absolute;left:6px;width:42px;margin:0;padding:0;border:0;background:none;text-align:right;font-family:var(--font-mono);font-size:11px;font-weight:500;font-style:normal;line-height:30px;line-height:1lh;letter-spacing:0;text-transform:none;color:var(--muted);opacity:.6;white-space:nowrap;pointer-events:none;-webkit-user-select:none;user-select:none}

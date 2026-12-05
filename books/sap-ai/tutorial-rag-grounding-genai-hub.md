@@ -173,6 +173,75 @@ Context from document grounding: {{?grounding_output_variable}}
 
 - **Limits (SAP Help, *Service Plans*):** a tenant can have at most **5 tenant-wide generic secrets** and **50 resource groups**.
 
+**As in class (Lecture 16)**
+
+The demo that failed in Lecture 15 ran this time, on a repository built before class.
+
+1. **Use a resource group with grounding on.** *Workspaces* shows each group's **Document Grounding** status. With `default` (*Not Enabled*) selected, **Grounding Management** is greyed out, so the class switched to `grounding`.
+
+![Workspaces in SAP AI Launchpad: the AI API connection aicore-conn and its Resource Groups (3): default with Document Grounding Not Enabled, grounding and default1 with Document Grounding Enabled (the tenant ID pixelated)](images/grounding-rg-status.png)
+
+2. **Two Object Store keys.** In the BTP cockpit, give the Object Store instance two service keys: **New Service Key → Role: read**, then one with **write**.
+   - Both keys hold the same bucket, host, region and URI. The access key ID, secret, username and role differ.
+
+![BTP cockpit, the object-store instance with the New Service Key dialog: Service Key Name s3_read, binding parameters as a Form, Role read; behind it the keys read, test and write_key (account and subaccount names, an instance name, the creator's email and the avatar pixelated)](images/grounding-objectstore-read-key.png)
+
+3. **Upload with the write key:** `aws configure` with the write key (region `us-east-1`, output `json`), then `aws s3 cp <file> s3://<bucket>`.
+   - Listing the bucket with the write key gave *access denied*. After `aws configure` with the read key, `aws s3 ls` listed the four documents.
+   - The class switched keys by re-running `aws configure` on one profile; the named profiles above avoid that.
+4. **Generic secret with the read key** (*SAP AI Core Administration → Generic Secrets*). After saving, its values show blank; that's by design.
+5. **Grounding Management → Create** opens *Create Data Repository*: the embedding model (here *Text Embedding 3 Large*), the **Document Store Type** and the secret.
+   - The class tenant offered five types: MSSharePoint, S3, SFTP, WorkZone and SDM (SAP Document Management).
+
+![Create Data Repository over Grounding Management: Embedding Model Text Embedding 3 Large and the Document Store Type list open, with MSSharePoint, S3, SFTP, WorkZone and SDM; behind it one existing repository with source S3 (its name and ID pixelated)](images/grounding-store-types.png)
+
+6. **Check the documents and chunks.** Creating a repository failed that day, so the class opened one built earlier. Chunks per document: the How-To Guide 28, a Joule Python library PDF 5, `policy.pdf` (27 pages) 94 and a CTMS PDF 13.
+
+![Data Repository Details of the S3 repository (name and IDs pixelated), status Completed with errors: Documents (4/4), SAP-AICore-GenAI-Launchpad-How-To-Guide.pdf, joule_python_libraries.pdf, policy.pdf and ctms.pdf; the guide is selected, with Chunks (28), Metadata (13) and the first chunks' text](images/grounding-pipeline-documents.png)
+
+7. **Run Search** with a test query: "ambulance" returned the **10** most similar chunks, all from `policy.pdf`.
+
+![Run Documents Search, Search Result: one document (IDs pixelated) with Chunks (10), lines from the Surrosafe Health Insurance policy such as "of the sum insured per day…" and "Chemical attack or weapons means…"](images/grounding-run-search.png)
+
+8. **Orchestration: switch Advanced on, then Grounding Management.** It adds the input variable `grounding_input_variable_1` and the output variable `grounding_output_variable`.
+   - Leave **Data Repositories** empty to search all of them.
+
+![Orchestration Details, Untitled_Configuration 0.0.1 with Advanced on: Grounding Management, Model Configuration and Prompt Template activated; Module Configuration shows Input Variables (1) grounding_input_variable_1, Output Variable grounding_output_variable, and Data Repositories (0) with the note that all repositories are used when none is selected; the test-run panel asks for grounding_input_variable_1](images/orchestration-grounding-module.png)
+
+9. **Prompt:** the rule in the **System** message; the question and the context in the **User** message.
+
+```text
+System: Always answer the question based on the retrieved content from the grounding source and if you
+        are not sure based on grounded facts then tell the user you cannot answer it with certainty
+User:   user query: {{?grounding_input_variable_1}}
+        retrieved context: {{?grounding_output_variable}}
+```
+
+- *Grounding output variable not found*: a placeholder was missing its `?`.
+- With everything in the System message, the model saw no question and gave no answer. One User message holding it all would also work (trainer); the split is cleaner.
+
+10. **Test run** with a question about ambulance cover: "the maximum amount allowed for ambulance is Rs. 1,000 per hospitalization", quoting the policy's own sentence.
+
+![The test run: the Prompt Template with the System message and the User message "user query: {{?grounding_input_variable_1}} retrieved context: {{?grounding_output_variable}}"; the Response says the maximum amount allowed for ambulance is Rs. 1,000 per hospitalization and quotes "Expenses incurred on road Ambulance subject to a maximum of Rs.1000/- per hospitalisation"; Prompt Tokens 3888, Response Tokens 140](images/orchestration-grounding-answer.png)
+
+**From the questions (Lecture 16)**
+
+- **Who uploads the documents?** Usually an administrator, by CLI or a UI. AI developers get the generic secret from them (trainer).
+- **A new version of a document:** upload it under the same file name, so it replaces the old one.
+  - Under a new name, both versions are retrieved, and the model may say it can't be sure which is right.
+- **How many documents?** The trainer advised a small, focused set (he said 50 to 100); more gave poorer answers. SAP Help's limit is 8,000 per pipeline.
+
+**Stores and formats: the class and SAP Help differ**
+
+| | Class (Lecture 16) | SAP Help, *Grounding* (6 Dec 2026) |
+|---|---|---|
+| Document stores | Five in the class tenant: SharePoint, S3, SFTP, SAP Build Work Zone, SAP Document Management. Not OneDrive or Dropbox | Seven: the same five, plus ServiceNow and Google Drive |
+| File formats | "40 to 45", such as PDF, DOCX, XLSX and CSV; no images, video or audio | PDF, HTML, TXT, JPEG, JPG, DOCX, PNG, TIFF, PPT; JSON too for SharePoint, S3 and Google Drive; ServiceNow: knowledge-base articles in HTML |
+| What is read | — | Plain text; from PPT, also images and tables |
+| Refresh | Re-indexed when documents change | Daily |
+
+- Test a file type in your own tenant before you rely on it.
+
 ## 12.6 Orchestration: the pipeline around the model
 
 SAP Help lists these orchestration modules. Each module's output is the next one's input, and SAP sets the order:
@@ -200,6 +269,9 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 | Extra service | SAP HANA Cloud | Object store |
 
 - **Documents, not databases (course).** Grounding fits policies, process guides and manuals. Large structured history, such as 30 years of supplier data, reaches Joule as a data product in SAP Business Data Cloud, not through RAG.
+- **Live data needs APIs, not grounding (Lecture 16).** Reach the system through a Joule skill or an MCP tool.
+  - The new Joule Studio generates MCP tools from APIs ([SAP Joule chapter 4](../sap-joule/joule-studio-intent-based.md)). In Classic, you deploy an MCP server yourself, for example as a Cloud Foundry app, and reach it through a destination (trainer).
+  - SAP Integration Suite can turn an existing API into an **MCP Server** artifact that runs on an Integration Cell runtime, on the Enhanced, Premium and Trial plans only (SAP tutorial, *Create an MCP Server for Enterprise AI Agents*).
 
 ## 12.8 Things to watch
 
@@ -258,6 +330,10 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 - **Run:** the split, store and retrieval chain, with in-memory stand-ins for HANA, the embeddings and the model. It returned an answer and the chunks used.
 - **Not run:** anything against HANA Cloud, AI Core or AI Launchpad.
 - **Lecture 15 recording (BT192):** captions 1:48 to 2:10 read in full: the Joule Studio link (12.1) and documents vs data products (12.7). The no-code grounding demo did not happen that day: AI Launchpad returned errors.
+- **Lecture 16 recording (BT193):** captions 0:03 to 0:48 read in full (the whole recording was read to 3:05; 1:40 to 1:58 is a break). The demo ran this time (12.5).
+  - 7 frames at 1080p: 6:10, 6:40, 10:10, 22:41, 24:58, 25:58 and 33:04 (12.5). Pixelated: the avatar, the tenant ID, pipeline and document IDs, account and subaccount names, an instance name and an email.
+  - Not shown: the AWS CLI and generic-secret screens, which showed key values; those steps are written out instead.
+  - Read on 6 Dec 2026: SAP Help, *Grounding* (stores, formats and limits, 12.5), and SAP's tutorial *Create an MCP Server for Enterprise AI Agents* (12.7).
 
 ## Sources
 
@@ -267,10 +343,13 @@ SAP Help lists these orchestration modules. Each module's output is the next one
   - *SAP AI Core, Generative AI Hub & AI Launchpad How-To Guide* (BT087)
   - `docs/AeroSense_X1_Office_Chair_Product_Spec.pdf` (BT053)
 - Mentors Pool course, Lecture 15 recording (BT192)
+- Mentors Pool course, Lecture 16 recording (BT193)
 - SAP Help, *Service Plans* (SAP AI Core): https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans
 - SAP, *SAP AI Core trial*: https://www.sap.com/products/artificial-intelligence/core-ai-trial.html
 - SAP Help, *Roles and Authorizations* (SAP AI Launchpad): https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/roles-and-authorizations
 - SAP Help, *Grounding Management*: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/grounding-management
 - SAP Help, *Build Your Orchestration Workflow*: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/build-your-orchestration-workflow
+- SAP Help, *Grounding* (SAP AI Core): https://help.sap.com/docs/sap-ai-core/generative-ai/grounding
+- SAP Developer Center, *Create an MCP Server for Enterprise AI Agents*: https://developers.sap.com/tutorials/integration-suite-mcp-server.html
 
 Previous: [Hands-on: Translate text and documents with SAP Translation Hub from Python](tutorial-translation-hub-python.md) · Next: [Tutorial: Set Up Tools to Connect With and Operate SAP AI Core](tutorial-ai-core-setup.md)
