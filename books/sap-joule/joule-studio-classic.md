@@ -559,6 +559,8 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - Or one **MCP server** exposing the same five as tools, attached once. SAP Help covers *Add MCP Servers to Your Joule Agent*.
 - Both work. The course recommends MCP as the better practice for related API sets; skills came first in Joule Studio, MCP support later.
 - The difference shows on big APIs. Creating a SuccessFactors user as a skill took one input and one hand mapping per field (3.4). An MCP server hands the agent the tool's schema, and the agent fills the fields itself.
+- **Hosting an MCP server (Lecture 17, trainer):** the classic route, your own server as a Cloud Foundry app behind a destination, is now obsolete.
+  - The new route is an **MCP Server** artifact in SAP Integration Suite that wraps an existing API ([SAP AI 12.7](../sap-ai/tutorial-rag-grounding-genai-hub.md)).
 
 ## 3.7 Testing
 
@@ -588,6 +590,8 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 | Scenario selection returns nothing | No capability matches, for example a news question | Expected; add a skill only if the use case needs it |
 | Only about 5 rows in the card, up to about 20 when expanded | Classic chat cards are small (course observation) | Ask narrower questions; agents can still pass large data to each other |
 | "Not subscribed" or "access denied" when creating a project, though your roles are right | Stale browser cache (seen several times in the course) | Try a private window first; if it works there, clear the cache |
+| Joule doesn't start your skill, or only when you word the request like its name | Joule matches the request against the skill's name and description | Reword the name and description; for varied wording, use an agent and add example requests to its instructions (Lecture 17) |
+| A plausible but wrong value, such as another business partner's number | The answer wasn't checked against the data | Compare the result with the API response in the timeline before you trust it (Lecture 17) |
 
 ## 3.8 Release and deploy
 
@@ -815,6 +819,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
   - 5 frames at 1080p: 1:09:56, 1:10:24, 1:11:59, 1:17:27 and 1:21:22 (3.5). Pixelated: account and subaccount names, the token service URL, the bucket and username values, pipeline IDs and avatars.
   - Checked against SAP's tutorial *Use Joule Studio, Classic Edition with Document Grounding* (read 6 Dec 2026): the destinations and their property names match. The tutorial has no Simple/Advanced choice; the class tenant had one.
   - Not shown working in class: the grounded agent; every document analysis stayed in Error.
+- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 3:00 to 3:25 read in full: MCP hosting (3.6) and a learner's skill that Joule didn't pick, then answered with a wrong number (3.7). No frames: the skill was on a learner's screen.
 - **Lecture 11 (Part A, 4 h; Part B, 7 min) and Lecture 12 (3 h 11) recordings:** read in full (Lecture 11–12 batch). Sources of the connection steps, 3.4a, inputs and outputs, instructions, tools and export.
   - **Review on 29 Nov 2026:** Lecture 11 Part A captions 1:39:21 to 1:41:49 read again; the naming advice added to 3.4.
 - **Read in full on 21 Nov 2026:** SAP Help, *Add a Tool*; SAP's six Joule Studio Classic tutorials (each has its own page, chapters 5 to 10).
@@ -837,6 +842,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - Mentors Pool course, Lecture 9 recording (BT020)
 - Mentors Pool course, Lecture 15 recording (BT192)
 - Mentors Pool course, Lecture 16 recording (BT193)
+- Mentors Pool course, Lecture 17 recording (BT194)
 - SAP Business Accelerator Hub (SuccessFactors › User Management): https://api.sap.com
 - SAP Help, *What is Joule Studio, classic edition?*: https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/what-is-joule-studio-classic-edition
 - SAP Help, *Initial Setup and Prerequisites*: https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/initial-setup-and-prerequisites

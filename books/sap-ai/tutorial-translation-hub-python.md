@@ -39,6 +39,31 @@ sequenceDiagram
 > - SAP Help describes testing the API with a **BTP free tier** account on SAP Business Accelerator Hub.
 > - Choose region `us10` or `eu10`, then paste your client ID and secret.
 
+**Set it up and try the UI (as in class, Lecture 17)**
+
+1. **Entitlements:** add SAP Translation Hub with two plans: a service plan for the API and an application plan for the UI. The class picked **free** and **free (Application)**; the free service plan needs the free application subscription.
+
+![BTP cockpit, Add Service Plans for SAP Translation Hub (name document-translation, app name sap-translation-hub): the plans default, free (Free Tier: needs the free application plan, community support only, no SLAs), default (Application) and free (Application, Free Tier); free and free (Application) are ticked, with Add 2 Service Plans (the company name pixelated)](images/translation-hub-entitlements.png)
+
+2. **Instance and subscription:** with Cloud Foundry enabled, create a service instance for the API (here `trans-hub`) and subscribe to the application for the UI. Assign your user the app's role collection, then open it.
+
+![Instances and Subscriptions in the subaccount ai-services: the subscription SAP Translation Hub, plan free, changed on Dec 5, 2026, status Processing; the instance trans-hub, SAP Translation Hub, plan free, Cloud Foundry, scope dev, status Usable](images/translation-hub-subscription.png)
+
+3. **Text Translation:** choose the engine (**SAP MT** or **LLM**), an optional glossary and the target language. Leave the source language empty and it is detected.
+
+![Translation Hub, Text Translation: Translation Engine SAP MT or LLM (LLM selected), Glossary "No Glossary", Source Language "German (detected)" for a German sentence, and the Target Language list open with languages and their codes, from Albanian (sq-AL) to Estonian (et-EE)](images/translation-hub-text-ui.png)
+
+4. **File Translation:** upload a file, wait for *Translation successful*, then download it. The class translated `policy.pdf` from English to German with SAP MT and got a DOCX back.
+
+![File Translation: the supported file types (HTML, Microsoft Office .docx, .xlsx and .pptx, PDF, subtitles .srt and .vtt, text, XLIFF), a maximum file size of 500 MiB and storage of 0 of 600 MiB; Translated Files (1): policy (1).docx, created with AI, source en-US, target de-DE, engine SAP MT, Translation successful](images/translation-hub-file-ui.png)
+
+- **API and UI are separate plans**, entitled and paid for separately. When the translation runs inside your own CAP or RAP app, you need only the service plan (trainer).
+
+> [!CAUTION]
+> **🔒 Don't hand the service key to an AI assistant**
+> - In class, the IDE's assistant turned the downloaded key file into `.env` after its warning about secrets was overruled, so it read the client secret.
+> - Copy the values by hand or with a local script. If a secret was shared, create a new key and delete the old one.
+
 ## 11.2 Get a token
 
 ```python
@@ -86,6 +111,12 @@ print(translate_text(base, token, "Happy journey to the moon", "fr-FR", "en-US")
 
 - The reply echoes the languages and model, and puts the translation in `data`.
 - `encoding` is `plain` for text and `base64` for binary content.
+- **As in class (Lecture 17):** the course notebook ran this call. Leaving out `sourceLanguage` still worked, because the language was detected; set it when you know it (trainer).
+
+![The course notebook text_translation_llm.ipynb: requests.post to {translation_base_url}/api/v1/translation with headers and body returns encoding plain, sourceLanguage en-US, targetLanguage fr-FR, model llm and data "Bon voyage vers la Lune"; print(r.json().get("data")) prints "Bon voyage vers la lune"](images/translation-hub-api-text.png)
+
+- **SAP MT or LLM (SAP Help, *Key Terms*):** SAP MT was trained on translations checked by SAP's language experts and is specialised for SAP content and terms. The LLM engine isn't trained on SAP data, so its quality varies by language pair.
+  - The trainer's example: a general translator turns *plant* into the botanical word, not the factory. For business terms, use SAP MT or a glossary.
 
 ## 11.4 Translate a short document (synchronous)
 
@@ -187,8 +218,14 @@ if info["status"] == "DONE":
 ## 11.6 Things to watch
 
 - **Size decides the API, not taste:** check the character count first, then pick sync or async.
+  - The trainer's rule of thumb on top: synchronous when the next step needs the text, such as a privacy statement shown before *Agree*; a job when nothing waits for it, such as several uploads at once.
 - **Glossaries** keep company terms consistent. SAP Help has a page on using the API with a term-aware glossary.
 - **Formats:** in the course run, PDFs came back as DOCX. Plan a conversion step if users need PDF again, and check SAP Help's *Supported File Formats* page for yours.
+- **A service or a prompt? (Lecture 17)** A model in the generative AI hub translates too: a Responses call with the instruction "You translate the given text to German" answered in German.
+  - The orchestration service also has translation modules ([chapter 12.6](tutorial-rag-grounding-genai-hub.md)).
+  - The trainer: Translation Hub predates LLMs. With an AI team, a prompt is often enough; SAP MT and glossaries keep SAP terms consistent. The choice is the customer's.
+
+![A notebook cell: responses.create(model="gpt-5.2", instructions="You translate the given text to German", input="What are the key benefits of using SAP Generative AI Hub over directly calling OpenAI or Google APIs?") prints the question in German](images/aicore-llm-translate.png)
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -229,6 +266,10 @@ if info["status"] == "DONE":
   - synchronous and asynchronous process documentation (limits, statuses, three-day retention)
   - *User-Specific JSON Web Tokens*
   - *Testing the API with SAP BTP Free Tier*
+- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 3:00 read in full: setting up Translation Hub, the UI, the course notebooks and when to use the service.
+  - 6 frames at 1080p: 2:21:30, 2:26:30, 2:33:25 and 2:34:40 (11.1), 2:53:45 (11.3) and 2:36:02 (11.6). Pixelated: the company name and avatars.
+  - Not shown: the `.env` and key file, which held the client secret.
+  - Read on 6 Dec 2026: SAP Help, *Translation Providers and Supported Languages* (the two engines) and *Key Terms* (SAP MT and LLM translation).
 
 ## Sources
 
@@ -237,5 +278,8 @@ if info["status"] == "DONE":
 - SAP Help, *Asynchronous Document Translation API - Process Documentation*: https://help.sap.com/docs/translation-hub/sap-translation-hub/async-document-translation-api-process-documentation
 - SAP Help, *User-Specific JSON Web Tokens*: https://help.sap.com/docs/translation-hub/sap-translation-hub/user-specific-json-web-tokens
 - SAP Help, *Testing the API with SAP BTP Free Tier*: https://help.sap.com/docs/translation-hub/sap-translation-hub/testing-api-with-sap-btp-free-tier-account
+- Mentors Pool course, Lecture 17 recording (BT194)
+- SAP Help, *Translation Providers and Supported Languages*: https://help.sap.com/docs/translation-hub/sap-translation-hub/supported-languages
+- SAP Help, *Key Terms* (SAP Translation Hub): https://help.sap.com/docs/translation-hub/sap-translation-hub/glossary-concepts
 
 Previous: [Hands-on: Extract invoice data with SAP Document AI from Python](tutorial-document-ai-python.md) · Next: [Hands-on: RAG and document grounding with the generative AI hub](tutorial-rag-grounding-genai-hub.md)

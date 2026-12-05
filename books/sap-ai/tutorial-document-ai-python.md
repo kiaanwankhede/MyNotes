@@ -25,6 +25,9 @@ flowchart LR
 > - SAP's two free-tier setup tutorials for Document AI (*Use Free Tier to Set Up Account for SAP Document AI…*) returned "page not found" on 21 Nov 2026.
 > - Look up the current plans in SAP Discovery Center before you plan any free practice.
 
+- **In class (Lecture 17), the demo was postponed.** In the course tenant the Document AI service plan was free, but its UI application needed a paid subscription. The trainer will show it on a trial account or from code.
+  - As with Translation Hub, the API and the UI are separate plans, paid for separately (trainer).
+
 ## 10.2 Set up
 
 1. Create a Document AI instance and a **service key** in your subaccount.
@@ -213,10 +216,12 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 - **Run:** `check_extraction` and `to_points`, on a made-up result.
 - **Not run:** the extraction itself (needs a Document AI instance) and the PDF overlay.
 - **SAP's product page read on 21 Nov 2026** (main sections). The two free-tier tutorial addresses returned 404.
+- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 2:21 read in full: Document AI explained and the postponed demo (10.1). No frames.
 
 ## Sources
 
 - Mentors Pool course Drive: `document-ai` (README, `document_ai.py`, `utils.py`, `result.json`) (BT054)
+- Mentors Pool course, Lecture 17 recording (BT194)
 - SAP, *SAP Document AI*: https://www.sap.com/products/artificial-intelligence/document-ai.html
 - `sap-business-document-processing` 0.4.1, the installed Python library (inspected, not its website); project home: https://github.com/SAP/business-document-processing
 

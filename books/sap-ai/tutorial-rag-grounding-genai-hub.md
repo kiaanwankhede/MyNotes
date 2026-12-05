@@ -132,6 +132,25 @@ print(len(out["context"]), "chunks used")
 - **Ask a question that isn't in the PDF.** Without the policy, the course's model said it had no access to the company's documents. With the chain, it answered from the policy, down to a 14-item list of claim documents.
 - **Older code uses `RetrievalQA`.** It's deprecated. In LangChain 1.x, `create_retrieval_chain` lives in the `langchain_classic` package.
 - **Shortcut:** `init_llm("gpt-4o", max_tokens=300)` from `gen_ai_hub.proxy.langchain.init_models` builds the chat model for you. Its default `max_tokens` is 256, too short for long answers.
+- **Course aside (Lecture 17):** LangChain's main open-source rival is LlamaIndex, strongest at RAG; LangChain is strongest at multi-agent work (trainer). For tracing, LangSmith is LangChain's commercial platform; Langfuse is an open-source alternative.
+
+**As in class (Lecture 17)**
+
+1. **Find the HANA host:** HANA Cloud Central → your instance → **Connections**. The **SQL Endpoint** is the host (port 443) for `HANA_HOST`; **Copy SQL Endpoint** copies it.
+
+![HANA Cloud Central, All Instances: one SAP HANA Database instance, Running, Free tier; its Connections tab shows Allowed Connections "Allow all IP addresses" and the Cloud Connector setting, and under Instance the Instance ID and SQL Endpoint (both pixelated), the landscape and port 443, with Copy SQL Endpoint at the top right (the instance name pixelated)](images/rag-hana-sql-endpoint.png)
+
+2. **Update the project.** The RAG notebook needs more packages than chapter 9's: HANA, LangChain and PDF reading. Replace `pyproject.toml` with the course's new one, run `uv sync` and restart the kernel.
+3. **Check the model name.** The notebook's `gpt-5.4` failed with *no deployment found*; the class tenant had `gpt-5.2`, so the class switched to it ([chapter 9.3](tutorial-genai-hub-python.md)).
+4. **Load, then look at the table.** The 27-page `policy.pdf` became **48 chunks**. A second connection, from `hana_ml`, shows the rows as a table; `TO_NVARCHAR("VEC_VECTOR")` makes the vector readable.
+
+![The notebook: HanaDB(embedding=embedding_model, connection=connection, table_name="INSURANCE"), db.delete(filter={}) and db.add_documents(texts); then conn.sql with SELECT "VEC_TEXT", "VEC_META", TO_NVARCHAR("VEC_VECTOR") AS "VEC_VECTOR" FROM "INSURANCE" and hdf.head(10).collect(), showing chunks of the Surrosafe Health Insurance policy, their metadata (producer Microsoft Word 2016) and the first numbers of each vector](images/rag-hana-vector-table.png)
+
+5. **Ask.** The ambulance question returned the road-ambulance limit of Rs. 1,000 per hospitalisation. "What are the documents to be submitted for a claim?" returned 14 mandatory and 7 further documents, drawn from several chunks.
+
+![The retrieval chain: create_stuff_documents_chain(chat_llm, prompt) and create_retrieval_chain(retriever, document_chain); retrieval_chain.invoke with "What is the maximum allowed expense for ambulance?" answers "The policy covers road ambulance expenses up to a maximum of Rs. 1,000 per hospitalization", and a second call asks which documents to submit for a claim](images/rag-chain-answer.png)
+
+- **Practise like the class:** read the policy yourself, choose questions it answers (for example, the time limit for withdrawing from it), and check the chain's answers against the text.
 
 ## 12.5 Route B: grounding without code (AI Launchpad)
 
@@ -273,6 +292,16 @@ SAP Help lists these orchestration modules. Each module's output is the next one
   - The new Joule Studio generates MCP tools from APIs ([SAP Joule chapter 4](../sap-joule/joule-studio-intent-based.md)). In Classic, you deploy an MCP server yourself, for example as a Cloud Foundry app, and reach it through a destination (trainer).
   - SAP Integration Suite can turn an existing API into an **MCP Server** artifact that runs on an Integration Cell runtime, on the Enhanced, Premium and Trial plans only (SAP tutorial, *Create an MCP Server for Enterprise AI Agents*).
 
+**Code or the grounding service? (Lecture 17, trainer)**
+
+- **Cost:** the code route keeps a HANA Cloud instance running. That's fine if the client already runs HANA; for a few documents and few users, the grounding service's pay-per-use pricing costs less.
+- **Control:** the grounding service is a black box. SAP picks the chunking, the embedding model and the store; you get API endpoints for search.
+  - In code you can tune every step: the retriever, the embedding model, re-ranking, or several retrieval rounds for one question.
+- **Fit:** most requests are simple "answer from these documents" cases (the trainer: 80 to 90%), which the service handles.
+- **Why RAG when models take a million tokens?** Sending a whole document with every API call costs far more than sending the matching chunks. Public chat apps may also keep what you paste.
+- **RAG and MCP do different jobs:** RAG adds context the model lacks, like an answer sheet; MCP gives it tools, like a calculator or a weather API.
+- **Deploying:** notebooks are for learning. Move the code into a Python app (for example `main.py`) and deploy it to Cloud Foundry with the CF CLI.
+
 ## 12.8 Things to watch
 
 - **Chunk size is a trade-off.** Small chunks match precisely but lose context; large ones carry more noise and cost more tokens. Try a few sizes on real questions.
@@ -334,6 +363,10 @@ SAP Help lists these orchestration modules. Each module's output is the next one
   - 7 frames at 1080p: 6:10, 6:40, 10:10, 22:41, 24:58, 25:58 and 33:04 (12.5). Pixelated: the avatar, the tenant ID, pipeline and document IDs, account and subaccount names, an instance name and an email.
   - Not shown: the AWS CLI and generic-secret screens, which showed key values; those steps are written out instead.
   - Read on 6 Dec 2026: SAP Help, *Grounding* (stores, formats and limits, 12.5), and SAP's tutorial *Create an MCP Server for Enterprise AI Agents* (12.7).
+- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 0:00 to 1:35 read in full (the whole recording was read to 3:25; 1:35 to 1:48 is a break): the course notebook run against HANA Cloud (12.4) and the questions on code vs the grounding service (12.7).
+  - 3 frames at 1080p: 43:20, 1:06:30 and 1:09:20 (12.4). Pixelated: the HANA instance name, instance ID and SQL endpoint, and the avatar.
+  - Not shown: the cells and screens with the HANA user, password and host. A database password was reset and said aloud in class; it is not copied here.
+  - Left out: a statement on Anthropic embedding models that couldn't be confirmed, and an unchecked price for HANA knowledge graphs.
 
 ## Sources
 
@@ -344,6 +377,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
   - `docs/AeroSense_X1_Office_Chair_Product_Spec.pdf` (BT053)
 - Mentors Pool course, Lecture 15 recording (BT192)
 - Mentors Pool course, Lecture 16 recording (BT193)
+- Mentors Pool course, Lecture 17 recording (BT194)
 - SAP Help, *Service Plans* (SAP AI Core): https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans
 - SAP, *SAP AI Core trial*: https://www.sap.com/products/artificial-intelligence/core-ai-trial.html
 - SAP Help, *Roles and Authorizations* (SAP AI Launchpad): https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/roles-and-authorizations

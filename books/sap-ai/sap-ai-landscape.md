@@ -50,6 +50,9 @@ flowchart TB
 - Each catalogue card shows the assistant's purpose and its agents. For example, the Accounts Payable Assistant "resolves payment exceptions and reconciles vendors".
 - Cards also show **which product a feature needs**. Many work only with SAP Cloud ERP, some only with the Private edition. Check this before promising a feature.
 - The Discovery Center also hosts the **Business AI Estimator**, to size the AI units a set of assistants needs.
+- **AI features (Lecture 17):** next to *Joule Assistants* and *Joule Agents*, the Discovery Center lists **AI features** per product, with a commercial type: **Base** (in the product licence) or **Premium** (AI units per request).
+  - In class: SAP Analytics Cloud's *Just Ask* was base, *AI-assisted calculations* premium. Adding a feature to an estimate shows its AI units per request ([pricing: Joule for Consultants 1.6](../sap-joule/joule-for-consultants.md)).
+  - Platform offerings appear there too, such as Joule Studio Classic, listed as the Agent Builder.
 
 ## 1.1b Industry AI and accelerated adoption
 
@@ -683,6 +686,7 @@ print(prompt.splitlines()[1])
 - **Run:** the retrieval snippet with Python 3; it prints `['KB-101']` and the context line.
 - **Not run:** nothing else in this chapter is code.
 - **Trimmed on 21 Nov 2026:** keynote and vendor detail moved word for word from 1.1 to 1.7 into the appendix; section numbers unchanged; no new sources.
+- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 1:48 to 2:03 read in full: business AI and the Discovery Center's AI features (1.1a). No frames: the Discovery Center is SAP's site.
 
 ## Sources and further reading
 
@@ -698,6 +702,7 @@ print(prompt.splitlines()[1])
 - Amit Lal, *Evaluating SAP RPT-1 for Enterprise Business Process Prediction* (arXiv, Feb 2026): https://arxiv.org/abs/2602.19237
 - Mentors Pool course, Lecture 8 recording (BT019), and the course Drive *SAP BAIP* slides (BT083)
 - SAP Architecture Center, *SAP AI-native North Star Reference Architecture* (updated Oct 2026): https://architecture.learning.sap.com/docs/ai-native-north-star-architecture
+- Mentors Pool course, Lecture 17 recording (BT194): AI features in the Discovery Center
 - SAP Architecture Center, *Key Terms*: https://architecture.learning.sap.com/docs/north-star-arch/ai-native-northstar-arch/key-terms
 - SAP Architecture Center source repository (Apache-2.0; licence and change history of the diagram): https://github.com/SAP/architecture-center
 - SAP, *Autonomous Enterprise*: https://www.sap.com/products/autonomous-enterprise.html
