@@ -214,6 +214,95 @@ GAP       Draft a status email to the customer
   - SAP had given no migration path from Classic to the new Studio, so companies already live on Classic will run both side by side; new adopters start on the new Studio.
   - **What to learn as a functional consultant:** *context engineering* (the prompt plus the documents, graphs and data you give the agent) and **testing**: probe the generated agent with the edge cases your domain experience knows, and make it correct itself.
 
+## 4.8a n8n in practice: a local lab with SAP AI Core
+
+*As in class (Lecture 18, 6 Dec 2026). The n8n tile was still "Coming Soon" in the course's practice system (4.2), so the class ran n8n on a laptop, with SAP AI Core's models behind it.*
+
+```mermaid
+flowchart LR
+    N["n8n<br/>localhost:5678"] -- "REST calls" --> S["Mock S/4HANA API<br/>localhost:4004"]
+    N -- "AI nodes:<br/>OpenAI-style calls" --> L["LiteLLM proxy<br/>localhost:4000"]
+    L -- "service key<br/>(OAuth)" --> A["SAP AI Core<br/>generative AI hub"]
+```
+
+**Why a proxy?**
+- n8n's AI nodes want a base URL and an API key. SAP AI Core gives a service key (OAuth client credentials) instead.
+- **LiteLLM** bridges the two. Its SAP provider (`sap/…`) signs in with the service key, and its proxy offers the models listed in `litellm.config.yaml` under simple names (LiteLLM docs, read 7 Dec 2026).
+- Only listed models work: in class, `gpt-5.2` failed until it was added to the list.
+
+**Set it up (as in class)**
+
+1. Install **Node.js 24 or later** (the course project requires it; in class, 22 failed with a version error) and **Git**. On Windows, `winget install OpenJS.NodeJS.LTS` updates Node.js.
+2. Clone the course repository (VS Code: *File → New Window → Clone Git Repository*), then run in the VS Code terminal:
+
+```bash
+npm ci                # installs the pinned n8n from package.json, like uv sync
+npm run setup         # creates .env and imports the demo workflows
+npm run llm:install   # workflow 4 only: a .venv with LiteLLM (needs Python 3.11+ or uv)
+npm start             # n8n on localhost:5678 and the mock S/4HANA API on localhost:4004
+npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4000
+```
+
+- **Windows:** run these in *Command Prompt*, not PowerShell; most install errors in class came from PowerShell.
+- **The service key:** save it as `key.json` next to `package.json` (the repo ignores it in Git). In a subfolder it gives *no AI Core credential found*; unsaved, *Unexpected end of JSON input*.
+- Open `localhost:5678` and create the local owner account.
+- **n8n's own log in class:** its npm package is deprecated since v3, and the 2.x line gets only security fixes; n8n points to its Docker image instead.
+- For other errors, paste the message or a screenshot into an AI assistant; that solved most cases in class (trainer).
+
+![VS Code with the course project (the folders aicore-handson, outbox, scripts and workflows with five JSON files, plus .env, key.json, litellm.config.yaml and package.json) and n8n in its browser pane: Personal → Workflows lists My workflow, 04 - AI agent explains a blocked invoice, 03 - Approve before release (human in the loop), 02 - Invoice exception triage (3-way match), 01 - Blocked invoice report and 00 - Error handler (writes error report), Published (the user name and project ID pixelated)](images/n8n-workflows-overview.png)
+
+**n8n in five points**
+- A **workflow** is a graph of **nodes**, stored as JSON: export it, or import JSON that you or an AI wrote. The course repo keeps its workflows as JSON files.
+- Every workflow starts with a **trigger**: manual, an app event, a schedule, a webhook, a form, another workflow or a chat message. One workflow can have several.
+- After the trigger come AI, app-action, data-transformation, flow, core and human-review nodes.
+- **Execute step** runs one node and shows its input and output as a table, JSON or schema.
+- Logins live in n8n's **credentials**, never typed into a node (a note in the course workflow).
+
+![A new workflow, What triggers this workflow?: Trigger manually, On app event, On a schedule, On webhook call, On form submission, When executed by another workflow, On chat message, and Other ways (workflow errors, file changes)](images/n8n-trigger-types.png)
+
+![After a manual trigger, What happens next?: AI, Action in an app, Data transformation, Flow, Core (run code, HTTP requests, webhooks), Human review (approval via Slack or Telegram before tool calls) and Add another trigger](images/n8n-next-node-types.png)
+
+**The four demo workflows**
+
+| Workflow | Trigger | What it does | AI? |
+|---|---|---|---|
+| 1 Blocked invoice report | Manual; every weekday 07:00 | Reads blocked invoices from S/4HANA, splits them into items, keeps and renames fields, sorts by amount, then writes a CSV and a summary email to an outbox folder | No |
+| 2 Invoice exception triage | Manual | Fetches each invoice's PO item and goods receipts, runs a three-way match, routes each cause to an owner and writes a CSV | No |
+| 3 Approve before release | Form | Checks the invoice is blocked, emails an approval request, waits, then releases it in S/4HANA or sends a rejection | No |
+| 4 AI agent explains a blocked invoice | Chat message | An AI Agent node answers "why is this invoice blocked?" with S/4HANA tools | Yes |
+
+![01 - Blocked invoice report: Run manually and Every weekday 07:00 → Get blocked invoices (S/4) → Split into items → Keep useful fields → Sort by amount, then Build CSV → Save CSV to outbox, and Totals → Write the email → Email to file → Save email to outbox; sticky notes explain the triggers, the S/4HANA call ($filter=PaymentBlockingReason eq 'X', login from a credential), shaping the data and the two outputs](images/n8n-blocked-invoices.png)
+
+- **Three-way match:** the purchase order (what we ordered, at what price), the goods receipt (what arrived) and the invoice (what we are billed). The course's Code node allows a 5% price variance, "like the tolerance key PP in OMR6".
+  - In class: PO price 18 against invoice price 19.8 is a 10% variance, so the invoice stays blocked. Price causes go to the buyer; a quantity gap (500 ordered, 400 received) goes to the warehouse.
+- SAP's own version, with an SAP agent and SAP Task Center, is in [notes 37](notes-invoice-exception-agent-n8n.md).
+
+![The 3-way match Code node (JavaScript, run once for each item): it reads the invoice, the PO item and the goods receipts, sets PRICE_TOLERANCE_PCT = 5 ("like the tolerance key PP in OMR6") and computes the price variance; input: goods receipts from the mock API; output: 13 rows with Invoice, Supplier, PurchaseOrder, Material, POPrice and InvoicePrice, such as PO price 18 against invoice price 19.8](images/n8n-three-way-match.png)
+
+- **Human in the loop (workflow 3):** a *Wait* node pauses the run, for hours or days, until the approver clicks Approve or Reject in the email.
+
+![The test form Request release of a blocked supplier invoice ("Accounts payable will review your request"): Supplier invoice, Your email (pixelated) and Why should it be released? ("the cost of goods have increased, please accept the revised price"), with Submit; behind it, the Release request form node listening for a test submission](images/n8n-release-form.png)
+
+![03 - Approve before release (human in the loop): Release request form → Get invoice (S/4) → Blocked for payment?; if yes, Approval request email → Approval email to file → Save approval email → Wait for approver → Approved? → Release invoice (S/4) → Released email, or Rejected email; if no, Not blocked email; every email goes to a file in the outbox](images/n8n-approval-workflow.png)
+
+**The AI Agent node (workflow 4)**
+- **Prompt:** an accounts-payable assistant for S/4HANA that uses its tools, never invents data and says when a tool returns nothing.
+- **Chat model:** SAP AI Core through LiteLLM (`gpt-5-mini`). **Memory:** the last 10 messages; more memory keeps context but sends more tokens with every call.
+- **Tools:** four HTTP calls to the S/4HANA API: invoice, PO item, goods receipts, supplier. MCP tools attach the same way.
+- The class run stopped on a proxy connection error, so no answer was shown.
+
+![04 - AI agent explains a blocked invoice: Chat → AP assistant (AI Agent), with the Chat Model SAP AI Core model, Memory, and the tools Get … invoice, Get PO item, Get goods receipts and Get supplier, each an HTTP call to the mock API; the chat panel holds the question "Why is invoice 5105600302 blocked?" (the session ID pixelated)](images/n8n-ai-agent-workflow.png)
+
+![The AP assistant (AI Agent) node: Source for Prompt "Connected Chat Trigger Node", Prompt {{ $json.chatInput }} ("Why is invoice 5105600302 blocked?"), Require Specific Output Format and Enable Fallback Model off, and the end of the System Message: say who should act (buyer, warehouse or AP), draft a short, polite email to the supplier if asked, keep answers short and use the SAP field names in brackets once](images/n8n-ai-agent-settings.png)
+
+**When n8n, when a Joule agent? (trainer)**
+- **Plain process automation** (if this, then that) is n8n's job. Most n8n workflows in Joule Studio will be of this kind.
+- **AI in the loop on SAP data:** build a Joule agent. An AI node in n8n is mainly for steps outside SAP.
+- **You check, you don't draw.** Joule Studio, n8n's assistant or a coding assistant generates the workflow from your intent; the trainer generated the course's workflows that way.
+  - Open each node and check its input, output and rules, for example that the 5% tolerance is really there.
+- **Data:** a self-hosted n8n keeps data inside the company, except what AI nodes send to a model. Companies run it on their own cloud VM, or use n8n's cloud.
+- **In the new Joule Studio,** pick the **n8n** tile or say "n8n workflow" in the intent; otherwise it may generate code instead. SAP Build Process Automation stays a separate product.
+
 ## 4.9 Added by Claude, not from the sources
 
 - **Keep intent, PRD and specification in Git and review changes like code.** They are now the real source of the agent; a pull request on the PRD is cheaper than a bug in production.
@@ -355,6 +444,11 @@ GAP       Draft a status email to the customer
 - **Not checked:**
   - how SAP computes intent fit
   - the Git hand-over for business users, which the course described as a coming update
+- **Lecture 18 recording (BT195, 6 Dec 2026):** captions 0:00 to 3:24 read in full; the break, about 1:20 to 1:48, went on learners' installs. Source of 4.8a.
+  - 9 frames at 1080p: 2:08:30, 2:14:30, 2:16:30, 2:44:30, 2:53:30, 2:56:30, 3:01:30, 3:02:30 and 3:18:40 (4.8a). Pixelated: the trainer's name and email, local project and chat session IDs, and avatars.
+  - Not shown: learners' screens during the installs, the AI Core key shared in the class chat, and the trainer's email.
+  - Read on 7 Dec 2026: the course repository's `package.json` and README (Node.js 24 or later, n8n 2.50.7, the scripts and ports), and LiteLLM's *SAP Generative AI Hub* provider page.
+  - Not run: the lab itself, which needs an AI Core key.
 
 ## Sources and further reading
 
@@ -363,5 +457,8 @@ GAP       Draft a status email to the customer
 - SAP Developer Center, *Use Joule Studio to Extend the AP Invoice Agent using Agent Extensions*: https://developers.sap.com/tutorials/joule-studio-agent-extension.html
 - SAP Developer Center, tutorial navigator (search "Joule"): https://developers.sap.com/tutorial-navigator.html
 - SAP Learning, *SAP Certified – Joule Studio Developer* (C_JSD): https://learning.sap.com/certifications/sap-certified-joule-studio-developer
+- Mentors Pool course, Lecture 18 recording (BT195)
+- The course's n8n repository (GitHub, link shared in the class chat): `package.json` and README
+- LiteLLM, *SAP Generative AI Hub* provider: https://docs.litellm.ai/docs/providers/sap
 
 Previous: [Joule Studio Classic: setup, skills, agents, testing and deployment](joule-studio-classic.md) · Next: [Tutorial: Set up environments and destinations for Joule skills](tutorial-joule-skill-setup.md)
