@@ -1,7 +1,10 @@
 # Publishes the notes site, with a view-only copy of your highlights and chapter notes for browsers that
 # have no token (your office laptop). The copy is public, like the rest of the site.
 #   - on every change to main (new notes): publish the site
-#   - about every 15 minutes: publish again only if your highlights or chapter notes changed
+#   - from the notes site, about 2 minutes after you change highlights, chapter notes or Done ticks on a device
+#     that has a publish token (or as soon as you leave the page): publish only if the copy changed (if_changed)
+#   - on the schedule, as a backup: the same check. It asks for every 15 minutes, but GitHub starts it only a
+#     few times a day.
 #   - "Run workflow" on GitHub (Actions tab): copy now
 # Needs: the secret HIGHLIGHTS_TOKEN (read-only token for MyNotes-highlights), and
 # Settings -> Pages -> Source set to "GitHub Actions". Until then each run just stops early.
@@ -13,6 +16,11 @@ on:
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+    inputs:
+      if_changed:
+        description: "Publish only if highlights, chapter notes or Done ticks changed"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -56,8 +64,12 @@ jobs:
       - name: Decide whether to publish
         id: decide
         if: steps.mode.outputs.build_type != 'legacy'
+        env:
+          EVENT: ${{ github.event_name }}
+          IF_CHANGED: ${{ inputs.if_changed }}
+          CHANGED: ${{ steps.copy.outputs.changed }}
         run: |
-          if [ "${{ github.event_name }}" != "schedule" ] || [ "${{ steps.copy.outputs.changed }}" = "true" ]; then
+          if [ "$CHANGED" = "true" ] || { [ "$EVENT" != "schedule" ] && [ "$IF_CHANGED" != "true" ]; }; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"; echo "No new highlights or notes, nothing to publish."

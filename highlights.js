@@ -8,7 +8,8 @@
 (function () {
   var CFG = { owner: 'kiaanwankhede', repo: 'MyNotes-highlights', path: 'highlights.json', site: 'MyNotes' };
   var API = 'https://api.github.com/repos/' + CFG.owner + '/' + CFG.repo + '/contents/' + CFG.path;
-  var LS_DATA = 'notes-hl-data', LS_TOK = 'notes-hl-token', LS_ONLY = 'notes-hl-only';
+  var LS_DATA = 'notes-hl-data', LS_TOK = 'notes-hl-token', LS_ONLY = 'notes-hl-only', LS_PTOK = 'notes-hl-pubtoken';
+  var DISPATCH = 'https://api.github.com/repos/' + CFG.owner + '/' + CFG.site + '/actions/workflows/publish.yml/dispatches';
   var doc = document.getElementById('doc');
   var store = loadStore(), cur = null, idx = null, orphans = [];
   var only = false, busy = false, again = false, timer = null, status = 'local', errMsg = '';
@@ -20,6 +21,7 @@
   function loadStore() { try { var d = JSON.parse(localStorage.getItem(LS_DATA)); if (d && d.items) { if (!d.notes) d.notes = {}; if (!d.done) d.done = {}; return d; } } catch (e) {} return { items: {}, notes: {}, done: {} }; }
   function saveStore() { try { localStorage.setItem(LS_DATA, JSON.stringify(store)); } catch (e) {} }
   function token() { try { return localStorage.getItem(LS_TOK) || ''; } catch (e) { return ''; } }
+  function pubToken() { try { return localStorage.getItem(LS_PTOK) || ''; } catch (e) { return ''; } }   // may start the publish workflow, nothing else
 
   /* ---------- text index of the page ---------- */
   var SKIP = '.mtoc,.pager,.mermaid,.hlbanner,.hlnone';
@@ -391,6 +393,7 @@
         if (r.status === 404) throw new Error('Repository ' + CFG.repo + ' not found, or the token has no access to it.');
         if (r.status === 401 || r.status === 403) throw new Error('GitHub rejected the token (' + r.status + '). It needs Contents read and write on ' + CFG.repo + '.');
         if (!r.ok) throw new Error('GitHub error ' + r.status);
+        queuePublish();
       });
     });
   }
@@ -398,6 +401,39 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
   window.addEventListener('online', sync);
   window.addEventListener('focus', sync);
+
+  /* ---------- office copy: start the publish workflow soon after a change ---------- */
+  // With a publish token (Actions: Read and write on the site repo only), this device asks GitHub to run the
+  // publish workflow about 2 minutes after the last change it sent, or at once when you leave the page. The
+  // workflow publishes only if the copy really changed. Without one, the workflow's schedule copies it later.
+  var PUB_WAIT = 120000, pubTimer = null, pubDue = 0, pubLast = 0, pubErr = '';
+  function queuePublish() {
+    if (!pubToken()) return;
+    pubDue = Date.now() + PUB_WAIT; clearTimeout(pubTimer); pubTimer = setTimeout(publish, PUB_WAIT); pubShow();
+  }
+  function publish(leaving) {
+    clearTimeout(pubTimer); pubTimer = null;
+    if (!pubDue || !pubToken()) return;
+    pubDue = 0;
+    fetch(DISPATCH, { method: 'POST', keepalive: leaving === true, body: JSON.stringify({ ref: 'main', inputs: { if_changed: 'true' } }),
+      headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + pubToken(), 'X-GitHub-Api-Version': '2022-11-28' } })
+      .then(function (r) {
+        if (r.ok) { pubLast = Date.now(); pubErr = ''; }
+        else if (r.status === 401 || r.status === 403 || r.status === 404) pubErr = 'GitHub rejected the publish token (' + r.status + '). It needs Actions: Read and write on ' + CFG.site + '.';
+        else { pubErr = 'GitHub error ' + r.status + ', will ask again.'; retryPublish(); }
+        pubShow();
+      }, function () { pubErr = 'Could not reach GitHub, will ask again.'; retryPublish(); pubShow(); });
+  }
+  function retryPublish() { if (!pubDue) { pubDue = Date.now() + PUB_WAIT; pubTimer = setTimeout(publish, PUB_WAIT); } }
+  function hm(t) { return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+  function pubShow() {
+    var el = document.getElementById('hlpubtxt'); if (!el) return;
+    if (!pubToken()) { el.textContent = 'Office copy: your highlights, chapter notes and Done ticks reach the public notes site (for browsers without a token) when GitHub runs its schedule, a few times a day. Add a publish token to copy them about 2 minutes after each change.'; return; }
+    el.textContent = 'Office copy: your highlights, chapter notes and Done ticks are copied to the public notes site about 2 minutes after you change something here, or as soon as you leave the page.' +
+      (pubDue ? ' Next copy at ' + hm(pubDue) + '.' : pubLast ? ' Last copy asked for at ' + hm(pubLast) + ' (it shows within a minute or two).' : '') + (pubErr ? ' ' + pubErr : '');
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) publish(true); });
+  window.addEventListener('pagehide', function () { publish(true); });
 
   /* ---------- settings panel ---------- */
   var panel = document.createElement('div');
@@ -412,8 +448,15 @@
     '<li>GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.</li>' +
     '<li>Repository access: only <code>' + CFG.repo + '</code>. Permissions → Contents: Read and write.</li>' +
     '<li>Copy the token and paste it above, once on each device.</li></ol></details>' +
-    '<p id="hlpub" class="hlhelp" hidden>Office copy: your highlights, chapter notes and Done ticks are copied to the public notes site about every 15 minutes, for browsers without a token. ' +
-    '<a href="https://github.com/' + CFG.owner + '/' + CFG.site + '/actions/workflows/publish.yml" target="_blank" rel="noopener">Copy now</a> (opens GitHub: tap “Run workflow”).</p>' +
+    '<div id="hlpub" hidden><p class="hlhelp"><span id="hlpubtxt"></span> ' +
+    '<a id="hlpubgh" href="https://github.com/' + CFG.owner + '/' + CFG.site + '/actions/workflows/publish.yml" target="_blank" rel="noopener">Copy now</a> (opens GitHub: tap “Run workflow”).</p>' +
+    '<label for="hlptoken">Publish token (optional, stays in this browser only)</label>' +
+    '<input id="hlptoken" type="password" autocomplete="off" placeholder="github_pat_…">' +
+    '<div class="hlrow"><button type="button" id="hlpsave">Save publish token</button><button type="button" id="hlpforget">Remove</button></div>' +
+    '<details class="hlhelp"><summary>How to get a publish token</summary><ol>' +
+    '<li>GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.</li>' +
+    '<li>Repository access: only <code>' + CFG.site + '</code>. Permissions → Actions: Read and write. Nothing else.</li>' +
+    '<li>Copy the token, paste it above and tap “Save publish token”, once on each device you highlight on.</li></ol></details></div>' +
     '<div class="hlrow"><button type="button" id="hlall">★ My highlights</button><button type="button" id="hlexp">Export</button><label class="hlfile">Import<input type="file" id="hlimp" accept="application/json" hidden></label></div>' +
     '<div id="hlorph"></div></div>';
   document.body.appendChild(panel);
@@ -421,6 +464,8 @@
     document.getElementById('hltoken').value = token() ? '••••••••••••' : '';
     document.getElementById('hlstatus').textContent = statusText();
     document.getElementById('hlpub').hidden = !token();
+    document.getElementById('hlptoken').value = pubToken() ? '••••••••••••' : '';
+    pubShow();
     var box = document.getElementById('hlorph'); box.innerHTML = '';
     if (orphans.length) {
       var h = document.createElement('p'); h.className = 'hlstat'; h.textContent = 'Needs attention on this page (' + orphans.length + '): the text changed, so these could not be placed.'; box.appendChild(h);
@@ -443,12 +488,24 @@
     var v = document.getElementById('hltoken').value.trim();
     if (v && v.indexOf('•') < 0) { try { localStorage.setItem(LS_TOK, v); } catch (e) {} }
     document.getElementById('hltoken').value = token() ? '••••••••••••' : '';
+    document.getElementById('hlpub').hidden = !token();
     sync();
   });
   document.getElementById('hlnow').addEventListener('click', function () { sync(); });
   document.getElementById('hlforget').addEventListener('click', function () {
-    try { localStorage.removeItem(LS_TOK); } catch (e) {}
-    document.getElementById('hltoken').value = ''; setStatus('local');
+    try { localStorage.removeItem(LS_TOK); localStorage.removeItem(LS_PTOK); } catch (e) {}
+    document.getElementById('hltoken').value = ''; document.getElementById('hlptoken').value = '';
+    document.getElementById('hlpub').hidden = true; pubDue = 0; clearTimeout(pubTimer); setStatus('local');
+  });
+  document.getElementById('hlpsave').addEventListener('click', function () {
+    var v = document.getElementById('hlptoken').value.trim();
+    if (v && v.indexOf('•') < 0) { try { localStorage.setItem(LS_PTOK, v); } catch (e) {} pubErr = ''; }
+    document.getElementById('hlptoken').value = pubToken() ? '••••••••••••' : '';
+    pubShow();
+  });
+  document.getElementById('hlpforget').addEventListener('click', function () {
+    try { localStorage.removeItem(LS_PTOK); } catch (e) {}
+    document.getElementById('hlptoken').value = ''; pubDue = 0; pubErr = ''; clearTimeout(pubTimer); pubShow();
   });
   document.getElementById('hlexp').addEventListener('click', function () {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, items: store.items, notes: store.notes, done: store.done || {} }, null, 1)], { type: 'application/json' }));
