@@ -77,7 +77,7 @@ cf restage leave-srv
 | Subaccount → Service Marketplace → Create | Creates the instance or subscription |
 | Assign yourself a role collection | Gives the creating user access automatically (for ABAP) |
 
-![Booster "Prepare an Account for ABAP Trial", step Select Subaccount: subaccount, Cloud Foundry org and space, and a table of required entitlements and quota](images/booster-abap-select-subaccount.png)
+![Booster "Prepare an Account for ABAP Trial", step 1 Select Subaccount ("Select a Cloud Foundry subaccount and space"): Subaccount trial, Org (the trial org, pixelated) and Space IS_Prod_Runtime, with Finish and Cancel](images/booster-abap-select-subaccount.png)
 
 - A trial shows a handful of boosters. A paid global account shows many more, including scenarios that pair BTP with S/4HANA, Ariba or SuccessFactors.
 - The boosters you see depend on what your company bought.
@@ -107,6 +107,8 @@ cf restage leave-srv
 
 - Consent scopes say what you want, for example integration (data is pulled) or system sharing (data is viewed, not copied).
 - The target system's owner sees the request under **Incoming Consent Requests** and approves or rejects it.
+  - In practice that owner is the administrator of that system, usually already a stakeholder in the same project; ask them directly (trainer).
+- **The customer ID is not shown in the cockpit.** If a system you expected is missing, it was bought under another customer ID. The business team or whoever manages SAP for Me knows the IDs; as a consultant you rarely need them (trainer).
 
 ## 6.5 Formations: a scenario that SAP pre-wires
 
@@ -142,8 +144,12 @@ stateDiagram-v2
 
 **When do you need one?**
 - Only when the SAP Help guide for your scenario says so. Many integrations, including most Integration Suite work, need none.
+  - The trainer's estimate: 70 to 80% of scenarios need no formation. The list is growing fast, from about 5 scenario types three years ago to about 100 now, as SAP automates more of the back-end wiring.
+- **Only SAP's own scenario types exist.** You can't define a formation type, and a non-SAP system can join only where SAP has a partnership and the guide names it.
+- **A formation isn't tied to a subaccount.** Its systems are logical entries; they can run in different subaccounts, or outside BTP, and still form one scenario.
 - Make one formation per landscape tier: dev systems together, test systems together, production systems together.
 - Formations usually hold cloud systems. Cloud Connector is a different thing: on-premise software that opens a network tunnel to BTP.
+  - The trainer has seen SAP allow an on-premise S/4HANA in a formation for a large customer that had committed to move to Private Edition. Even then the data itself still travels through Cloud Connector; the formation only does the synchronisation.
 - Removing a system breaks the trust SAP set up, so the scenario stops working. For example, the Joule icon disappears from Signavio. Your manual configuration is not touched.
 
 > [!WARNING]
@@ -306,6 +312,8 @@ stateDiagram-v2
   - captions 1:11:34 to 1:26:57 and 1:37:11 to 2:22:42 read in full (Resource Providers, Boosters, System Landscape)
   - the questions from 2:41 to 3:19 read in full
 - **Screenshots:** frames at 1:16:40, 1:18:12, 1:40:40, 1:49:05, 2:00:15 and 2:09:55. Company names, system names, URLs, IDs and avatars are pixelated.
+  - **Recaptured at 1080p on 7 Dec 2026**, all six, now 1,300 px wide; the booster frame moved to 1:41:30, where the step has loaded. Same pixelation.
+- **Review (7 Dec 2026), at your request:** Lecture 2 captions 0:00 to 3:19 re-read against this chapter. Added from the trainer's answers: the consent approver and the hidden customer ID (6.4); how often formations are needed, SAP-only types, formations across subaccounts and the on-premise exception (6.5).
 - **Review screenshot (29 Nov 2026):** 1:44:42, the boosters of a paid global account (6.3). The company name and the avatar are pixelated.
 - **Day 2 Notes:** pages 11 to 14 and 15 to 18 read in full and merged.
 - **SAP Help, "Automating Integrations Using Formations":** read in full on 19 Nov 2026. It is the source of the statuses, the formation types and the prerequisites.

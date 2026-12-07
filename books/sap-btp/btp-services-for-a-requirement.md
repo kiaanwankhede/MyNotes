@@ -40,6 +40,7 @@
 - The **Resources** panel links the Help Portal, feature scope, **Initial Setup**, API documentation, and tutorials.
 - The **Support** section names the incident component. For example, `BC-CP-EM-AEM` is the one for Advanced Event Mesh. That is the component you quote when you raise an SAP ticket.
 - For what changed recently, use **What's New for SAP BTP** on the Help Portal. You can filter it by component, environment and date.
+  - Each service page in Discovery Center also carries its own **What's New** section; the trainer uses that to follow one service (there is no separate BTP newsletter).
 
 > [!TIP]
 > Missions are the fastest way to practise. Each one names the services it needs, so you can check your trial has them before you start.
@@ -265,6 +266,7 @@ resources:
 ## How this chapter was checked
 
 - **Lecture 2 recording:** captions 5:00 to 50:52 read in full (Discovery Center walkthrough, the leave-app scenario and its questions).
+- **Review (7 Dec 2026), at your request:** Lecture 2 captions 0:00 to 3:19 re-read against this chapter; the per-service What's New added to 5.2 (3:11 in the lecture).
 - **Day 2 Notes:** pages 3 to 7 read in full and merged, including the leave-app requirement tables.
 - **Discovery Center, opened on 19 Nov 2026:** the service catalogue (filters and count), and the Advanced Event Mesh page (tabs, Resources, support component). Screenshot taken then.
 - **What's New for SAP BTP:** the page structure and filters were checked; its 3,665 entries were not read.

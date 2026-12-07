@@ -506,6 +506,7 @@ Then, as a stretch: write the btp CLI commands for steps 1, 3 and 4, and compare
   - Lecture 2 captions 50:52 to 1:11:34 and 2:22:42 to 2:41:19, with their questions, read in full
   - Day 2 Notes pages 9 and 13 to 16
 - **New screenshots:** Lecture 2 at 1:06:43, 1:22:45 and 2:30:12; Lecture 1 at 3:01:25 and 3:05:10. IDs, company names, org IDs and avatars are pixelated.
+  - **Recaptured at 1080p on 7 Dec 2026:** the three Lecture 2 frames, now 1,300 px wide. Same pixelation.
 - **Web-checked:** the Audit Log Management central and default plans. That the copy dialog exists was confirmed by an SAP KBA and by the recording's screen.
 - **Enriched on 20 Nov 2026** (shared units and subaccount entitlement rights in 4.4a): Lecture 4 captions 16:07 to 22:18 read in full; screenshot at 19:55, account name and avatar pixelated.
 - **Added 21 Nov 2026 (4.7):** the trial lifecycle from SAP Help's *Trial Accounts and Free Tier* (the *Trial Lifecycle* section, read in full), under the FAQ line it refines.
