@@ -32,6 +32,7 @@
 | GRC / IDM | SAP Cloud Identity Services and SAP Cloud Identity Access Governance (IAG) | Built, on BTP |
 | Solution Manager | SAP Cloud ALM | Built, on BTP |
 | BW | SAP Datasphere (now part of Business Data Cloud) | Built |
+| APO (supply chain planning) | SAP Integrated Business Planning (IBP) | Built |
 | BusinessObjects | SAP Analytics Cloud (SAC) | Built |
 | Custom ABAP / Java extensions | Business Application Studio, Cloud Foundry, Kyma, SAP Build, Joule | Built, on BTP |
 
@@ -336,6 +337,7 @@ flowchart TB
 
 ## How this chapter was checked
 
+- **Review (7 Dec 2026), at your request:** Lecture 1 captions 0:00 to 3:49 re-read against this chapter; the APO to IBP row added to the 2.2 table (named in the lecture at 1:02).
 - **Lecture 1 recording** (captions 0:54 to 1:20 and 2:13 to 2:25, with the questions in between): read in full.
 - **Day 1 slides** (slides 6, 7 and 13) and the **BTP Basics notes** deck (commercial models and solutioning scenarios pages): read in full and merged.
 - **Discovery Center** service catalogue: opened on 19 Nov 2026, with the solution and commercial-model filters read. Screenshot taken then.

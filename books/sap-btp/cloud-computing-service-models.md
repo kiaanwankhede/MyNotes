@@ -82,6 +82,11 @@ flowchart LR
 - You choose the OS when you launch a virtual machine, so the OS is still your decision.
 - You still install the runtime, the database, the IDE and the test tools on those machines.
 - Class example: a training company gives staff cheap 4 GB laptops and a Windows VM on EC2, reached by Remote Desktop.
+- The same console scales up: the class scrolled the instance list to machines with 96 vCPU and 192 GiB of memory, and the trainer mentioned servers of up to 2,048 GB RAM.
+
+![AWS console, EC2 → Launch an instance: the Instance type list open, with t3.micro (2 vCPU, 1 GiB, Free tier eligible) and its per-hour prices for Linux, Windows, Ubuntu Pro, RHEL and SUSE, then c5d.12xlarge (48 vCPU, 96 GiB), c5d.2xlarge (8 vCPU, 16 GiB) and c5d.24xlarge (96 vCPU, 192 GiB); the Summary shows Amazon Linux 2023 as the software image, t3.micro and one 8 GiB volume (the account ID pixelated)](images/ec2-launch-instance-types.png)
+
+- The screen shows the IaaS split: you pick the image (the OS) and the machine size; AWS owns the hardware behind them.
 
 **PaaS: also rent the platform**
 - The provider turns the tools you used to install into services you subscribe to.
@@ -284,6 +289,7 @@ flowchart TB
 
 ## How this chapter was checked
 
+- **Review (7 Dec 2026), at your request:** Lecture 1 captions 0:00 to 3:49 re-read against this chapter; one frame added at 0:40:00 (the AWS EC2 launch screen, 1.4), the account ID pixelated.
 - **Lecture 1 recording** (Vimeo captions, 0:15 to 0:54 and the questions at 0:49 to 0:51): read in full. The captions end at 2:29:33; nothing after that is used here.
 - **Day 1 slides** (slides 3 to 5) and the **BTP Basics notes** deck (pages 2 to 5: definition, benefits, types of cloud, shared responsibility): read in full and merged.
 - **Run on 19 Nov 2026:** `ping -n 2 google.com` (2 sent, 2 received, about 5 ms) and `curl -sI https://discovery-center.cloud.sap` (`HTTP/1.1 200 OK`).

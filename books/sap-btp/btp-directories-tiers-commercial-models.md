@@ -52,6 +52,7 @@ flowchart LR
   - nobody can see cost per team
   - user management turns into a long, flat list
 - SAP's answer is the **directory**: a folder in the cockpit that behaves like a small global account. It can hold subaccounts and further directories.
+- **Several global accounts are the other extreme (Lecture 1).** The trainer named a government body with 20 global accounts, one per ministry. Licences can't be shared between global accounts, so each ministry buys its own; directories keep one contract and still give each branch its own space.
 
 **How the pieces relate (cardinality)**
 
@@ -472,6 +473,7 @@ Budgets need a consumption-based global account, so you can't try them in a tria
 
 ## How this chapter was checked
 
+- **Lecture 1 recording, review on 7 Dec 2026:** the Q&A at 3:18 to 3:19 (several global accounts; licences not shared between them) added to 9.2.
 - **Lecture 4 recording:** captions 26:27 to 3:33:57 read in full (tiers, directories, access, commercial models, budgets, questions). 1:45:25 to 1:55:36 is the break.
 - **Screenshots:** frames at 44:16, 52:33, 56:58, 1:40:12, 2:31:50, 2:42:40 and 2:42:58. Account names, IDs, emails, the company name and avatars are pixelated. The budget screenshot is cropped above the cost history chart.
 - **SAP BTP Fundamentals Notes:** pages 6 to 15 and 17 to 20 read in full and merged (tiers, directories, case study, access, commercial models, Q&As).
@@ -484,6 +486,7 @@ Budgets need a consumption-based global account, so you can't try them in a tria
 
 ## Sources and further reading
 
+- Mentors Pool course, Lecture 1 recording (BT001): the Q&A on several global accounts
 - Mentors Pool course, Lecture 4 recording, *Sub Account Walkthrough, Directory Concept, Commercial Model* (BT011); *SAP BTP Fundamentals Notes* (BT014); *Assignment - 3* course page (BT012)
 - SAP Discovery Center, *Business Application Studio, pricing*: https://discovery-center.cloud.sap/serviceCatalog/business-application-studio?region=all&tab=service_plan
 - SAP Help (docs source on GitHub), *Account model*: https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/10-concepts/account-model-8ed4a70.md

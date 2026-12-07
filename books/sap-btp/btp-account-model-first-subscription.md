@@ -53,6 +53,7 @@ flowchart LR
 ## 4.3 Subaccount: your foothold in one region
 
 - A **subaccount** belongs to a global account and points at **one region of one provider**, such as US East (VA) on AWS.
+- The trainer's rule: *a subaccount never needs a service; a service needs a subaccount.* You create one because a service has to run in a location, and the service then uses the subaccount's users, connections and security.
 - Services run inside subaccounts, along with apps, database instances, users and their rights.
 - Real UI path: *Global account → Account Explorer → Create → Subaccount*.
 
@@ -194,6 +195,7 @@ flowchart LR
 ![Cloud Transport Management opens with an error: "To run this application, you need at least the Viewer role. Please contact your administrator."](images/acct-tms-authorization-error.png)
 
 - Rights come as **role collections**: bundles of roles that you assign to users.
+- **An app's role collections exist only after you subscribe.** In class, two learners assigned the entitlement, skipped the subscription and found no TMS collections to assign. Subscribe first, then they appear.
 - Whoever creates a subaccount gets the *Subaccount Administrator* role collection on it. That allows administering the subaccount, but not using its apps.
 - Real UI path: *Subaccount → Security → Users → select the user → Role Collections → Assign Role Collection*.
 
@@ -238,6 +240,7 @@ flowchart LR
   - After 90 days the trial is deleted anyway. To delete it sooner: *global account → Account Explorer → Delete Trial Account*. Another trial needs a new account.
 - You need an sap.com account first; the sign-up asks to verify a phone number.
 - One email and phone number give one trial global account. Inside it you can create as many subaccounts as you like, but only in the two trial regions.
+- The trial never asks for a card, and it can't be turned into a paid account. A company that wants to go on buys BTP under its own contract (chapter 9).
 - Because SAP assumes you are new, it sets everything up for you. A productive global account arrives empty instead.
 
 ![Welcome to Your Personal Trial, setup in progress: region US East (VA) - AWS, global account created, subaccount trial, Cloud Foundry org Processing, space Pending](images/trial-setup-progress.png)
@@ -269,6 +272,7 @@ flowchart LR
 
 - You also can't remove an entitlement that is in use. Unsubscribe or delete the instance first, or the cockpit refuses.
 - Forgetting **Save** after removing quota is the usual reason the plan still looks greyed out in the new subaccount.
+- **Two more trial hiccups from the class:** right after the trial is created, the entitlement list can stay empty for a while until the licences are activated; and the cockpit error *Error retrieving some information* went away after clearing the site's cache and restarting the browser.
 
 | | Trial account | Free tier in a productive account |
 |---|---|---|
@@ -485,6 +489,7 @@ Then, as a stretch: write the btp CLI commands for steps 1, 3 and 4, and compare
 
 - **Lecture 1 recording:** captions 1:20 to 1:50 and the questions at 2:01 to 2:13 read in full. The trial sign-up at about 3:00 has no captions, so only its screen is used.
 - **Screenshots:** frames at 1:34:25, 1:39:55, 1:43:48, 1:44:55, 1:45:50, 1:46:37, 1:47:05, 1:47:52, 1:49:20, 1:49:52 and 3:00:00. Account IDs, names, emails and avatars are pixelated.
+  - **Recaptured at 1080p on 7 Dec 2026:** the frames at 1:43:48, 1:44:57, 1:45:50, 1:46:37, 1:47:05, 1:47:52, 1:49:20 and 1:49:52, and the trial frames at 3:00:00, 3:01:25 and 3:05:10, all now 1,300 px wide. Same pixelation.
 - **Course files**, all read in full and merged:
   - Day 1 slides 9 to 12, and Assignment 1
   - the "How to create a subaccount and subscribe a service" guide
@@ -504,6 +509,7 @@ Then, as a stretch: write the btp CLI commands for steps 1, 3 and 4, and compare
 - **Enriched on 20 Nov 2026** (shared units and subaccount entitlement rights in 4.4a): Lecture 4 captions 16:07 to 22:18 read in full; screenshot at 19:55, account name and avatar pixelated.
 - **Added 21 Nov 2026 (4.7):** the trial lifecycle from SAP Help's *Trial Accounts and Free Tier* (the *Trial Lifecycle* section, read in full), under the FAQ line it refines.
 - **Review screenshot (29 Nov 2026):** Lecture 1 at 3:08:40, the trial's entitlements in Edit mode (4.7); captions 3:06 to 3:11 read in full. The trial account's name and the avatar are pixelated.
+- **Review (7 Dec 2026), at your request:** Lecture 1 captions 0:00 to 3:49 re-read against this chapter. Added from the class Q&A: the subaccount rule (4.3), role collections only after subscribing (4.6), and the trial's card, activation-delay and cache points (4.7).
 
 ## Sources and further reading
 
