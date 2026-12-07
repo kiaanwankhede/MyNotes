@@ -36,6 +36,8 @@
 | Created On / Modified On | Modified changes when you edit name, description, beta flag and so on |
 
 - Edit these details from the global account's Account Explorer (the subaccount's "…" menu).
+- Every app subscribed here gets a URL that starts with the subdomain, then the app's own name, then the Cloud Foundry and region part (`cfapps.us10` for US East). Example in [Account model](btp-account-model-first-subscription.md).
+- **Beta in practice (trainer):** Destination Certificates and Destination Trust first showed up only in his productive subaccounts with beta features on. Five or six months later SAP switched them on everywhere.
 
 > [!NOTE]
 > **What "Used for production" really protects**
@@ -71,7 +73,7 @@
   - SAP's docs describe it like this: you create the ABAP system as a service instance in a Cloud Foundry space. It is billed in ABAP compute units and HANA compute units, not Cloud Foundry memory.
 - Creating an instance of a paid service, such as SAP AI Core, in a Cloud Foundry space adds no Cloud Foundry charge: you pay for the service. Cloud Foundry memory is charged for the apps you deploy yourself.
 
-![LeaveApp-Dev, Cloud Foundry Environment tab after enabling: API endpoint api.cf.us10-001.hana.ondemand.com, org name and ID (pixelated), Org Memory Limit 0MB, Disable Cloud Foundry, Spaces (0) with a Create Space button](images/sa-cloud-foundry-enabled.png)
+![LeaveApp-Dev, Overview, the Cloud Foundry Environment section right after enabling: API endpoint api.cf.us10-001.hana.ondemand.com, org name and ID (pixelated), Org Memory Limit 0MB, a note that the org is being created, Spaces (0) with no spaces defined](images/sa-cloud-foundry-enabled.png)
 
 - The **org** is your Cloud Foundry account for this subaccount. **Spaces** are isolated areas inside it where apps and instances live.
 - Cloud Foundry memory is bought in GB. Spaces share the org's memory, and space quotas can split it.
@@ -84,12 +86,13 @@
 >   - It is a ceiling on what apps may use at once, and you are billed for the memory actually consumed.
 >   - A global account admin can change the default. Subscription contracts get the GB they ordered.
 > - Check *Global account → Entity Assignments* for your contract before relying on any number.
+> - **Trial (trainer):** all 4 GB sit in the "trial" subaccount SAP created. Moving units from there to another subaccount used to work; now they are lost, so leave them where they are.
 
 ## 8.4 Application, Service, Environment: the three marketplace types
 
 - *Service Marketplace* has a **Type** filter with three values. Each type lands in its own tab of *Instances and Subscriptions*.
 
-![Service Marketplace with filters Type, Environment, Solution and Status above the service tiles](images/sa-service-marketplace-filters.png)
+![Service Marketplace in the trial subaccount (47 services): the Type filter open with All, Service, Application and Environment, next to the Environment, Solution and Status filters](images/sa-service-marketplace-filters.png)
 
 | Marketplace type | After creating it, appears under | What you get | Asks for a runtime environment? |
 |---|---|---|---|
@@ -97,7 +100,7 @@
 | **Service** | Instances | A service instance (credentials, a microservice, or a backend) | Yes |
 | **Environment** | Environments | A runtime for custom code (Cloud Foundry, Kyma) | Not applicable |
 
-![Instances and Subscriptions in the trial subaccount: tabs Subscriptions (3), Instances (3), Environments (1); subscriptions SAP HANA Cloud (tools), Integration Suite (failed) and Business Application Studio; instances ABAP environment and SAP HANA Cloud](images/sa-instances-subscriptions-tabs.png)
+![Instances and Subscriptions in the trial subaccount: tabs Subscriptions (3), Instances (3), Environments (1); subscriptions SAP HANA Cloud (tools), Integration Suite (Subscription Failed) and SAP Business Application Studio; the Instances (3) list starts below with ABAP environment](images/sa-instances-subscriptions-tabs.png)
 
 - One service can offer both types. Cloud Transport Management's `lite` plan is an application (no environment asked); its `standard` plan is an instance.
 
@@ -115,6 +118,8 @@
 - **The one exception given:** AI Launchpad has a Deploy button but is SaaS. The model is actually deployed into **AI Core**, the PaaS behind it.
 - A browser UI says nothing about the type: Integration Suite has a rich UI and is still PaaS.
 - All PaaS is technical. SaaS can be technical or functional.
+- **You pay for the whole subscription** (Integration Suite, Cloud Transport Management), however much you deploy or configure inside it. SAP runs the servers behind it and you never see them. Only custom apps need an environment you pay for separately (trainer).
+- You can't deploy anything *on* a SaaS app. The subaccount and the global account themselves are PaaS: you run applications on top of them (trainer).
 
 ## 8.6 Three kinds of "Service": the course's model
 
@@ -142,6 +147,7 @@ flowchart TB
 | PaaS without a UI | Runs workloads but has no screen | AI Core, driven from AI Launchpad |
 
 - Most items of type Service have **no UI** and no URL. A few exceptions do, for example the destination service, the alert notification service and the ABAP environment.
+- **Audit logging is on from day one** of the global account; the Audit Log Management instance only gives you the credentials to read it. The logs are kept about three months, so fetch them regularly (Postman against the API returns JSON; an Integration Suite flow can push them to SharePoint, Datasphere or SAP Analytics Cloud) and keep them in a company repository (trainer).
 
 ## 8.7 Which runtime environment for an instance?
 
@@ -193,6 +199,7 @@ sequenceDiagram
 - **Binding** injects the instance's credentials into the app's environment, so the app can use the feature without hard-coded secrets.
 - Developers still write the code that uses it, such as role checks for XSUAA.
 - An app can only bind to instances **in its own space**.
+- One instance can be bound to several apps in the same space, but the trainer recommends one per app. Dev and QA spaces each need their own instances, because an app binds only within its space.
 
 ```bash
 # Not run (needs a Cloud Foundry login). The same steps with the cf CLI
@@ -214,6 +221,7 @@ cf restage testApp                                          # the app picks up t
 - **Destinations** store how to reach another system: name, URL, authentication type, user and password or OAuth.
 - Apps in this subaccount (an AI agent in Joule Studio, an integration flow, your own app) use the destination by name.
 - Typical targets: SuccessFactors, AWS services, ServiceNow, another BTP subaccount.
+- In practice you first ask the target system's admin (SuccessFactors, say) for the URL and a technical user, then create the destination with them (trainer).
 - **Cloud Connector** is software installed **on-premise**. It opens a secure, encrypted tunnel (a reverse-invoke connection) between on-premise systems such as S/4HANA and this subaccount.
 - *Connectivity → Cloud Connectors* only **lists** the connectors linked to this subaccount. Nothing runs in BTP itself.
 - **Destination Certificates** and **Destination Trust** are for certificate-based authentication on destinations, covered in the integration topics.
@@ -374,7 +382,7 @@ flowchart LR
 Assignment 2, Part 2, in your trial:
 
 1. Create a new subaccount.
-2. Enable Cloud Foundry in it (move Cloud Foundry memory from "trial" if the org shows 0 MB, but leave "trial" its Cloud Foundry Runtime).
+2. Enable Cloud Foundry in it. Its org shows 0 MB: in a trial all 4 GB belong to the "trial" subaccount, and moving them is no longer allowed (the trainer says they are lost). Use the "trial" subaccount for the stretch goal.
 3. Create a space.
 
 Stretch: deploy any small static app to the space, create an XSUAA instance there and bind it.
@@ -383,6 +391,8 @@ Stretch: deploy any small static app to the space, create an XSUAA instance ther
 
 - **Lecture 3 recording:** captions 30:03 to 2:51:49 read in full (subaccount overview to connectivity), with the questions from 2:13 and 3:07.
 - **Screenshots:** frames at 46:35, 55:05, 56:05, 57:00, 1:42:55, 1:54:15, 2:07:45, 2:08:45, 2:10:55 and 2:12:05. IDs and avatars are pixelated.
+  - **Recaptured at 1080p on 7 Dec 2026**, all ten, now 1,300 px wide; the Cloud Foundry frame moved to 47:20, the tabs frame to 56:50 and the lite-plan frame to 1:53:50. Same pixelation.
+- **Review (7 Dec 2026), at your request:** Lecture 3 captions 0:00 to 3:39 re-read against this chapter. Added from the trainer's remarks: app URLs and beta in practice (8.2), the trial's 4 GB (8.3 and Practice), paying for the whole subscription and nothing deploys on SaaS (8.5), audit logging from day one and how to keep the logs (8.6), one instance per app and per space (8.8), asking the target admin first (8.10).
 - **Day 3 Notes:** pages 5 to 12 and 15 to 18 read in full and merged.
 - **Web-checked on 19 Nov 2026:**
   - the "Other" environment (subaccount-level instances, Service Manager)

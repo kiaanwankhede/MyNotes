@@ -14,6 +14,7 @@
 | Entitlements | Service Assignments and Entity Assignments | [Account model](btp-account-model-first-subscription.md) |
 | Security | Users, role collections and trust at global-account level | [Users and role collections](btp-users-role-collections.md) |
 | Usage / Costs and Usage | Consumption and cost per subaccount and service | 6.6a |
+| Favorites & Recent | The pages you starred (the ☆ on any page, or a whole subaccount) and the ones you opened last; the trainer stars the subaccounts he works in daily | – |
 
 ## 6.2 Resource Providers: a hyperscaler database for a BTP app
 
@@ -323,6 +324,7 @@ stateDiagram-v2
   - Lecture 3 captions 24:58 to 29:02 read in full
   - Day 3 Notes page 5
   - screenshot at 26:25
+- **Lecture 3 review (7 Dec 2026), at your request:** captions 0:00 to 3:39 re-read; Favorites & Recent added to 6.1 (29:00). The Usage frame at 26:25 recaptured at 1080p, now 1,300 px wide; account name and avatar pixelated.
 
 ## Sources and further reading
 

@@ -27,6 +27,7 @@ flowchart TB
 
 - Role collections in the global account don't exist in subaccounts, and the reverse is also true (SAP Learning, web-checked).
 - Whoever creates a directory, subaccount, org or space gets access to it automatically; everyone else must be added. Global account admins can add themselves to a subaccount with Add Me as Admin.
+- **Account Explorer can't be restricted.** No global-account role hides it: everyone with a global-account collection sees every subaccount listed. The ones they aren't added to are greyed out, and *Hide entities you don't have access to* trims the list (trainer, answering a question).
   - The rule, with an example: [Directories, landscape tiers and commercial models](btp-directories-tiers-commercial-models.md).
 
 ## 7.2 Adding a user, and who checks their login
@@ -58,6 +59,7 @@ flowchart TB
 - **You never assign a role directly.** Users only ever get role collections.
 - To give one single role, create a role collection that contains just that role, and assign it.
 - **You can't create new platform roles.** The global account and subaccount are SAP's software, so you combine the roles SAP ships. You do decide how they are grouped.
+- **BTP roles stop at BTP.** They cover the global account, subaccounts and the apps running on BTP, never S/4HANA authorizations, because S/4HANA doesn't run on BTP. SAP Build Work Zone can show S/4HANA Fiori apps and their roles inside a subaccount, but that is a view through an integration, not S/4HANA roles living in BTP (trainer).
 
 > [!TIP]
 > A favourite interview question is "Can you assign a role to a user?". The answer is **no**: only role collections. If someone needs one role, wrap it in a role collection of its own.
@@ -123,6 +125,7 @@ resource "btp_globalaccount_role_collection_assignment" "ram" {
 
 - A custom app collection works the same way, for example `TMSViewer` holding only the TMS viewer role. The person can then look but not change anything.
 - Real UI path: *Subaccount → Security → Role Collections → Create*, then **Edit → Add Role**. Filter by the app's identifier (`alm-ts` for Cloud Transport Management).
+- **What does a role do?** Read its description in the cockpit (every role and role collection has one), or the Help page of the app that ships it, for example Cloud Transport Management's (trainer).
 
 ## 7.5a The rest of the subaccount Security menu
 
@@ -313,6 +316,8 @@ Assignment 2, Part 1, in your trial:
   - captions 1:07 to 30:03 (global-account security and usage) and 2:51:49 to 3:04:11 (subaccount security) read in full
   - the questions from 2:13 and 3:07 read in full
 - **Screenshots:** frames at 4:22, 7:30, 12:48 and 3:01:25. Other users' emails, account IDs and avatars are pixelated.
+  - **Recaptured at 1080p on 7 Dec 2026**, all four, now 1,300 px wide. Same pixelation.
+- **Review (7 Dec 2026), at your request:** Lecture 3 captions 0:00 to 3:39 re-read against this chapter. Added from the trainer's answers: Account Explorer can't be restricted (7.1), BTP roles stop at BTP (7.3), where to read what a role does (7.5).
 - **Day 3 Notes:** pages 2 to 4 and 13 to 15 read in full and merged.
 - **BTP Basics notes deck (BT002):** the global-account and subaccount role-collection tables and the security-artifacts page are now used here. Those were the parts left over from Lecture 1.
 - **Web-checked on 19 Nov 2026:**
