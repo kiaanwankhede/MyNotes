@@ -158,6 +158,7 @@ flowchart TB
   - BTP for extensions, integration and security, and sometimes BDC for data
 - Some customers have no BTP at all. They connect systems with another vendor's integration tool.
 - The lecture's view is that most customers will move almost everything to the cloud within five to ten years.
+- **Where the resistance is (trainer):** HCM and procurement moved early, to SuccessFactors and Ariba. The ERP is the sticking point: customers on ECC resist the move most, while S/4HANA customers find it easier because S/4HANA exists in the cloud as it is.
 
 ```mermaid
 flowchart TB
@@ -200,6 +201,8 @@ flowchart TB
 
 - RISE is a **program**, not a technology. SAP builds the landscape, installs NetWeaver and S/4HANA, and handles the basic Basis work.
 - After go-live, SAP can also run the system for a fee, or the customer's IT team or a partner does it.
+  - The trainer's experience: SAP's own operations fee is the highest, so mostly large customers take it; others use a partner such as Accenture, Wipro or TCS, or their own IT team.
+  - RISE packages are tailored per customer: bundled tools, some free for a year or two, and a negotiated discount. Treat any quoted percentage as that customer's deal.
 - A training company that only needs BTP, for example, sits on an enterprise agreement without RISE or GROW.
 - How each BTP model bills, and where to see yours: [Directories, landscape tiers and commercial models](btp-directories-tiers-commercial-models.md).
 
@@ -337,7 +340,7 @@ flowchart TB
 
 ## How this chapter was checked
 
-- **Review (7 Dec 2026), at your request:** Lecture 1 captions 0:00 to 3:49 re-read against this chapter; the APO to IBP row added to the 2.2 table (named in the lecture at 1:02).
+- **Review (7 Dec 2026), at your request:** Lecture 1 captions 0:00 to 3:49 re-read against this chapter; the APO to IBP row added to the 2.2 table (named in the lecture at 1:02). Second pass the same day: the trainer's real-world points on ECC resistance (2.5) and on who runs a RISE system and how packages are tailored (2.6).
 - **Lecture 1 recording** (captions 0:54 to 1:20 and 2:13 to 2:25, with the questions in between): read in full.
 - **Day 1 slides** (slides 6, 7 and 13) and the **BTP Basics notes** deck (commercial models and solutioning scenarios pages): read in full and merged.
 - **Discovery Center** service catalogue: opened on 19 Nov 2026, with the solution and commercial-model filters read. Screenshot taken then.

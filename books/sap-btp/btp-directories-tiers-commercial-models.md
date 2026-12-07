@@ -46,6 +46,7 @@ flowchart LR
 ## 9.2 Why directories: when subaccounts sprawl
 
 - The tier rule multiplies quickly. Five custom apps × three tiers is already 15 subaccounts.
+- **Plan for ten years, not for today (trainer, Lecture 1).** He models landscapes of up to 500 subaccounts from day one and keeps seven standard account models. Questions such as "one subaccount per tool?" or "my app must serve the US, UK and India, how many subaccounts?" have no single answer; the model decides. 9.5 shows one such model.
 - Add Integration Suite, Build Process Automation, IAG and the shared tools, and a few years later there are 50, 100 or 300 subaccounts.
 - If they all sit flat under the global account:
   - one global account admin hands out every licence, and everyone queues for them
@@ -473,7 +474,7 @@ Budgets need a consumption-based global account, so you can't try them in a tria
 
 ## How this chapter was checked
 
-- **Lecture 1 recording, review on 7 Dec 2026:** the Q&A at 3:18 to 3:19 (several global accounts; licences not shared between them) added to 9.2.
+- **Lecture 1 recording, review on 7 Dec 2026:** the Q&A at 3:18 to 3:19 (several global accounts; licences not shared between them) added to 9.2. Second pass: the ten-year, 500-subaccount planning view and the seven account models (9.2).
 - **Lecture 4 recording:** captions 26:27 to 3:33:57 read in full (tiers, directories, access, commercial models, budgets, questions). 1:45:25 to 1:55:36 is the break.
 - **Screenshots:** frames at 44:16, 52:33, 56:58, 1:40:12, 2:31:50, 2:42:40 and 2:42:58. Account names, IDs, emails, the company name and avatars are pixelated. The budget screenshot is cropped above the cost history chart.
 - **SAP BTP Fundamentals Notes:** pages 6 to 15 and 17 to 20 read in full and merged (tiers, directories, case study, access, commercial models, Q&As).

@@ -35,6 +35,7 @@ flowchart LR
 
 - **Ordering is a business task.** A procurement or business team orders the BTP services; consultants don't.
 - While ordering, they name one person as the first administrator.
+- Consultants rarely see the ordering tool. In the trainer's company, a separate team places the orders; he only receives the global account. A partner account or a Pay-As-You-Go account is how one person or a small firm gets BTP services without a big contract.
 - When the order is processed (a few hours), that person gets a "Welcome to SAP BTP" email with the cockpit URL. They log in with their company S-user.
 - The new global account is empty: one user, no subaccounts, no directories. The first job is to check that the licences in Service Assignments match the bill of material.
 
@@ -509,7 +510,7 @@ Then, as a stretch: write the btp CLI commands for steps 1, 3 and 4, and compare
 - **Enriched on 20 Nov 2026** (shared units and subaccount entitlement rights in 4.4a): Lecture 4 captions 16:07 to 22:18 read in full; screenshot at 19:55, account name and avatar pixelated.
 - **Added 21 Nov 2026 (4.7):** the trial lifecycle from SAP Help's *Trial Accounts and Free Tier* (the *Trial Lifecycle* section, read in full), under the FAQ line it refines.
 - **Review screenshot (29 Nov 2026):** Lecture 1 at 3:08:40, the trial's entitlements in Edit mode (4.7); captions 3:06 to 3:11 read in full. The trial account's name and the avatar are pixelated.
-- **Review (7 Dec 2026), at your request:** Lecture 1 captions 0:00 to 3:49 re-read against this chapter. Added from the class Q&A: the subaccount rule (4.3), role collections only after subscribing (4.6), and the trial's card, activation-delay and cache points (4.7).
+- **Review (7 Dec 2026), at your request:** Lecture 1 captions 0:00 to 3:49 re-read against this chapter. Added from the class Q&A: the subaccount rule (4.3), role collections only after subscribing (4.6), and the trial's card, activation-delay and cache points (4.7). Second pass the same day: who places BTP orders, and partner or Pay-As-You-Go accounts (4.2a).
 
 ## Sources and further reading
 
