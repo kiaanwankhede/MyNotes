@@ -48,7 +48,7 @@
 
 ## 1.2 A retrieval system is not a plain LLM
 
-- A general chat model answers from what it absorbed in training (SAP AI chapter 4). J4C first **retrieves** SAP documents, then generates from them, and cites them.
+- A general chat model answers from what it absorbed in training ([LLM chapter 3.9](../llm/llm-prompt-to-answer.md)). J4C first **retrieves** SAP documents, then generates from them, and cites them.
 
 | | Joule for Consultants | Typical general LLM |
 |---|---|---|
@@ -110,7 +110,7 @@ How:  Is a validation BAPI available in SAP S/4HANA Public Cloud for this check?
 ```
 
 - **Be specific, give context** (modules, scenario, industry), and **follow up** to drill down. J4C gives high-level insight first.
-- SAP AI chapter 5 (§5.9) lists SAP's prompting strategies for retrieval systems, with better and worse examples.
+- [LLM chapter 5.9](../llm/prompt-engineering.md) lists SAP's prompting strategies for retrieval systems, with better and worse examples.
 
 > [!TIP]
 > Use J4C before raising an SAP support ticket. Questions that would take days in a ticket, or come back as "this is consulting", often get a usable first answer in seconds. You still verify it in the system.

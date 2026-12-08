@@ -121,7 +121,7 @@ Build each with the same four prompts (starter, model, sample data, rules):
 ## 14.3 Why it works
 
 - **One layer per prompt:** model, then data, then rules, then UI. Each result is small enough to review before the next builds on it.
-- **Explicit structure in the prompt:** naming every field and association leaves the model less to guess (SAP AI chapter 5).
+- **Explicit structure in the prompt:** naming every field and association leaves the model less to guess ([LLM chapter 5.6](../llm/prompt-engineering.md)).
 - **AI Chat acts, you approve:** it plans actions in your workspace and waits for *Allow* or *Keep*, so nothing runs unseen unless you switch on auto-approval.
 
 ## 14.4 Things to watch

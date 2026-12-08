@@ -18,7 +18,7 @@
   - The new Joule Work and Joule Studio follow an *SAP-managed* model: you provision through SAP for Me, and SAP runs the platform side.
   - That is the course's description; SAP was still moving customers over in Nov 2026.
 - **It is still pre-release.** SAP's own tutorials say so: features, screens and terms may change. Date what you learn.
-- The **C_JSD** certification (SAP AI chapter 2) tests this new Studio, not the classic one.
+- The **C_JSD** certification tests this new Studio, not the classic one.
 
 ## 4.2 What you can create
 
