@@ -35,7 +35,6 @@
 | Fact | Value | Checked | Chapter |
 |---|---|---|---|
 | Prompt optimisation dataset | at least 25 and at most 200 examples (JSON artifact); Mistral and DeepSeek models not supported | 22 Nov 2026 | [7.9](sap-ai-core-launchpad.md) |
-| SAP certifications | valid 12 months; *Stay Certified* in the 90 days before expiry adds 12 months | 21 Nov 2026 | [2.2](sap-ai-careers-certifications.md) |
 | Document Translation limits | sync: 500 MB and 40,000 characters (fewer for ja, zh, ko, th); async: 2,500,000 characters; job results kept 3 days | 21 Nov 2026 | [11.4](tutorial-translation-hub-python.md), [11.5](tutorial-translation-hub-python.md) |
 | SAP AI Core quotas | at most 50 resource groups and 5 tenant-wide generic secrets per tenant | 21 Nov 2026 | [12.5](tutorial-rag-grounding-genai-hub.md) |
 

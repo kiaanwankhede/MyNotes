@@ -6,7 +6,6 @@
 
 | Term | Meaning | Chapter |
 |---|---|---|
-| **C_JSD** | SAP certification for developing with Joule Studio | [2](sap-ai-careers-certifications.md) |
 | **HITL / HOTL / HIC** | Human in the loop, on the loop, in command: three levels of human oversight of AI | [6](responsible-ai-ethics-governance.md) |
 | **JWT** | JSON Web Token: the signed token a service returns after sign-in; some APIs need a user-specific one | [11](tutorial-translation-hub-python.md) |
 | **LLM** | Large language model | [4](llm-prompt-to-answer.md) |

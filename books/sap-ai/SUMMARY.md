@@ -4,7 +4,6 @@
 
 ## SAP AI
 * [The SAP AI landscape: Autonomous Enterprise, AI North Star and the Business AI Platform](sap-ai-landscape.md)
-* [SAP AI certifications, roles and staying current](sap-ai-careers-certifications.md)
 
 ## AI Fundamentals
 * [AI, machine learning, deep learning and generative AI](ai-ml-deep-learning-genai.md)

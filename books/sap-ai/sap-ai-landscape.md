@@ -284,6 +284,7 @@ print(prompt.splitlines()[1])
 - So: building your own agent in Joule Studio, or reading data through Business Data Cloud and documented destinations, is fine.
 - An outside agent that crawls OData services, or a bulk copy into a generic data lake for an outside AI, is not.
 - When the AI clause appeared: *Appendix A6*.
+- Before connecting a community MCP server to SAP data, run it through the four questions in the MCP book ([6.9c](../mcp/06-deployment-and-building-a-client.md)).
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -500,7 +501,7 @@ print(prompt.splitlines()[1])
 - One industry domain holds several assistants, one per persona.
   - For asset management in oil and gas, there are separate assistants for the executive, the asset master data team, reliability engineers, maintenance planners, logistics and technicians.
   - Each works across SAP products (asset management, master data governance, Cloud ERP, field logistics) and outside data such as weather.
-- **How SAP builds it (the course):** co-innovation with a few customers per industry, often through **forward-deployed teams** that sit with the customer ([chapter 2](sap-ai-careers-certifications.md)).
+- **How SAP builds it (the course):** co-innovation with a few customers per industry, often through **forward-deployed teams** that sit with the customer: an industry or process expert, someone deep in the platform, and a data specialist, backed by product teams at home.
   - Proven solutions later become standard.
 
 - Both run on SAP's **agent-led toolchain**:
@@ -718,4 +719,4 @@ print(prompt.splitlines()[1])
 - The Register, *SAP U-turn brings AI features to ECC and on-prem S/4HANA* (May 2026): https://www.theregister.com/ai-ml/2026/05/13/sap-u-turn-brings-ai-features-to-ecc-and-on-prem-s/4hana/5239040
 - SAVIC, *SAP Joule Work for on-premise ECC and S/4HANA* (partner article, used only for the press-report view): https://www.savictech.com/insights/sap-joule-work-on-premise-ai-ecc-s4hana-2026/
 
-Previous: [SAP AI book introduction](README.md) · Next: [SAP AI certifications, roles and staying current](sap-ai-careers-certifications.md)
+Previous: [SAP AI book introduction](README.md) · Next: [AI, machine learning, deep learning and generative AI](ai-ml-deep-learning-genai.md)

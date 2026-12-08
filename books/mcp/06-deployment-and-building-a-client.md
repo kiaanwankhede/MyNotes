@@ -354,6 +354,28 @@ CMD ["uv", "run", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ✅ *Verified on `fastmcp` 4.1.6: `GET /health` on `mcp.http_app()` returned `200 {"status": "ok"}` (Starlette test client). The Dockerfile was not built here.*
 
+## 6.9c Someone else's MCP server: tools churn, and four questions before you connect (*moved from the SAP AI book*)
+
+**Tools churn: MCP as the example**
+- Many APIs gained an MCP wrapper in 2025 and 2026. Then the field debated MCP against plain command-line tools: MCP tool descriptions use tokens and can bloat the context
+- In March 2026 AWS deprecated more than a dozen of its own MCP servers, pointing users to consolidated servers, official third-party servers or agent skills instead
+- SAP's agent architecture still relies on MCP (the new Joule Studio reaches every tool through MCP servers). Learn the concept; expect the servers to change
+
+**Judging a community MCP server before you point it at real data**
+- Example: an open-source **SAP Datasphere MCP server** (community project, MIT licence, not SAP's). It lets Claude Desktop or Cursor list spaces, read schemas and query data
+- Ask four questions:
+  - Who maintains it, and is it official?
+  - How does it authenticate? (This one uses an OAuth client for a technical user)
+  - Which write operations does it allow, and does it ask for consent first?
+  - Does the pattern fit the vendor's API terms? SAP's API Policy allows an outside AI agent to execute API calls only through SAP-endorsed pathways ([SAP AI book, chapter 1](../sap-ai/sap-ai-landscape.md), 1.7)
+
+> [!CAUTION]
+> **🔒 Security**
+> - Never paste client secrets or service keys into an AI tool's config that syncs to the cloud or a repository. Keep them in a local `.env` that is git-ignored
+> - Give MCP servers a technical user with read-only rights unless writes are truly needed (the `READ_ONLY` pattern in 6.9)
+>
+> *Added by Claude*
+
 ## 6.10 Added by Claude, not from the sources
 
 Items marked *checked* were run with `fastmcp` 4.1.4. Check current documentation for deployment details.
@@ -529,10 +551,13 @@ async with Client("http://127.0.0.1:8000/mcp") as c:     # remote: a URL
 - Live-Class-2026, `classes_transcription_summary/21 - 19 Sep - MCP Deployment.md` (deployment, the client, FAQ)
 - Live-Class-2026, `classes_transcription_summary/20 - 13 Sep - MCP - The Time Tracker Project.md` (the Horizon free-tier note, auto-conversion)
 - Sections marked *checked* and 6.10 are from testing
+- GitHub, awslabs/mcp, *Deprecated MCP servers* (discussion 2615): https://github.com/awslabs/mcp/discussions/2615 (6.9c)
+- GitHub, *SAP Datasphere MCP server* (community project): https://github.com/MarioDeFelipe/sap-datasphere-mcp (6.9c)
 - FastMCP docs: [FastMCP Gateway](https://gofastmcp.com/deployment/fastmcp-gateway) (formerly Horizon), web-checked 2026-11-15. The class 20 recording (13 Sep) repeated the free-tier note
 - Class recording transcripts, uploaded by you: 19 Sep 2026 (class 21, teaching part 00:00–03:04) and 20 Sep 2026 (class 22, teaching part 00:00–03:05). The doubt sessions after them were left out
   - Class 21: the Horizon run and its sign-in gate, the Vercel deployment, the `curl` check, the shared-functions point
   - Class 22: the read-only database path on Vercel, and the loop run with a real model
 - Added by Claude: interview questions 11–12
+- *Moved here 2026-12-08* (6.9c) from the SAP AI book's removed chapter *SAP AI certifications, roles and staying current*. Read in full by a reading helper on 20 Nov 2026: the AWS MCP deprecation notice (GitHub discussion #2615) and the SAP Datasphere MCP server README. The security box is Added by Claude
 
 Previous: [Chapter 5, Building MCP servers](05-building-mcp-servers.md) · Next: [Chapter 7, Legacy vs modern MCP](07-legacy-vs-modern-mcp.md)

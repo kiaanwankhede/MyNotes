@@ -160,6 +160,53 @@ GAP       Draft a status email to the customer
 - **No classic skills.** The new Studio does not build classic Joule skills (chapter 3). Tools reach the agent as MCP servers.
 - **Contrast with Classic:** there you build an MCP server outside Joule Studio, deploy it (for example to Cloud Foundry), and attach it to the agent (chapter 3, 3.6).
 
+## 4.5a The Python behind a generated agent: libraries and the typed-tool pattern
+
+- Intent-based development generates the agent's code. To change, fix or speed it up, you need to read that code, and it leans on a small set of libraries.
+- The instructor's library list (based on SAP sample repositories), sorted by depth:
+
+| Depth | Libraries | What they do |
+|---|---|---|
+| **Must-have** | `pydantic` | Typed schemas for agent inputs, outputs, tools and config |
+| | `langchain-core`, `langgraph` | Message types and tools; the stateful agent graph that runs SAP pro-code agents |
+| | `sap-ai-sdk-gen` | SAP Cloud SDK for AI: access to the generative AI hub, LangChain wrappers, embeddings |
+| | `httpx` / `requests` | HTTP calls to S/4HANA OData, BTP services and other APIs |
+| | `python-dotenv` | Local credentials and environment variables |
+| **Good-to-have** | `a2a-sdk`, `uvicorn`, `starlette`, `fastapi` | Exposing a Python agent to Joule over the A2A protocol |
+| | `litellm`, `langchain-litellm` | One gateway to many models, routed to the generative AI hub |
+| | `langgraph-supervisor`, `sap-ai-sdk-base` | Multi-agent supervisors; AI Core deployment client |
+| **Awareness** | `crewai`, `deepagents`, `tavily-python`, `sse-starlette`, `markdownify`, `PyYAML` | Agent crews, research agents, web search, streaming, text cleaning, config files |
+
+> [!NOTE]
+> **Whose library is `deepagents`?**
+> - **The instructor's list:** SAP's deep research SDK wrapping LangGraph.
+> - **PyPI (checked 20 Nov 2026):** it is LangChain's **Deep Agents**, a general agent harness built on LangGraph, with sub-agents, planning and a file system for context.
+
+**Typed tool input, the pattern under every pro-code agent**
+
+```python
+from pydantic import BaseModel, Field, ValidationError
+
+class CreateGLAccount(BaseModel):
+    """Input an agent must supply before calling the S/4HANA API."""
+    company_code: str = Field(pattern=r"^\d{4}$")
+    gl_account: str = Field(min_length=6, max_length=10)
+    description: str = Field(max_length=50)
+
+ok = CreateGLAccount(company_code="1010", gl_account="400100", description="Travel expenses")
+print(ok.model_dump())
+
+try:
+    CreateGLAccount(company_code="10", gl_account="4", description="x")
+except ValidationError as e:
+    print(len(e.errors()), "errors")   # the agent must ask the user for the missing details
+```
+
+✅ *Verified: run with Python 3 and Pydantic 2 (details at the end).*
+
+- A schema like this is how an agent "knows" it is missing a company code, and asks a follow-up question instead of guessing.
+- The guideline files in 4.5 are where SAP's own rules for this code live; the generated project already follows them.
+
 ## 4.6 Extending an SAP agent
 
 - **Why:** SAP's agents are standard. An extension adds your rules and tools without changing SAP's agent, so SAP can keep updating it.
@@ -441,6 +488,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
   - Also pixelated: the practice user ID, avatars and people's initials.
   - Details taken from the screen: the *Extension* tile's description, the fit-gap columns, the five guideline files, the `/.well-known/agent.json` check, the checks before testing, and the one-extension-per-agent warning.
 - **Run with Python 3.12, standard library only:** the fit-gap snippet prints the output shown.
+- **Moved here on 8 Dec 2026** (4.5a), from the SAP AI book's removed chapter *SAP AI certifications, roles and staying current*: the instructor's library list (course Drive, read in full) and the Pydantic snippet. The snippet was run with Python 3 and Pydantic 2.13 and prints the valid record and "2 errors". `deepagents` was web-checked on PyPI.
 - **Not checked:**
   - how SAP computes intent fit
   - the Git hand-over for business users, which the course described as a coming update
@@ -458,6 +506,8 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - SAP Developer Center, tutorial navigator (search "Joule"): https://developers.sap.com/tutorial-navigator.html
 - SAP Learning, *SAP Certified – Joule Studio Developer* (C_JSD): https://learning.sap.com/certifications/sap-certified-joule-studio-developer
 - Mentors Pool course, Lecture 18 recording (BT195)
+- Mentors Pool course Drive: *joule_python_libraries* (BT070), the source of the library list in 4.5a
+- PyPI, *deepagents*: https://pypi.org/project/deepagents/
 - The course's n8n repository (GitHub, link shared in the class chat): `package.json` and README
 - LiteLLM, *SAP Generative AI Hub* provider: https://docs.litellm.ai/docs/providers/sap
 
