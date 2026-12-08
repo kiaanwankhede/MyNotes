@@ -457,6 +457,7 @@ When the user asks for order information:
 The Documents tool searches your documents through SAP AI Core's grounding pipeline ([SAP AI chapter 8.5](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Set up three things, then attach it.
 
 1. **A destination to SAP AI Core**, in the Joule Studio subaccount (*Connectivity → Destinations*): HTTP, *OAuth2ClientCredentials*, with the AI Core key's AI API URL, client ID and secret, and `<url>/oauth/token` as the token URL.
+   - Why a destination: Joule Studio runs AI Core's data repository pipeline under the hood, and AI Core may sit in another subaccount (trainer).
    - Additional property: `sap-joule-studio-document-grounding-ai-core` = `true`.
 
 ![BTP cockpit, Destinations in the Joule Studio subaccount (its name pixelated): the destination ai-core with its URL, Client Secret (hidden), the Token Service URL (pixelated) and Token Service URL Type Dedicated; under Additional Properties, the key sap-joule-studio-document-grounding-ai-core with the value true](images/studio-grounding-destination-aicore.png)
@@ -491,6 +492,7 @@ grounded context. Tell that to the user.
 - **Advanced listed no resource groups.** The AI Core destination still held the secret of a deleted service key. With the new secret, the resource group and the pipeline appeared.
 - **Then every document analysis showed Error:** the pipeline status check failed, which the trainer put down to an SAP-side outage (HTTP 500).
   - With no document analysis to pick, the Documents tool couldn't be added, so the grounded agent wasn't finished.
+  - HTTP 500 means the server failed, not your setup (trainer). In a customer landscape you raise an SAP ticket; in a demo tenant you wait.
 
 ![Document Analyses (3): insurance (Advanced), tutorial (Simple) and test (Advanced), each for All Environments with status Error; Status details: Check AI Core connection: successful, Resource group grounding is provisioned, 1 Pipeline(s) found for resource group grounding, and the pipeline's status ERROR (pipeline IDs pixelated)](images/studio-document-analysis-status.png)
 
@@ -648,6 +650,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 ![The project Overview after deployment: 1.0.1 Deployed and Active, Deployed in Environments, and three artifacts: check leave balance and update leave balance (Joule Skills) and Leave Management Agent (Joule Agent); names pixelated](images/studio-deployed-active.png)
 
 3. Allow time: deploying to a shared environment in a production tenant can take **up to 30 minutes**.
+   - Standalone deploys are quicker; the shared environment already holds SAP's standard agents (trainer).
 4. Monitor or stop it under **Joule Shared Capabilities**.
 5. **Test where you deployed.**
    - **Standalone:** the environment's Joule tab → select the project → **Launch** opens the sandbox Joule. If a skill and an agent both match, Joule asks which to use; the fix is in 3.7.
@@ -670,6 +673,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - **One Joule Studio, several environments.** For example, one shared with test users and one with all users. Each deploy picks that stage's destinations, such as a quality or a production S/4HANA.
 - **Separate subaccounts** mean separate Joule Studios: export the project and import it into the next one (below). Less common, because environments already separate the stages.
   - The subaccount matters in two places only (trainer): it is where the Joule service runs, and where the destinations your skills use are created. Everything else is environments and versions.
+- **How a rollout runs (trainer, Lecture 16):** deploy to a standalone environment for a group of beta business users first. Their feedback (too keyword-driven, does the wrong thing) drives versions 1.1, 1.2 and so on; when they call it stable, deploy to the shared environment.
 - **Nothing enforces the order.** You can deploy a version to production without QA. Admins guard it, often through a ticket with test evidence, and developers usually can't deploy to production.
 - **SAP's standard agents and assistants need no deployment.** They appear when the licences, system prerequisites, AI units, Joule enablement and the user's roles are in place.
 
@@ -837,6 +841,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
   - Not shown working in class: the update (PUT) call, which failed on its body, and testing the three SuccessFactors skills, which stopped on an SAP-side deployment error.
   - One sentence in 3.8 corrected: an agent project can't go to the *default* environment, but it did deploy to a standalone one.
 - **Lecture 16 recording (BT193):** captions 0:48 to 1:40 read in full: document grounding for Joule Studio and the agent that uses it (3.5).
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added why the AI Core destination exists and the HTTP 500 note (3.5), and the trainer's rollout practice (3.8). The frames are already 1,300 wide.
   - 5 frames at 1080p: 1:09:56, 1:10:24, 1:11:59, 1:17:27 and 1:21:22 (3.5). Pixelated: account and subaccount names, the token service URL, the bucket and username values, pipeline IDs and avatars.
   - Checked against SAP's tutorial *Use Joule Studio, Classic Edition with Document Grounding* (read 6 Dec 2026): the destinations and their property names match. The tutorial has no Simple/Advanced choice; the class tenant had one.
   - Not shown working in class: the grounded agent; every document analysis stayed in Error.

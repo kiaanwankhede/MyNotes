@@ -17,6 +17,7 @@ flowchart LR
 - **SAP AI Core** runs AI workloads on BTP. Its **generative AI hub** gives you hosted LLMs through **deployments**: one running instance per model, each with an ID.
 - **A resource group** separates deployments within one AI Core tenant. The course uses `default`.
 - **The SDK wraps the providers' own Python SDKs.** You write familiar code (`chat.completions.create`, `client.models.generate_content`), and the SDK handles the token and routes the call through AI Core.
+- **Who writes this (trainer):** not a fallback for when AI Launchpad is down. Application teams now have AI developers who build AI services in Python, Java or JavaScript for the web and mobile apps. SAP expects citizen developers on the low-code tools and pro-code developers on the SDK.
 - **Plan:** the generative AI hub is available only on AI Core's **extended** plan (SAP Help, *Service Plans*).
   - SAP Help lists two plans today, *standard* and *extended*, both for enterprise accounts. You can upgrade from standard to extended, but not back.
   - To try the hub first, SAP offers a **30-day basic trial**. SAP's older setup tutorial still mentions a free tier; the *Service Plans* page doesn't (checked 21 Nov 2026).
@@ -63,6 +64,7 @@ pip install "sap-ai-sdk-gen[google]"   # or just OpenAI + Gemini
   - **Read the README first.** It lists the extensions, the uv install command for Windows and Mac, and the steps. Run commands in the built-in terminal (*Terminal → New Terminal*).
   - `uv sync` reads `pyproject.toml` (the dependencies, such as `sap-ai-sdk-gen`, and the Python version) and builds `.venv`.
     - `pyproject.toml` is uv's answer to pip's `requirements.txt`: it also pins the Python version and names the environment (trainer).
+    - uv is written in Rust, which is why it installs much faster than pip. The course uses only `uv sync` (trainer).
   - The IDE's AI assistant can do the setup from the README if you ask it to. Check what it ran.
   - **No IDE yet?** Google Colab runs the same notebook in a browser with a Google account (trainer). It means uploading the service key to Google, so use it for a throwaway key only.
 
@@ -192,6 +194,7 @@ print(r.output_text)
 - Added to the SDK in **6.10.0** (SAP release notes). Older SDKs don't have `responses`.
 - **What you get back.** Chat Completions returns a nested object; the text sits in `choices[0].message.content`. Responses puts it in `output_text`.
 - Responses doesn't replace Chat Completions; both stay supported. Use Responses when you only need the text for a user, and Chat Completions when you want the other fields (course).
+- **Where it's going (trainer):** Chat Completions is still the most used, but new projects are moving to Responses, which also covers reasoning, tools and context. He expects Chat Completions to become legacy in time, as Completions did.
 
 ![The Responses API cell: responses.create(model="gpt-5.2", instructions=…, input="What are the key benefits of using SAP Generative AI Hub over directly calling OpenAI or Google APIs?") and print(response.output_text), answered with a plain-text list](images/aicore-responses-api.png)
 
@@ -219,6 +222,7 @@ print(r.output_parsed.name)
 ```
 
 - You get a validated Python object instead of text to parse. Use it to turn a ticket or an email into fields you can post to S/4HANA.
+- **Why it matters (trainer):** a model returns text, which is why AI Launchpad and Joule Studio inputs are always strings. `response_format` is the code form of the orchestration's Response Format module ([chapter 4.5](tutorial-launchpad-orchestration.md)).
 - **Types are enforced.** In class (Lecture 16), a `price: int` field came back as the number `500`, not the text `"500"`.
 - More on schemas: [Pydantic: validating LLM output](../pydantic/05-validating-llm-output.md).
 
@@ -247,6 +251,7 @@ for chunk in client.models.generate_content_stream(
 - The response also reports `thoughts_token_count` for thinking models. Those tokens are billed too.
 - **Code that can switch providers (course, Lecture 16).** Most providers now also offer OpenAI-compatible endpoints.
   - To change provider by changing only the model name, the course uses LangChain, which the SDK supports ([chapter 8](tutorial-rag-grounding-genai-hub.md) uses it).
+  - LangChain began as the vendor-neutral layer when every provider had its own API. Joule's own stack runs on LangChain, so SAP treats it as the standard; following it is a safe best practice (trainer).
 
 ## 5.6 Tool calling: let the model call your function
 
@@ -337,6 +342,8 @@ print(len(vector))          # 1536 in the course run
 ## 5.10 Run a saved orchestration from Python
 
 *As in class (Lecture 16): an orchestration built and saved in AI Launchpad ([chapter 4](tutorial-launchpad-orchestration.md)), run from the notebook with the SDK's orchestration v2 client.*
+
+- **Design in AI Launchpad, consume from code (trainer):** the Launchpad is where you build and test an orchestration; applications run it through this call. The SDK docs' *Snippets* pages hold this and the other examples in the course notebook.
 
 **What you need**
 
@@ -456,6 +463,7 @@ print(result.final_result.choices[0].message.content)
   - Pixelated: the avatar; the account, subaccount, instance and environment names; the instance ID; and deployment, configuration and response IDs.
   - Not checked in the SDK: that a call by model name picks any matching deployment without load balancing (the course's statement).
 - **Lecture 16 recording (BT193):** captions 1:58 to 3:05 read in full: the legacy Completions cell (5.3), structured output (5.4), LangChain (5.5), restarting the kernel (5.8) and a saved orchestration run from code (5.10).
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added who writes pro-code (5.1), uv and Rust (5.2), the trend to Responses and why typed output matters (5.4), LangChain as SAP's standard (5.5) and design-versus-consume (5.10). One frame (5.10, 3:02:16) is 1,037 wide: the trainer's IDE window filled only part of the screen, so a recapture would not widen it.
   - 4 frames at 1080p: 2:52:40, 2:54:18, 3:00:45 and 3:02:16 (5.10). Pixelated: configuration and deployment IDs, and the trainer's name in a configuration name.
   - Read on 6 Dec 2026: SAP's SDK docs, *Orchestration Service V2 API* (`config_ref`, how the deployment is found), and the release notes (7.4.1 relaxed response validation). PyPI lists 7.5.0 on 27 Nov 2026; SAP's release notes have no 7.5.0 entry yet.
   - Not run: the 5.10 code. It needs a tenant with a saved configuration and an orchestration deployment, and no SDK was installed for this check.

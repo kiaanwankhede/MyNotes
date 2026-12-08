@@ -158,6 +158,7 @@ print(len(out["context"]), "chunks used")
 **What you need first (SAP Help, *Grounding Management*):**
 
 - A **resource group** with the **document grounding label** switched on.
+  - It is one of the key-value parameters set when the resource group is created, like a destination's additional properties (trainer).
 - A **generic secret** for AI data management with the grounding label, pointing at your document store.
 - A role that allows it:
 
@@ -210,6 +211,7 @@ The demo that failed in Lecture 15 ran this time, on a repository built before c
    - Listing the bucket with the write key gave *access denied*. After `aws configure` with the read key, `aws s3 ls` listed the four documents.
    - The class switched keys by re-running `aws configure` on one profile; the named profiles above avoid that.
 4. **Generic secret with the read key** (*SAP AI Core Administration → Generic Secrets*). After saving, its values show blank; that's by design.
+   - The form has more fields than the key file (URL, authentication type, access key ID, bucket, host, region). Map them one by one from the read key; the trainer pointed to a blog with a screenshot of the mapping.
 5. **Grounding Management → Create** opens *Create Data Repository*: the embedding model (here *Text Embedding 3 Large*), the **Document Store Type** and the secret.
    - The class tenant offered five types: MSSharePoint, S3, SFTP, WorkZone and SDM (SAP Document Management).
 
@@ -250,6 +252,8 @@ User:   user query: {{?grounding_input_variable_1}}
 - **A new version of a document:** upload it under the same file name, so it replaces the old one.
   - Under a new name, both versions are retrieved, and the model may say it can't be sure which is right.
 - **How many documents?** The trainer advised a small, focused set (he said 50 to 100); more gave poorer answers. SAP Help's limit is 8,000 per pipeline.
+- **Does the pipeline cost anything when nothing changes?** No. It re-indexes only when a document in the store changes; otherwise it just sits there (trainer).
+  - Documents that do change: travel, visa, tax and insurance policies, and the holiday calendar every year.
 
 **Stores and formats: the class and SAP Help differ**
 
@@ -362,6 +366,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 - **Lecture 15 recording (BT192):** captions 1:48 to 2:10 read in full: the Joule Studio link (8.1) and documents vs data products (8.7). The no-code grounding demo did not happen that day: AI Launchpad returned errors.
   - **Review (8 Dec 2026), at your request:** re-read in full; the trainer's chunk-size rule added to 8.3.
 - **Lecture 16 recording (BT193):** captions 0:03 to 0:48 read in full (the whole recording was read to 3:05; 1:40 to 1:58 is a break). The demo ran this time (8.5).
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the trainer's notes on the resource-group parameter, the secret's field mapping and when the pipeline re-indexes (8.5). The 10 frames are already 1,300 wide.
   - 7 frames at 1080p: 6:10, 6:40, 10:10, 22:41, 24:58, 25:58 and 33:04 (8.5). Pixelated: the avatar, the tenant ID, pipeline and document IDs, account and subaccount names, an instance name and an email.
   - Not shown: the AWS CLI and generic-secret screens, which showed key values; those steps are written out instead.
   - Read on 6 Dec 2026: SAP Help, *Grounding* (stores, formats and limits, 8.5), and SAP's tutorial *Create an MCP Server for Enterprise AI Agents* (8.7).
