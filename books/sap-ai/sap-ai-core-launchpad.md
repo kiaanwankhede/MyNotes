@@ -544,5 +544,6 @@ Quota Management   = rate limit per scope + model, approved, enforced
 - SAP Note 3437766 (models, token rates, rate limits, retirement dates)
 - SAP Help, Create a Prompt Template (Declarative): https://help.sap.com/docs/sap-ai-core/generative-ai/create-prompt-template-declarative
 - SAP Learning, AIG02 *Solving Your Business Problems Using Prompts and LLMs in SAP Generative AI Hub*, exercises and solutions (course version 11), from the course Drive (BT085). Summarised in my own words; nothing reproduced.
+- SAP Community, *SAP AI Core Architecture and objects for beginners* (Aug 2022; from the course Drive's link list, BT060). Pre-dates the generative AI hub, but still the clearest walk through scenarios, executables, artifacts and configurations (3.3, chapter 5.3): https://community.sap.com/t5/technology-blog-posts-by-sap/sap-ai-core-architecture-and-objects-for-beginners/ba-p/13543949
 
 Previous: [Responsible AI: SAP's ethics policy, the EU AI Act and the AI Terms](responsible-ai-ethics-governance.md) · Next: [Hands-on: Build an orchestration pipeline in SAP AI Launchpad](tutorial-launchpad-orchestration.md)

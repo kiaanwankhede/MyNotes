@@ -142,6 +142,7 @@ flowchart TB
 
 - Joule and its agents run on **large language models**. Most come from SAP's partners, through the **generative AI hub** in SAP AI Core: models from OpenAI, Anthropic, Google, Mistral and others.
 - SAP Note 3437766 lists the models and regions currently available. Check it rather than trusting a remembered count.
+- **Anthropic's Claude has a special place.** On 12 May 2026 SAP and Anthropic announced a plan to embed Claude as "a primary reasoning and agentic capability" across SAP's AI-enabled portfolio, while SAP keeps its open approach to any model (SAP News). Third-party write-ups shorten this to "primary reasoning model"; SAP's own wording is softer. More in *Appendix A7*.
 
 **SAP's own models**
 
@@ -574,6 +575,7 @@ print(prompt.splitlines()[1])
 - **Memory:** semantic memory (what Joule knows about you) and episodic memory (summaries of past conversations), shared by Joule and its agents.
 - **SAP HANA Cloud** brings a **vector engine** (similarity search over embeddings) and a **knowledge graph engine** (relationships, queried with SPARQL).
   - One query can combine both, with relational and spatial data (SAP News, July 2025).
+  - SAP calls it **one multi-model engine**: relational, graph (property graph and knowledge graph), vector, spatial and a JSON document store, plus SQL search over text (sap.com and SAP Help, QRC 3/2026). SAP Help's *hybrid RAG* example runs `SPARQL_EXECUTE` with `COSINE_SIMILARITY` and `ST_Distance` inside one call, so a RAG app needs no separate vector or graph database.
 - Third-party models come **SAP-managed** through the generative AI hub in SAP AI Core. SAP holds the contracts; you pay consumption through AI Core.
 
 **Platform layer: the managed agent runtime**
@@ -673,6 +675,22 @@ print(prompt.splitlines()[1])
 > - **The course:** SAP changed the policy "about three weeks" before the October 2026 session.
 > - **SAP's document:** the policy in force is version 4.2026a; its file is dated April 2026, and press coverage of the AI clause dates from late April 2026.
 
+### A7 · SAP's 2026 partners, acquisitions and licensing tiers (dated)
+
+*From the course Drive's Masterclass handout (BT084, a Mentorspool handout for a 26 May 2026 session), keeping only what SAP's own newsroom confirms. Read on 9 Dec 2026.*
+
+| Date | SAP News | What it adds |
+|---|---|---|
+| 11 Sep 2025 | **SmartRecruiters** acquisition completed (announced 1 Aug 2025) | AI-native recruiting, integrated with SAP SuccessFactors |
+| 7 May 2026 | **Reltio** acquisition completed (announced 27 Mar 2026) | Master data management: makes SAP and non-SAP data "AI-ready" inside SAP Business Data Cloud |
+| 12 May 2026 | **Anthropic** partnership | Claude as "a primary reasoning and agentic capability" across SAP's portfolio; any model stays supported (1.4) |
+| 6 Jul 2026 | **Dremio** acquisition completed (announced 4 May 2026) | An Apache Iceberg-native lakehouse, so Business Data Cloud unifies SAP and non-SAP data without copying it |
+| 17 Jul 2026 | **Prior Labs** acquisition completed (announced 4 May 2026) | TabPFN tabular foundation models; more than EUR 1 billion over four years (A5) |
+
+- **Why it matters for grounding:** Reltio resolves "the customer Acme" to one record across systems; Dremio lets agents query lakehouse data in place; Prior Labs covers the tabular predictions LLMs are bad at (1.4). The handout's own summary: Claude is the reasoning brain, the acquisitions are the data spine.
+- **Licensing tiers (sap.com, read 9 Dec 2026):** SAP's Joule Base page still says *Joule Base* is included in SAP cloud subscriptions and *Joule Premium* adds more. SAP's pricing page now calls the tiers **Base AI** (in every cloud subscription, no AI units), **Premium AI** (AI units; a per-user plan for Joule for Consultants) and **Custom-built AI** (Joule Studio, paid at runtime). Compare the Discovery Center's base and premium AI features in 1.1a.
+- **Left out of these notes:** the handout's AI-unit prices and overage advice, its "2027 pricing cliff", analyst quotes and competitor table. It declares itself AI-generated and sourced from blogs; nothing from it is used without an SAP source.
+
 ## How this chapter was checked
 
 - **Lecture 6 recording:** captions 0:00 to 2:59:39 read in full (no break).
@@ -706,6 +724,7 @@ print(prompt.splitlines()[1])
 - **Run:** the retrieval snippet with Python 3; it prints `['KB-101']` and the context line.
 - **Not run:** nothing else in this chapter is code.
 - **Trimmed on 21 Nov 2026:** keynote and vendor detail moved word for word from 1.1 to 1.7 into the appendix; section numbers unchanged; no new sources.
+- **Course Drive, *SAP_AI_Masterclass_Handout.pdf* (BT084), read in full on 9 Dec 2026, at your request:** 34 pages. Used only where SAP News confirms it: the Anthropic partnership (1.4, A7), the four acquisitions (A7) and the licensing tiers (A7). Checked the same day on SAP News and sap.com: the five announcement and completion releases, the Anthropic release, the Joule Base and pricing pages, and sap.com's HANA Cloud page plus SAP Help's vector, knowledge graph, spatial, JSON document store and hybrid RAG pages (A3).
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 1:48 to 2:03 read in full: business AI and the Discovery Center's AI features (1.1a). No frames: the Discovery Center is SAP's site.
   - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's sorting of Business AI (1.1a). The AI-unit figures quoted in class are still left out, unverified.
 
@@ -734,6 +753,16 @@ print(prompt.splitlines()[1])
 - SAP, *What is SAP's agent-led toolchain?*: https://www.sap.com/products/erp/rise/what-is-sap-integrated-toolchain.html
 - SAP Community (member blog), *From BTP to BAIP: SAP's Platform Rename Is a Much Bigger Architectural Signal*: https://community.sap.com/t5/technology-blog-posts-by-members/from-btp-to-baip-sap-s-platform-rename-is-a-much-bigger-architectural/ba-p/14440430
 - SAP News, *Unifying AI workloads: SAP HANA Cloud, one database* (July 2025): https://news.sap.com/2025/07/unifying-ai-workloads-sap-hana-cloud-one-database/
+- SAP, *SAP HANA Cloud* product page (multi-model engine): https://www.sap.com/products/data-cloud/hana.html
+- SAP Help, *Hybrid Retrieval Augmented Generation (RAG) Example* (SAP HANA Cloud knowledge graph guide): https://help.sap.com/docs/hana-cloud-database/sap-hana-cloud-sap-hana-database-knowledge-graph-guide/hybrid-retrieval-augmented-generation-rag-example
+- Mentors Pool course Drive, *SAP_AI_Masterclass_Handout.pdf* (BT084): a Mentorspool handout, AI-generated by its own notice; used only for facts re-checked on SAP News (A7)
+- SAP News, *SAP and Anthropic to Bring Claude to SAP Business AI Platform* (12 May 2026): https://news.sap.com/2026/05/sap-anthropic-to-bring-claude-sap-business-ai-platform/
+- SAP News, *SAP to Acquire Reltio* (27 Mar 2026) and *SAP Completes Acquisition of Reltio* (7 May 2026): https://news.sap.com/2026/03/sap-to-acquire-reltio/ and https://news.sap.com/2026/05/sap-completes-acquisition-of-reltio/
+- SAP News, *SAP to Acquire Dremio* (4 May 2026) and *SAP Completes Dremio Acquisition* (6 Jul 2026): https://news.sap.com/2026/05/sap-to-acquire-dremio-unify-sap-and-non-sap-data-power-agentic-ai/ and https://news.sap.com/2026/07/sap-completes-dremio-acquisition/
+- SAP News, *SAP Completes Prior Labs Acquisition* (17 Jul 2026): https://news.sap.com/2026/07/sap-completes-prior-labs-acquisition/
+- SAP News, *SAP to Acquire SmartRecruiters* (1 Aug 2025) and *SAP Completes SmartRecruiters Acquisition* (11 Sep 2025): https://news.sap.com/2025/08/sap-to-acquire-smartrecruiters/ and https://news.sap.com/2025/09/sap-completes-smartrecruiters-acquisition/
+- SAP, *Joule Base* and *SAP Business AI pricing* pages: https://www.sap.com/products/artificial-intelligence/joule-base.html and https://www.sap.com/products/artificial-intelligence/pricing.html
+- SAP Learning, *Introducing SAP Business AI Platform* (beginner course, 4 units, about 2 hours: the Autonomous Enterprise and the platform's three pillars; from the course Drive's link list, BT060): https://learning.sap.com/courses/introducing-sap-business-ai-platform-1
 - SAP, *Responsible AI*: https://www.sap.com/products/artificial-intelligence/ai-ethics.html
 - SAP, *SAP API Policy* (v.4.2026a): https://help.sap.com/doc/sap-api-policy/latest/en-US/API_Policy_latest.pdf
 - The Register, *SAP U-turn brings AI features to ECC and on-prem S/4HANA* (May 2026): https://www.theregister.com/ai-ml/2026/05/13/sap-u-turn-brings-ai-features-to-ecc-and-on-prem-s/4hana/5239040

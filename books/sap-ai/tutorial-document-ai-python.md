@@ -178,7 +178,7 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 
 - **Throughput:** one call per document, each polling until done. For volume, run documents in parallel and respect the service's limits.
 - **Language and country:** the result reports both (`languageCodes`, `country`). Tax fields differ by country, for example the GST lines in the course invoice.
-- **Containers:** the course folder also has a Dockerfile, which wasn't readable in Drive's preview.
+- **Containers:** the course folder's Dockerfile is five lines: start from `python:3.12-slim`, copy the folder into `/app`, `pip install .` (the dependencies from `pyproject.toml`), and run `python document_ai.py`. Pass the `.env` values as container environment variables at run time instead of copying the file into the image.
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -210,7 +210,8 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 
 - **Course files read in full on 21 Nov 2026:** `README.md`, `document_ai.py`, `utils.py`, `result.json`.
   - `result.json` comes from a real bill and contains a person's name, address and tax IDs. Only its structure is used here; all values shown are made up.
-- **Not read:** `Dockerfile` and `pyproject.toml` (Drive shows no preview). **Never opened:** `.env`.
+- **Not read:** `pyproject.toml` (Drive shows no preview). **Never opened:** `.env`.
+- **Read on 9 Dec 2026, at your request:** the `Dockerfile` (5 lines), summarised in 6.7.
 - **Library checked on 21 Nov 2026:** `sap-business-document-processing` 0.4.1 installed in a throwaway folder.
   - Checked: the `DoxApiClient` parameters, the default path `document-information-extraction/v1/`, `get_capabilities`, and `CONTENT_TYPE_PDF`.
   - Nothing called SAP.

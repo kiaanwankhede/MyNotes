@@ -306,6 +306,7 @@ SAP's own tutorials in this book go further: [Consumption of GenAI models Using 
 - SAP Help, *Structured Output*: https://help.sap.com/docs/sap-ai-core/generative-ai/structured-output
 - SAP Help, *Translation*: https://help.sap.com/docs/sap-ai-core/generative-ai/translation
 - SAP Help, *Build Your Orchestration Workflow* (SAP AI Launchpad): https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/build-your-orchestration-workflow
+- SAP CodeJam, *Prompt Engineering and the Orchestration Service of SAP AI Launchpad* (five no-code exercises on prompts, document grounding and an orchestration pipeline; Apache-2.0, archived 1 Jun 2026, so read-only and possibly dated; from the course Drive's link list, BT060): https://github.com/SAP-archive/codejam-ai-prompt-engineering-and-orchestration
 - SAP Learning, AIG02 *Solving Your Business Problems Using Prompts and LLMs in SAP Generative AI Hub*, exercises and solutions (course version 11), from the course Drive (BT085). Summarised in my own words; nothing reproduced.
 
 Previous: [SAP AI Core, the generative AI hub and SAP AI Launchpad](sap-ai-core-launchpad.md) · Next: [Hands-on: Call LLMs through the generative AI hub from Python](tutorial-genai-hub-python.md)
