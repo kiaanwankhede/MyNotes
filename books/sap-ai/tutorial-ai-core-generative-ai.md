@@ -26,76 +26,12 @@ For more information, see [SAP AI Core documentation](https://help.sap.com/docs/
 
 ## 16.1 Provisioning SAP AI Core
 
-### Provision SAP AI Core in your global account
+Provisioning is already covered, so this section is only a checklist. Before you start 16.2, make sure you have:
 
-Open the SAP BTP cockpit and access your global account.
+- **An SAP AI Core instance on the `extended` plan** with a service key: entitlement, booster and key creation are in [chapter 15](tutorial-ai-core-genaihub-provisioning.md) (15.1 to 15.3). The generative AI hub is not in the Free or Standard plans.
+- **An SAP AI Launchpad subscription** (optional, but it is the interface 16.2 uses): entitlement and booster are in [chapter 14](tutorial-ai-core-launchpad-provisioning.md) (14.4 to 14.6), and connecting it to your AI Core instance is in [chapter 13](tutorial-ai-core-setup.md) (13.2).
 
-![BTP Cockpit](images/ai-core-generative-ai/images/btpcockpit.png)
-
-Check the entitlements for your account by clicking `Entitlements` and searching for SAP AI Core.
-
-![Check Entitlements](images/ai-core-generative-ai/images/checkentitlements.png)
-
-Click `Configure Entitlements` > `Add Service Plans`.
-
-![Set SAP AI Core as an entitlement](images/ai-core-generative-ai/images/configureentitlements.png)
-![Set SAP AI Core as an entitlement](images/ai-core-generative-ai/images/addserviceplan.png)
-
-Select SAP AI Core and the `extended` service plan.
-
-![Set SAP AI Core as an entitlement](images/ai-core-generative-ai/images/aicoreentitlement.png)
-
-Save your new entitlement.
-
-![Save](images/ai-core-generative-ai/images/saveentitlement.png)
-
-### Run the booster for SAP AI Core
-
-Choose `Boosters` from the navigation pane. Find and choose the booster for `SAP AI Core` from the selection. 
-
-![Locate the SAP AI Core booster](images/ai-core-generative-ai/images/boostercore.png)
-
-The booster tile contains information about SAP AI Core.  Click `Start` when you are ready. 
-
-When you start a booster, a wizard opens up which guides you through the required steps.
-
-![Start the booster](images/ai-core-generative-ai/images/coreboosterstart.png)
-### View your instances and create your keys
-
-In the subaccount section of SAP BTP Cockpit, choose `Services` from the left navigation menu and `Instances and subscriptions` from the page. 
-
-![View instances and subscriptions](images/ai-core-generative-ai/images/instancesandsubscriptions.png)
-
-To see the details of your new instance, click the chevron on the entry.
-
-To create the keys that you need to access your instance, click the three dots > `Create Service Key`.
-
-![Create keys](images/ai-core-generative-ai/images/createkeys1.png)
-
-Enter a `Key Name` of your choice and click `Create`.
-
-![Create keys](images/ai-core-generative-ai/images/createkeys2.png)
-![View new keys](images/ai-core-generative-ai/images/keys.png)
-
-Once your keys have been created, you can view or download them at any time by locating the key and clicking the three dots and choosing from the available options.
-
-![Locate the keys in SAP AI Cockpit](images/ai-core-generative-ai/images/viewkeys.png)
-
-### Provision SAP AI Launchpad in your global account
-
-> **Note:** SAP AI Launchpad is optional, but is the recommended interface for use with SAP AI Core.
-
-Configure your entitlement as before, but select `SAP AI Launchpad`.
-
-### Run the booster for SAP AI Launchpad
-
-Choose `Boosters` from the navigation pane, and then choose the booster for `SAP AI Launchpad` from the selection. 
-
-![Locate the booster for SAP AI Launchpad](images/ai-core-generative-ai/images/boosterailp.png)
-
-Click `Start` when you are ready.
-
-![Start the booster](images/ai-core-generative-ai/images/lpboosterstart.png)
+If you have both, go straight to the part for your tool: 16.2 SAP AI Launchpad, 16.3 Python or 16.4 Bruno.
 
 ---
 
