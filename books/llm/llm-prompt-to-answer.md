@@ -174,7 +174,7 @@ print("king - man + woman =", max(candidates, key=lambda w: cosine(vec[w], targe
   - **0** for factual work and decisions: invoice and finance-document analysis, extraction
   - **about 0.5** when some variety helps but the facts must stay the same
   - **1** for chat answers that shouldn't repeat word for word, such as an HR-policy assistant
-  - Many APIs accept up to 2, but enterprise use rarely goes above 1; AI Launchpad's slider stops at 1 ([chapter 8.2](../sap-ai/tutorial-launchpad-orchestration.md)).
+  - Many APIs accept up to 2, but enterprise use rarely goes above 1; AI Launchpad's slider stops at 1 ([chapter 4.2](../sap-ai/tutorial-launchpad-orchestration.md)).
   - Be ready to defend it. A tour operator that prints one fixed itinerary wants 0 and grounding; a travel-ideas site wants some variety. Both can be right.
 
 ```python
@@ -320,7 +320,7 @@ print(f"10,000 calls/day: ${per_call * 10_000:,.2f} per day")
   - text generation, image recognition (read an invoice image), image generation, speech-to-text, speech-to-speech
   - **reasoning** models plan before answering: better on hard multi-step tasks, but they use more tokens and cost more
   - **embedding** models return vectors, not text, for search and RAG
-  - Most current models are **multimodal** (text, images, audio). In SAP, the model library in AI Launchpad filters by these capabilities: [chapter 7.5](../sap-ai/sap-ai-core-launchpad.md).
+  - Most current models are **multimodal** (text, images, audio). In SAP, the model library in AI Launchpad filters by these capabilities: [chapter 3.5](../sap-ai/sap-ai-core-launchpad.md).
 - **Then weigh accuracy against risk.**
   - Say a small model is 98% accurate for $150 a year, and a mid-size one 99.9% for $500.
   - For automatic invoice approval, pay for the better model: one wrong approval can cost far more.

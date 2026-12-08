@@ -2,7 +2,7 @@
 
 *Send an invoice PDF to SAP Document AI, get its header fields and line items back as JSON, then check the result in code before anyone pays.*
 
-## 10.1 What Document AI does
+## 6.1 What Document AI does
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ flowchart LR
 - **In class (Lecture 17), the demo was postponed.** In the course tenant the Document AI service plan was free, but its UI application needed a paid subscription. The trainer will show it on a trial account or from code.
   - As with Translation Hub, the API and the UI are separate plans, paid for separately (trainer).
 
-## 10.2 Set up
+## 6.2 Set up
 
 1. Create a Document AI instance and a **service key** in your subaccount.
 2. Install the library and helpers:
@@ -52,7 +52,7 @@ UAADOMAIN=<uaa.url>
 > - `.env` holds the client secret. Add `.env` to `.gitignore`, and share a `.env.example` with placeholders instead.
 > - **The results are personal data too.** An invoice result contains names, addresses and tax IDs: the course's `result.json` did. Store results like the documents themselves, and never commit them.
 
-## 10.3 Extract an invoice
+## 6.3 Extract an invoice
 
 ```python
 import json, os
@@ -86,7 +86,7 @@ with open("result.json", "w", encoding="utf-8") as f:
 - `client_id="default"` is a Document AI client, which groups documents. The course uses the one called `default`; the commented-out lines in its script show `get_clients()` and `create_client()` for more.
 - Ask only for the fields you need: fewer fields, a smaller result, less to check.
 
-## 10.4 Read the result
+## 6.4 Read the result
 
 A trimmed result, with made-up values but the same structure as the course run:
 
@@ -123,7 +123,7 @@ A trimmed result, with made-up values but the same structure as the course run:
 - **Totals that don't add up:** the gross amount was read from page 1 with low confidence, and didn't equal net plus the tax lines from page 2.
 - So a result is a **proposal**, not a fact. The next section checks it.
 
-## 10.5 Check before you trust *(added by Claude)*
+## 6.5 Check before you trust *(added by Claude)*
 
 ```python
 def header(result, name):
@@ -151,7 +151,7 @@ for p in check_extraction(result):
 - Anything flagged goes to a person; clean results can flow on. This is the same rule as SAP's own *instant learning*: corrections come from people.
 - Tune `min_confidence` per field. A wrong amount costs more than a wrong address line.
 
-## 10.6 See what was extracted, on the page
+## 6.6 See what was extracted, on the page
 
 The course's `utils.py` draws a box around each value on a copy of the PDF, so a reviewer can see it in place. The key step converts Document AI's fractions into PDF points:
 
@@ -173,7 +173,7 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 >
 > *Added by Claude; not run here*
 
-## 10.7 Things to watch
+## 6.7 Things to watch
 
 - **Throughput:** one call per document, each polling until done. For volume, run documents in parallel and respect the service's limits.
 - **Language and country:** the result reports both (`languageCodes`, `country`). Tax fields differ by country, for example the GST lines in the course invoice.
@@ -216,7 +216,7 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 - **Run:** `check_extraction` and `to_points`, on a made-up result.
 - **Not run:** the extraction itself (needs a Document AI instance) and the PDF overlay.
 - **SAP's product page read on 21 Nov 2026** (main sections). The two free-tier tutorial addresses returned 404.
-- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 2:21 read in full: Document AI explained and the postponed demo (10.1). No frames.
+- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 2:21 read in full: Document AI explained and the postponed demo (6.1). No frames.
 
 ## Sources
 

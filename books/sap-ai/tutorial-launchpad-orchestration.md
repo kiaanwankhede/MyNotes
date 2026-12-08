@@ -2,7 +2,7 @@
 
 *Build a pipeline in AI Launchpad's orchestration editor without writing code: pick a model and its parameters, get JSON back, block harmful content, mask personal data, then save the configuration as a version and move it as JSON.*
 
-## 8.1 The pipeline and the editor
+## 4.1 The pipeline and the editor
 
 - One orchestration call runs a chain of **modules**. Each module's output is the next one's input.
 - SAP fixes the order. You only switch modules on and set them up.
@@ -13,7 +13,7 @@ flowchart LR
     IF --> M["Model call<br/>(required)"] --> OF["Output filtering"] --> OT["Output translation"]
 ```
 
-- With pseudonymisation, the masking module also puts the real values back into the answer ([chapter 6.7](responsible-ai-ethics-governance.md)).
+- With pseudonymisation, the masking module also puts the real values back into the answer ([chapter 2.7](responsible-ai-ethics-governance.md)).
 - Open it under **Generative AI Hub → Orchestration**, then **Create**. The editor has three panels:
   - **Modules** (left): the modules in this configuration, with an **Advanced** switch for the optional ones
   - **Module Configuration** (middle): the settings of the module you click
@@ -22,11 +22,11 @@ flowchart LR
 ![A new configuration in the orchestration editor: Modules lists Model Configuration and Prompt Template with Advanced off; the middle panel shows the selected model Claude 4.5 Haiku and a note that the model may have its own content filters; the test run panel has no variables yet](images/orch-new-configuration.png)
 
 - Two modules can't be removed: **Model Configuration** and **Prompt Template**. Every other module is optional.
-- The title bar must show both the workspace and the resource group, or the menus stay greyed out ([chapter 7.3](sap-ai-core-launchpad.md)).
+- The title bar must show both the workspace and the resource group, or the menus stay greyed out ([chapter 3.3](sap-ai-core-launchpad.md)).
 - Collapse the side menu (☰) to give the three panels room. Some buttons, such as **Select template**, hide on a narrow screen.
 - Each module you add is one more service call, so runs get slower and cost more. Switch on only what the use case needs.
 
-## 8.2 Model configuration: max tokens and temperature
+## 4.2 Model configuration: max tokens and temperature
 
 ![Model parameters for a saved configuration (its name pixelated): Max Tokens slider from 1 to 64000 and Temperature slider from 0.00 to 1.00 set to 0.54; the test run panel holds the variables days = 5 and dest = goa](images/orch-model-parameters.png)
 
@@ -51,23 +51,23 @@ flowchart LR
 > [!TIP]
 > **💡 Added by Claude:** temperature 0 makes answers highly repeatable, not guaranteed identical. Model providers say small differences can remain even at 0. If you need the exact same output again, store it.
 
-## 8.3 The prompt template and a test run
+## 4.3 The prompt template and a test run
 
-- It is the same prompt editor as in [chapter 7.7](sap-ai-core-launchpad.md): system, user and assistant messages, plus variables.
+- It is the same prompt editor as in [chapter 3.7](sap-ai-core-launchpad.md): system, user and assistant messages, plus variables.
 - A placeholder looks like `{{?days}}`. Each one becomes an input field in the test run panel.
   - A default value is used when nobody fills the field in.
 - Fill in the variables, click **Run**, and read the **Response** tab. It also shows the prompt and response token counts.
 - **Reuse a saved template:** **Select template**, search, and pick the version. The AIG02 exercises use their final template, 5.0.0, whose variables all have defaults. Delete any Assistant block saved as a reference before you run.
 - **Trace** tab, next to **Response:** the trace of the whole run, module by module. Use it to find the step that failed or slowed the run down, and as a record of what happened.
 
-## 8.4 Save, version and move a configuration
+## 4.4 Save, version and move a configuration
 
 ![The Save Orchestration Configuration dialog: "Configuration is stored at tenant level", a configuration name (pixelated) and the scenario name Tutorial, with Save and Cancel](images/orch-save-dialog.png)
 
 - **Save** asks for a name and a scenario. The configuration is stored for the whole tenant.
   - The AIG02 exercises save it under the template's name, in the `orchestration` scenario only.
 - ⚠️ Saving again under the same name **overwrites** it. In class the version stayed at 0.0.1.
-  - Prompt templates are different: you give each save its own version ([chapter 7.8](sap-ai-core-launchpad.md)).
+  - Prompt templates are different: you give each save its own version ([chapter 3.8](sap-ai-core-launchpad.md)).
   - To keep the old configuration, choose the new-version option in the **Save** menu. The class configuration then became 0.0.2.
 - **Form | JSON** switches the same configuration between the form and its JSON:
 
@@ -75,10 +75,10 @@ flowchart LR
 
 - The **⋯** menu downloads a configuration as a JSON file and uploads one. Use this to move a configuration to another AI Launchpad.
 - A saved configuration is ready for others:
-  - business users only fill in its variables and click **Run** ([chapter 7.4](sap-ai-core-launchpad.md))
+  - business users only fill in its variables and click **Run** ([chapter 3.4](sap-ai-core-launchpad.md))
   - the trainer said code can reuse it too, which a later lecture covers
 
-## 8.5 Response format: get JSON back
+## 4.5 Response format: get JSON back
 
 ![Advanced switched on: the module list shows Response Format, Input Translation, Data Masking, Input Filtering, Output Filtering and Output Translation, all off](images/orch-advanced-modules.png)
 
@@ -123,11 +123,11 @@ flowchart LR
 > [!IMPORTANT]
 > **🏭 In production:** if code reads the reply, validate it either way, and treat a bad shape as an error to retry or report ([Pydantic, chapter 5](../pydantic/05-validating-llm-output.md)). *Added by Claude.*
 
-## 8.6 Input and output translation
+## 4.6 Input and output translation
 
 - **Input translation** detects the user's language and translates the prompt into a target language, such as English, before the model sees it.
 - **Output translation** translates the model's answer into the language you choose.
-- Both use SAP's Document Translation service, part of SAP Translation Hub ([chapter 11](tutorial-translation-hub-python.md)). The language field lists the languages it supports.
+- Both use SAP's Document Translation service, part of SAP Translation Hub ([chapter 7](tutorial-translation-hub-python.md)). The language field lists the languages it supports.
 - **The trainer's advice:** usually skip both.
   - Current models handle all major languages and answer in the language they're asked in.
   - To fix the answer's language, say so in the prompt: "Always reply in German."
@@ -136,16 +136,16 @@ flowchart LR
 > [!CAUTION]
 > **🔒 Translation sees unmasked data:** SAP Help says input translation runs **before** data masking. Text from your prompt template goes to the translation service unchanged. Output translation runs **after** unmasking. If personal data must not leave, don't combine translation with masking on the same data.
 
-## 8.7 Input and output filtering
+## 4.7 Input and output filtering
 
 ![Input filtering with two tabs, Azure Content Safety (4/4) and Llama Guard 3 (0/14); the four harm categories Hate, Self-Harm, Sexual and Violence each have an Allowed Severity Threshold slider set to "Allow Safe, Low, Medium…"](images/orch-content-filtering.png)
 
 - **Azure Content Safety:** hate, self-harm, sexual and violence. Each category has a slider for the highest severity that may pass.
-  - "Allow Safe" is the strictest setting. In JSON, the levels are 0, 2, 4 and 6 ([chapter 6.7](responsible-ai-ethics-governance.md)).
+  - "Allow Safe" is the strictest setting. In JSON, the levels are 0, 2, 4 and 6 ([chapter 2.7](responsible-ai-ethics-governance.md)).
   - SAP Help's sample sets input to 4 and output to 0, the strictest.
 - **Llama Guard 3:** 14 categories, each on or off, such as violent crimes, privacy, elections and code-interpreter abuse.
 - **Other configurations** under each filter (seen in SAP's AIG02 exercise screenshots):
-  - **Prompt Shield** (input): detects prompt-injection attempts ([chapter 6.7](responsible-ai-ethics-governance.md)).
+  - **Prompt Shield** (input): detects prompt-injection attempts ([chapter 2.7](responsible-ai-ethics-governance.md)).
   - **Protected Material Code** (output): detects code in the answer that matches known GitHub repositories, such as libraries and algorithms.
 - **AIG02's setting:** only *Hate* switched on, at "allow safe and low, block medium and high", on input and output; the book calls this middle setting relaxed. The class in Lecture 14 chose stricter filters.
 - **Input filtering** checks the request **before** the model call. A blocked request never reaches the model:
@@ -157,13 +157,13 @@ flowchart LR
   - Users can plead or trick a model into answering.
   - Azure Content Safety and Llama Guard run outside the model, as a second layer.
 
-## 8.8 Data masking
+## 4.8 Data masking
 
 ![Data Masking switched on: a list of masked data types (Credit Card Numbers, Driver's Licenses, Email Addresses, Ethnicities or Races, Ethnicity, Gender) and an Apply to Grounding Input switch; the response is a Leave Request Summary that shows MASKED_PERSON for the employee](images/orch-data-masking.png)
 
 - Masking runs **before** the model call, so the model only sees placeholders.
 - Tick the data types to hide. The trainer counted 30 to 40 types, from credit card numbers and passports to names and organisations.
-- **Apply to Grounding Input** also masks text that grounding adds ([chapter 12](tutorial-rag-grounding-genai-hub.md)).
+- **Apply to Grounding Input** also masks text that grounding adds ([chapter 8](tutorial-rag-grounding-genai-hub.md)).
 - Untick a type to let it through. The trainer unticked **Email Addresses** so the summary could show the contact email.
 
 ![Email Addresses unticked; the leave-request summary shows "Dr. MASKED_PERSON at MASKED_ORG" and "MASKED_EMAIL / MASKED_PHONE_NUMBER" from the earlier run, with 350 prompt tokens and 123 response tokens](images/orch-masked-output.png)
@@ -175,7 +175,7 @@ flowchart LR
   - In JSON this is `"method": "pseudonymization"` with entity types such as `profile-email`, `profile-person` and `profile-phone`.
 - **Not a module:** you can't block users by country here. Geo-blocking needs an external service in your app (a question in class).
 
-## 8.9 Which modules to switch on
+## 4.9 Which modules to switch on
 
 | Module | Switch on when | The course's view |
 |---|---|---|
@@ -184,13 +184,13 @@ flowchart LR
 | Input and output translation | a small or open-source model handles few languages well | usually skip it: current models answer in the user's language |
 | Input and output filtering | anyone can type into the app | keep both, even if the model refuses on its own |
 | Data masking | personal or confidential data can appear | keep it; untick only the types the answer needs |
-| Grounding, tool calling | answers must come from your documents or systems | covered later ([chapter 12](tutorial-rag-grounding-genai-hub.md)) |
+| Grounding, tool calling | answers must come from your documents or systems | covered later ([chapter 8](tutorial-rag-grounding-genai-hub.md)) |
 
-## 8.10 When it fails
+## 4.10 When it fails
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Menus greyed out | no resource group selected | pick the workspace and the resource group ([chapter 7.3](sap-ai-core-launchpad.md)) |
+| Menus greyed out | no resource group selected | pick the workspace and the resource group ([chapter 3.3](sap-ai-core-launchpad.md)) |
 | Errors after adding a response format | schema in the wrong shape, or the model doesn't support it | start from SAP's example; try another model |
 | "400 - Filtering Module - Input Filter" | the input filter blocked the request | working as intended; check the category before loosening a threshold |
 | A button such as **Select template** is missing | the screen is too narrow | collapse the side menu |
@@ -214,10 +214,10 @@ The class worked through SAP's exercise file. In your own words, the two parts w
 **SAP's AIG02 exercises, the whole path** (summarised in my words; the scenario is a facility-management company sorting its tenants' emails):
 
 1. **Build the prompt** in the prompt editor, one change per saved version, until it returns clean JSON with urgency, sentiment and categories from a fixed list ([5.6](../llm/prompt-engineering.md)).
-2. **Make it a template:** system rules, a user message with an email variable, hardening rules, then XML-style tags; save 1.0.0 to 3.0.0 ([5.4](../llm/prompt-engineering.md), [7.8](sap-ai-core-launchpad.md)).
-3. **Add few-shot examples** for high, medium and low urgency (4.0.0), keep a good answer as an Assistant block (4.1.0), then move the examples into variables with defaults (5.0.0) ([7.7](sap-ai-core-launchpad.md)).
-4. **Orchestrate it:** select template 5.0.0, pseudonymise card numbers, emails, names and phone numbers, add input and output filters, delete the Assistant block, run, read the **Trace**, and save the configuration (8.3, 8.7, 8.8).
-5. **Compare models:** rank them on the leaderboard, try one in Chat from its model card, then run template 5.0.0 on two or three models and weigh the answers against the cost ([7.5](sap-ai-core-launchpad.md)).
+2. **Make it a template:** system rules, a user message with an email variable, hardening rules, then XML-style tags; save 1.0.0 to 3.0.0 ([5.4](../llm/prompt-engineering.md), [3.8](sap-ai-core-launchpad.md)).
+3. **Add few-shot examples** for high, medium and low urgency (4.0.0), keep a good answer as an Assistant block (4.1.0), then move the examples into variables with defaults (5.0.0) ([3.7](sap-ai-core-launchpad.md)).
+4. **Orchestrate it:** select template 5.0.0, pseudonymise card numbers, emails, names and phone numbers, add input and output filters, delete the Assistant block, run, read the **Trace**, and save the configuration (4.3, 4.7, 4.8).
+5. **Compare models:** rank them on the leaderboard, try one in Chat from its model card, then run template 5.0.0 on two or three models and weigh the answers against the cost ([3.5](sap-ai-core-launchpad.md)).
 
 SAP's own tutorials in this book go further: [Consumption of GenAI models Using Orchestration (V2)](tutorial-ai-core-orchestration-consumption-v2.md) and [Leveraging Orchestration (V2) Capabilities to Enhance Responses](tutorial-ai-core-orchestration-consumption-opt-v2.md).
 
@@ -285,13 +285,13 @@ SAP's own tutorials in this book go further: [Consumption of GenAI models Using 
 - **Course:** Lecture 14 recording read in full from its captions (3 h 10 min), including the Q&A. The demo steps are described in my words.
 - **Screenshots:** frames at 4:45, 16:05, 28:48, 29:18, 31:00, 31:40, 54:52, 56:05, 1:11:16, 1:13:22, 1:22:58 and 1:23:25.
   - Cropped to the AI Launchpad screen. The user avatar and a configuration name that carried the trainer's name are pixelated.
-  - The translation screens only showed a loading spinner in the recording, so 8.6 has no screenshot.
+  - The translation screens only showed a loading spinner in the recording, so 4.6 has no screenshot.
 - **Web-checked on 28 Nov 2026 against SAP Help:**
   - *Orchestration Workflow V2*: the module order, the two required modules, and the sample filter and masking settings
   - *Structured Output*: the response format example and the note on model support
   - *Translation*: Document Translation service; input translation before masking, output translation after unmasking
 - **Not run:** there is no AI Launchpad tenant in this workspace. The class steps in *Try it hands-on* follow what the class did.
-- **SAP's AIG02 exercise book (29 Nov 2026):** the exercise file shared in class. Read in full (96 pages, master row BT085) and summarised in my own words; the details from its screenshots are in 8.3, 8.7 and 8.8.
+- **SAP's AIG02 exercise book (29 Nov 2026):** the exercise file shared in class. Read in full (96 pages, master row BT085) and summarised in my own words; the details from its screenshots are in 4.3, 4.7 and 4.8.
 
 ## Sources
 

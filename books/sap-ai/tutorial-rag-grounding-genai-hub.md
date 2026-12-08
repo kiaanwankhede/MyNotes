@@ -2,7 +2,7 @@
 
 *Make a model answer from your own documents in two ways: in Python with LangChain and the SAP HANA Cloud vector engine, or without code in SAP AI Launchpad's grounding management.*
 
-## 12.1 Where the pieces sit
+## 8.1 Where the pieces sit
 
 | Piece | What it does | You use it to |
 |---|---|---|
@@ -32,7 +32,7 @@ flowchart TB
 - **Not the same as Joule's document grounding** ([SAP Joule 16.5](../sap-joule/joule-integration-other-sap-solutions.md)). That one lets Joule answer from your documents. This chapter builds grounding into your own app.
 - **Joule Studio agents use this one.** Their *Documents* tool reads a grounding built in SAP AI Core ([SAP Joule 3.5](../sap-joule/joule-studio-classic.md)). Per the course, it's the only link between your AI Core and Joule Studio.
 
-## 12.2 Route A: set up
+## 8.2 Route A: set up
 
 ```bash
 pip install "sap-ai-sdk-gen[all]" langchain-hana hdbcli pypdf python-dotenv
@@ -56,7 +56,7 @@ from dotenv import load_dotenv
 from hdbcli import dbapi
 
 load_dotenv()
-load_aicore_key()                      # from chapter 8: AI Core settings from key.json
+load_aicore_key()                      # from chapter 5: AI Core settings from key.json
 
 connection = dbapi.connect(
     address=os.environ["HANA_HOST"], port=443,
@@ -71,7 +71,7 @@ connection = dbapi.connect(
 > - Saved notebooks travel: Drive folders, Git, email. Keep secrets in `.env` or a secret store, and use a user with rights only on the vector table, not an admin user.
 > - If a password ever appeared in a shared file, change it.
 
-## 12.3 Load, split, embed, store
+## 8.3 Load, split, embed, store
 
 ```python
 from langchain_community.document_loaders import PyPDFLoader
@@ -104,7 +104,7 @@ for text, meta in cur.fetchall():
 > - The course runs `db.delete(filter={})` before loading, so a re-run doesn't add duplicates. An empty filter matches **every** row.
 > - Fine for a lab table. In a shared table, delete by your own metadata instead, for example `db.delete(filter={"source": "policy.pdf"})`.
 
-## 12.4 Ask questions
+## 8.4 Ask questions
 
 ```python
 from langchain_core.prompts import ChatPromptTemplate
@@ -140,8 +140,8 @@ print(len(out["context"]), "chunks used")
 
 ![HANA Cloud Central, All Instances: one SAP HANA Database instance, Running, Free tier; its Connections tab shows Allowed Connections "Allow all IP addresses" and the Cloud Connector setting, and under Instance the Instance ID and SQL Endpoint (both pixelated), the landscape and port 443, with Copy SQL Endpoint at the top right (the instance name pixelated)](images/rag-hana-sql-endpoint.png)
 
-2. **Update the project.** The RAG notebook needs more packages than chapter 9's: HANA, LangChain and PDF reading. Replace `pyproject.toml` with the course's new one, run `uv sync` and restart the kernel.
-3. **Check the model name.** The notebook's `gpt-5.4` failed with *no deployment found*; the class tenant had `gpt-5.2`, so the class switched to it ([chapter 9.3](tutorial-genai-hub-python.md)).
+2. **Update the project.** The RAG notebook needs more packages than chapter 5's: HANA, LangChain and PDF reading. Replace `pyproject.toml` with the course's new one, run `uv sync` and restart the kernel.
+3. **Check the model name.** The notebook's `gpt-5.4` failed with *no deployment found*; the class tenant had `gpt-5.2`, so the class switched to it ([chapter 5.3](tutorial-genai-hub-python.md)).
 4. **Load, then look at the table.** The 27-page `policy.pdf` became **48 chunks**. A second connection, from `hana_ml`, shows the rows as a table; `TO_NVARCHAR("VEC_VECTOR")` makes the vector readable.
 
 ![The notebook: HanaDB(embedding=embedding_model, connection=connection, table_name="INSURANCE"), db.delete(filter={}) and db.add_documents(texts); then conn.sql with SELECT "VEC_TEXT", "VEC_META", TO_NVARCHAR("VEC_VECTOR") AS "VEC_VECTOR" FROM "INSURANCE" and hdf.head(10).collect(), showing chunks of the Surrosafe Health Insurance policy, their metadata (producer Microsoft Word 2016) and the first numbers of each vector](images/rag-hana-vector-table.png)
@@ -152,7 +152,7 @@ print(len(out["context"]), "chunks used")
 
 - **Practise like the class:** read the policy yourself, choose questions it answers (for example, the time limit for withdrawing from it), and check the chain's answers against the text.
 
-## 12.5 Route B: grounding without code (AI Launchpad)
+## 8.5 Route B: grounding without code (AI Launchpad)
 
 **What you need first (SAP Help, *Grounding Management*):**
 
@@ -261,7 +261,7 @@ User:   user query: {{?grounding_input_variable_1}}
 
 - Test a file type in your own tenant before you rely on it.
 
-## 12.6 Orchestration: the pipeline around the model
+## 8.6 Orchestration: the pipeline around the model
 
 SAP Help lists these orchestration modules. Each module's output is the next one's input, and SAP sets the order:
 
@@ -278,7 +278,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 - One API call runs the whole chain. You switch modules on and off in AI Launchpad, or send the configuration as JSON.
 - You need a running **orchestration deployment**, and `orchestration_executor`, `genai_experimenter` or `genai_manager`.
 
-## 12.7 Which route?
+## 8.7 Which route?
 
 | | Code (LangChain + HANA) | No code (Launchpad grounding) |
 |---|---|---|
@@ -302,7 +302,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 - **RAG and MCP do different jobs:** RAG adds context the model lacks, like an answer sheet; MCP gives it tools, like a calculator or a weather API.
 - **Deploying:** notebooks are for learning. Move the code into a Python app (for example `main.py`) and deploy it to Cloud Foundry with the CF CLI.
 
-## 12.8 Things to watch
+## 8.8 Things to watch
 
 - **Chunk size is a trade-off.** Small chunks match precisely but lose context; large ones carry more noise and cost more tokens. Try a few sizes on real questions.
 - **Re-index when documents change.** The code route re-runs `add_documents`. In the Launchpad, each repository shows its sync history, and you can trigger a sync by hand.
@@ -320,7 +320,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
-- **Grounding through orchestration (12.6):** [Orchestration(V2) with Grounding Capabilities](tutorial-ai-core-orchestration-grounding-v2.md)
+- **Grounding through orchestration (8.6):** [Orchestration(V2) with Grounding Capabilities](tutorial-ai-core-orchestration-grounding-v2.md)
 - **Your own vector store in SAP HANA Cloud:** [RAG using generative-ai-hub-sdk and HANA vector search](tutorial-ai-core-genai-hana-vector.md)
 - **Check the answers stay grounded:** [GenAI Grounding Evaluations](tutorial-ai-core-genaihub-evaluation-with-grounding.md)
 - **Grounding from ABAP:** [Custom ABAP AI Scenario including Grounding Capabilities](tutorial-abap-islm-orchestration-grounding-consumption.md)
@@ -358,13 +358,13 @@ SAP Help lists these orchestration modules. Each module's output is the next one
   - `HanaDB` has `add_documents`, `as_retriever` and `delete(ids, filter)`; `init_llm` defaults to 256 tokens
 - **Run:** the split, store and retrieval chain, with in-memory stand-ins for HANA, the embeddings and the model. It returned an answer and the chunks used.
 - **Not run:** anything against HANA Cloud, AI Core or AI Launchpad.
-- **Lecture 15 recording (BT192):** captions 1:48 to 2:10 read in full: the Joule Studio link (12.1) and documents vs data products (12.7). The no-code grounding demo did not happen that day: AI Launchpad returned errors.
-- **Lecture 16 recording (BT193):** captions 0:03 to 0:48 read in full (the whole recording was read to 3:05; 1:40 to 1:58 is a break). The demo ran this time (12.5).
-  - 7 frames at 1080p: 6:10, 6:40, 10:10, 22:41, 24:58, 25:58 and 33:04 (12.5). Pixelated: the avatar, the tenant ID, pipeline and document IDs, account and subaccount names, an instance name and an email.
+- **Lecture 15 recording (BT192):** captions 1:48 to 2:10 read in full: the Joule Studio link (8.1) and documents vs data products (8.7). The no-code grounding demo did not happen that day: AI Launchpad returned errors.
+- **Lecture 16 recording (BT193):** captions 0:03 to 0:48 read in full (the whole recording was read to 3:05; 1:40 to 1:58 is a break). The demo ran this time (8.5).
+  - 7 frames at 1080p: 6:10, 6:40, 10:10, 22:41, 24:58, 25:58 and 33:04 (8.5). Pixelated: the avatar, the tenant ID, pipeline and document IDs, account and subaccount names, an instance name and an email.
   - Not shown: the AWS CLI and generic-secret screens, which showed key values; those steps are written out instead.
-  - Read on 6 Dec 2026: SAP Help, *Grounding* (stores, formats and limits, 12.5), and SAP's tutorial *Create an MCP Server for Enterprise AI Agents* (12.7).
-- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 0:00 to 1:35 read in full (the whole recording was read to 3:25; 1:35 to 1:48 is a break): the course notebook run against HANA Cloud (12.4) and the questions on code vs the grounding service (12.7).
-  - 3 frames at 1080p: 43:20, 1:06:30 and 1:09:20 (12.4). Pixelated: the HANA instance name, instance ID and SQL endpoint, and the avatar.
+  - Read on 6 Dec 2026: SAP Help, *Grounding* (stores, formats and limits, 8.5), and SAP's tutorial *Create an MCP Server for Enterprise AI Agents* (8.7).
+- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 0:00 to 1:35 read in full (the whole recording was read to 3:25; 1:35 to 1:48 is a break): the course notebook run against HANA Cloud (8.4) and the questions on code vs the grounding service (8.7).
+  - 3 frames at 1080p: 43:20, 1:06:30 and 1:09:20 (8.4). Pixelated: the HANA instance name, instance ID and SQL endpoint, and the avatar.
   - Not shown: the cells and screens with the HANA user, password and host. A database password was reset and said aloud in class; it is not copied here.
   - Left out: a statement on Anthropic embedding models that couldn't be confirmed, and an unchecked price for HANA knowledge graphs.
 

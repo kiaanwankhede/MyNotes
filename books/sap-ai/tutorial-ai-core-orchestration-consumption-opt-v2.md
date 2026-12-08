@@ -2,7 +2,7 @@
 
 *In this tutorial, we will explore optional orchestration service V2 capabilities available in the Gen AI Hub, such as Data Masking, translation and Content Filtering.*
 
-> **How this chapter is laid out:** shared steps first (19.1), then one part per tool, each with all of that tool's steps in order: 19.2 SAP AI Launchpad, 19.3 Python SDK, 19.4 JavaScript SDK, 19.5 Bruno. Follow the part for your tool.
+> **How this chapter is laid out:** shared steps first (15.1), then one part per tool, each with all of that tool's steps in order: 15.2 SAP AI Launchpad, 15.3 Python SDK, 15.4 JavaScript SDK, 15.5 Bruno. Follow the part for your tool.
 
 ## You will learn
 
@@ -33,7 +33,7 @@
 10. Basic Knowledge:
     Familiarity with the orchestration workflow is recommended
 
-## 19.1 Pre-Read
+## 15.1 Pre-Read
 
 This tutorial builds on the foundational orchestration concepts introduced in the [beginner's tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) and focuses on enhancing GenAI responses using orchestration service V2 modules such as **data masking**, **translation** and **content filtering**.
 
@@ -64,9 +64,9 @@ By the end of this tutorial
 
 ---
 
-## 19.2 SAP AI Launchpad
+## 15.2 SAP AI Launchpad
 
-### 19.2.1 Accessing Orchestration Capabilities
+### 15.2.1 Accessing Orchestration Capabilities
 
 **In this tutorial**, we will build upon the orchestration framework introduced in [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html). The focus will shift from basic orchestration to leveraging optional modules to enhance data privacy and refine response quality. These enhancements include: 
 
@@ -89,7 +89,7 @@ By the end of this tutorial
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image_ail_orch1.png)
 
-### 19.2.2 Template Configuration
+### 15.2.2 Template Configuration
 
 The templating module is a mandatory step in orchestration. It allows you to define dynamic inputs using placeholders, construct structured prompts, and generate a final query that will be passed to the model configuration module.
 
@@ -129,7 +129,7 @@ You are a customer support assistant. Analyze the sentiment of the user request 
 ```
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image005.png)  
 
-### 19.2.3 Setting Up Data Masking Parameters
+### 15.2.3 Setting Up Data Masking Parameters
 
 The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizing sensitive information before it is processed. 
 
@@ -152,7 +152,7 @@ The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizin
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image009.png)
 
-### 19.2.4 Translation
+### 15.2.4 Translation
 
 The Translation Module enables multilingual processing by translating content sent to and received from the generative AI model. This is especially useful when the user input or model output is not in the default language expected by the LLM.
 
@@ -182,7 +182,7 @@ Refer to the screenshots below for guidance:
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image025.png)
 
-### 19.2.5 Defining Content Filtering Rules
+### 15.2.5 Defining Content Filtering Rules
 
 The **Content Filtering** Module allows screening of both input and output content to remove inappropriate or unwanted elements such as hate speech or violent content. This ensures that sentiment analysis is performed on safe and relevant inputs, and the responses generated are also safe for consumption.
 
@@ -232,7 +232,7 @@ Navigate to the Model Configuration section and:
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image019.png) 
 
-### 19.2.6 Executing the Orchestration Workflow
+### 15.2.6 Executing the Orchestration Workflow
 
 This step runs the orchestration pipeline for each selected LLM model using the provided input text for sentiment analysis. It captures and stores the model-generated responses, enabling comparison of output quality across different models.
 
@@ -248,9 +248,9 @@ This step runs the orchestration pipeline for each selected LLM model using the 
 
 ---
 
-## 19.3 Python SDK
+## 15.3 Python SDK
 
-### 19.3.1 Accessing Orchestration Capabilities
+### 15.3.1 Accessing Orchestration Capabilities
 
 **In this tutorial**, we will build upon the orchestration framework introduced in [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html). The focus will shift from basic orchestration to leveraging optional modules to enhance data privacy and refine response quality. These enhancements include: 
 
@@ -275,7 +275,7 @@ support_request = load_text_file(support_request_path)
 print(support_request)
 ```
 
-### 19.3.2 Template Configuration
+### 15.3.2 Template Configuration
 
 The templating module is a mandatory step in orchestration. It allows you to define dynamic inputs using placeholders, construct structured prompts, and generate a final query that will be passed to the model configuration module.
 
@@ -311,7 +311,7 @@ from gen_ai_hub.orchestration_v2.models.llm_model_details import LLMModelDetails
 llm = LLMModelDetails(name="gpt-5-nano", parameters={"max_completion_tokens": 1028})
 ```
 
-### 19.3.3 Setting Up Data Masking Parameters
+### 15.3.3 Setting Up Data Masking Parameters
 
 The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizing sensitive information before it is processed. 
 
@@ -340,7 +340,7 @@ data_masking_config = MaskingModuleConfig(
 
 **NOTE:** We are anonymizing name, phone number, address (location), and email to protect user privacy in the support text.  
 
-### 19.3.4 Translation
+### 15.3.4 Translation
 
 The Translation Module enables multilingual processing by translating content sent to and received from the generative AI model. This is especially useful when the user input or model output is not in the default language expected by the LLM.
 
@@ -369,7 +369,7 @@ translation_config = TranslationModuleConfig(
 )
 ```
 
-### 19.3.5 Defining Content Filtering Rules
+### 15.3.5 Defining Content Filtering Rules
 
 The **Content Filtering** Module allows screening of both input and output content to remove inappropriate or unwanted elements such as hate speech or violent content. This ensures that sentiment analysis is performed on safe and relevant inputs, and the responses generated are also safe for consumption.
 
@@ -417,7 +417,7 @@ config = OrchestrationConfig(modules=module_config)
 ```
 **NOTE** : Ensure that your orchestration deployment is in Running Status and ready to be consumed during this process. 
 
-### 19.3.6 Executing the Orchestration Workflow
+### 15.3.6 Executing the Orchestration Workflow
 
 This step runs the orchestration pipeline for each selected LLM model using the provided input text for sentiment analysis. It captures and stores the model-generated responses, enabling comparison of output quality across different models.
 
@@ -442,9 +442,9 @@ print(response)
 
 ---
 
-## 19.4 JavaScript SDK
+## 15.4 JavaScript SDK
 
-### 19.4.1 Accessing Orchestration Capabilities
+### 15.4.1 Accessing Orchestration Capabilities
 
 **In this tutorial**, we will build upon the orchestration framework introduced in [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html). The focus will shift from basic orchestration to leveraging optional modules to enhance data privacy and refine response quality. These enhancements include: 
 
@@ -467,7 +467,7 @@ const txtContent = await Deno.readTextFile('./support-request.txt');
 console.log(txtContent);
 ```
 
-### 19.4.2 Template Configuration
+### 15.4.2 Template Configuration
 
 The templating module is a mandatory step in orchestration. It allows you to define dynamic inputs using placeholders, construct structured prompts, and generate a final query that will be passed to the model configuration module.
 
@@ -515,7 +515,7 @@ const response = await orchestrationClient.chatCompletion({
 
 Orchestration provides direct access to models without requiring separate deployments, you can use any available models. 
 
-### 19.4.3 Setting Up Data Masking Parameters
+### 15.4.3 Setting Up Data Masking Parameters
 
 The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizing sensitive information before it is processed. 
 
@@ -550,7 +550,7 @@ const maskingProvider = buildDpiMaskingProvider({
 
 **NOTE** : Here, we apply data masking to customer support messages in German, masking sensitive user data like name, phone, and email. 
 
-### 19.4.4 Translation
+### 15.4.4 Translation
 
 The Translation Module enables multilingual processing by translating content sent to and received from the generative AI model. This is especially useful when the user input or model output is not in the default language expected by the LLM.
 
@@ -583,7 +583,7 @@ const translationConfig = {
 console.log('✅ Translation configuration defined successfully');
 ```
 
-### 19.4.5 Defining Content Filtering Rules
+### 15.4.5 Defining Content Filtering Rules
 
 The **Content Filtering** Module allows screening of both input and output content to remove inappropriate or unwanted elements such as hate speech or violent content. This ensures that sentiment analysis is performed on safe and relevant inputs, and the responses generated are also safe for consumption.
 
@@ -664,7 +664,7 @@ Multiple content filters can be applied for both input and output. In this tutor
 
 The `filtering` configuration created in this step will be used in the next step to initialize an `OrchestrationClient` and consume the orchestration service.
 
-### 19.4.6 Executing the Orchestration Workflow
+### 15.4.6 Executing the Orchestration Workflow
 
 This step runs the orchestration pipeline for each selected LLM model using the provided input text for sentiment analysis. It captures and stores the model-generated responses, enabling comparison of output quality across different models.
 
@@ -695,9 +695,9 @@ try {
 
 ---
 
-## 19.5 Bruno
+## 15.5 Bruno
 
-### 19.5.1 Accessing Orchestration Capabilities
+### 15.5.1 Accessing Orchestration Capabilities
 
 **In this tutorial**, we will build upon the orchestration framework introduced in [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html). The focus will shift from basic orchestration to leveraging optional modules to enhance data privacy and refine response quality. These enhancements include: 
 
@@ -711,7 +711,7 @@ try {
 
 **Bruno Setup** : If you have already completed the environment setup, configuration, and deployment as described in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html), you can directly proceed to the Data Masking Configuration. If you're new to this, please follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your environment, configure, and deploy the orchestration before proceeding with the modules.  
 
-### 19.5.2 Setting Up Data Masking Parameters
+### 15.5.2 Setting Up Data Masking Parameters
 
 The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizing sensitive information before it is processed. 
 
@@ -759,7 +759,7 @@ For this tutorial, we use anonymization:
 
 **NOTE:** This will mask sensitive fields from support queries — even if written in non-English languages like German
 
-### 19.5.3 Translation
+### 15.5.3 Translation
 
 The Translation Module enables multilingual processing by translating content sent to and received from the generative AI model. This is especially useful when the user input or model output is not in the default language expected by the LLM.
 
@@ -799,7 +799,7 @@ To test translation in Bruno:
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/translation.png)
 
-### 19.5.4 Defining Content Filtering Rules
+### 15.5.4 Defining Content Filtering Rules
 
 The **Content Filtering** Module allows screening of both input and output content to remove inappropriate or unwanted elements such as hate speech or violent content. This ensures that sentiment analysis is performed on safe and relevant inputs, and the responses generated are also safe for consumption.
 
@@ -838,7 +838,7 @@ Update your JSON body for the **05_orchestration** section:
 **NOTE** : Adjust thresholds for hate, sexual, self-harm, and violence categories based on your use case.
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image028.png)
 
-### 19.5.5 Executing the Orchestration Workflow
+### 15.5.5 Executing the Orchestration Workflow
 
 This step runs the orchestration pipeline for each selected LLM model using the provided input text for sentiment analysis. It captures and stores the model-generated responses, enabling comparison of output quality across different models.
 
@@ -980,7 +980,7 @@ By following these steps, you can successfully mask sensitive data and apply con
 
 ---
 
-## 19.6 Conclusion :
+## 15.6 Conclusion :
 
 Once the orchestration completes, you can observe that the output is now more refined, with sensitive information masked and inappropriate content filtered. This demonstrates the power of modules like data masking and content filtering to enhance privacy and ensure response quality.  
 

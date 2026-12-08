@@ -2,7 +2,7 @@
 
 *This tutorial provides a step-by-step guide to setting up document grounding, creating pipelines, and utilizing vector APIs for facility management. In our use case, we use facility management emails uploaded to Microsoft SharePoint as grounding documents. This enables precise retrieval of relevant information, supporting efficient query resolution and service request handling. Follow this guide to streamline facility-related insights and response processes.*
 
-> **How this chapter is laid out:** shared steps first (22.1), then one part per tool, each with all of that tool's steps in order: 22.2 SAP AI Launchpad, 22.3 Python SDK, 22.4 JavaScript SDK, 22.5 Java SDK, 22.6 Bruno. Follow the part for your tool.
+> **How this chapter is laid out:** shared steps first (18.1), then one part per tool, each with all of that tool's steps in order: 18.2 SAP AI Launchpad, 18.3 Python SDK, 18.4 JavaScript SDK, 18.5 Java SDK, 18.6 Bruno. Follow the part for your tool.
 
 > [!WARNING]
 > **⚠️ Older API: orchestration V1**
@@ -35,7 +35,7 @@
  Step-by-step guide to set up AI Launchpad:
  [AI Launchpad Tutorial](https://developers.sap.com/tutorials/ai-launchpad-provisioning.html)
 
-## 22.1 Pre-read
+## 18.1 Pre-read
 
 In this tutorial, we explore how to extend orchestration capabilities in SAP AI Core by incorporating **grounding**—the process of enriching GenAI outputs with **enterprise-specific or domain-relevant context** to ensure accurate and reliable responses.
 
@@ -62,9 +62,9 @@ By the end of this tutorial, you will:
 
 ---
 
-## 22.2 SAP AI Launchpad
+## 18.2 SAP AI Launchpad
 
-### 22.2.1 Create resource group
+### 18.2.1 Create resource group
 
 •  In the **Workspaces** app, choose the **AI API connection**.
 
@@ -96,7 +96,7 @@ By the end of this tutorial, you will:
 
 • The All Resource Groups screen appears and shows the **new resource group**.
 
-### 22.2.2 Create generic secret
+### 18.2.2 Create generic secret
 
 #### **Generic secret for sharepoint (option-1)**
 
@@ -209,7 +209,7 @@ Add the following key-value pairs as labels:
 
 1. Click Add to save the secret.
 
-### 22.2.3 Prepare knowledge base (data repository) and verification
+### 18.2.3 Prepare knowledge base (data repository) and verification
 
 To enable document grounding, the next step is to **create a Data Repository** in SAP Generative AI Hub using the secrets you configured earlier (in Step 5).
 
@@ -264,7 +264,7 @@ In the **SAP AI Launchpad**:
 
 > ✅ After completing this step, your knowledge base (data repository) will be linked to your document source. The documents will be embedded and made available for grounding in the chat experience.
 
-### 22.2.4 Ensuring Accurate Responses with Grounding
+### 18.2.4 Ensuring Accurate Responses with Grounding
 
 In the previous steps, we have completed the data preparation for grounding. Before initiating model inference or orchestration, ensure that there is an active orchestration deployment (**scenario ID: orchestration**). To verify the available orchestration deployments and their status, use the **get_deployment** API under the **"Deployments"** section in the **Bruno collection**. Additionally, update the **orchestration_service_url** in the environment. 
 
@@ -314,9 +314,9 @@ After you have built your orchestration workflow, you can test it to generate ou
 
 ---
 
-## 22.3 Python SDK
+## 18.3 Python SDK
 
-### 22.3.1 Create service key for AI Core instance
+### 18.3.1 Create service key for AI Core instance
 
 To interact with SAP AI Core using the python Gen AI SDK, you first need to create a service key that grants secure access to your AI Core instance. 
 
@@ -328,13 +328,13 @@ To interact with SAP AI Core using the python Gen AI SDK, you first need to crea
 
 ![img](images/ai-core-orchestration-grounding/img/image077.png)
 
-### 22.3.2 Generate token
+### 18.3.2 Generate token
 
 As the access token is automatically initially requested and sent with every request to the server, this step is not necessary for the python SDK.
 
-### 22.3.3 Create resource group
+### 18.3.3 Create resource group
 
-### 22.3.4 Ensuring Accurate Responses with Grounding
+### 18.3.4 Ensuring Accurate Responses with Grounding
 
 In the previous steps, we have completed the data preparation for grounding. Before initiating model inference or orchestration, ensure that there is an active orchestration deployment (**scenario ID: orchestration**). To verify the available orchestration deployments and their status, use the **get_deployment** API under the **"Deployments"** section in the **Bruno collection**. Additionally, update the **orchestration_service_url** in the environment. 
 
@@ -417,17 +417,17 @@ print(response.orchestration_result.choices[0].message.content)
 
 ---
 
-## 22.4 JavaScript SDK
+## 18.4 JavaScript SDK
 
-### 22.4.1 Create service key for AI Core instance
+### 18.4.1 Create service key for AI Core instance
 
 To interact with SAP AI Core using SAP Cloud SDK, you first need to create a service key that grants secure access to your AI Core instance. Follow the step **Set Up Your Environment and Configure Access** in the [tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to establish your connection.
 
-### 22.4.2 Generate token
+### 18.4.2 Generate token
 
 As the access token is automatically initially requested and sent with every request to the server, this step is not necessary for the Javascript SDK.
 
-### 22.4.3 Create resource group
+### 18.4.3 Create resource group
 
 In this step, we will create a resource group in SAP AI Core using the [`@sap-ai-sdk/ai-api`](https://github.com/SAP/ai-sdk-js/tree/main/packages/ai-api) package of the SAP Cloud SDK for AI (JavaScript). For more information, refer to the official [documentation](https://sap.github.io/ai-sdk/docs/js/ai-core/ai-api).
 
@@ -471,7 +471,7 @@ console.log("Created Resource Group with ID: ", resourceGroup?.resourceGroupId)
 
 ```
 
-### 22.4.4 Create generic secret
+### 18.4.4 Create generic secret
 
 In this step, we will create a generic secret in SAP AI Core using the [`@sap-ai-sdk/ai-api`](https://github.com/SAP/ai-sdk-js/tree/main/packages/ai-api) package of the SAP Cloud SDK for AI (JavaScript). For more information, refer to the official [documentation](https://sap.github.io/ai-sdk/docs/js/ai-core/ai-api).
 
@@ -518,7 +518,7 @@ console.log(secret?.message)
 
 ```
 
-### 22.4.5 Prepare knowledge base (data repository) and verification
+### 18.4.5 Prepare knowledge base (data repository) and verification
 
 We are creating a document-grounding pipeline using SAP AI Core. The pipeline is configured to integrate with Microsoft SharePoint as a data source, enabling AI-driven document processing. This setup allows seamless ingestion of documents from a specified SharePoint site, ensuring efficient data retrieval and processing.
 
@@ -547,7 +547,7 @@ const pipeline = await PipelinesApi.createPipeline(pipelineRequest, {
 console.log('Created Pipeline with ID: ', pipeline.pipelineId);
 ```
 
-### 22.4.6 Ensuring Accurate Responses with Grounding
+### 18.4.6 Ensuring Accurate Responses with Grounding
 
 In the previous steps, we have completed the data preparation for grounding. Before initiating model inference or orchestration, ensure that there is an active orchestration deployment (**scenario ID: orchestration**). To verify the available orchestration deployments and their status, use the **get_deployment** API under the **"Deployments"** section in the **Bruno collection**. Additionally, update the **orchestration_service_url** in the environment. 
 
@@ -630,17 +630,17 @@ console.log(groundingResult.getContent());
 
 ---
 
-## 22.5 Java SDK
+## 18.5 Java SDK
 
-### 22.5.1 Create service key for AI Core instance
+### 18.5.1 Create service key for AI Core instance
 
 To interact with SAP AI Core using the [Java SDK](https://sap.github.io/ai-sdk/docs/java/overview-cloud-sdk-for-ai-java), you first need to create a service key that grants secure access to your AI Core instance. Follow the step **Set Up Your Environment and Configure Access** in the [tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to establish your connection.
 
-### 22.5.2 Generate token
+### 18.5.2 Generate token
 
 As the access token is automatically initially requested and sent with every request to the server, this step is not necessary for the Java SDK.
 
-### 22.5.3 Create resource group
+### 18.5.3 Create resource group
 
 Create a resource group in SAP AI Core. Please note that for using the document grounding service, your request must contain the document grounding **label** set to **true**. Therefore, existing resource groups without the label won't work. 
 
@@ -663,7 +663,7 @@ System.out.println("Created Resource Group with ID: " + resourceGroup.getResourc
 
 ```
 
-### 22.5.4 Create generic secret
+### 18.5.4 Create generic secret
 
 Generic secrets securely store SharePoint credentials required for document access. Please change the values to your SharePoint credentials. 
 
@@ -697,7 +697,7 @@ System.out.println(secret.getMessage());
 
 ```
 
-### 22.5.5 Prepare knowledge base (data repository) and verification
+### 18.5.5 Prepare knowledge base (data repository) and verification
 
 We are creating a document-grounding pipeline using SAP AI Core. The pipeline is configured to integrate with Microsoft SharePoint as a data source, enabling AI-driven document processing. This setup allows seamless ingestion of documents from a specified SharePoint site, ensuring efficient data retrieval and processing.
 
@@ -727,7 +727,7 @@ System.out.println("Created Pipeline with ID: " + pipeline.getPipelineId());
 
 ```
 
-### 22.5.6 Ensuring Accurate Responses with Grounding
+### 18.5.6 Ensuring Accurate Responses with Grounding
 
 In the previous steps, we have completed the data preparation for grounding. Before initiating model inference or orchestration, ensure that there is an active orchestration deployment (**scenario ID: orchestration**). To verify the available orchestration deployments and their status, use the **get_deployment** API under the **"Deployments"** section in the **Bruno collection**. Additionally, update the **orchestration_service_url** in the environment. 
 
@@ -782,9 +782,9 @@ System.out.println(response.getContent());
 
 ---
 
-## 22.6 Bruno
+## 18.6 Bruno
 
-### 22.6.1 Create service key for AI Core instance
+### 18.6.1 Create service key for AI Core instance
 
 This step enables the foundational setup of the AI Core instance by creating a service key, which is crucial for accessing and managing the AI Core services in the development environment.
 
@@ -830,13 +830,13 @@ Environment variables centralize configuration settings required for seamless in
 
 ![img](images/ai-core-orchestration-grounding/img/image007.png)
 
-### 22.6.2 Generate token
+### 18.6.2 Generate token
 
 - This step generates an access token, required for authenticating API requests during the process.
     - Select the get_token request and execute it.
     - **Note**: Regenerate the token if it expires during execution.
 
-### 22.6.3 Create resource group
+### 18.6.3 Create resource group
 
 - Resource groups segment workloads and manage resources for specific AI Core services.
     - Expand **01_resource_group** and execute the create request to create a resource group.
@@ -847,7 +847,7 @@ Environment variables centralize configuration settings required for seamless in
 
 ![img](images/ai-core-orchestration-grounding/img/image009.png)
 
-### 22.6.4 Create generic secret
+### 18.6.4 Create generic secret
 
 #### **Generic secret for sharepoint (option-1)**
 
@@ -912,7 +912,7 @@ Use the below payload to create a secret for AWS S3 with NoAuthentication as aut
 
 ![img](images/ai-core-orchestration-grounding/img/image072.png)
 
-### 22.6.5 Prepare knowledge base (data repository) and verification
+### 18.6.5 Prepare knowledge base (data repository) and verification
 
 #### 5.a Using Pipeline API [Option-1]
  
@@ -1075,7 +1075,7 @@ These steps help inspect vector collections and documents to confirm successful 
 
 ![img](images/ai-core-orchestration-grounding/img/image041.png)
 
-### 22.6.6 Ensuring Accurate Responses with Grounding
+### 18.6.6 Ensuring Accurate Responses with Grounding
 
 In the previous steps, we have completed the data preparation for grounding. Before initiating model inference or orchestration, ensure that there is an active orchestration deployment (**scenario ID: orchestration**). To verify the available orchestration deployments and their status, use the **get_deployment** API under the **"Deployments"** section in the **Bruno collection**. Additionally, update the **orchestration_service_url** in the environment. 
 
@@ -1109,7 +1109,7 @@ This step uses the orchestration service to query grounded documents and retriev
 
 ---
 
-## 22.7 Conclusion
+## 18.7 Conclusion
 
 Adding Grounding significantly enhances the model's ability to provide Accurate and Context-specific responses. Without Grounding, the model generates generic replies, while with grounding, it retrieves precise information from the uploaded document. Screenshots showcasing both responses are provided for comparison.
 

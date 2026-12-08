@@ -2,7 +2,7 @@
 
 *Build data pipelines and reuse code to train and generate models on different datasets.*
 
-> **How this chapter is laid out:** shared steps first (43.1–43.9), then one part per tool, each with all of that tool's steps in order: 43.11 SAP AI Launchpad, 43.12 Python: SAP AI Core SDK, 43.13 Postman. Follow the part for your tool. Steps that are the same for every tool but come midway are in 43.10; each tool part tells you when to do them.
+> **How this chapter is laid out:** shared steps first (39.1–39.9), then one part per tool, each with all of that tool's steps in order: 39.11 SAP AI Launchpad, 39.12 Python: SAP AI Core SDK, 39.13 Postman. Follow the part for your tool. Steps that are the same for every tool but come midway are in 39.10; each tool part tells you when to do them.
 
 ## Prerequisites
 
@@ -42,7 +42,7 @@ By the end of the tutorial you will have two models trained on two different dat
 Please find downloadable sample notebooks for the tutorials : . Note that these tutorials are for demonstration purposes only and should not be used in production environments. To execute them properly, you'll need to set up your own S3 bucket or provision services from BTP, including an AI Core with a standard plan for narrow AI and an extended plan for GenAI HUB. Ensure you input the service keys of these services into the relevant cells of the notebook.
 [Link to notebook](https://github.com/SAP-samples/ai-core-samples/blob/main/02_ai_core/tutorials/01_create_your_first_machine_learning_project_using_sap_ai_core/01_04_ingest_live_data_into_your_house_price_predictor_with_sap_ai_core/ingest-data-house-predictor.ipynb)
 
-## 43.1 Modify AI code
+## 39.1 Modify AI code
 
 Create a new directory named `hello-aicore-data`. The code is different from [previous tutorial](https://developers.sap.com/tutorials/ai-core-code.html/#) as it reads the data from folder (volumes, virtual storage spaces). The content of these volumes is dynamically loaded during execution of workflows.
 
@@ -84,7 +84,7 @@ import pickle
 pickle.dump(clf, open(MODEL_PATH, 'wb'))
 ```
 
-## 43.2 Understanding your code
+## 39.2 Understanding your code
 
 Your code reads the data file `train.csv` from the location `/app/data`, which will be prepared in a later step. It also reads the variable (hyper-parameter) `DT_MAX_DEPTH` from the environment variables later. When generated, your model will be stored in the location `/app/model/` . You will also learn how to transport this code from SAP AI Core to your own cloud storage.
 
@@ -137,7 +137,7 @@ docker build -t docker.io/<YOUR_DOCKER_USERNAME>/house-price:03 .
 docker push docker.io/<YOUR_DOCKER_USERNAME>/house-price:03
 ```
 
-## 43.3 Create placeholders for datasets in workflows
+## 39.3 Create placeholders for datasets in workflows
 
 Create a pipeline (YAML file) named `house-price-train.yaml` in your GitHub repository. Use the existing GitHub path which is already synced by your application of SAP AI Core.
 
@@ -179,7 +179,7 @@ spec:
         - "python /app/src/main.py"
 ```
 
-## 43.4 Understanding changes in your workflow
+## 39.4 Understanding changes in your workflow
 
 This change to your workflow creates a placeholder through which you can specify a data path (volume) to the container (Docker image in execution).
 
@@ -192,7 +192,7 @@ This change to your workflow creates a placeholder through which you can specify
 ### Why do we need to create placeholders?
 SAP AI Core only uses your workflows as an interface, so is unaware of the volume/ attachments specified in your Docker image. Your data path is specified in your Dockerfile and has a placeholder in your workflow and data is then expected by the Docker image.
 
-## 43.5 Create placeholders for hyperparameters
+## 39.5 Create placeholders for hyperparameters
 
 In your workflow, you have used the variable `DT_MAX_DEPTH` to incorporate a static value from the corresponding environment variable. Let's make this a variable in the workflow.
 
@@ -253,7 +253,7 @@ The following shows the new important lines in the workflows.
 
 Commit the changes in the GitHub.
 
-## 43.6 Set resource plan
+## 39.6 Set resource plan
 
 Add the following snippet in your workflow to specify resource plan. The resource plan helps specify computing resource required to run your Docker image. The computing resources includes GPU, RAM and Processor. If not mentioned the resource plan defaults to `starter` which is the entry level [resource plan](https://help.sap.com/docs/AI_CORE/2d6c5984063c40a59eda62f4a9135bee/57f4f19d9b3b46208ee1d72017d0eab6.html?locale=en-US).
 
@@ -271,7 +271,7 @@ spec:
 
 **INFORMATION**: You can always verify computing resource allocated using the following command `echo $(lscpu)` within your Docker image. The command is the the shell script command of Linux to print system configuration.
 
-## 43.7 Create cloud storage for datasets and models
+## 39.7 Create cloud storage for datasets and models
 
 ## Why use cloud storage?
 
@@ -282,7 +282,7 @@ You need to create AWS S3 object store, using one of the following links:
 - If you are a BTP user, create your storage through the [SAP Business Technology Platform](https://help.sap.com/docs/ObjectStore/2ee77ef7ea4648f9ab2c54ee3aef0a29/4236b942f67349d5a583773162d99660.html). While BTP offers alternative storage solutions, this tutorial uses AWS S3.
 - If you are not a BTP user, go directly through [AWS site](https://aws.amazon.com/free/?all-free-tier.sort-by=item.additionalFields.SortRank&all-free-tier.sort-order=asc&awsf.Free%20Tier%20Categories=categories%23storage&trk=e31669e1-2406-4016-9dc4-feb8ed89019b&sc_channel=ps&sc_campaign=acquisition&sc_medium=ACQ-P|PS-BI|Brand|Desktop|SU|Storage|S3|IN|EN|Text&s_kwcid=AL!4422!10!71880729042342!71881173212098&ef_id=77e85e62d00a1077e8c33c3e3fbff9e2:G:s&s_kwcid=AL!4422!10!71880729042342!71881173212098&awsf.Free%20Tier%20Types=*all)
 
-## 43.8 Connect local system to AWS S3
+## 39.8 Connect local system to AWS S3
 
 Download and Install the [AWS Command Line Interface (CLI)](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
 
@@ -298,7 +298,7 @@ Enter your AWS credentials. Note that the appearance of the screen will not chan
 
 Your credentials are stored in your system and used by the AWS CLI to interact with AWS. Fore more information, see [Configuring the AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-quickstart.html)
 
-## 43.9 Upload datasets to AWS S3
+## 39.9 Upload datasets to AWS S3
 
  Download the `train.csv` [dataset](https://raw.githubusercontent.com/sap-tutorials/Tutorials/master/tutorials/ai-core-data/train.csv). You need to right click, and save the page as `train.csv`.
 
@@ -335,11 +335,11 @@ aws s3 ls s3://<YOUR_BUCKET_NAME/example-dataset/house-price-toy/data/
 
 ---
 
-## 43.10 Shared steps you do midway
+## 39.10 Shared steps you do midway
 
 These steps are the same for every tool. Each tool part below tells you when to do them.
 
-### 43.10.1 Set model pipeline in workflow
+### 39.10.1 Set model pipeline in workflow
 
 In your GitHub repository, edit the workflow `house-price-train.yaml` and replace the contents with the below snippet. Make sure to add your Docker credentials and artifact details to the relevant fields.
 
@@ -393,7 +393,7 @@ spec:
         - "python /app/src/main.py"
 ```
 
-### 43.10.2 Description of changes
+### 39.10.2 Description of changes
 
 ![image](images/ai-core-data/img/code-model.png)
 
@@ -403,9 +403,9 @@ All of the contents within your `/app/model/` directory, as defined in your Dock
 
 ---
 
-## 43.11 SAP AI Launchpad
+## 39.11 SAP AI Launchpad
 
-### 43.11.1 Observe your scenario and placeholder
+### 39.11.1 Observe your scenario and placeholder
 
 You will observe a scenario named **House Price (Tutorial)** In the **ML Operations** tab. Click on the scenario row in the table.
 
@@ -421,7 +421,7 @@ Click on the executable `training` to view it in more detail. The placeholders t
 
 Observe the value of the `name` variable in both `inputArtifacts` and `parameters`. These represent the placeholder names which were specified earlier in the process. You are required use these names later when creating your **configuration**.
 
-### 43.11.2 Store an object store secret in SAP AI Core
+### 39.11.2 Store an object store secret in SAP AI Core
 
 An object store secret is required to store credentials to access your AWS S3 buckets, and limit access to a particular directory.
 
@@ -450,7 +450,7 @@ With your object store secret created, you can now reference any sub-folders to 
 
 > **INFORMATION** You may create any number of object store secrets each with unique `name`. They can point to the same or different object stores.
 
-### 43.11.3 Create artifact to specify folder of dataset
+### 39.11.3 Create artifact to specify folder of dataset
 
 You can create the create artifact for first `train.csv` that we uploaded to `jan` folder by visiting Datasets tab under ML operations and clicking on ADD.
 
@@ -488,7 +488,7 @@ You have learnt to add data artifacts, allowing you to ingest more data over tim
 2. The `url` points to a directory, not a file, which gives you advantage that you can store multiple files in an AWS S3 directory and register the directory containing all files as a single artifact.
 3. All the files present in the path referenced by artifact will be copied from your S3 storage to your SAP AI Core instance during training or inferencing. This includes subfolders, apart from where `Kind = MODEL`.
 
-### 43.11.4 Locate artifacts
+### 39.11.4 Locate artifacts
 
 Navigate to your data set by clicking **Workspaces** > **default** > **ML Operations** > **Datasets**.
 
@@ -498,7 +498,7 @@ Navigate to your data set by clicking **Workspaces** > **default** > **ML Operat
 
 Copy the artifact ID of the January dataset. You will use this value in the placeholders of your workflows to create your execution. The **ID** of artifacts allows SAP AI Core to ingest data into workflows.
 
-### 43.11.5 Use artifacts with workflows using a configuration
+### 39.11.5 Use artifacts with workflows using a configuration
 
 Click **ML Operations** > **Configuration** > **Create**. Enter the following details and click **Next**.
 
@@ -518,7 +518,7 @@ You will redirected to the details page of the newly created configuration.
 
 This is how you bind values to placeholders to your workflows.
 
-### 43.11.6 Run you workflow using execution
+### 39.11.6 Run you workflow using execution
 
 Click **Create Execution** in the configuration details page. This will start a new execution with the values specified in the configuration. On the **Logs** tab of your execution, you will see that the data from AWS S3 has been incorporated into SAP AI Core.
 
@@ -526,15 +526,15 @@ Click **Create Execution** in the configuration details page. This will start a 
 
 Until now you have ingested data and specified variables in SAP AI Core. To save your model to use later, you need to extract the model to cloud storage. We will complete this in the next step.
 
-### 43.11.7 Set model pipeline in workflow
+### 39.11.7 Set model pipeline in workflow
 
-Same for every tool: do **43.10.1 Set model pipeline in workflow** in 43.10 above, then continue with the next step.
+Same for every tool: do **39.10.1 Set model pipeline in workflow** in 39.10 above, then continue with the next step.
 
-### 43.11.8 Description of changes
+### 39.11.8 Description of changes
 
-Same for every tool: do **43.10.2 Description of changes** in 43.10 above, then continue with the next step.
+Same for every tool: do **39.10.2 Description of changes** in 39.10 above, then continue with the next step.
 
-### 43.11.9 Create required object store secret `default` for model
+### 39.11.9 Create required object store secret `default` for model
 
 It is compulsory to create a object store secret named `default` within your resource group, for your executable to **generate models and store them in AWS S3**. After execution the model will be saved to `PATH_PREFIX_of_default/<execution_id>/housepricemodel` in your AWS S3. The `housepricemodel` is mentioned in the workflow in the previous step.
 
@@ -542,7 +542,7 @@ Create an object store secret by clicking **Object Store Secrets** > **Add** in 
 
 ![image](images/ai-core-data/img/ail/OSS.png)
 
-### 43.11.10 Create another configuration with new data
+### 39.11.10 Create another configuration with new data
 
 This time, train the model with the `feb` dataset and with a different hyper-parameter value.
 
@@ -562,7 +562,7 @@ click **Create**.
 
 ![image](images/ai-core-data/img/ail/create_conf.png)
 
-### 43.11.11 Create another execution
+### 39.11.11 Create another execution
 
 Use your new configuration to create an execution.
 
@@ -582,9 +582,9 @@ Generating and associating metrics (model quality) will covered in a separate tu
 
 ---
 
-## 43.12 Python: SAP AI Core SDK
+## 39.12 Python: SAP AI Core SDK
 
-### 43.12.1 Observe your scenario and placeholder
+### 39.12.1 Observe your scenario and placeholder
 
 List the executables for the scenario ID `learning-datalines`. This is the scenario ID that you specified in the workflow.
 
@@ -624,7 +624,7 @@ labels : None
 
 Observe the value of the `name` variable in both `inputArtifacts` and `parameters`. These represent the placeholder names which were specified earlier in the process. You are required use these names later when creating your **configuration**.
 
-### 43.12.2 Store an object store secret in SAP AI Core
+### 39.12.2 Store an object store secret in SAP AI Core
 
 An object store secret is required to store credentials to access your AWS S3 buckets, and limit access to a particular directory.
 
@@ -669,7 +669,7 @@ With your object store secret created, you can now reference any sub-folders to 
 
 > **INFORMATION** You may create any number of object store secrets each with unique `name`. They can point to the same or different object stores.
 
-### 43.12.3 Create artifact to specify folder of dataset
+### 39.12.3 Create artifact to specify folder of dataset
 
 Execute the following snippet to create artifact for first `train.csv` that we uploaded to `jan` folder.
 
@@ -720,7 +720,7 @@ You have learnt to add data artifacts, allowing you to ingest more data over tim
 2. The `url` points to a directory, not a file, which gives you advantage that you can store multiple files in an AWS S3 directory and register the directory containing all files as a single artifact.
 3. All the files present in the path referenced by artifact will be copied from your S3 storage to your SAP AI Core instance during training or inferencing. This includes subfolders, apart from where `Kind = MODEL`.
 
-### 43.12.4 Locate artifacts
+### 39.12.4 Locate artifacts
 
 Get a list of your artifacts using the following code snippet:
 
@@ -777,7 +777,7 @@ modified_at : 2022-04-18 12:31:34
 
 Copy the artifact ID of the January dataset. You will use this value in the placeholders of your workflows to create your execution. The **ID** of artifacts allows SAP AI Core to ingest data into workflows.
 
-### 43.12.5 Use artifacts with workflows using a configuration
+### 39.12.5 Use artifacts with workflows using a configuration
 
 Paste and edit the code snippet. The key value pair for `DT_MAX_DEPTH` allows your to use the configuration to pass values to placeholders of the hyper-parameters that your prepared earlier in your workflows. In this case, type `"3"`. You should locate your `jan` dataset artifact ID by listing all artifacts and using the relevant ID.
 
@@ -810,7 +810,7 @@ print(response.__dict__)
 
 This is how you bind values to placeholders to your workflows.
 
-### 43.12.6 Run you workflow using execution
+### 39.12.6 Run you workflow using execution
 
 Use the configuration ID from the previous step to create and launch a new execution.
 
@@ -839,15 +839,15 @@ for log in response.data.result:
 
 Until now you have ingested data and specified variables in SAP AI Core. To save your model to use later, you need to extract the model to cloud storage. We will complete this in the next step.
 
-### 43.12.7 Set model pipeline in workflow
+### 39.12.7 Set model pipeline in workflow
 
-Same for every tool: do **43.10.1 Set model pipeline in workflow** in 43.10 above, then continue with the next step.
+Same for every tool: do **39.10.1 Set model pipeline in workflow** in 39.10 above, then continue with the next step.
 
-### 43.12.8 Description of changes
+### 39.12.8 Description of changes
 
-Same for every tool: do **43.10.2 Description of changes** in 43.10 above, then continue with the next step.
+Same for every tool: do **39.10.2 Description of changes** in 39.10 above, then continue with the next step.
 
-### 43.12.9 Create required object store secret `default` for model
+### 39.12.9 Create required object store secret `default` for model
 
 It is compulsory to create a object store secret named `default` within your resource group, for your executable to **generate models and store them in AWS S3**. After execution the model will be saved to `PATH_PREFIX_of_default/<execution_id>/housepricemodel` in your AWS S3. The `housepricemodel` is mentioned in the workflow in the previous step.
 
@@ -875,7 +875,7 @@ print(response.__dict__)
 
 The value of the `name` key must be `default`. This should not be confused with the resource group name, which is also `default`. These are unrelated.
 
-### 43.12.10 Create another configuration with new data
+### 39.12.10 Create another configuration with new data
 
 This time, train the model with the `feb` dataset and with a different hyper-parameter value.
 
@@ -900,7 +900,7 @@ response = ai_core_client.configuration.create(
 print(response.__dict__)
 ```
 
-### 43.12.11 Create another execution
+### 39.12.11 Create another execution
 
 Use your new configuration to create an execution.
 
@@ -930,9 +930,9 @@ Generating and associating metrics (model quality) will covered in a separate tu
 
 ---
 
-## 43.13 Postman
+## 39.13 Postman
 
-### 43.13.1 Observe your scenario and placeholder
+### 39.13.1 Observe your scenario and placeholder
 
 List the executables for the scenario ID `learning-datalines`. This is the scenario ID that you specified in the workflow.
 
@@ -970,7 +970,7 @@ List the executables for the scenario ID `learning-datalines`. This is the scena
 
 Observe the value of the `name` variable in both `inputArtifacts` and `parameters`. These represent the placeholder names which were specified earlier in the process. You are required use these names later when creating your **configuration**.
 
-### 43.13.2 Store an object store secret in SAP AI Core
+### 39.13.2 Store an object store secret in SAP AI Core
 
 An object store secret is required to store credentials to access your AWS S3 buckets, and limit access to a particular directory.
 
@@ -1031,7 +1031,7 @@ With your object store secret created, you can now reference any sub-folders to 
 
 > **INFORMATION** You may create any number of object store secrets each with unique `name`. They can point to the same or different object stores.
 
-### 43.13.3 Create artifact to specify folder of dataset
+### 39.13.3 Create artifact to specify folder of dataset
 
 Create an artifact for the `train.csv` file that we uploaded to the `jan` folder, by clicking **POST Register artifact** and using the body underneath.
 
@@ -1083,7 +1083,7 @@ You have learnt to add data artifacts, allowing you to ingest more data over tim
 2. The `url` points to a directory, not a file, which gives you advantage that you can store multiple files in an AWS S3 directory and register the directory containing all files as a single artifact.
 3. All the files present in the path referenced by artifact will be copied from your S3 storage to your SAP AI Core instance during training or inferencing. This includes subfolders, apart from where `Kind = MODEL`.
 
-### 43.13.4 Locate artifacts
+### 39.13.4 Locate artifacts
 
 Get a list of your artifacts by clicking **GET Get list of artifacts**.
 
@@ -1093,7 +1093,7 @@ Get a list of your artifacts by clicking **GET Get list of artifacts**.
 
 Copy the artifact ID of the January dataset. You will use this value in the placeholders of your workflows to create your execution. The **ID** of artifacts allows SAP AI Core to ingest data into workflows.
 
-### 43.13.5 Use artifacts with workflows using a configuration
+### 39.13.5 Use artifacts with workflows using a configuration
 
 Use the artifact ID of the `jan` dataset and the placeholder names to create a configuration, based on the code snippet. The key value pair for `DT_MAX_DEPTH` allows you to use the configuration to pass values to placeholders of the hyper-parameters that your prepared earlier in your workflows. In this case, type `"3"`.
 
@@ -1127,7 +1127,7 @@ Use the artifact ID of the `jan` dataset and the placeholder names to create a c
 
 This is how you bind values to placeholders to your workflows.
 
-### 43.13.6 Run you workflow using execution
+### 39.13.6 Run you workflow using execution
 
 Use the configuration ID from previous step to create and launch a new execution.
 
@@ -1137,15 +1137,15 @@ Query the execution logs. The logs will show that the data from AWS S3 has been 
 
 Until now you have ingested data and specified variables in SAP AI Core. To save your model to use later, you need to extract the model to cloud storage. We will complete this in the next step.
 
-### 43.13.7 Set model pipeline in workflow
+### 39.13.7 Set model pipeline in workflow
 
-Same for every tool: do **43.10.1 Set model pipeline in workflow** in 43.10 above, then continue with the next step.
+Same for every tool: do **39.10.1 Set model pipeline in workflow** in 39.10 above, then continue with the next step.
 
-### 43.13.8 Description of changes
+### 39.13.8 Description of changes
 
-Same for every tool: do **43.10.2 Description of changes** in 43.10 above, then continue with the next step.
+Same for every tool: do **39.10.2 Description of changes** in 39.10 above, then continue with the next step.
 
-### 43.13.9 Create required object store secret `default` for model
+### 39.13.9 Create required object store secret `default` for model
 
 It is compulsory to create a object store secret named `default` within your resource group, for your executable to **generate models and store them in AWS S3**. After execution the model will be saved to `PATH_PREFIX_of_default/<execution_id>/housepricemodel` in your AWS S3. The `housepricemodel` is mentioned in the workflow in the previous step.
 
@@ -1177,7 +1177,7 @@ Paste and edit the following snippet:
 ```
 The value of the `name` key must be `default`. This should not be confused with the resource group name, which is also `default`. These are unrelated.
 
-### 43.13.10 Create another configuration with new data
+### 39.13.10 Create another configuration with new data
 
 This time, train the model with the `feb` dataset and with a different hyper-parameter value.
 
@@ -1205,7 +1205,7 @@ Paste and edit the snippet below. You should locate your `feb` dataset artifact 
 }
 ```
 
-### 43.13.11 Create another execution
+### 39.13.11 Create another execution
 
 Use your new configuration to create an execution.
 
@@ -1219,7 +1219,7 @@ Generating and associating metrics (model quality) will covered in a separate tu
 
 ---
 
-## 43.14 Schedule your execution (Optional)
+## 39.14 Schedule your execution (Optional)
 
 Go to executions and click on *Schedule*.
 
@@ -1249,7 +1249,7 @@ Now go to **Schedules** to see your schedules.
 
 ![image](images/ai-core-data/img/ail/sch7.png)
 
-## 43.15 Locate your model in AWS S3
+## 39.15 Locate your model in AWS S3
 
 List your new files by pasting and editing the following snippet in your terminal.
 

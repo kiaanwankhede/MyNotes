@@ -171,7 +171,7 @@ flowchart LR
 
 **Other settings**
 - **Generative AI:** the consent switch for the AI-assisted builder. It is being removed (3.1).
-- **Document grounding and orchestration** are set up in SAP AI Core's generative AI hub, then used here. Masking and filtering are covered in SAP AI chapter 6.
+- **Document grounding and orchestration** are set up in SAP AI Core's generative AI hub, then used here. Masking and filtering are covered in SAP AI chapter 2.
 
 ## 3.4 Building a skill
 
@@ -432,7 +432,7 @@ When the user asks for order information:
 **Tools you can attach (SAP Help, *Add a Tool*)**
 - **Calculator**, **Documents** (document grounding; needs a resource group from SAP AI Core), **Joule skill**, and **Joule agent** (a subagent).
   - **Documents** asks for a description and a **Document Analysis**. The dialog says document analyses are maintained in the control tower.
-  - The grounding behind it is built in SAP AI Core ([SAP AI chapter 12](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Per the course, that is the only link between your AI Core and Joule Studio; the agent's models come from SAP, not from your AI Core.
+  - The grounding behind it is built in SAP AI Core ([SAP AI chapter 8](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Per the course, that is the only link between your AI Core and Joule Studio; the agent's models come from SAP, not from your AI Core.
 
 ![Add Tool → Documents on the agent sf agent: Description (required) and Document Analysis (required, Select an option), with "Document analyses are maintained in the control tower. Learn More"; the Add Tool menu offers Calculator, Documents, Joule Skill and Joule Agent](images/studio-documents-tool.png)
 
@@ -447,7 +447,7 @@ When the user asks for order information:
 
 **Document grounding for the Documents tool (as in class, Lecture 16)**
 
-The Documents tool searches your documents through SAP AI Core's grounding pipeline ([SAP AI chapter 12.5](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Set up three things, then attach it.
+The Documents tool searches your documents through SAP AI Core's grounding pipeline ([SAP AI chapter 8.5](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Set up three things, then attach it.
 
 1. **A destination to SAP AI Core**, in the Joule Studio subaccount (*Connectivity → Destinations*): HTTP, *OAuth2ClientCredentials*, with the AI Core key's AI API URL, client ID and secret, and `<url>/oauth/token` as the token URL.
    - Additional property: `sap-joule-studio-document-grounding-ai-core` = `true`.
@@ -565,7 +565,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - Both work. The course recommends MCP as the better practice for related API sets; skills came first in Joule Studio, MCP support later.
 - The difference shows on big APIs. Creating a SuccessFactors user as a skill took one input and one hand mapping per field (3.4). An MCP server hands the agent the tool's schema, and the agent fills the fields itself.
 - **Hosting an MCP server (Lecture 17, trainer):** the classic route, your own server as a Cloud Foundry app behind a destination, is now obsolete.
-  - The new route is an **MCP Server** artifact in SAP Integration Suite that wraps an existing API ([SAP AI 12.7](../sap-ai/tutorial-rag-grounding-genai-hub.md)).
+  - The new route is an **MCP Server** artifact in SAP Integration Suite that wraps an existing API ([SAP AI 8.7](../sap-ai/tutorial-rag-grounding-genai-hub.md)).
 
 ## 3.7 Testing
 

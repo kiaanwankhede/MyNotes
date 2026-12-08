@@ -104,10 +104,10 @@ flowchart TD
   - **No chat:** when a program reads the answer, allow only the agreed output, with no greetings or explanations.
   - **Missing values:** say what to write when the input lacks a value, such as `Unknown`, so the model doesn't guess.
   - Put these rules under a clear heading such as **IMPORTANT**, apart from the task.
-- These rules reduce prompt injection but can't stop it alone. An input filter with prompt-attack detection is the second layer ([chapter 6.7](../sap-ai/responsible-ai-ethics-governance.md)).
+- These rules reduce prompt injection but can't stop it alone. An input filter with prompt-attack detection is the second layer ([chapter 2.7](../sap-ai/responsible-ai-ethics-governance.md)).
 
 - **In Joule Studio** the agent's instructions play the role of the system prompt; put guardrails such as "read-only, never delete data" in the first instruction blocks, not in additional context.
-- **Messages in a stored template:** system (rules), user (question), assistant (a sample answer, which makes it one-shot or few-shot) and variables. How to build and version one in SAP AI Launchpad: [SAP AI chapter 7.7](../sap-ai/sap-ai-core-launchpad.md).
+- **Messages in a stored template:** system (rules), user (question), assistant (a sample answer, which makes it one-shot or few-shot) and variables. How to build and version one in SAP AI Launchpad: [SAP AI chapter 3.7](../sap-ai/sap-ai-core-launchpad.md).
 
 ## 5.5 ReAct: reason, then act
 
@@ -180,7 +180,7 @@ except json.JSONDecodeError:
 
 ✅ *Verified: run with Python 3 (details at the end).*
 
-**Refine in small steps** (SAP's AIG02 exercise 1, in short). Turn a free-text answer into data a program can read, one change at a time, and save each step as a version ([SAP AI chapter 7.8](../sap-ai/sap-ai-core-launchpad.md)):
+**Refine in small steps** (SAP's AIG02 exercise 1, in short). Turn a free-text answer into data a program can read, one change at a time, and save each step as a version ([SAP AI chapter 3.8](../sap-ai/sap-ai-core-launchpad.md)):
 
 | Step | Prompt change | Problem it removes |
 |---|---|---|

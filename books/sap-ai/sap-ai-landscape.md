@@ -209,7 +209,7 @@ flowchart TB
   - Store your documents as embeddings in a vector store, for example SAP HANA Cloud's vector engine.
   - At question time, retrieve the most relevant passages and give them to the model with the question.
 - Typical SAP uses: a leave agent that must follow the company leave policy, or an assistant that suggests fixes for recurring interface failures from past tickets.
-- **Two ways to build it in SAP:** no code, with the **Document Grounding** service of the generative AI hub (an API that stores, embeds and retrieves your documents), or pro code, with your own pipeline on SAP HANA Cloud's vector engine. Both are in [chapter 7](sap-ai-core-launchpad.md) and its tutorials.
+- **Two ways to build it in SAP:** no code, with the **Document Grounding** service of the generative AI hub (an API that stores, embeds and retrieves your documents), or pro code, with your own pipeline on SAP HANA Cloud's vector engine. Both are in [chapter 3](sap-ai-core-launchpad.md) and its tutorials.
 
 ```mermaid
 flowchart LR
@@ -285,7 +285,7 @@ print(prompt.splitlines()[1])
   - customers can opt out of SAP using their data to train SAP's own models
 - **Regional options:** SAP's EU AI Cloud (hosted in European data centres, aligned with the GDPR and the EU AI Act), SAP Sovereign Cloud, and SAP Sovereign Cloud On-Site.
   - **Why sovereignty matters (trainer):** the leading models come from the US and China. If a government restricted exports of its models, customers elsewhere would be stranded, so Europe backs its own model makers (Mistral, Cohere) and SAP offers sovereign delivery, where the customer controls which models run and under whose rules.
-- The contract side (who answers for AI output) is in [chapter 6](responsible-ai-ethics-governance.md).
+- The contract side (who answers for AI output) is in [chapter 2](responsible-ai-ethics-governance.md).
 
 **SAP's API policy and outside AI tools**
 - SAP's **API Policy v.4.2026a** (section 2.2.2) prohibits two uses of SAP APIs, except through SAP-endorsed architectures and pathways:
@@ -689,7 +689,7 @@ print(prompt.splitlines()[1])
 - **Lecture 8 recording (Lecture 8 batch):** captions 0:02 to 3:00:19 read in full; the break, 1:17 to 1:27, has no teaching content.
   - **Screenshot (29 Nov 2026):** one frame, the North Star diagram at 14:20 (1.2). The Architecture Center is Apache-2.0, checked in its public repository on 29 Nov 2026.
   - The rest of the recording showed sap.com pages, SAP News graphics and slides. Those are SAP's copyright, not openly licensed, so they are not reproduced on this public site.
-  - **Review (8 Dec 2026), at your request:** captions re-read in full against this chapter and chapter 6. Added the trainer's remarks: what drives adoption (1.1a), Data Products Studio (1.2), where the platform's pieces run (1.3), the RAG picture and the two ways to build RAG (1.5), why sovereignty matters (1.7), why forward-deployed teams exist (A2), personalisation and the platform layer in BTP terms (A3), and why the Knowledge Graph stays closed (A4). No frame recaptured: the North Star diagram at 14:20 fills about 1,120 px of the 1080p frame, the size of the existing crop.
+  - **Review (8 Dec 2026), at your request:** captions re-read in full against this chapter and chapter 2. Added the trainer's remarks: what drives adoption (1.1a), Data Products Studio (1.2), where the platform's pieces run (1.3), the RAG picture and the two ways to build RAG (1.5), why sovereignty matters (1.7), why forward-deployed teams exist (A2), personalisation and the platform layer in BTP terms (A3), and why the Knowledge Graph stays closed (A4). No frame recaptured: the North Star diagram at 14:20 fills about 1,120 px of the 1080p frame, the size of the existing crop.
 - **Read in full on 20 Nov 2026 (Lecture 8 batch):**
   - SAP's AI-native North Star architecture (updated 23 Oct 2026), read by reading helpers:
     - the executive summary; the vision, user experience, process, foundation and platform layers

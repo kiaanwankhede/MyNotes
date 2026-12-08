@@ -2,7 +2,7 @@
 
 *Use one SAP service key to call OpenAI, Gemini and embedding models from Python, through SAP AI Core's generative AI hub, with structured output, streaming and tool calls.*
 
-## 9.1 How a call travels
+## 5.1 How a call travels
 
 ```mermaid
 flowchart LR
@@ -21,7 +21,7 @@ flowchart LR
   - SAP Help lists two plans today, *standard* and *extended*, both for enterprise accounts. You can upgrade from standard to extended, but not back.
   - To try the hub first, SAP offers a **30-day basic trial**. SAP's older setup tutorial still mentions a free tier; the *Service Plans* page doesn't (checked 21 Nov 2026).
 
-## 9.2 Set up
+## 5.2 Set up
 
 **Step 1: Get a service key**
 
@@ -95,7 +95,7 @@ load_aicore_key()          # run this before importing gen_ai_hub clients
 > - With no settings yet, it fails: *No credentials found in any source*.
 > - Load the key first, then import.
 
-## 9.3 First calls: deployments and chat
+## 5.3 First calls: deployments and chat
 
 **See which models you can use**
 
@@ -172,7 +172,7 @@ print(response.usage.total_tokens, "tokens")
 - `role` values: **system** sets the rules, **user** asks, **assistant** holds earlier answers for multi-turn context ([prompt engineering](../llm/prompt-engineering.md)).
 - The response also carries `content_filter_results`: the hub's safety filter verdicts for each answer.
 
-## 9.4 The Responses API and typed answers
+## 5.4 The Responses API and typed answers
 
 **Responses: instructions plus input, no message list**
 
@@ -220,7 +220,7 @@ print(r.output_parsed.name)
 - **Types are enforced.** In class (Lecture 16), a `price: int` field came back as the number `500`, not the text `"500"`.
 - More on schemas: [Pydantic: validating LLM output](../pydantic/05-validating-llm-output.md).
 
-## 9.5 Gemini and streaming through the same key
+## 5.5 Gemini and streaming through the same key
 
 ```python
 from gen_ai_hub.proxy import get_proxy_client
@@ -244,9 +244,9 @@ for chunk in client.models.generate_content_stream(
 - Stream when a person is waiting, as in a chat UI; the first words show in a fraction of the total time.
 - The response also reports `thoughts_token_count` for thinking models. Those tokens are billed too.
 - **Code that can switch providers (course, Lecture 16).** Most providers now also offer OpenAI-compatible endpoints.
-  - To change provider by changing only the model name, the course uses LangChain, which the SDK supports ([chapter 12](tutorial-rag-grounding-genai-hub.md) uses it).
+  - To change provider by changing only the model name, the course uses LangChain, which the SDK supports ([chapter 8](tutorial-rag-grounding-genai-hub.md) uses it).
 
-## 9.6 Tool calling: let the model call your function
+## 5.6 Tool calling: let the model call your function
 
 ```python
 from google.genai import types
@@ -285,7 +285,7 @@ sequenceDiagram
 - The course does it twice: a dummy weather function, then a real one calling the free Open-Meteo API. In a project, the function calls S/4HANA or SuccessFactors instead.
 - Write good docstrings: they are the only thing the model knows about your tool.
 
-## 9.7 Embeddings: text to vectors
+## 5.7 Embeddings: text to vectors
 
 ```python
 from gen_ai_hub.proxy.native.openai import embeddings
@@ -301,27 +301,27 @@ print(len(vector))          # 1536 in the course run
 - Similar meanings give vectors that are close together. That powers semantic search, duplicate-ticket detection, classification and RAG ([Prompt engineering](../llm/prompt-engineering.md), grounded prompts).
 - Store the vectors in a vector store, for example the SAP HANA Cloud vector engine, and search them before you prompt.
 
-## 9.8 When it fails
+## 5.8 When it fails
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | *No credentials found in any source* | Clients imported before the settings were loaded | Run `load_aicore_key()` first, then import |
 | *No module named 'google'* | Plain install has no Gemini support | `pip install "sap-ai-sdk-gen[google]"` |
-| *No module named 'botocore'* when importing `gen_ai_hub.proxy.langchain…` | The SDK's LangChain package also loads its Amazon module | `pip install "sap-ai-sdk-gen[all]"` ([chapter 12](tutorial-rag-grounding-genai-hub.md)) |
+| *No module named 'botocore'* when importing `gen_ai_hub.proxy.langchain…` | The SDK's LangChain package also loads its Amazon module | `pip install "sap-ai-sdk-gen[all]"` ([chapter 8](tutorial-rag-grounding-genai-hub.md)) |
 | *No module named 'gen_ai_hub'* | Wrong notebook kernel | Select the `.venv` kernel, or run `uv sync` again |
 | *401 Unauthorized* | Expired or wrong service key | Create a new key in the cockpit |
-| *Deployment not found* | An example ID from someone else's tenant | List your deployments (9.3) and use one of yours |
-| `ValueError` from `select_deployment` when you call by `model_name` | No deployment of that model in your resource group; the orchestration deployment doesn't count | Create a configuration and a deployment in AI Launchpad (9.3) |
+| *Deployment not found* | An example ID from someone else's tenant | List your deployments (5.3) and use one of yours |
+| `ValueError` from `select_deployment` when you call by `model_name` | No deployment of that model in your resource group; the orchestration deployment doesn't count | Create a configuration and a deployment in AI Launchpad (5.3) |
 | `responses` missing | SDK older than 6.10.0 | Upgrade `sap-ai-sdk-gen` |
 | Calls still use the old resource group after you change `os.environ` | The settings were read when the client was first built (course) | Restart the kernel, then run the cells from the top |
-| *404 Not Found* from a saved orchestration | The deployment ID is from another resource group | Use the orchestration deployment in `AICORE_RESOURCE_GROUP` (9.10) |
-| *Extra inputs are not permitted* (`extra_forbidden`) under `final_result.usage` | SDK 6.10.0 rejects response fields it doesn't know | Upgrade to 7.4.1 or later, run `uv sync`, restart the kernel (9.10) |
+| *404 Not Found* from a saved orchestration | The deployment ID is from another resource group | Use the orchestration deployment in `AICORE_RESOURCE_GROUP` (5.10) |
+| *Extra inputs are not permitted* (`extra_forbidden`) under `final_result.usage` | SDK 6.10.0 rejects response fields it doesn't know | Upgrade to 7.4.1 or later, run `uv sync`, restart the kernel (5.10) |
 
-## 9.9 Things to watch
+## 5.9 Things to watch
 
 - **Model names change.** Providers retire versions; list your deployments before hard-coding a name.
 - **Every call costs.** The usage block in each response shows prompt, completion and thinking tokens. Log it.
-- **The SDK can also call the orchestration service** (templating, filtering, masking in one pipeline). This tutorial calls models directly, as the course does; 9.10 runs a saved orchestration (Lecture 16).
+- **The SDK can also call the orchestration service** (templating, filtering, masking in one pipeline). This tutorial calls models directly, as the course does; 5.10 runs a saved orchestration (Lecture 16).
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -332,15 +332,15 @@ print(len(vector))          # 1536 in the course run
 >
 > *Added by Claude*
 
-## 9.10 Run a saved orchestration from Python
+## 5.10 Run a saved orchestration from Python
 
-*As in class (Lecture 16): an orchestration built and saved in AI Launchpad ([chapter 8](tutorial-launchpad-orchestration.md)), run from the notebook with the SDK's orchestration v2 client.*
+*As in class (Lecture 16): an orchestration built and saved in AI Launchpad ([chapter 4](tutorial-launchpad-orchestration.md)), run from the notebook with the SDK's orchestration v2 client.*
 
 **What you need**
 
 - The **configuration ID of the saved version.** Each version has its own: in class, versions 0.0.1 and 0.0.2 of one configuration had different IDs.
 - The ID of a **running orchestration deployment** in the resource group set in `AICORE_RESOURCE_GROUP`.
-  - AI Launchpad creates one when you first build an orchestration. Otherwise create one for the scenario *orchestration* (9.3).
+  - AI Launchpad creates one when you first build an orchestration. Otherwise create one for the scenario *orchestration* (5.3).
   - An ID from another resource group gives *404 Not Found*.
 - `sap-ai-sdk-gen` **7.4.1 or later** (step 5).
 
@@ -394,7 +394,7 @@ print(result.final_result.choices[0].message.content)
 
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
-- **Set up the SDK and service key:** the keys in [Set Up Tools to Connect With SAP AI Core](tutorial-ai-core-setup.md) (13.1), then the Python SDK setup step in [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md) (17.3.1)
+- **Set up the SDK and service key:** the keys in [Set Up Tools to Connect With SAP AI Core](tutorial-ai-core-setup.md) (9.1), then the Python SDK setup step in [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md) (13.3.1)
 - **Orchestration from code:** [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md), then [Leveraging Orchestration(V2) Capabilities](tutorial-ai-core-orchestration-consumption-opt-v2.md)
 - **Images in, text out:** [Multimodal Response Assistant Chatbot](tutorial-ai-core-genaihub-multimodal-usage.md)
 - **Many requests in one job:** [Batch Consumption](tutorial-ai-core-genaihub-batch-consumption.md)
@@ -446,16 +446,16 @@ print(result.final_result.choices[0].message.content)
 - **SAP's docs read on 21 Nov 2026:**
   - the SDK README and release notes (6.10.0 added the Responses API)
   - the provisioning tutorial (pre-read and step 1: extended plan required)
-  - SAP Help's *Service Plans* page and SAP's AI Core trial page. The 9.1 plan note was corrected to follow them, the same day.
+  - SAP Help's *Service Plans* page and SAP's AI Core trial page. The 5.1 plan note was corrected to follow them, the same day.
 - **Left out:** the course tenant's deployment IDs, which appear in the notebook's saved outputs.
 - **Lecture 15 recording (BT192):** captions 2:10 to 3:08 read in full: the service key, the IDE setup, creating deployments, model name vs deployment ID, Chat Completions vs Responses.
-  - 10 frames at 1080p: 2:15:00 and 2:18:52 (9.2); 2:35:20, 2:37:08, 2:37:42, 2:39:35, 2:44:20, 2:45:05 and 2:50:20 (9.3); 2:51:02 (9.4).
+  - 10 frames at 1080p: 2:15:00 and 2:18:52 (5.2); 2:35:20, 2:37:08, 2:37:42, 2:39:35, 2:44:20, 2:45:05 and 2:50:20 (5.3); 2:51:02 (5.4).
   - Pixelated: the avatar; the account, subaccount, instance and environment names; the instance ID; and deployment, configuration and response IDs.
   - Not checked in the SDK: that a call by model name picks any matching deployment without load balancing (the course's statement).
-- **Lecture 16 recording (BT193):** captions 1:58 to 3:05 read in full: the legacy Completions cell (9.3), structured output (9.4), LangChain (9.5), restarting the kernel (9.8) and a saved orchestration run from code (9.10).
-  - 4 frames at 1080p: 2:52:40, 2:54:18, 3:00:45 and 3:02:16 (9.10). Pixelated: configuration and deployment IDs, and the trainer's name in a configuration name.
+- **Lecture 16 recording (BT193):** captions 1:58 to 3:05 read in full: the legacy Completions cell (5.3), structured output (5.4), LangChain (5.5), restarting the kernel (5.8) and a saved orchestration run from code (5.10).
+  - 4 frames at 1080p: 2:52:40, 2:54:18, 3:00:45 and 3:02:16 (5.10). Pixelated: configuration and deployment IDs, and the trainer's name in a configuration name.
   - Read on 6 Dec 2026: SAP's SDK docs, *Orchestration Service V2 API* (`config_ref`, how the deployment is found), and the release notes (7.4.1 relaxed response validation). PyPI lists 7.5.0 on 27 Nov 2026; SAP's release notes have no 7.5.0 entry yet.
-  - Not run: the 9.10 code. It needs a tenant with a saved configuration and an orchestration deployment, and no SDK was installed for this check.
+  - Not run: the 5.10 code. It needs a tenant with a saved configuration and an orchestration deployment, and no SDK was installed for this check.
 
 ## Sources
 

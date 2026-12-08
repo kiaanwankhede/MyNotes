@@ -2,7 +2,7 @@
 
 *In this tutorial, we are going to learn the simple consumption of Gen AI models using the Orchestration.*
 
-> **How this chapter is laid out:** shared steps first (18.1), then one part per tool, each with all of that tool's steps in order: 18.2 SAP AI Launchpad, 18.3 Python SDK, 18.4 JavaScript SDK, 18.5 Java SDK, 18.6 Bruno. Follow the part for your tool.
+> **How this chapter is laid out:** shared steps first (14.1), then one part per tool, each with all of that tool's steps in order: 14.2 SAP AI Launchpad, 14.3 Python SDK, 14.4 JavaScript SDK, 14.5 Java SDK, 14.6 Bruno. Follow the part for your tool.
 
 > [!WARNING]
 > **⚠️ Older API: orchestration V1**
@@ -32,7 +32,7 @@
 6. An Extended SAP AI Core service plan is required, as the Generative AI Hub is not available in the Free or Standard tiers. For more details, refer to 
 [SAP AI Core Service Plans](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans?version=CLOUD)
 
-## 18.1 Pre-Read
+## 14.1 Pre-Read
 
 This tutorial provides a basic introduction to using **orchestration in SAP AI Core**.
 
@@ -60,9 +60,9 @@ By the end of this tutorial,
 
 ---
 
-## 18.2 SAP AI Launchpad
+## 14.2 SAP AI Launchpad
 
-### 18.2.1 Set Up Your Environment and Configure Access
+### 14.2.1 Set Up Your Environment and Configure Access
 
 •	Open AI Launchpad.
 
@@ -72,7 +72,7 @@ By the end of this tutorial,
 
 For the detailed step follow the tutorial - Setup Generative AI Hub in SAP AI Launchpad
 
-### 18.2.2 Create Configuration for Orchestration deployment - Optional Step
+### 14.2.2 Create Configuration for Orchestration deployment - Optional Step
 
 > Execute this step only if orchestration deployment is not available. Other wise **skip** this step and proceed to the next step `Consume LLM's in Generative AI Hub through Orchestration`
 
@@ -108,7 +108,7 @@ Once the deployment begins, continue to the status page. Verify that the Deploym
 
 ![img](images/ai-core-orchestration-consumption/img/image015.png)
 
-### 18.2.3 Consume LLM's in Generative AI Hub through Orchestration
+### 14.2.3 Consume LLM's in Generative AI Hub through Orchestration
 
 Please note that the **model** and **model-version** referenced in the tutorial may differ from the current offerings. Refer to the [SAP Note](https://me.sap.com/notes/3437766) for the list of available models.
 
@@ -263,9 +263,9 @@ Data masking and content filtering are available to enhance data privacy and saf
 
 ---
 
-## 18.3 Python SDK
+## 14.3 Python SDK
 
-### 18.3.1 Set Up Your Environment and Configure Access
+### 14.3.1 Set Up Your Environment and Configure Access
 
 **Installing sap-ai-sdk-gen**
 
@@ -285,7 +285,7 @@ The configuration file should be:
 
 ![img](images/ai-core-orchestration-consumption/img/image005.png)
 
-### 18.3.2 Create Configuration for Orchestration deployment - Optional Step
+### 14.3.2 Create Configuration for Orchestration deployment - Optional Step
 
 > Execute this step only if orchestration deployment is not available. Other wise **skip** this step and proceed to the next step `Consume LLM's in Generative AI Hub through Orchestration`
 
@@ -406,7 +406,7 @@ Result: The code will display a loading spinner until the deployment status upda
 
 ![img](images/ai-core-orchestration-consumption/img/image017.png)
 
-### 18.3.3 Consume LLM's in Generative AI Hub through Orchestration
+### 14.3.3 Consume LLM's in Generative AI Hub through Orchestration
 
 Please note that the **model** and **model-version** referenced in the tutorial may differ from the current offerings. Refer to the [SAP Note](https://me.sap.com/notes/3437766) for the list of available models.
 
@@ -540,9 +540,9 @@ Data masking and content filtering are available to enhance data privacy and saf
 
 ---
 
-## 18.4 JavaScript SDK
+## 14.4 JavaScript SDK
 
-### 18.4.1 Set Up Your Environment and Configure Access
+### 14.4.1 Set Up Your Environment and Configure Access
 
 • [Create a service key](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/create-service-key) for your AI Core service instance and copy the generated JSON object.  
 
@@ -574,7 +574,7 @@ The SDK parses the service key from the environment variable to interact with th
 
 • Installing JavaScript Kernel for Jupyter Notebooks: If you want to use JavaScript in Jupyter Notebooks, you can refer to [Deno v1.37 blog post](https://deno.com/blog/v1.37) for detailed steps to install the Javascript kernel. Follow the instructions provided to set up the environment and enable JavaScript support in Jupyter.  
 
-### 18.4.2 Create Configuration for Orchestration deployment - Optional Step
+### 14.4.2 Create Configuration for Orchestration deployment - Optional Step
 
 > Execute this step only if orchestration deployment is not available. Other wise **skip** this step and proceed to the next step `Consume LLM's in Generative AI Hub through Orchestration`
 
@@ -655,7 +655,7 @@ console.log(deployment?.message) // Print the deployment creation response
 
 ```
 
-### 18.4.3 Consume LLM's in Generative AI Hub through Orchestration
+### 14.4.3 Consume LLM's in Generative AI Hub through Orchestration
 
 Please note that the **model** and **model-version** referenced in the tutorial may differ from the current offerings. Refer to the [SAP Note](https://me.sap.com/notes/3437766) for the list of available models.
 
@@ -802,9 +802,9 @@ For more information about the orchestration module configurations, refer to the
 
 ---
 
-## 18.5 Java SDK
+## 14.5 Java SDK
 
-### 18.5.1 Set Up Your Environment and Configure Access
+### 14.5.1 Set Up Your Environment and Configure Access
 
 • [Create a service key](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/create-service-key) for your AI Core instance and copy the JSON object.
 
@@ -836,7 +836,7 @@ AICORE_SERVICE_KEY={"clientid": "...", "clientsecret": "...", "url": "...", "ser
 
 • For other options of access configuration and detailed information on installation and usage of the **SAP Cloud SDK for AI (Java)**, visit the official [documentation platform](https://sap.github.io/ai-sdk/docs/java/overview-cloud-sdk-for-ai-java). This page provides comprehensive steps to set up and integrate the SDK effectively in your projects.
 
-### 18.5.2 Create Configuration for Orchestration deployment - Optional Step
+### 14.5.2 Create Configuration for Orchestration deployment - Optional Step
 
 > Execute this step only if orchestration deployment is not available. Other wise **skip** this step and proceed to the next step `Consume LLM's in Generative AI Hub through Orchestration`
 
@@ -900,7 +900,7 @@ var deployment = new DeploymentApi().create(RESOURCE_GROUP, deploymentCreationRe
 System.out.println(deployment.getMessage());
 ```
 
-### 18.5.3 Consume LLM's in Generative AI Hub through Orchestration
+### 14.5.3 Consume LLM's in Generative AI Hub through Orchestration
 
 Please note that the **model** and **model-version** referenced in the tutorial may differ from the current offerings. Refer to the [SAP Note](https://me.sap.com/notes/3437766) for the list of available models.
 
@@ -1027,9 +1027,9 @@ Together with document grounding and templating, data masking and content filter
 
 ---
 
-## 18.6 Bruno
+## 14.6 Bruno
 
-### 18.6.1 Set Up Your Environment and Configure Access
+### 14.6.1 Set Up Your Environment and Configure Access
 
 #### Download and Import the Bruno Collection
 -	Download the [bruno_collections](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-orchestration-consumption/img/Bruno_Collection.json) file
@@ -1068,7 +1068,7 @@ Together with document grounding and templating, data masking and content filter
 
 **NOTE**: If the token expires at any point during execution, repeat this step to regenerate it.
 
-### 18.6.2 Create Configuration for Orchestration deployment - Optional Step
+### 14.6.2 Create Configuration for Orchestration deployment - Optional Step
 
 > Execute this step only if orchestration deployment is not available. Other wise **skip** this step and proceed to the next step `Consume LLM's in Generative AI Hub through Orchestration`
 
@@ -1124,7 +1124,7 @@ Follow the screenshot attached for reference.
 - Save the updated environment. Follow the screenshot attached for reference.
 ![img](images/ai-core-orchestration-consumption/img/service_update_creds.png)
 
-### 18.6.3 Consume LLM's in Generative AI Hub through Orchestration
+### 14.6.3 Consume LLM's in Generative AI Hub through Orchestration
 
 Please note that the **model** and **model-version** referenced in the tutorial may differ from the current offerings. Refer to the [SAP Note](https://me.sap.com/notes/3437766) for the list of available models.
 

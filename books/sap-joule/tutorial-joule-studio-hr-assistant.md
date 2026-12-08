@@ -208,7 +208,7 @@ flowchart LR
 
 > [!IMPORTANT]
 > **🏭 In production**
-> - HR agents touch personal data: mask what the model does not need, and keep people in decisions about people (SAP AI chapter 6).
+> - HR agents touch personal data: mask what the model does not need, and keep people in decisions about people (SAP AI chapter 2).
 > - Add your own test cases with edge cases before deploying; generated tests check what the tool understood.
 >
 > *Added by Claude*

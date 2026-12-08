@@ -2,7 +2,7 @@
 
 *This tutorial provides a step-by-step guide to setting up document grounding, creating pipelines, and utilizing vector APIs for facility management. In our use case, we use facility management emails uploaded to AWS S3 as grounding documents. This enables precise retrieval of relevant information, supporting efficient query resolution and service request handling. Follow this guide to streamline facility-related insights and response processes.*
 
-> **How this chapter is laid out:** one part per tool, each with all of that tool's steps in order: 21.1 SAP AI Launchpad, 21.2 Python SDK, 21.3 JavaScript SDK, 21.4 Bruno. Follow the part for your tool.
+> **How this chapter is laid out:** one part per tool, each with all of that tool's steps in order: 17.1 SAP AI Launchpad, 17.2 Python SDK, 17.3 JavaScript SDK, 17.4 Bruno. Follow the part for your tool.
 
 ## You will learn
 
@@ -56,9 +56,9 @@ For additional context, refer to:
 
 ---
 
-## 21.1 SAP AI Launchpad
+## 17.1 SAP AI Launchpad
 
-### 21.1.1 Create/Update resource group to use grounding module
+### 17.1.1 Create/Update resource group to use grounding module
 
 Resource groups segment workloads and manage resources for specific AI Core services.
 
@@ -94,7 +94,7 @@ To enable document grounding in SAP AI Core, your Resource Group (RG) must inclu
 
 • The All Resource Groups screen appears and shows the **new resource group**.
 
-### 21.1.2 Create generic secret
+### 17.1.2 Create generic secret
 
 This step is required only if you are using external document repositories such as Amazon S3 or Microsoft SharePoint for grounding.
 
@@ -232,7 +232,7 @@ Add the following key-value pairs as labels:
 
 1. Click Add to save the secret.
 
-### 21.1.3 Data Ingestion from Document Repositories via Pipeline API
+### 17.1.3 Data Ingestion from Document Repositories via Pipeline API
 
 Choose your data repository type and set up the integration.
 
@@ -300,7 +300,7 @@ In the **SAP AI Launchpad**:
 
 > ✅ After completing this step, your knowledge base (data repository) will be linked to your document source. The documents will be embedded and made available for grounding in the chat experience.
 
-### 21.1.4 Configure Grounding Module in Orchestration Workflow
+### 17.1.4 Configure Grounding Module in Orchestration Workflow
 
 Grounding is a crucial step in orchestration that ensures responses are enriched with relevant and accurate data from predefined sources. This section explains how grounding works in the AI Launchpad.
 
@@ -330,7 +330,7 @@ Model configuration allows you to select the AI model for your workflow. If no m
 
 ![img](images/ai-core-orchestration-grounding-v2/img/image049.png)
 
-### 21.1.5 Run Orchestration with Prompt to Get Context-aware Response
+### 17.1.5 Run Orchestration with Prompt to Get Context-aware Response
 
 **Orchestration Workflow**
 
@@ -348,9 +348,9 @@ You can also save the created orchestration for future use as shown in image
 
 ---
 
-## 21.2 Python SDK
+## 17.2 Python SDK
 
-### 21.2.1 Create service key for AI Core instance
+### 17.2.1 Create service key for AI Core instance
 
 To interact with SAP AI Core using the python Gen AI SDK, you first need to create a service key that grants secure access to your AI Core instance. 
 
@@ -362,11 +362,11 @@ To interact with SAP AI Core using the python Gen AI SDK, you first need to crea
 
 ![img](images/ai-core-orchestration-grounding-v2/img/image077.png)
 
-### 21.2.2 Generate token
+### 17.2.2 Generate token
 
 As the access token is automatically initially requested and sent with every request to the server, this step is not necessary for the python SDK.
 
-### 21.2.3 Create/Update resource group to use grounding module
+### 17.2.3 Create/Update resource group to use grounding module
 
 Resource groups segment workloads and manage resources for specific AI Core services.
 
@@ -401,7 +401,7 @@ except Exception as e:
         raise
 ```
 
-### 21.2.4 Create generic secret
+### 17.2.4 Create generic secret
 
 This step is required only if you are using external document repositories such as Amazon S3 or Microsoft SharePoint for grounding.
 
@@ -496,7 +496,7 @@ response = requests.post(f"{AI_API_URL}/v2/admin/secrets", headers=headers, json
 print("Secret creation:", response.status_code, response.text)
 ```
 
-### 21.2.5 Data Ingestion from Document Repositories via Pipeline API
+### 17.2.5 Data Ingestion from Document Repositories via Pipeline API
 
 Choose your data repository type and set up the integration.
 
@@ -528,7 +528,7 @@ print(f"Reference the Vector knowledge base using the pipeline ID: {response.pip
 print(pipelines_api_client.get_pipeline_status(response.pipelineId))
 ```
 
-### 21.2.6 Configure Grounding Module in Orchestration Workflow
+### 17.2.6 Configure Grounding Module in Orchestration Workflow
 
 We are configuring an AI Orchestration Pipeline using SAP AI Core. The pipeline integrates multiple AI modules to process and refine inputs efficiently. This setup enables **document grounding, LLM processing, templating, and content filtering**, ensuring accurate and safe AI-generated responses.
 
@@ -585,7 +585,7 @@ grounding_config = GroundingModuleConfig(
 )
 ```
 
-### 21.2.7 Run Orchestration with Prompt to Get Context-aware Response
+### 17.2.7 Run Orchestration with Prompt to Get Context-aware Response
 
 The configuration defines a document grounding module that retrieves relevant context from a vector-based repository, a GPT-4o model for response generation, a templating module to structure responses, and Azure Content Safety filters to ensure compliance and content moderation. This orchestration streamlines AI-driven summarization while maintaining reliability and security.
 
@@ -617,17 +617,17 @@ print(response.final_result.choices[0].message.content)
 
 ---
 
-## 21.3 JavaScript SDK
+## 17.3 JavaScript SDK
 
-### 21.3.1 Create service key for AI Core instance
+### 17.3.1 Create service key for AI Core instance
 
 To interact with SAP AI Core using SAP Cloud SDK, you first need to create a service key that grants secure access to your AI Core instance. Follow the step **Set Up Your Environment and Configure Access** in the [tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to establish your connection.
 
-### 21.3.2 Generate token
+### 17.3.2 Generate token
 
 As the access token is automatically initially requested and sent with every request to the server, this step is not necessary for the Javascript SDK.
 
-### 21.3.3 Create/Update resource group to use grounding module
+### 17.3.3 Create/Update resource group to use grounding module
 
 Resource groups segment workloads and manage resources for specific AI Core services.
 
@@ -673,7 +673,7 @@ const resourceGroupId = await createResourceGroup();
 console.log("Created Resource Group with ID: ", resourceGroupId)
 ```
 
-### 21.3.4 Create generic secret
+### 17.3.4 Create generic secret
 
 This step is required only if you are using external document repositories such as Amazon S3 or Microsoft SharePoint for grounding.
 
@@ -797,7 +797,7 @@ async function createS3GenericSecret() {
 await createS3GenericSecret();
 ```
 
-### 21.3.5 Data Ingestion from Document Repositories via Pipeline API
+### 17.3.5 Data Ingestion from Document Repositories via Pipeline API
 
 Choose your data repository type and set up the integration.
 
@@ -839,7 +839,7 @@ const pipeline = await PipelinesApi.createPipeline(pipelineRequest, {
 console.log('Created Pipeline with ID: ', pipeline.pipelineId);
 ```
 
-### 21.3.6 Configure Grounding Module in Orchestration Workflow
+### 17.3.6 Configure Grounding Module in Orchestration Workflow
 
 We are configuring an AI Orchestration Pipeline using SAP AI Core. The pipeline integrates multiple AI modules to process and refine inputs efficiently. This setup enables **document grounding, LLM processing, templating, and content filtering**, ensuring accurate and safe AI-generated responses.
 
@@ -899,7 +899,7 @@ const orchestrationClient = new OrchestrationClient({
 );
 ```
 
-### 21.3.7 Run Orchestration with Prompt to Get Context-aware Response
+### 17.3.7 Run Orchestration with Prompt to Get Context-aware Response
 
 The configuration defines a document grounding module that retrieves relevant context from a vector-based repository, a GPT-4o model for response generation, a templating module to structure responses, and Azure Content Safety filters to ensure compliance and content moderation. This orchestration streamlines AI-driven summarization while maintaining reliability and security.
 
@@ -937,9 +937,9 @@ console.log(response.getContent());
 
 ---
 
-## 21.4 Bruno
+## 17.4 Bruno
 
-### 21.4.1 Create service key for AI Core instance
+### 17.4.1 Create service key for AI Core instance
 
 This step enables the foundational setup of the AI Core instance by creating a service key, which is crucial for accessing and managing the AI Core services in the development environment.
 
@@ -985,13 +985,13 @@ Environment variables centralize configuration settings required for seamless in
 
 ![img](images/ai-core-orchestration-grounding-v2/img/image007.png)
 
-### 21.4.2 Generate token
+### 17.4.2 Generate token
 
 - This step generates an access token, required for authenticating API requests during the process.
     - Select the get_token request and execute it.
     - **Note**: Regenerate the token if it expires during execution.
 
-### 21.4.3 Create/Update resource group to use grounding module
+### 17.4.3 Create/Update resource group to use grounding module
 
 Resource groups segment workloads and manage resources for specific AI Core services.
 
@@ -1035,7 +1035,7 @@ Send a PATCH request to the endpoint :
 }
 ```
 
-### 21.4.4 Create generic secret
+### 17.4.4 Create generic secret
 
 This step is required only if you are using external document repositories such as Amazon S3 or Microsoft SharePoint for grounding.
 
@@ -1121,7 +1121,7 @@ Use the below payload to create a secret for AWS S3 with NoAuthentication as aut
 
 ![img](images/ai-core-orchestration-grounding-v2/img/image072.png)
 
-### 21.4.5 Data Ingestion from Document Repositories via Pipeline API
+### 17.4.5 Data Ingestion from Document Repositories via Pipeline API
 
 Choose your data repository type and set up the integration.
 
@@ -1215,7 +1215,7 @@ This request checks the current status of a specific pipeline, such as whether i
  
 Once the pipeline is successfully created, documents uploaded in SharePoint are converted into vectors via APIs. The conversion process can be validated upon successful pipeline execution.
 
-### 21.4.6 Data Ingestion of Chunks via Vector API
+### 17.4.6 Data Ingestion of Chunks via Vector API
 
 Vector API processes the chunks provided by user and stores their semantic embeddings in collections.
 
@@ -1257,7 +1257,7 @@ These steps help inspect vector collections and documents to confirm successful 
 
 ![img](images/ai-core-orchestration-grounding-v2/img/image038.png)
 
-### 21.4.7 Get Data Repository ID
+### 17.4.7 Get Data Repository ID
 
 This ID uniquely identifies the knowledge base (data repository) created using either Pipeline API or Vector API. It is required during retrieval and orchestration steps to fetch relevant grounded content.
 
@@ -1269,7 +1269,7 @@ This ID uniquely identifies the knowledge base (data repository) created using e
 
 ![img](images/ai-core-orchestration-grounding-v2/img/image041.png)
 
-### 21.4.8 Retrieval Search Without Orchestration - Optional Step
+### 17.4.8 Retrieval Search Without Orchestration - Optional Step
 
 If you only want to test semantic matching from the data repository without involving LLM inference or orchestration, you can use this standalone retrieval search option.
 
@@ -1287,7 +1287,7 @@ This is useful for **debugging retrieval quality** before plugging into a larger
 
 ![img](images/ai-core-orchestration-grounding-v2/img/image068.png)
 
-### 21.4.9 Get or create orchestration deployment
+### 17.4.9 Get or create orchestration deployment
 
 Before beginning inference, make sure:
 
@@ -1299,7 +1299,7 @@ Update the orchestration_service_url in your environment variables accordingly.
 
 NOTE: If you don’t have an orchestration deployment or would like to refer GET Deployment steps, refer to "Create Configuration for Orchestration Deployment" step in this tutorial [tutorial] (https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html#130d0b6a-6d86-4505-9a80-6d268f9e2e51).
 
-### 21.4.10 Configure Grounding Module in Orchestration Workflow
+### 17.4.10 Configure Grounding Module in Orchestration Workflow
 
 Once your data repository is created (via Pipeline API or Vector API), you can configure orchestration to enable grounded responses. Regardless of the ingestion method, the orchestration module uses the Data Repository ID to retrieve relevant content and inject it into the prompt for context-aware generation.
 
@@ -1315,7 +1315,7 @@ Once your data repository is created (via Pipeline API or Vector API), you can c
 
 ![img](images/ai-core-orchestration-grounding-v2/img/image051.png)
 
-### 21.4.11 Run Orchestration with Prompt to Get Context-aware Response
+### 17.4.11 Run Orchestration with Prompt to Get Context-aware Response
 
 Once orchestration is configured with grounding, you can now send prompts via the orchestration API or SDKs. The configured grounding module will fetch enterprise context dynamically and enrich the prompt, enabling the LLM to generate accurate and context-aware responses. Use this approach in production scenarios for precise Q&A and insights based on your internal data.
 
@@ -1323,7 +1323,7 @@ Once orchestration is configured with grounding, you can now send prompts via th
 
 ---
 
-## 21.5 Conclusion
+## 17.5 Conclusion
 
 Adding Grounding significantly enhances the model's ability to provide Accurate and Context-specific responses. Without Grounding, the model generates generic replies, while with grounding, it retrieves precise information from the uploaded document. Screenshots showcasing both responses are provided for comparison.
 

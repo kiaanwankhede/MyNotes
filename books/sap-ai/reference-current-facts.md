@@ -2,7 +2,7 @@
 
 *Prices, SKUs, counts, free offers and release changes go out of date fast. This page lists every one the book relies on, with the date it was last checked and the chapter that uses it, so a re-check means opening one page.*
 
-## 61.1 How to re-check
+## 57.1 How to re-check
 
 
 1. Open the chapter's source for the fact (listed in that chapter's *Sources*).
@@ -15,34 +15,34 @@
 > - After SAP Sapphire (May) and TechEd (autumn), when SAP announces most changes.
 > - At each AI-unit or BTP contract renewal.
 
-## 61.2 Prices and SKUs
+## 57.2 Prices and SKUs
 
 | Fact | Value | Checked | Chapter |
 |---|---|---|---|
-| SAP AI Launchpad, standard plan | fixed monthly price per subaccount (billing metric: tenant), whatever the usage | 22 Nov 2026 | [7.12](sap-ai-core-launchpad.md) |
-| SAP Document AI, premium edition | sold in blocks of 100 documents; price on request | 21 Nov 2026 | [10.1](tutorial-document-ai-python.md) |
+| SAP AI Launchpad, standard plan | fixed monthly price per subaccount (billing metric: tenant), whatever the usage | 22 Nov 2026 | [3.12](sap-ai-core-launchpad.md) |
+| SAP Document AI, premium edition | sold in blocks of 100 documents; price on request | 21 Nov 2026 | [6.1](tutorial-document-ai-python.md) |
 
-## 61.3 Free offers and end dates
-
-| Fact | Value | Checked | Chapter |
-|---|---|---|---|
-| SAP AI Launchpad free plan | discontinued on 22 May 2026; a 30-day trial (with generative AI hub) is offered instead | 22 Nov 2026 | [7.12](sap-ai-core-launchpad.md) |
-| Generative AI hub | only on the SAP AI Core **extended** plan; plans are standard and extended (enterprise accounts); a 30-day basic trial exists | 21 Nov 2026 | [9.1](tutorial-genai-hub-python.md), [12.1](tutorial-rag-grounding-genai-hub.md) |
-| Orchestration V1 workflow API | deprecated; switch-off moved from 31 Oct 2026 to **31 Dec 2026**; use V2 | 22 Nov 2026 | [18](tutorial-ai-core-orchestration-consumption.md), [20](tutorial-ai-core-orchestration-consumption-opt.md), [22](tutorial-ai-core-orchestration-grounding.md) |
-
-## 61.4 Counts and quotas
+## 57.3 Free offers and end dates
 
 | Fact | Value | Checked | Chapter |
 |---|---|---|---|
-| Prompt optimisation dataset | at least 25 and at most 200 examples (JSON artifact); Mistral and DeepSeek models not supported | 22 Nov 2026 | [7.9](sap-ai-core-launchpad.md) |
-| Document Translation limits | sync: 500 MB and 40,000 characters (fewer for ja, zh, ko, th); async: 2,500,000 characters; job results kept 3 days | 21 Nov 2026 | [11.4](tutorial-translation-hub-python.md), [11.5](tutorial-translation-hub-python.md) |
-| SAP AI Core quotas | at most 50 resource groups and 5 tenant-wide generic secrets per tenant | 21 Nov 2026 | [12.5](tutorial-rag-grounding-genai-hub.md) |
+| SAP AI Launchpad free plan | discontinued on 22 May 2026; a 30-day trial (with generative AI hub) is offered instead | 22 Nov 2026 | [3.12](sap-ai-core-launchpad.md) |
+| Generative AI hub | only on the SAP AI Core **extended** plan; plans are standard and extended (enterprise accounts); a 30-day basic trial exists | 21 Nov 2026 | [5.1](tutorial-genai-hub-python.md), [8.1](tutorial-rag-grounding-genai-hub.md) |
+| Orchestration V1 workflow API | deprecated; switch-off moved from 31 Oct 2026 to **31 Dec 2026**; use V2 | 22 Nov 2026 | [14](tutorial-ai-core-orchestration-consumption.md), [16](tutorial-ai-core-orchestration-consumption-opt.md), [18](tutorial-ai-core-orchestration-grounding.md) |
 
-## 61.5 Release changes that alter the steps
+## 57.4 Counts and quotas
+
+| Fact | Value | Checked | Chapter |
+|---|---|---|---|
+| Prompt optimisation dataset | at least 25 and at most 200 examples (JSON artifact); Mistral and DeepSeek models not supported | 22 Nov 2026 | [3.9](sap-ai-core-launchpad.md) |
+| Document Translation limits | sync: 500 MB and 40,000 characters (fewer for ja, zh, ko, th); async: 2,500,000 characters; job results kept 3 days | 21 Nov 2026 | [7.4](tutorial-translation-hub-python.md), [7.5](tutorial-translation-hub-python.md) |
+| SAP AI Core quotas | at most 50 resource groups and 5 tenant-wide generic secrets per tenant | 21 Nov 2026 | [8.5](tutorial-rag-grounding-genai-hub.md) |
+
+## 57.5 Release changes that alter the steps
 
 | Change | Effect | Checked | Chapter |
 |---|---|---|---|
-| SAP Cloud SDK for AI (Python) | `sap-ai-sdk-gen` 7.4.1 installed; Responses API since 6.10.0; Gemini needs the `[google]` extra; its LangChain classes need `[all]` | 21 Nov 2026 | [9.2](tutorial-genai-hub-python.md), [9.4](tutorial-genai-hub-python.md) |
+| SAP Cloud SDK for AI (Python) | `sap-ai-sdk-gen` 7.4.1 installed; Responses API since 6.10.0; Gemini needs the `[google]` extra; its LangChain classes need `[all]` | 21 Nov 2026 | [5.2](tutorial-genai-hub-python.md), [5.4](tutorial-genai-hub-python.md) |
 
 ## How this page was built
 

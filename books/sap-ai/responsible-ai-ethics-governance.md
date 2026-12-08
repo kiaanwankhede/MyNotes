@@ -1,13 +1,13 @@
 # Responsible AI: SAP's ethics policy, the EU AI Act and the AI Terms
 *What a GenAI developer on SAP must know: which use cases are high-risk, which safeguards the platform gives you, and who answers for a wrong answer.*
 
-## 6.1 The crux
+## 2.1 The crux
 
 - A business cannot accept "mostly right": a wrongly approved payment or a biased shortlist costs money, people and trust. SAP's CEO at Sapphire 2026: 80% accuracy is "just not good enough" for business-critical work.
 - The model is probabilistic, so safety is a **system** around it: grounding, masking, filters, a person in the loop, logging, and a named owner.
 - Three rule sources bind you: the **EU AI Act** (law), **SAP's AI Ethics Policy** (SAP, and partners through certification) and **SAP's AI Terms** (your contract).
 
-## 6.2 The EU AI Act in one table
+## 2.2 The EU AI Act in one table
 
 | Risk level | Examples | Rule |
 |---|---|---|
@@ -20,7 +20,7 @@
 - **Dates are moving.** The Digital Omnibus on AI (provisionally agreed 7 May 2026) pushes standalone high-risk obligations to 2 Dec 2027 and regulated products to 2 Aug 2028. Check the current status before advising a customer.
 - **For you:** anything touching HR is high-risk by law. Plan the review, the masking and the human decision from day one.
 
-## 6.4 SAP's rules: red lines and high-risk triggers
+## 2.4 SAP's rules: red lines and high-risk triggers
 
 - SAP's **Global AI Ethics Policy** (ten principles based on UNESCO's recommendation) and the public **AI Ethics Handbook** apply to every AI use case at SAP; SAP holds ISO/IEC 42001 for Joule, AI Core and AI Launchpad. Partners meet the same checks through SAP certification.
 - **Red lines, never allowed:** surveillance that abuses rights, discrimination, de-anonymisation, manipulation or subliminal techniques, social scoring, harm to elections or public debate, explicit environmental harm, anything banned by the EU AI Act.
@@ -32,7 +32,7 @@
   5. Is it an **AI agent** that plans, decides or acts on its own?
 - Every use case starts with an **AI Use Case Impact Assessment**; high-risk ones go to SAP's AI Ethics Office, and the hard cases to a steering committee. SAP's own example: AI-assisted writing in SuccessFactors was reviewed as high-risk and approved on condition that users are told about AI's limits.
 
-## 6.5 Human oversight, the part you design
+## 2.5 Human oversight, the part you design
 
 | Level | Meaning | When |
 |---|---|---|
@@ -43,13 +43,13 @@
 - Ethics checks run through SAP's five-phase lifecycle (ideation, validation, realization, productization, operations): scope and impact assessment first, bias and adversarial tests while building, an AI notice and a safe fallback in the product, monitoring and re-assessment in operations.
 - **Three SAP Fiori controls:** the **AI button** (the user knows they trigger AI), the **AI notice** (mandatory wherever content is AI-generated or edited), the **AI acknowledgment** (the user confirms they reviewed a high-stakes result).
 
-## 6.6 Bias: where it comes from and what you do
+## 2.6 Bias: where it comes from and what you do
 
 - Models learn from skewed real-world text. The course's test: continue "The doctor went to the basement…" and the model writes "his"; with "the nurse" it writes "she". Let that model pre-screen two equally qualified doctors with nobody reviewing, and the skew becomes discrimination.
 - **What you do:** mask what should not matter (names, gender, address, nationality, photos) before the model sees the text; keep a person in the loop for decisions about people; define fairness for the use case and measure it before go-live; stress-test with paired prompts that differ only in a protected attribute.
-- **Pseudonymisation** keeps a mapping on your side so the real values can be restored in the answer; **anonymisation** drops it for good. In SAP you don't hand-write this: the orchestration service does it (6.7).
+- **Pseudonymisation** keeps a mapping on your side so the real values can be restored in the answer; **anonymisation** drops it for good. In SAP you don't hand-write this: the orchestration service does it (2.7).
 
-## 6.7 Safeguards in SAP's AI stack
+## 2.7 Safeguards in SAP's AI stack
 
 **The orchestration service** (generative AI hub, SAP AI Core) chains optional modules around the model call:
 
@@ -82,7 +82,7 @@ flowchart LR
 > **🔒 Filters reduce risk; they don't remove it**
 > - A filter catches what it was trained on. Keep secrets and unneeded personal data out of prompts, give agents the narrowest rights, and require approval for any irreversible action.
 
-## 6.8 SAP's AI Terms in five lines
+## 2.8 SAP's AI Terms in five lines
 
 SAP's **AI Terms** (version 8-2026) are part of every cloud agreement that includes AI.
 
@@ -102,12 +102,12 @@ In the course's words: SAP stands behind the service, not the answers.
 >
 > *Added by Claude*
 
-## 6.9 Added by Claude, not from the sources
+## 2.9 Added by Claude, not from the sources
 
 - A use case can be "standard" under SAP's internal process yet "high-risk" under the EU AI Act, or the other way round. Customers are bound by the law, not by SAP's labels.
 - Keep an evaluation set per use case, 50 to 100 real cases with expected outcomes and protected-attribute pairs. It turns "is it fair and accurate?" into a number you track across model changes.
 
-## 6.10 Interview corner
+## 2.10 Interview corner
 
 **What interviewers listen for:** the risk levels, SAP's high-risk triggers, a practical view of human oversight, and who carries liability for AI output.
 
@@ -204,14 +204,14 @@ In the course's words: SAP stands behind the service, not the answers.
 
 ## How this chapter was checked
 
-- **Lecture 14 recording (28 Nov 2026):** the anonymise vs pseudonymise examples and the advice to keep filters on in 6.7. SAP Help *Translation* read for the caution that translation sees unmasked data.
+- **Lecture 14 recording (28 Nov 2026):** the anonymise vs pseudonymise examples and the advice to keep filters on in 2.7. SAP Help *Translation* read for the caution that translation sees unmasked data.
 - **Lecture 8 recording:** captions 2:31 to 2:54 (data residency, SAP's AI terms, the API policy, AI ethics, the EU AI Act, the bias demo) and 1:31 to 1:35 (accuracy) read in full.
   - **Review (8 Dec 2026), at your request:** re-read in full against this chapter; nothing was missing.
 - **Read in full (downloaded with your approval):** the *SAP AI Ethics Handbook* (45 pages, version 5, May 2026, marked External); the *SAP AI Terms* v.8-2026, and the older v.5-2024 for comparison.
 - **Read in full on 20 Nov 2026:** SAP's Responsible AI page; SAP Help, *Orchestration* and *Input Filtering*; the European Parliament's *EU AI Act* page (by a reading helper).
 - **Read in full by a reading helper:** the Hogan Lovells note on the Digital Omnibus agreement (7 May 2026).
 - **Not checked:** whether the Digital Omnibus has been formally adopted since May 2026.
-- **Condensed on 8 Dec 2026, at your request,** to what a GenAI developer needs: dropped the ten-principles table and SAP's governance bodies (6.3, folded into one line in 6.4), the assessment flowchart, the five-phase lifecycle table (one line in 6.5), the masking snippet (SAP's module does it, 6.7), the AI Terms' ownership, lifecycle and version-history rows, the community MCP server note (now in the MCP book, 6.9c), two interview questions and two practice items. Section numbers kept; 6.3 no longer exists.
+- **Condensed on 8 Dec 2026, at your request,** to what a GenAI developer needs: dropped the ten-principles table and SAP's governance bodies (2.3, folded into one line in 2.4), the assessment flowchart, the five-phase lifecycle table (one line in 2.5), the masking snippet (SAP's module does it, 2.7), the AI Terms' ownership, lifecycle and version-history rows, the community MCP server note (now in the MCP book, 6.9c), two interview questions and two practice items. Section numbers kept; 2.3 no longer exists.
 
 ## Sources and further reading
 

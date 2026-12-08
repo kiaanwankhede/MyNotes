@@ -2,16 +2,16 @@
 
 *Where SAP's AI models run, how you reach them without code, and how a company keeps prompts, models and quotas under control.*
 
-## 7.1 Three pieces, two ways in
+## 3.1 Three pieces, two ways in
 
 - **Why it matters:** every "SAP AI" project, from a chat app to a RAG service, sits on these pieces. Mixing them up is the most common beginner mistake.
 - **SAP AI Core** is the **runtime**: the place in BTP where AI models run, with the CPU, GPU and memory they need.
   - It existed before generative AI, for **classic machine learning**: you bring data and code, train a model, deploy and use it. (SAP's earlier AI brand was SAP Leonardo.)
 - **The generative AI hub** is an **extension inside AI Core** that gives you ready-made LLMs from SAP and its partners. You don't train them; you call them.
-  - Only on AI Core's **extended** plan, not on standard (see [chapter 9.1](tutorial-genai-hub-python.md)).
+  - Only on AI Core's **extended** plan, not on standard (see [chapter 5.1](tutorial-genai-hub-python.md)).
 - **Two ways to use what runs there:**
   - **SAP AI Launchpad:** the no-code web UI (chat, prompt tools, model library, administration).
-  - **SAP Cloud SDK for AI:** the pro-code route, with SDKs for Python, JavaScript and Java ([chapter 9](tutorial-genai-hub-python.md)). Anything you click in AI Launchpad you can also do through the API, CLI or SDK.
+  - **SAP Cloud SDK for AI:** the pro-code route, with SDKs for Python, JavaScript and Java ([chapter 5](tutorial-genai-hub-python.md)). Anything you click in AI Launchpad you can also do through the API, CLI or SDK.
 
 | Piece | What it is | In your subaccount it is… | Billed |
 |---|---|---|---|
@@ -47,11 +47,11 @@ flowchart TB
 
 - **What it looks like in the class subaccount** (BTP cockpit → **Services → Instances and Subscriptions**):
   - **Subscriptions:** SAP AI Launchpad, plan *standard*
-  - **Instances:** `aicore` on plan *extended*, and an Object Store instance that document grounding uses later ([chapter 12](tutorial-rag-grounding-genai-hub.md))
+  - **Instances:** `aicore` on plan *extended*, and an Object Store instance that document grounding uses later ([chapter 8](tutorial-rag-grounding-genai-hub.md))
 
 ![BTP cockpit, Instances and Subscriptions: under Subscriptions, SAP AI Launchpad on plan standard with status Subscribed; under Instances, aicore on plan extended (tooltip "extended") and ObjectStore on plan standard with 3 keys, both Usable](images/launchpad-btp-subaccount.png)
 
-## 7.2 Connect AI Launchpad to AI Core: the workspace
+## 3.2 Connect AI Launchpad to AI Core: the workspace
 
 - **What you need first:**
   - an AI Core instance on the **extended** plan, and a **service key** for it (downloaded as JSON)
@@ -80,7 +80,7 @@ flowchart TB
 > - It holds a client ID and secret for the whole AI Core instance. Keep it out of chats, screenshots and Git, and rotate it if it leaks.
 > - Give users AI Launchpad roles; don't hand out the key.
 
-## 7.3 Resource groups: sub-areas inside AI Core
+## 3.3 Resource groups: sub-areas inside AI Core
 
 - **After you pick a workspace, pick a resource group.** Until you do, the generative AI hub and ML Operations stay greyed out.
 
@@ -108,7 +108,7 @@ flowchart TB
 
 - **One AI Launchpad is enough** for a landscape. AI work doesn't need the dev/test/prod chain of an ERP, though many SAP shops keep at least a sandbox anyway.
 
-## 7.4 Who uses AI Launchpad, and with which tools
+## 3.4 Who uses AI Launchpad, and with which tools
 
 | Persona | What they do | Tool group in AI Launchpad |
 |---|---|---|
@@ -118,7 +118,7 @@ flowchart TB
 | MLOps engineer | Trains, deploys and monitors classic ML models | **ML Operations** |
 
 - All of them work through the same **workspace**, which is why the connection comes first.
-- **Business users run what others build.** A saved orchestration configuration asks only for its input variables, so a business user fills them in and clicks **Run** ([chapter 8.4](tutorial-launchpad-orchestration.md)).
+- **Business users run what others build.** A saved orchestration configuration asks only for its input variables, so a business user fills them in and clicks **Run** ([chapter 4.4](tutorial-launchpad-orchestration.md)).
 - **How it fits together**, redrawn from the SAP Help overview the trainer showed: every tool group reaches AI Core through a workspace.
 
 ```mermaid
@@ -134,7 +134,7 @@ flowchart TB
     API --> RG["Resource groups<br/>(features, deployments, limits)"]
 ```
 
-## 7.5 The model library: picking a model
+## 3.5 The model library: picking a model
 
 - **Where:** Generative AI Hub → **Model Library**. In class it listed **68 models**, or **77** with deprecated ones shown. New models arrive and old ones retire all the time, so check the library, not a slide.
 
@@ -164,23 +164,23 @@ flowchart TB
 - **Multimodal** models handle more than text: images, audio, sometimes video. Most current LLMs are multimodal.
 - **Reasoning models** think in steps before answering (you can watch this in some chat apps). They solve hard multi-step problems better but **use more tokens**, so they cost more.
   - Use them for complex or high-stakes tasks. For a canned reply to a store review, a small non-reasoning model is enough.
-- **Embedding models** don't return text: they return vectors. They power RAG and document grounding ([chapter 12](tutorial-rag-grounding-genai-hub.md)).
+- **Embedding models** don't return text: they return vectors. They power RAG and document grounding ([chapter 8](tutorial-rag-grounding-genai-hub.md)).
 - **Leaderboard tab:** SAP scores models on its own benchmarks, for example how often a model refuses biased or discriminatory requests. Useful when, say, an HR app must never discriminate. For general rankings, see public sites such as llm-stats.com ([LLM chapter 3.11](../llm/llm-prompt-to-answer.md)).
-  - In class the columns included **AIRBench Refusal Rate** and **AIRBench Discrimination/Bias Refusal Rate**. The same Catalog, Leaderboard and Chart views come up when you pick a model in Chat (7.6).
+  - In class the columns included **AIRBench Refusal Rate** and **AIRBench Discrimination/Bias Refusal Rate**. The same Catalog, Leaderboard and Chart views come up when you pick a model in Chat (3.6).
 
 ![The Leaderboard view while picking a chat model: filters for capabilities and input types, Models (44), and the columns AIRBench Refusal Rate (0.932 for Claude 4.5 Haiku) and AIRBench Discrimination/Bias Refusal Rate; the orchestration deployment ID is pixelated](images/launchpad-leaderboard.png)
 
-- **Each model card** shows your **rate limits** for that model, with an **Increase Quota** button (see 7.10). Rates, limits and retirement dates per model are in SAP Note 3437766.
+- **Each model card** shows your **rate limits** for that model, with an **Increase Quota** button (see 3.10). Rates, limits and retirement dates per model are in SAP Note 3437766.
   - The card also shows the model's metrics, cost and properties, where SAP has them. **Use in Chat** and **Use in Prompt Editor** open the model there directly (SAP's AIG02 exercise 5).
 - **Leaderboard tips:** hover over a column to see what the benchmark measures, and sort a column in descending order to rank the models on it.
 
-## 7.6 Chat: a playground your company approves
+## 3.6 Chat: a playground your company approves
 
 - **Generative AI Hub → Chat:** pick a model and talk to it, like ChatGPT, but inside your company's SAP contract.
 - **Why companies want this:** public chat apps may keep or train on what you type. Enterprise terms don't. Many companies ban public tools and give staff an approved chat instead.
   - To roll it out, give staff AI Launchpad users and make the approved models available to them.
 - **Why "playground":** a chat for trying models is called a playground. Google's is AI Studio and OpenAI has its Playground; in AI Launchpad it's **Chat**.
-- **It doesn't know your company.** Ask "how many sick days do I get?" and it can't answer, until you ground it in your documents ([chapter 12.5](tutorial-rag-grounding-genai-hub.md)).
+- **It doesn't know your company.** Ask "how many sick days do I get?" and it can't answer, until you ground it in your documents ([chapter 8.5](tutorial-rag-grounding-genai-hub.md)).
 
 ![Chat with Claude 4.5 Haiku: the question "how many sick leaves do I get in a year in my current org" and the answer "I don't have access to any information about your organization, employment contract, or company policies", followed by places to look instead](images/launchpad-chat-no-company-data.png)
 
@@ -194,7 +194,7 @@ flowchart TB
 
 - A **Message Size** counter under the box shows how much the chat sends, against a limit of 5 MB.
 
-## 7.7 Prompt editor: system, user and assistant
+## 3.7 Prompt editor: system, user and assistant
 
 **Steps (as in class):**
 
@@ -255,7 +255,7 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 
 - **Output:** `Plan a 5-day itinerary for Delhi.` then `Plan a 3-day itinerary for Goa.` The system part never changes, which is the point of a template.
 
-## 7.8 Prompt management: save, reuse, version
+## 3.8 Prompt management: save, reuse, version
 
 - **Save** a prompt from the editor as a template: choose a **scenario** (collection), a **name** and a **version**. Then find it under **Prompt Management**, open it, and **Open in Prompt Editor** to try it.
 
@@ -268,7 +268,7 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 ![The Save Template dialog: "Responses are not saved in templates", Access Level Resource Group (selected) or Tenant, Scenario Name foundation-models, Template Name Untitled_Prompt and Version 1.0.0, with Save and Cancel](images/launchpad-save-template.png)
 
 4. **Generative AI Hub → Prompt Management:** search for the template and open it. The page shows its version, scenario, access level, revisions and messages.
-5. **Open In Prompt Editor** to try or change it. **Optimize Prompt** starts 7.9.
+5. **Open In Prompt Editor** to try or change it. **Optimize Prompt** starts 3.9.
 
 ![Prompt Management, Template Details for tour: version 1.0.0, scenario foundation-models, Managed By imperative, access level Resource Group, one revision, the template ID (pixelated) and the system message "you are a tour guidance system … refuse saying it is outside your scope", with Open In Prompt Editor and Optimize Prompt](images/launchpad-prompt-management.png)
 
@@ -310,7 +310,7 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 > - In class, widening the tour guide to answer crime-rate questions still didn't work after one edit.
 > - Test the new version on many old questions before switching apps to it. That's why versions exist.
 
-## 7.9 Prompt optimisation
+## 3.9 Prompt optimisation
 
 - **What it does:** takes a template from the prompt registry and rewrites it to score better on a metric, for example when you move it to a different model.
 - **What you must give it:**
@@ -326,7 +326,7 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 - **The class example:** `tour` was tuned on Claude 4.5 Haiku, and the company now wants an OpenAI model. Each dataset row needs values for `days` and `dest` and the answer Haiku gave, so the job can tune the prompt until the new model answers the same way.
 - **The trainer's view:** building 25+ expected answers is tedious, so this is rarely used. His shortcut: give a chat model the old prompt, one example of the answer you want, and the new model's answer, and ask it to adapt the prompt.
 
-## 7.10 Administration: rate limits so one team can't starve another
+## 3.10 Administration: rate limits so one team can't starve another
 
 - **Why:** each model has a vendor rate limit (requests per minute or hour). One enthusiastic user can use it up and block the whole company.
 - **Set limits per resource group and model:**
@@ -344,15 +344,15 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 - There are also quota-management API endpoints for doing this in code.
 - **No load balancing to set up:** the models are vendor APIs; rate limits are what you manage.
 
-## 7.11 Orchestration: the next step
+## 3.11 Orchestration: the next step
 
 - So far there's a model and a prompt. **Orchestration** builds a pipeline around them: input filtering, data masking, grounding, the templated prompt, tool calling, output filtering.
 - **Why a prompt alone isn't enough:** a prompt can say "don't repeat personal data", but by then the data has already reached the model. An input filter or masking step removes it **before** the call.
-- The modules and the no-code setup are in [chapter 12.6](tutorial-rag-grounding-genai-hub.md); [chapter 8](tutorial-launchpad-orchestration.md) builds one in AI Launchpad, with screenshots from the class.
+- The modules and the no-code setup are in [chapter 8.6](tutorial-rag-grounding-genai-hub.md); [chapter 4](tutorial-launchpad-orchestration.md) builds one in AI Launchpad, with screenshots from the class.
 - **SAP fixes the order:** grounding, templating, input translation, data masking, input filtering, the model call, output filtering, output translation. You switch modules on and set them up; you can't reorder them.
-- **What the course recommends:** keep filtering and masking on; a response format and translation are often optional with current models ([chapter 8.9](tutorial-launchpad-orchestration.md)).
+- **What the course recommends:** keep filtering and masking on; a response format and translation are often optional with current models ([chapter 4.9](tutorial-launchpad-orchestration.md)).
 
-## 7.12 What it costs and who pays
+## 3.12 What it costs and who pays
 
 | Item | How it's billed |
 |---|---|
@@ -373,13 +373,13 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 >
 > *Added by Claude*
 
-## 7.13 Added by Claude, not from the sources
+## 3.13 Added by Claude, not from the sources
 
 - **Check model retirement dates before you build.** SAP Note 3437766 lists them per model. Pin a model and plan the move before it retires, the same way you plan an SAP upgrade.
 - **Treat the service key like a password with a blast radius.** Anyone with it can call any model in the instance and run up the bill. Use separate instances or keys only where you need separate billing or ownership, and rotate keys when people leave.
 - **Name resource groups by purpose** (`sandbox`, `finance-prod`) rather than by person. Limits, grounding and deployments then follow the business, not an individual.
 
-## 7.14 Interview corner
+## 3.14 Interview corner
 
 **What interviewers listen for:** that you can separate runtime, UI and SDK; that you know workspaces and resource groups; and that you treat prompts and quotas as things to govern.
 
@@ -476,39 +476,39 @@ Quota Management   = rate limit per scope + model, approved, enforced
 
 **Redo the class demo** (Lecture 13; you need AI Launchpad with the generative AI hub):
 
-1. Connect a workspace with your AI Core service key, then pick a resource group (7.2, 7.3).
-2. In the model library, filter by capability and by provider, then open the Leaderboard (7.5).
-3. In Chat, ask a company question it can't answer, then switch to another vendor's model and ask it to identify itself (7.6).
-4. In the prompt editor, build the tour guide: a system scope rule, a user question it must refuse, then the variables `days` and `dest` with defaults (7.7).
-5. Save it as 1.0.0, change it and save a new version, then save 2.0.0 after adding variables. Open it from Prompt Management (7.8).
-6. Click **Optimize Prompt** and note what the wizard asks for (7.9).
-7. Request a 50-per-minute limit for one model in your group and see it wait for approval (7.10).
+1. Connect a workspace with your AI Core service key, then pick a resource group (3.2, 3.3).
+2. In the model library, filter by capability and by provider, then open the Leaderboard (3.5).
+3. In Chat, ask a company question it can't answer, then switch to another vendor's model and ask it to identify itself (3.6).
+4. In the prompt editor, build the tour guide: a system scope rule, a user question it must refuse, then the variables `days` and `dest` with defaults (3.7).
+5. Save it as 1.0.0, change it and save a new version, then save 2.0.0 after adding variables. Open it from Prompt Management (3.8).
+6. Click **Optimize Prompt** and note what the wizard asks for (3.9).
+7. Request a 50-per-minute limit for one model in your group and see it wait for approval (3.10).
 
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
 - **Get an environment:** [Setup SAP AI Core Basic Trial](tutorial-teched2026-aicore-basic-trial.md), or on your own account [Use Boosters for SAP AI Core and SAP AI Launchpad](tutorial-ai-core-launchpad-provisioning.md)
-- **Connect and switch on the hub (7.2, 7.3):** [Set Up Tools to Connect With SAP AI Core](tutorial-ai-core-setup.md), then [Set up Generative AI Hub in SAP AI Core](tutorial-ai-core-genaihub-provisioning.md) or [in SAP AI Launchpad](tutorial-ai-launchpad-provisioning.md)
-- **Model library, chat and prompt editor (7.5 to 7.7):** [Prompt LLMs in the generative AI hub in SAP AI Core & Launchpad](tutorial-ai-core-generative-ai.md)
-- **Prompt management (7.8):** [Leveraging Prompt Registry for Seamless Orchestration](tutorial-ai-core-genaihub-prompt-registry.md)
-- **Prompt optimisation (7.9):** [Prompt optimization](tutorial-ai-core-genaihub-prompt-optimization.md)
-- **Orchestration, the next step (7.11):** [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md)
+- **Connect and switch on the hub (3.2, 3.3):** [Set Up Tools to Connect With SAP AI Core](tutorial-ai-core-setup.md), then [Set up Generative AI Hub in SAP AI Core](tutorial-ai-core-genaihub-provisioning.md) or [in SAP AI Launchpad](tutorial-ai-launchpad-provisioning.md)
+- **Model library, chat and prompt editor (3.5 to 3.7):** [Prompt LLMs in the generative AI hub in SAP AI Core & Launchpad](tutorial-ai-core-generative-ai.md)
+- **Prompt management (3.8):** [Leveraging Prompt Registry for Seamless Orchestration](tutorial-ai-core-genaihub-prompt-registry.md)
+- **Prompt optimisation (3.9):** [Prompt optimization](tutorial-ai-core-genaihub-prompt-optimization.md)
+- **Orchestration, the next step (3.11):** [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md)
 
 ## Practice
 
 1. **Map your landscape:** draw one AI Launchpad, one AI Core and three resource groups (`sandbox`, `hr`, `finance`). Write which features and quotas each gets.
-2. **Build a template:** in the prompt editor (or with the code in 7.7), write a system part that limits scope, one assistant example, and two variables. Save it as 1.0.0.
+2. **Build a template:** in the prompt editor (or with the code in 3.7), write a system part that limits scope, one assistant example, and two variables. Save it as 1.0.0.
 3. **Version it:** change the scope rule, save it as 1.1.0, and test both versions on the same five questions.
 4. **Choose models:** for (a) store-review replies, (b) contract clause analysis and (c) invoice image reading, filter the model library and justify your pick by capability and cost.
-5. **Wrap a template in orchestration:** take the template from task 2, add input filtering and data masking in an orchestration configuration, and run one request that gets blocked and one that gets masked ([chapter 8](tutorial-launchpad-orchestration.md)).
+5. **Wrap a template in orchestration:** take the template from task 2, add input filtering and data masking in an orchestration configuration, and run one request that gets blocked and one that gets masked ([chapter 4](tutorial-launchpad-orchestration.md)).
 
 ## How this chapter was checked
 
 - **Course:** Lecture 13 recording read in full from its captions (3 h 22 min), including the Q&A. The trainer's live demos of AI Launchpad are described in my words; model counts are as shown in class.
 - **Screenshots and click steps (29 Nov 2026), at your request:** 21 frames from the Lecture 13 recording at 1080p, cropped to the app screen, give 20 pictures. The trainer's avatar, connection names, the XSUAA URL and the tenant, deployment and template IDs are pixelated; the BTP picture joins two frames and leaves out the account names.
-  - Frames: 25:27 and 25:40 (7.1); 52:13 and 52:39 (7.2); 57:27 and 59:54 (7.3); 1:00:55, 1:17:07 and 1:51:32 (7.5); 1:49:08 and 1:53:45 (7.6); 2:06:40, 2:07:06 and 2:27:10 (7.7); 2:11:45, 2:16:30, 2:17:12 and 2:29:06 (7.8); 2:31:40 (7.9); 2:39:45 and 2:40:14 (7.10)
-  - The 7.4 diagram redraws SAP Help's overview of AI Launchpad and AI Core that the trainer showed at about 55:00. SAP's version also gives the business analyst a **Functions Explorer** app; the class tenant's menu had none, and the trainer called the business analyst a consumer.
-- **SAP Help read on 29 Nov 2026:** *Create a Prompt Template (Declarative)*, for Managed By imperative vs declarative (7.8).
-- **SAP's AIG02 exercise book (29 Nov 2026):** read in full (master row BT085); its tips in 7.5, 7.7, 7.8 and 7.12 are in my own words.
+  - Frames: 25:27 and 25:40 (3.1); 52:13 and 52:39 (3.2); 57:27 and 59:54 (3.3); 1:00:55, 1:17:07 and 1:51:32 (3.5); 1:49:08 and 1:53:45 (3.6); 2:06:40, 2:07:06 and 2:27:10 (3.7); 2:11:45, 2:16:30, 2:17:12 and 2:29:06 (3.8); 2:31:40 (3.9); 2:39:45 and 2:40:14 (3.10)
+  - The 3.4 diagram redraws SAP Help's overview of AI Launchpad and AI Core that the trainer showed at about 55:00. SAP's version also gives the business analyst a **Functions Explorer** app; the class tenant's menu had none, and the trainer called the business analyst a consumer.
+- **SAP Help read on 29 Nov 2026:** *Create a Prompt Template (Declarative)*, for Managed By imperative vs declarative (3.8).
+- **SAP's AIG02 exercise book (29 Nov 2026):** read in full (master row BT085); its tips in 3.5, 3.7, 3.8 and 3.12 are in my own words.
 - **Web-checked on 22 Nov 2026 against SAP Help:**
   - adding a connection (name rules, service key, `connections_editor`)
   - resource groups (selection required, one group for generative AI, maximum 50)
@@ -516,11 +516,11 @@ Quota Management   = rate limit per scope + model, approved, enforced
   - prompt optimisation (25–200 samples, JSON artifact, unsupported models, variable mapping)
   - prompt storage limits
   - AI Launchpad service plans (fixed monthly fee per subaccount, free plan ended 22 May 2026, 30-day trial)
-- ✅ *Verified: the Python template snippet in 7.7 was run (details below).*
+- ✅ *Verified: the Python template snippet in 3.7 was run (details below).*
   - Ran on 22 Nov 2026 with Python 3.12, standard library only. It printed the two filled user messages shown under the code.
 - **Not run:** no AI Launchpad or AI Core tenant in this workspace; the UI steps follow the class demo and SAP Help.
-- **Lecture 14 recording (28 Nov 2026):** added the business-user bullet in 7.4 and the module order and advice in 7.11. The full walkthrough is chapter 8.
-- **Lecture 15 recording (29 Nov 2026, BT192):** the course's view on declarative templates, shown next to SAP Help's in 7.8.
+- **Lecture 14 recording (28 Nov 2026):** added the business-user bullet in 3.4 and the module order and advice in 3.11. The full walkthrough is chapter 4.
+- **Lecture 15 recording (29 Nov 2026, BT192):** the course's view on declarative templates, shown next to SAP Help's in 3.8.
 
 ## Sources and further reading
 
