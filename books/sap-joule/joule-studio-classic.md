@@ -180,6 +180,7 @@ flowchart LR
 - Be precise and include the key words. SAP's example: *Get today's local weather forecast.*
 - **Keep names unique and readable** (the course). Two skills both called *get orders* collide; *get orders from Northwind data* does not.
   - Avoid technical names such as `Z_...`, and don't paste the name into the description. Name and description are the only prompt Joule gets, so use both.
+  - Both fields have a character limit, so in real projects you fight for every word (trainer). Input names and descriptions work the same way: they are what *resolving input slots* matches against, so describe the value and give an example.
 - **Create → Joule Skill** asks for a name, an identifier and a description. The class skill: *Greeting User*, `greetingUser`, "Greet the user by their given name".
 
 ![The Create Joule Skill dialog: Name Greeting User, Identifier greetingUser, Description "Greet the user by their…", with Create and Cancel](images/studio-create-skill.png)
@@ -401,6 +402,7 @@ An agent is not a flow. It is a set of prompts, models and tools.
 - The course tenant's default was **25**. Too low (5 or 10) fails requests with two or three tasks in them.
 - Too high lets a failing agent retry many times, and every step costs AI units. The course suggests 25 to 50 for most agents.
 - SAP Help's tip: a clearer prompt beats a higher step limit.
+- **Estimate it from the workflow (trainer):** count the calls in the core path and add planning and checks. The class agent fetched the orders once and then five customers, so six calls plus planning, well under 25. An agent never needs fewer steps than its workflow has calls, and the timeline is not a one-to-one count of them.
 - **Not temperature (trainer's answer to a class question):** temperature sets how creative the wording is, and SAP keeps it low for business use; the step limit sets how many plan-act-check loops the agent may run. Tune it from user feedback: if one agent keeps failing for people, look at how they ask and raise the limit.
 - On screen: total steps per run = thinking steps + setup steps + review steps, and the thinking-step slider runs from **5 to 100**. Leave **Pre-processing steps** on unless you write good tasks and plans yourself.
 
@@ -425,6 +427,7 @@ When the user asks for order information:
 ```
 
 - Name tools in double quotes exactly as they appear in the Tools list.
+- **Spell out the core path; leave the rest to the loop (trainer).** Say which skill runs first, which field from its result feeds the next skill, and which columns the answer shows. Letting the agent discover that chain works, but costs more tokens and varies from run to run. You cannot script every question users will ask, so design the core workflow and let the agent handle the rest agentically.
 - If writing is hard, describe the task to an AI assistant and ask it for a concise prompt (*meta-prompting*), then review it.
 - Try two or three real requests with each model provider before choosing one; results differ.
   - The trainer's order of preference, from the class demos: Anthropic (forgiving of a loose design), then OpenAI, then Google.
@@ -566,6 +569,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - The difference shows on big APIs. Creating a SuccessFactors user as a skill took one input and one hand mapping per field (3.4). An MCP server hands the agent the tool's schema, and the agent fills the fields itself.
 - **Hosting an MCP server (Lecture 17, trainer):** the classic route, your own server as a Cloud Foundry app behind a destination, is now obsolete.
   - The new route is an **MCP Server** artifact in SAP Integration Suite that wraps an existing API ([SAP AI 8.7](../sap-ai/tutorial-rag-grounding-genai-hub.md)).
+- **Why not just Integration Suite? (trainer, to a class question):** Integration Suite supplies and governs the APIs; Joule Studio adds the reasoning about which to call and when. Classic made you re-wrap each API as an action; the new Studio consumes the API artifact directly.
 
 ## 3.7 Testing
 
@@ -574,6 +578,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 ![Test of test ai project: Environment "Private (…)" with the owner's email pixelated, and Continue](images/studio-test-environment.png)
 
 - It deploys a test package to that environment only. Your company's main Joule does not see it.
+  - **The whole project deploys on every test (trainer):** an unfinished agent with console errors blocks testing a skill in the same project, so finish or delete it first. After *Stop Testing*, wait until it has really stopped before you start again; clicking too fast confused the tenant in class.
 - A **Test** tab opens with a Joule chat on the left and the **timeline** on the right; **Stop Testing** ends it.
 
 ![Testing Greeting User: "greet me by my name" returns the card "Greeting User – Hello, … How are you?" and Joule's reply; the timeline shows Initialize, Welcome and Greeting User, and the details pane shows the skill's output (the name and the user ID are pixelated)](images/studio-test-skill.png)
@@ -585,6 +590,8 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - Above the timeline: a **Timeline** or **Chart** view, and switches such as **Key steps** and **AI Usage**.
 
 ![Testing the agent with "get order details": the timeline shows Scenario selection, Resolving input slots, Greet User And Get Order Details, Agent invoked, then Direct prompt, Decomposition and Agent planning; the details pane shows the task the agent took from its instructions](images/studio-test-agent.png)
+
+- **Plan a UAT (trainer):** while developing you phrase requests with the same words you put in the names and descriptions, so routing looks perfect. Four or five real users will phrase things differently; their failed requests tell you which names and descriptions to reword.
 
 **Common results and fixes**
 
@@ -829,6 +836,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 3:00 to 3:25 read in full: MCP hosting (3.6) and a learner's skill that Joule didn't pick, then answered with a wrong number (3.7). No frames: the skill was on a learner's screen.
 - **Lecture 11 (Part A, 4 h; Part B, 7 min) and Lecture 12 (3 h 11) recordings:** read in full (Lecture 11–12 batch). Sources of the connection steps, 3.4a, inputs and outputs, instructions, tools and export.
   - **Review on 29 Nov 2026:** Lecture 11 Part A captions 1:39:21 to 1:41:49 read again; the naming advice added to 3.4.
+  - **Review (8 Dec 2026), at your request:** Lecture 11 Parts A and B re-read in full against this chapter and the Northwind sections of tutorials 5 to 8 and 10. Added the trainer's remarks: the character limit and input descriptions (3.4), estimating the step limit and spelling out the core path (3.5), Integration Suite versus Joule Studio (3.6), whole-project test deployment and planning a UAT (3.7). Part B added nothing. The 18 Northwind frames are already 1,300 wide; none recaptured.
 - **Read in full on 21 Nov 2026:** SAP Help, *Add a Tool*; SAP's six Joule Studio Classic tutorials (each has its own page, chapters 5 to 10).
 - **Read in full (SAP Help, Joule Studio, classic edition), on 20 Nov 2026:**
   - *What is Joule Studio, classic edition?*, *Initial Setup and Prerequisites*, *Create a Joule Skill*, *Create a Joule Agent*
