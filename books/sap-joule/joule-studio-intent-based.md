@@ -131,6 +131,7 @@ GAP       Draft a status email to the customer
   - Business users write the intent, then produce the PRD and the specification.
   - The project goes to a Git repository. A developer clones it into the editor of their choice and finishes it, with or without AI, then pushes it back.
 - So the most valuable business skill here is describing a process precisely: who does what, with which data, and how success is measured.
+- **Who may build is a governance choice (trainer, Lecture 12):** SAP leaves it to the customer. One company lets every domain expert build and deploy after a review; another lets everyone draft up to the specification and a central team builds and deploys. Decide before agents multiply.
 
 > [!WARNING]
 > **⚠️ Mistakes travel downstream**
@@ -482,6 +483,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - **Lecture 10 recordings:**
   - Part B (BT022) read in full: the certification, the live build of an agent and an extension in the new Joule Studio, and questions
   - Part A (BT021) read in full; it ends when the hands-on exercise began, which was not recorded
+  - **Review (8 Dec 2026), at your request:** Lecture 12 (BT025) captions 2:36 to 2:40 read: the citizen-versus-pro-code governance answer, added to 4.4.
   - **Review (8 Dec 2026), at your request:** Part B re-read in full against this chapter. Added the trainer's two-assistant routine for the intent (4.7); the on-premise answer went to SAP AI 1.7. The 8 frames are already 1,300 wide; none recaptured.
 - **Read in full on 21 Nov 2026:** SAP Developer Center tutorials *Use Joule Studio to Create an HR Onboarding Assistant* and *Use Joule Studio to Extend the AP Invoice Agent using Agent Extensions*.
 - **Not used, by your decision:** the C_JSD practice-task file and the *Early access – Joule Studio 2* document from the course Drive.

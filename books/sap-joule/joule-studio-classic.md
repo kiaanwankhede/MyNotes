@@ -133,6 +133,7 @@ The lobby's **control tower** holds the admin settings Joule Studio uses.
 **Destinations: how skills reach systems**
 - You create destinations in the **BTP subaccount** (SAP BTP chapter 8). In the control tower you only **add** them, so Joule Studio can use them.
 - A skill never names a real destination. It uses a **destination variable**, and you pick the real destination when you test or deploy.
+  - **One variable per logical system (trainer):** the variable is a pointer such as "my S/4HANA", reused by every skill in the project. Which real system it means, development, quality or production, is decided at test and deploy time.
 - So the same project can point at a test system in one environment and production in another.
 
 ![Control Tower → Destinations (18): names such as northwind, S4HANA-Sales-Order-MCP and onpremdestination, each with type HTTP, its authentication type and the environments it is added to (All Environments or 3 Environments), plus the Add and Open in BTP Cockpit buttons](images/studio-destinations.png)
@@ -181,6 +182,7 @@ flowchart LR
 - **Keep names unique and readable** (the course). Two skills both called *get orders* collide; *get orders from Northwind data* does not.
   - Avoid technical names such as `Z_...`, and don't paste the name into the description. Name and description are the only prompt Joule gets, so use both.
   - Both fields have a character limit, so in real projects you fight for every word (trainer). Input names and descriptions work the same way: they are what *resolving input slots* matches against, so describe the value and give an example.
+  - In a shared tenant, prefix the project and action-project names with your own. Skill, agent and input names are prompts, so keep them clean, with spaces and no prefix (trainer).
 - **Create → Joule Skill** asks for a name, an identifier and a description. The class skill: *Greeting User*, `greetingUser`, "Greet the user by their given name".
 
 ![The Create Joule Skill dialog: Name Greeting User, Identifier greetingUser, Description "Greet the user by their…", with Create and Cancel](images/studio-create-skill.png)
@@ -214,6 +216,7 @@ flowchart LR
 
 **Inputs, outputs and data types**
 - **Skill inputs are always text**, because they come from a chat. If an action field needs a number, use *Apply formula* and convert, for example with the string-to-number function.
+  - The input type cannot be changed; output types can, and an output's type must match the action's schema or nothing binds (trainer).
 - Mark an input **Required** and Joule asks the user for it when it is missing. In the course, "Get customer details" without an ID made Joule ask for the customer ID first.
 - Joule fills inputs from the conversation in a step the timeline calls **resolving input slots**. The input's name and description are what it matches against, so write them like a prompt, with an example.
 - **Optional inputs** can drive OData query options. For example, a "number of orders to return" input mapped to `$top` turns "show me the top five orders" into `$top=5`.
@@ -223,6 +226,7 @@ flowchart LR
 ![Configure Skill Outputs: Name, Identifier, Description, Type, Required and List; the Type list offers String, DateTime and the action project's schemas such as get_Categories_200_output_schema and get_Categories_4xx_error_schema (the project's name is pixelated)](images/studio-skill-outputs.png)
 
 - Add each call to the **success path** (the 2XX branch) of the previous call. The error branch (4XX) carries only the error payload.
+  - The trainer keeps one API call per skill and lets the agent chain them. Nested calls were where learners went wrong in class: a step on the 4XX branch, the two calls in the wrong order, the two destinations swapped in the test dialog.
 
 **A worked example: three skills on SuccessFactors users (as in class)**
 
@@ -428,7 +432,7 @@ When the user asks for order information:
 
 - Name tools in double quotes exactly as they appear in the Tools list.
 - **Spell out the core path; leave the rest to the loop (trainer).** Say which skill runs first, which field from its result feeds the next skill, and which columns the answer shows. Letting the agent discover that chain works, but costs more tokens and varies from run to run. You cannot script every question users will ask, so design the core workflow and let the agent handle the rest agentically.
-- If writing is hard, describe the task to an AI assistant and ask it for a concise prompt (*meta-prompting*), then review it.
+- If writing is hard, describe the task to an AI assistant and ask it for a concise prompt (*meta-prompting*), then review it. Dictate the scenario aloud if you can; people give more detail speaking than typing (trainer).
 - Try two or three real requests with each model provider before choosing one; results differ.
   - The trainer's order of preference, from the class demos: Anthropic (forgiving of a loose design), then OpenAI, then Google.
 
@@ -587,6 +591,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - Shows each stage: intent resolution, **scenario selection** (the chosen task and the reasoning), the agent's plan, every tool call and its raw response.
 - It used to be called *debug*. There is no code to step through: you read the reasoning, then change descriptions, instructions or models.
 - Users have the same view as **request logs**, which they can send to the developer.
+- **Reading the timeline when a skill fails (trainer):** switch *Key steps* off, then walk down. Did *Scenario selection* pick your skill? What did *Resolving input slots* fill in? What did each step send, and what did the API call return? A 404 on the first call in class meant the two actions were in the wrong order, or the destinations swapped in the test dialog.
 - Above the timeline: a **Timeline** or **Chart** view, and switches such as **Key steps** and **AI Usage**.
 
 ![Testing the agent with "get order details": the timeline shows Scenario selection, Resolving input slots, Greet User And Get Order Details, Agent invoked, then Direct prompt, Decomposition and Agent planning; the details pane shows the task the agent took from its instructions](images/studio-test-agent.png)
@@ -836,6 +841,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 3:00 to 3:25 read in full: MCP hosting (3.6) and a learner's skill that Joule didn't pick, then answered with a wrong number (3.7). No frames: the skill was on a learner's screen.
 - **Lecture 11 (Part A, 4 h; Part B, 7 min) and Lecture 12 (3 h 11) recordings:** read in full (Lecture 11–12 batch). Sources of the connection steps, 3.4a, inputs and outputs, instructions, tools and export.
   - **Review on 29 Nov 2026:** Lecture 11 Part A captions 1:39:21 to 1:41:49 read again; the naming advice added to 3.4.
+  - **Review (8 Dec 2026), at your request:** Lecture 12 re-read in full against this chapter and tutorials 5 to 10. Added the trainer's remarks: one destination variable per logical system (3.3), prefixes only on project names, fixed input types and one call per skill (3.4), dictated meta-prompting (3.5) and reading the timeline when a skill fails (3.7). The 6 class frames are already 1,300 wide; none recaptured.
   - **Review (8 Dec 2026), at your request:** Lecture 11 Parts A and B re-read in full against this chapter and the Northwind sections of tutorials 5 to 8 and 10. Added the trainer's remarks: the character limit and input descriptions (3.4), estimating the step limit and spelling out the core path (3.5), Integration Suite versus Joule Studio (3.6), whole-project test deployment and planning a UAT (3.7). Part B added nothing. The 18 Northwind frames are already 1,300 wide; none recaptured.
 - **Read in full on 21 Nov 2026:** SAP Help, *Add a Tool*; SAP's six Joule Studio Classic tutorials (each has its own page, chapters 5 to 10).
 - **Read in full (SAP Help, Joule Studio, classic edition), on 20 Nov 2026:**

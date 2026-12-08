@@ -8,6 +8,7 @@
 - **SAP AI Core** is the **runtime**: the place in BTP where AI models run, with the CPU, GPU and memory they need.
   - It existed before generative AI, for **classic machine learning**: you bring data and code, train a model, deploy and use it. (SAP's earlier AI brand was SAP Leonardo.)
 - **The generative AI hub** is an **extension inside AI Core** that gives you ready-made LLMs from SAP and its partners. You don't train them; you call them.
+  - Not to be confused with **SAP AI Agent Hub**, the governance view of running agents in SAP LeanIX ([chapter 1](sap-ai-landscape.md)). Two hubs, two jobs: one serves models, the other watches agents (trainer, Lecture 12).
   - Only on AI Core's **extended** plan, not on standard (see [chapter 5.1](tutorial-genai-hub-python.md)).
 - **Two ways to use what runs there:**
   - **SAP AI Launchpad:** the no-code web UI (chat, prompt tools, model library, administration).
