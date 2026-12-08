@@ -299,6 +299,7 @@ print("new student (4 h study, 7 h sleep):", round(predict((4, 7)), 2))
 ## How this chapter was checked
 
 - **Lecture 7 recording:** captions 0:00 to 0:38 and the Q&A at 2:52 to 2:55 read in full (the four layers, ML types, the demos, what a model is).
+- **Lecture 8 recording (review, 8 Dec 2026):** captions 1:27 to 1:29 read: the two MIT recommendations, added to Sources.
 - **Course Drive (read in full):** the deck *AI · ML · DL · GenAI: the nested universe* (10 slides) and the *Live Demo Websites* document.
 - **Read in full on 20 Nov 2026:** the Teachable Machine home page and the TensorFlow Playground explanation.
 - **Screenshot:** TensorFlow Playground, taken on 20 Nov 2026 (spiral dataset, three hidden layers, 655 epochs).
@@ -315,6 +316,7 @@ print("new student (4 h study, 7 h sleep):", round(predict((4, 7)), 2))
 - TensorFlow, *A Neural Network Playground*: https://playground.tensorflow.org
 - Hugging Face, *Models*: https://huggingface.co/models
 - fast.ai, the *Practical Deep Learning for Coders* course and book (recommended in the lecture for AI fundamentals): https://www.fast.ai
+- MIT, an *AI 101* introduction (one video, about 40 minutes) and the longer *Future of AI* course on generative AI, recommended in Lecture 8 for anyone new to the terms; dated 2024, but the foundations have not changed. The links were shared in the class chat, so search MIT's own channels.
 - Michael Nielsen, *Neural Networks and Deep Learning* (recommended on the Playground page): http://neuralnetworksanddeeplearning.com
 
 Previous: [Chapter 1, Roadmap, golden rules and setup](01-course-roadmap-and-prerequisites.md) · Next: [Chapter 3, Inside a large language model](llm-prompt-to-answer.md)

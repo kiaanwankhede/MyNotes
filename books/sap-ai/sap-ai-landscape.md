@@ -51,6 +51,7 @@ flowchart TB
 - **Why SAP looks slower than the third-party tools (trainer):** community MCP servers ship at speed; SAP ships only what passes its governance, compliance and security checks, by choice, the way banks stay on proven systems. Expect the same ideas to reach Joule later, with controls attached.
 - Each catalogue card shows the assistant's purpose and its agents. For example, the Accounts Payable Assistant "resolves payment exceptions and reconciles vendors".
 - Cards also show **which product a feature needs**. Many work only with SAP Cloud ERP, some only with the Private edition. Check this before promising a feature.
+- **What drives real adoption (trainer):** a concrete pain point, not SAP's push. The example: a pharma maker whose supplier drops a capsule ingredient must relicense the recipe in every regulated market, and its analytics team needs months to gather the data while the product is off the shelf. Add a faster, AI-using competitor and the business case writes itself. Without such a pain point, large companies move slowly, and an industry tends to move together.
 - The Discovery Center also hosts the **Business AI Estimator**, to size the AI units a set of assistants needs.
 - **AI features (Lecture 17):** next to *Joule Assistants* and *Joule Agents*, the Discovery Center lists **AI features** per product, with a commercial type: **Base** (in the product licence) or **Premium** (AI units per request).
   - In class: SAP Analytics Cloud's *Just Ask* was base, *AI-assisted calculations* premium. Adding a feature to an estimate shows its AI units per request ([pricing: Joule for Consultants 1.6](../sap-joule/joule-for-consultants.md)).
@@ -90,6 +91,7 @@ flowchart TB
 ![SAP's AI North Star reference architecture as shown in the Lecture 8 recording: the User Experience Layer (SAP applications; Joule Work with hyper-personalization, multimodal input, a central entry point, web and mobile), the Process Layer (app-specific, custom and partner agents), the Foundation Layer (SAP domain models, RPT-1 and third-party LLMs; Doc AI, Predictive AI and Tabular AI; the HANA Cloud knowledge graph and vector engine; Business Data Cloud) and the Platform Layer (public and sovereign cloud delivery, container hosting, deployment, security and compliance services, agentic SDKs), all inside the SAP Business AI Platform; beside them Design Time (Joule Studio, AI Launchpad, Data Products Studio), Gateway Agents & MCP, Agent Hub in LeanIX, reuse services, customer and partner apps, and non-SAP agent platforms (A2A), services and data platforms (zero copy)](images/north-star-as-shown-in-class.png)
 
 - SAP updated the document's text on 23 Oct 2026 and its diagram images on 26 and 27 Oct 2026 (the site's public repository), so check the live page for the current drawing.
+- **Data Products Studio (trainer):** the design-time box in the drawing is not going forward as a separate tool; data products are generated in Joule Studio through intent-based development.
 
 **System of record, system of context**
 - Classic ERP is a **system of record**: it stores business facts and enforces rules.
@@ -118,6 +120,7 @@ flowchart TB
 >   - Existing partners moved over automatically.
 >   - New specialisations come in October 2026 and new proficiency requirements in January 2027.
 > - So BTP is still the platform you provision in (the SAP BTP book). BAIP is the larger AI-centred package and brand around it.
+> - **Where the pieces run (trainer):** Joule Studio, Integration Suite and the identity services run in BTP; SAP AI Agent Hub runs in LeanIX; Business Data Cloud is provisioned from SAP for Me, outside the BTP cockpit; the SAP Knowledge Graph lives in HANA. One platform underneath, several cockpits. SAP Help now arranges its products by the five domains.
 
 - **SAP AI Agent Hub** is built on SAP LeanIX. SAP announced it for general availability in Q3 2026, included in the Business AI Platform at no additional charge.
   - It shows every agent, standard and custom, and lets you monitor or disable one.
@@ -202,9 +205,11 @@ flowchart TB
 - A model answers from patterns in its training data. Public SAP notes and community posts are in there; your company's own incidents and fixes are not.
 - Asked about something it never saw, it makes a confident best guess. A wrong but plausible guess is a **hallucination**.
 - **Retrieval-augmented generation (RAG)** fixes this the way you onboard a new hire: hand over the relevant documents first.
+  - The trainer's picture: asked for one phone number, you fail with no directory, you waste effort (and tokens) with the whole unsorted directory, and you answer fast with the half page that holds it. The retriever finds the half page; the generator reads it.
   - Store your documents as embeddings in a vector store, for example SAP HANA Cloud's vector engine.
   - At question time, retrieve the most relevant passages and give them to the model with the question.
 - Typical SAP uses: a leave agent that must follow the company leave policy, or an assistant that suggests fixes for recurring interface failures from past tickets.
+- **Two ways to build it in SAP:** no code, with the **Document Grounding** service of the generative AI hub (an API that stores, embeds and retrieves your documents), or pro code, with your own pipeline on SAP HANA Cloud's vector engine. Both are in [chapter 7](sap-ai-core-launchpad.md) and its tutorials.
 
 ```mermaid
 flowchart LR
@@ -279,6 +284,7 @@ print(prompt.splitlines()[1])
   - with a third-party hosted model, data is sent only for processing and is not stored by the provider
   - customers can opt out of SAP using their data to train SAP's own models
 - **Regional options:** SAP's EU AI Cloud (hosted in European data centres, aligned with the GDPR and the EU AI Act), SAP Sovereign Cloud, and SAP Sovereign Cloud On-Site.
+  - **Why sovereignty matters (trainer):** the leading models come from the US and China. If a government restricted exports of its models, customers elsewhere would be stranded, so Europe backs its own model makers (Mistral, Cohere) and SAP offers sovereign delivery, where the customer controls which models run and under whose rules.
 - The contract side (who answers for AI output) is in [chapter 6](responsible-ai-ethics-governance.md).
 
 **SAP's API policy and outside AI tools**
@@ -508,6 +514,7 @@ print(prompt.splitlines()[1])
   - Each works across SAP products (asset management, master data governance, Cloud ERP, field logistics) and outside data such as weather.
 - **How SAP builds it (the course):** co-innovation with a few customers per industry, often through **forward-deployed teams** that sit with the customer: an industry or process expert, someone deep in the platform, and a data specialist, backed by product teams at home.
   - Proven solutions later become standard.
+  - **Why the role exists now (trainer):** with AI, building a feature takes hours, not sprints, so the hard question became *what* to build. A forward-deployed team of three to five answers it by sitting with the customer, prototyping in days and feeding the product teams at home. Palantir made the role known; AI vendors and SAP now use it.
 
 - Both run on SAP's **agent-led toolchain**:
 
@@ -544,6 +551,7 @@ print(prompt.splitlines()[1])
   - **Jobs:** agentic work running within guardrails, traceable
   - **Develop:** building agents in Joule Studio
 - It complements SAP's application UIs, it does not replace them. SAP Fiori stays for stable, high-frequency processes.
+- **Hyper-personalisation (trainer):** like consumer AI apps, Joule Work is to keep a profile of you (role, preferences) and connectors to tools such as Outlook and your SAP accounts, so every conversation starts with that context. Voice input comes with it.
 - Example from the course: "which documents are waiting for my approval?" → details of the first one → "approve it" or "reject it with this comment", without opening the app.
 
 **Process layer: how agents are built**
@@ -568,6 +576,7 @@ print(prompt.splitlines()[1])
 
 **Platform layer: the managed agent runtime**
 - SAP supplies the "harness": security, observability (OpenTelemetry), tenant isolation, sandboxing and persistent memory. Planned: an agent sandbox, a skills registry and continuous agent evaluations.
+- **In BTP terms (trainer):** this is where most of BTP sits: Kyma and Kubernetes hosting, CI/CD, Cloud Identity Services, and the AI Core SDKs in Python, JavaScript and Java for pro-code agents.
 - Agents extend in four ways: tools through **MCP**, skills, pre- and post-execution hooks, and developer-defined extension points.
 - **Deployment options:** public cloud, private cloud, **SAP Sovereign Cloud** and **SAP Sovereign Cloud On-Site** (in the customer's chosen data centres).
 
@@ -618,6 +627,7 @@ print(prompt.splitlines()[1])
 
 - **SAP Knowledge Graph** is what Joule's agents read for business meaning. SAP's FAQ says direct access for custom agents is "under discussion".
   - The course called it unavailable for purchase on its own; this book did not confirm that.
+  - **The trainer's reason:** it is SAP's own grounding, a retrieval system over its process and data knowledge. Exposed as an API, any AI vendor could ground on it and sell "SAP AI" without SAP, so SAP keeps it inside its products.
   - Don't confuse it with the HANA Cloud knowledge graph engine, where you build your own graphs.
 
 **The new Joule Studio (SAP News, May 2026)**
@@ -679,6 +689,7 @@ print(prompt.splitlines()[1])
 - **Lecture 8 recording (Lecture 8 batch):** captions 0:02 to 3:00:19 read in full; the break, 1:17 to 1:27, has no teaching content.
   - **Screenshot (29 Nov 2026):** one frame, the North Star diagram at 14:20 (1.2). The Architecture Center is Apache-2.0, checked in its public repository on 29 Nov 2026.
   - The rest of the recording showed sap.com pages, SAP News graphics and slides. Those are SAP's copyright, not openly licensed, so they are not reproduced on this public site.
+  - **Review (8 Dec 2026), at your request:** captions re-read in full against this chapter and chapter 6. Added the trainer's remarks: what drives adoption (1.1a), Data Products Studio (1.2), where the platform's pieces run (1.3), the RAG picture and the two ways to build RAG (1.5), why sovereignty matters (1.7), why forward-deployed teams exist (A2), personalisation and the platform layer in BTP terms (A3), and why the Knowledge Graph stays closed (A4). No frame recaptured: the North Star diagram at 14:20 fills about 1,120 px of the 1080p frame, the size of the existing crop.
 - **Read in full on 20 Nov 2026 (Lecture 8 batch):**
   - SAP's AI-native North Star architecture (updated 23 Oct 2026), read by reading helpers:
     - the executive summary; the vision, user experience, process, foundation and platform layers

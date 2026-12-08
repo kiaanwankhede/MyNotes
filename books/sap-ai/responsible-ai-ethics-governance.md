@@ -206,6 +206,7 @@ In the course's words: SAP stands behind the service, not the answers.
 
 - **Lecture 14 recording (28 Nov 2026):** the anonymise vs pseudonymise examples and the advice to keep filters on in 6.7. SAP Help *Translation* read for the caution that translation sees unmasked data.
 - **Lecture 8 recording:** captions 2:31 to 2:54 (data residency, SAP's AI terms, the API policy, AI ethics, the EU AI Act, the bias demo) and 1:31 to 1:35 (accuracy) read in full.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter; nothing was missing.
 - **Read in full (downloaded with your approval):** the *SAP AI Ethics Handbook* (45 pages, version 5, May 2026, marked External); the *SAP AI Terms* v.8-2026, and the older v.5-2024 for comparison.
 - **Read in full on 20 Nov 2026:** SAP's Responsible AI page; SAP Help, *Orchestration* and *Input Filtering*; the European Parliament's *EU AI Act* page (by a reading helper).
 - **Read in full by a reading helper:** the Hogan Lovells note on the Digital Omnibus agreement (7 May 2026).
