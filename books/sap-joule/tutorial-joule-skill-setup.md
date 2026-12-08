@@ -201,5 +201,6 @@ flowchart LR
 - Tutorial source and screenshots: https://github.com/sap-tutorials/sap-build-process-automation (© SAP SE, licensed CC BY 4.0)
 - SAP Developer Center, *Build Your First Joule Skill in Joule Studio, Classic Edition*: https://developers.sap.com/group.joule-studio-first-skill.html
 - Mentors Pool course, Lecture 11 Part A (BT023) and Lecture 12 (BT025) recordings
+- SAP Help, *Using OData Destinations* (SAP Build guide): the authoritative list of the destination properties an action project needs (`sap.applicationdevelopment.actions.enabled`, `sap.processautomation.enabled`, `sap.build.usage`); from the course Drive's link list (BT060), checked 9 Dec 2026: https://help.sap.com/docs/build-service/build-service-guide/using-odata-destinations
 
 Previous: [The new Joule Studio: intent-based development, agents and extensions](joule-studio-intent-based.md) · Next: [Tutorial: Create action projects](tutorial-joule-action-projects.md)

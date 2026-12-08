@@ -573,7 +573,9 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - Or one **MCP server** exposing the same five as tools, attached once. SAP Help covers *Add MCP Servers to Your Joule Agent*.
 - Both work. The course recommends MCP as the better practice for related API sets; skills came first in Joule Studio, MCP support later.
 - The difference shows on big APIs. Creating a SuccessFactors user as a skill took one input and one hand mapping per field (3.4). An MCP server hands the agent the tool's schema, and the agent fills the fields itself.
+- **A tool, in SAP terms (course deck):** to an agent, an MCP tool is what a BAPI or an OData service is to a program: a name, a plain-English description and typed inputs and outputs. The agent reads the description to decide when to call it. The basics of MCP and a first server are in the [MCP book](../mcp/01-why-mcp-exists.md).
 - **Hosting an MCP server (Lecture 17, trainer):** the classic route, your own server as a Cloud Foundry app behind a destination, is now obsolete.
+  - That was the course's original three-phase plan (its MCP deck): understand MCP, deploy your server to a BTP subaccount, then register its URL as a destination flagged for Joule Studio and add it as an agent tool. Phases 2 and 3 were never taught; the route below replaced them.
   - The new route is an **MCP Server** artifact in SAP Integration Suite that wraps an existing API ([SAP AI 8.7](../sap-ai/tutorial-rag-grounding-genai-hub.md)).
 - **Why not just Integration Suite? (trainer, to a class question):** Integration Suite supplies and governs the APIs; Joule Studio adds the reasoning about which to call and when. Classic made you re-wrap each API as an action; the new Studio consumes the API artifact directly.
 
@@ -847,6 +849,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
   - Checked against SAP's tutorial *Use Joule Studio, Classic Edition with Document Grounding* (read 6 Dec 2026): the destinations and their property names match. The tutorial has no Simple/Advanced choice; the class tenant had one.
   - Not shown working in class: the grounded agent; every document analysis stayed in Error.
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 3:00 to 3:25 read in full: MCP hosting (3.6) and a learner's skill that Joule didn't pick, then answered with a wrong number (3.7). No frames: the skill was on a learner's screen.
+- **Course Drive, *01-what-is-an-mcp-server.html* (BT061), read in full on 9 Dec 2026, at your request:** an 18-slide Phase 1 deck. Its MCP basics are already in the MCP book; used here only for the BAPI analogy and the three-phase plan (3.6). Its list of SAP-related MCP servers and its claim of an ABAP ADT MCP server in Q2 2026 were not used; the ADT server has its own tutorial in the SAP AI book.
   - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's way of fixing routing from user screenshots (3.7).
 - **Lecture 11 (Part A, 4 h; Part B, 7 min) and Lecture 12 (3 h 11) recordings:** read in full (Lecture 11–12 batch). Sources of the connection steps, 3.4a, inputs and outputs, instructions, tools and export.
   - **Review on 29 Nov 2026:** Lecture 11 Part A captions 1:39:21 to 1:41:49 read again; the naming advice added to 3.4.
@@ -873,6 +876,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - Mentors Pool course, Lecture 15 recording (BT192)
 - Mentors Pool course, Lecture 16 recording (BT193)
 - Mentors Pool course, Lecture 17 recording (BT194)
+- Mentors Pool course Drive, *What is an MCP Server?* deck (BT061): the BAPI analogy and the three-phase plan in 3.6
 - SAP Business Accelerator Hub (SuccessFactors › User Management): https://api.sap.com
 - SAP Help, *What is Joule Studio, classic edition?*: https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/what-is-joule-studio-classic-edition
 - SAP Help, *Initial Setup and Prerequisites*: https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/initial-setup-and-prerequisites
