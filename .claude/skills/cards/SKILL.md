@@ -1,6 +1,6 @@
 ---
 name: cards
-description: Create or update the written flashcards for one chapter of the study notes (books/<book>/cards/<chapter>.md), from the chapter text only. Use when Hitesh types "/cards <book> <chapter>" or asks for cards for a chapter.
+description: Create or update the written flashcards for one chapter of the study notes (books/<book>/cards/<chapter>.md), from the chapter text only. Shows the draft cards first and writes the file only after Hitesh approves them. Use when Hitesh types "/cards <book> <chapter>" or asks for cards for a chapter.
 ---
 
 # Cards for one chapter
@@ -57,11 +57,13 @@ Written 8 Dec 2026 from sections 10.1 to 10.10.
 ## Steps
 
 1. Resolve the book and chapter. Read the chapter in full, and the existing cards file if there is one.
-2. Write the file.
-3. Check it with Python: count the `### ` headings; flag fronts over 120 characters, duplicate fronts, and cards with no bullets. Fix and re-run until clean.
-4. Reader check: `preview_start` with name `notes-site`, open the chapter, press Cards, and confirm the deck says "N written cards" and the first card is a written one. Reload the page first if the reader still shows the old count.
-5. Commit on a branch named `cards-<slug>-<chapter-id>` with the message `Cards: <book title> › <chapter title> (<N> cards)` and the session's commit trailer. Do not push: ask "Push the cards for <chapter> to main?" and push only on "Push" (fast-forward main, rebase on origin/main, push).
-6. Report in a few lines: the number of cards, the sections covered, and anything left out. The master sheet is not touched: cards are not a source item.
+2. **Draft the cards and show them in chat before writing anything.** List every card, numbered, as `front — back bullets — section`. For an update, mark each card as *kept*, *changed* or *new*, and list the cards you would remove. Add one line with the count and the sections covered.
+3. **Wait for feedback.** Hitesh may approve, drop cards by number, reword a question, ask for more on a section, or ask for fewer. Apply the feedback, show only the changed cards again if the changes were large, and go on only when he says the set is fine. Never write the file on your own judgement.
+4. Write the file with the approved set.
+5. Check it with Python: count the `### ` headings; flag fronts over 120 characters, duplicate fronts, and cards with no bullets. Fix and re-run until clean.
+6. Reader check: `preview_start` with name `notes-site`, open the chapter, press Cards, and confirm the deck says "N written cards" and the first card is a written one. Reload the page first if the reader still shows the old count.
+7. Commit on a branch named `cards-<slug>-<chapter-id>` with the message `Cards: <book title> › <chapter title> (<N> cards)` and the session's commit trailer. Do not push: ask "Push the cards for <chapter> to main?" and push only on "Push" (fast-forward main, rebase on origin/main, push).
+8. Report in a few lines: the number of cards, the sections covered, and anything left out. The master sheet is not touched: cards are not a source item.
 
 ## Not in scope
 
