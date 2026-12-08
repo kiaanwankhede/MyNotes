@@ -16,6 +16,7 @@
 - **Your role decides what you see.** A user with only the end-user role sees Conversations and Spaces, not Develop.
 - **Who runs it:** Joule Studio Classic is *customer-managed*: you provision Joule, subscribe services and run boosters in your own BTP subaccount (chapters 2 and 3).
   - The new Joule Work and Joule Studio follow an *SAP-managed* model: you provision through SAP for Me, and SAP runs the platform side.
+  - Connections to your systems are **formations** you create in SAP for Me; SAP wires the destinations behind them, so a generated workflow reaches the real S/4HANA without the setup Classic needed (trainer, Lecture 18).
   - That is the course's description; SAP was still moving customers over in Nov 2026.
 - **It is still pre-release.** SAP's own tutorials say so: features, screens and terms may change. Date what you learn.
 - The **C_JSD** certification tests this new Studio, not the classic one.
@@ -293,10 +294,13 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 ```
 
 - **Windows:** run these in *Command Prompt*, not PowerShell; most install errors in class came from PowerShell.
+- **Close any other n8n first.** A global install (`npm install -g n8n`, the video's route) runs on the same port, 5678, so `npm start` fails with *port already in use*. The project's own local n8n is the one the scripts wire to LiteLLM and the mock API (trainer).
+- You write no JavaScript: Node.js is only the package manager that runs n8n, instead of a Docker setup (trainer).
 - **The service key:** save it as `key.json` next to `package.json` (the repo ignores it in Git). In a subfolder it gives *no AI Core credential found*; unsaved, *Unexpected end of JSON input*.
 - Open `localhost:5678` and create the local owner account.
 - **n8n's own log in class:** its npm package is deprecated since v3, and the 2.x line gets only security fixes; n8n points to its Docker image instead.
 - For other errors, paste the message or a screenshot into an AI assistant; that solved most cases in class (trainer).
+- **n8n's assistant (Get Started):** it wants an AI provider. Choose the self-hosted, OpenAI-compatible option with LiteLLM's URL plus `/v1`, the key from `.env` and a model from `litellm.config.yaml`; or close the dialog, the workflows don't need it.
 
 ![VS Code with the course project (the folders aicore-handson, outbox, scripts and workflows with five JSON files, plus .env, key.json, litellm.config.yaml and package.json) and n8n in its browser pane: Personal → Workflows lists My workflow, 04 - AI agent explains a blocked invoice, 03 - Approve before release (human in the loop), 02 - Invoice exception triage (3-way match), 01 - Blocked invoice report and 00 - Error handler (writes error report), Published (the user name and project ID pixelated)](images/n8n-workflows-overview.png)
 
@@ -306,6 +310,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - After the trigger come AI, app-action, data-transformation, flow, core and human-review nodes.
 - **Execute step** runs one node and shows its input and output as a table, JSON or schema.
 - Logins live in n8n's **credentials**, never typed into a node (a note in the course workflow).
+- The community edition has no SAP nodes, only the general ones (OpenAI, Anthropic, Gemini, Telegram, Slack, Gmail and the rest); Joule Studio's n8n will add SAP nodes (trainer).
 
 ![A new workflow, What triggers this workflow?: Trigger manually, On app event, On a schedule, On webhook call, On form submission, When executed by another workflow, On chat message, and Other ways (workflow errors, file changes)](images/n8n-trigger-types.png)
 
@@ -328,6 +333,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 
 ![The 3-way match Code node (JavaScript, run once for each item): it reads the invoice, the PO item and the goods receipts, sets PRICE_TOLERANCE_PCT = 5 ("like the tolerance key PP in OMR6") and computes the price variance; input: goods receipts from the mock API; output: 13 rows with Invoice, Supplier, PurchaseOrder, Material, POPrice and InvoicePrice, such as PO price 18 against invoice price 19.8](images/n8n-three-way-match.png)
 
+- **Workflow 1's two branches (trainer):** the CSV and mail go to the person who works the invoices, so the report is in their inbox before they start. The totals branch is for escalation: above one amount notify a manager, above a higher one someone else.
 - **Human in the loop (workflow 3):** a *Wait* node pauses the run, for hours or days, until the approver clicks Approve or Reject in the email.
 
 ![The test form Request release of a blocked supplier invoice ("Accounts payable will review your request"): Supplier invoice, Your email (pixelated) and Why should it be released? ("the cost of goods have increased, please accept the revised price"), with Submit; behind it, the Release request form node listening for a test submission](images/n8n-release-form.png)
@@ -339,6 +345,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - **Chat model:** SAP AI Core through LiteLLM (`gpt-5-mini`). **Memory:** the last 10 messages; more memory keeps context but sends more tokens with every call.
 - **Tools:** four HTTP calls to the S/4HANA API: invoice, PO item, goods receipts, supplier. MCP tools attach the same way.
 - The class run stopped on a proxy connection error, so no answer was shown.
+- **Why AI here (trainer):** workflows 2 and 3 know five causes; an invoice can be blocked for a thousand, and the model reasons over whatever the tools return. This agent only answers. Add nodes after it, say release invoices below an amount when the supplier's reason holds, and it becomes autonomous.
 
 ![04 - AI agent explains a blocked invoice: Chat → AP assistant (AI Agent), with the Chat Model SAP AI Core model, Memory, and the tools Get … invoice, Get PO item, Get goods receipts and Get supplier, each an HTTP call to the mock API; the chat panel holds the question "Why is invoice 5105600302 blocked?" (the session ID pixelated)](images/n8n-ai-agent-workflow.png)
 
@@ -350,7 +357,10 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - **You check, you don't draw.** Joule Studio, n8n's assistant or a coding assistant generates the workflow from your intent; the trainer generated the course's workflows that way.
   - Open each node and check its input, output and rules, for example that the 5% tolerance is really there.
 - **Data:** a self-hosted n8n keeps data inside the company, except what AI nodes send to a model. Companies run it on their own cloud VM, or use n8n's cloud.
+  - A model reached through SAP AI Core counts as inside, under SAP's compliance; a provider's direct API key doesn't (trainer).
+- **Citizen developers (trainer):** automate one repetitive task of your own, get colleagues' feedback, then make it productive. Complex workflows stop at the PRD or specification and go to an n8n team (4.4).
 - **In the new Joule Studio,** pick the **n8n** tile or say "n8n workflow" in the intent; otherwise it may generate code instead. SAP Build Process Automation stays a separate product.
+  - The n8n editor is built into Joule Studio as a visual editor with fewer features than the full product. SAP's only n8n tutorial so far is an IT-ticket triage on developers.sap.com, and some beta tenants don't have n8n enabled yet (trainer, 6 Dec 2026).
 
 ## 4.9 Added by Claude, not from the sources
 
@@ -497,6 +507,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
   - how SAP computes intent fit
   - the Git hand-over for business users, which the course described as a coming update
 - **Lecture 18 recording (BT195, 6 Dec 2026):** captions 0:00 to 3:24 read in full; the break, about 1:20 to 1:48, went on learners' installs. Source of 4.8a.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's notes on formations (4.1), the port clash and n8n's assistant, the missing SAP nodes, workflow 1's branches, why AI in workflow 4, AI Core as inside, citizen developers and the built-in editor (4.8a). The 9 frames are already 1,300 wide.
   - 9 frames at 1080p: 2:08:30, 2:14:30, 2:16:30, 2:44:30, 2:53:30, 2:56:30, 3:01:30, 3:02:30 and 3:18:40 (4.8a). Pixelated: the trainer's name and email, local project and chat session IDs, and avatars.
   - Not shown: learners' screens during the installs, the AI Core key shared in the class chat, and the trainer's email.
   - Read on 7 Dec 2026: the course repository's `package.json` and README (Node.js 24 or later, n8n 2.50.7, the scripts and ports), and LiteLLM's *SAP Generative AI Hub* provider page.
