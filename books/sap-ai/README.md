@@ -14,6 +14,6 @@ Notes for an SAP consultant or developer on SAP's AI stack: SAP's AI strategy an
   * **AI Launchpad Tutorials (SAP Developer Center):** setting up the generative AI hub in SAP AI Launchpad and the SAP AI Core basic trial, in SAP's own words and screenshots
   * **Reference:** a glossary and the current facts (prices, quotas, dates) to re-check
 * New to AI? Read the LLM book's chapters 2 to 5 first (machine learning basics, how a language model answers, the model in practice, prompt engineering): [LLM book](../llm/ai-ml-deep-learning-genai.md). They moved there from this book on 8 Dec 2026.
-* Section numbers inside the chapters keep their original chapter numbers, so there are gaps where chapters were removed or moved out.
+* Section numbers follow the chapter's position in this list (renumbered on 8 Dec 2026 after chapters 2 to 5 moved out; older notes and the master's history may still quote the old numbers, four higher).
 * Reading paths for each role, across all three books, are on the [SAP BTP book's introduction](../sap-btp/README.md).
 * Anything not taught in the course is labelled **Added by Claude**, and every claim about the current state of an SAP product is web-checked and dated.

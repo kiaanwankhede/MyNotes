@@ -244,6 +244,7 @@ except ValidationError as e:
   - the scope, the expected behaviour and one or two example requests, in the same statement
   - for clarifying questions, measurable outcomes, such as "reduce manual review time per customer"
 - You can draft the statement with any AI assistant, then check it yourself before you paste it in.
+  - The trainer's routine: attach the task description, ask one assistant for the intent statement, have a second assistant critique it, and paste the corrected version.
 - **Keep it in scope.** SAP's tutorial warns that a more complex scenario takes longer to generate and test.
 
 ## 4.8 MCP servers, n8n workflows and classic skills
@@ -481,6 +482,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - **Lecture 10 recordings:**
   - Part B (BT022) read in full: the certification, the live build of an agent and an extension in the new Joule Studio, and questions
   - Part A (BT021) read in full; it ends when the hands-on exercise began, which was not recorded
+  - **Review (8 Dec 2026), at your request:** Part B re-read in full against this chapter. Added the trainer's two-assistant routine for the intent (4.7); the on-premise answer went to SAP AI 1.7. The 8 frames are already 1,300 wide; none recaptured.
 - **Read in full on 21 Nov 2026:** SAP Developer Center tutorials *Use Joule Studio to Create an HR Onboarding Assistant* and *Use Joule Studio to Extend the AP Invoice Agent using Agent Extensions*.
 - **Not used, by your decision:** the C_JSD practice-task file and the *Early access – Joule Studio 2* document from the course Drive.
 - **Screenshots (29 Nov 2026):** 8 frames from the Part B recording at 1080p: 39:52 and 40:12 (4.2); 44:35, 47:40 and 55:02 (4.3); 52:38 (4.5); 1:06:44 and 1:07:00 (4.6).

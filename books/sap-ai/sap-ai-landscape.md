@@ -275,6 +275,7 @@ print(prompt.splitlines()[1])
 > - **SAP's press release (May 2026):** customers that commit to moving the majority of their landscape to SAP Cloud ERP get access to "select AI scenarios".
 > - The 50% figure and the Max Success Plan appear in press reports, not in SAP's release. This book follows SAP's wording; check the current contract terms with SAP.
 > - **The trainer's reading:** the limit is commercial, not technical. SAP uses Joule as an incentive to move to the cloud; large customers raise it at renewal with their account executive, where rules can be relaxed.
+> - **Custom only (trainer, Lecture 10):** a BTP destination to an on-premise system still lets your own skills and agents read and change its data; SAP's standard agents and assistants are not offered for on-premise.
 
 **Where your data goes when SAP AI calls a partner model**
 - Partner LLMs usually run on a hyperscaler, not in SAP's own data centres. The data does leave SAP's landscape.
