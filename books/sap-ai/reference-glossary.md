@@ -8,8 +8,8 @@
 |---|---|---|
 | **HITL / HOTL / HIC** | Human in the loop, on the loop, in command: three levels of human oversight of AI | [6](responsible-ai-ethics-governance.md) |
 | **JWT** | JSON Web Token: the signed token a service returns after sign-in; some APIs need a user-specific one | [11](tutorial-translation-hub-python.md) |
-| **LLM** | Large language model | [4](llm-prompt-to-answer.md) |
-| **RAG** | Retrieval-augmented generation: look up documents, then let the model answer from them | [5](prompt-engineering.md), [SAP Joule 1](../sap-joule/joule-for-consultants.md) |
+| **LLM** | Large language model | [LLM 3](../llm/llm-prompt-to-answer.md) |
+| **RAG** | Retrieval-augmented generation: look up documents, then let the model answer from them | [LLM 5](../llm/prompt-engineering.md), [SAP Joule 1](../sap-joule/joule-for-consultants.md) |
 
 ## 60.2 Terms
 
@@ -22,7 +22,7 @@
 | **Generative AI hub** | The part of SAP AI Core that gives access to LLMs from several providers with one service key (extended plan) | [7](sap-ai-core-launchpad.md), [9](tutorial-genai-hub-python.md) |
 | **Orchestration (generative AI hub)** | One API call that runs grounding, templating, masking, filtering and the model as a pipeline | [12](tutorial-rag-grounding-genai-hub.md) |
 | **Resource group** | A partition of an SAP AI Core tenant that holds deployments; the course uses `default` | [7](sap-ai-core-launchpad.md), [9](tutorial-genai-hub-python.md) |
-| **Token (LLM)** | The piece of text a language model reads and writes; also the unit of cost | [4](llm-prompt-to-answer.md) |
+| **Token (LLM)** | The piece of text a language model reads and writes; also the unit of cost | [LLM 3](../llm/llm-prompt-to-answer.md) |
 | **Translation Hub** | SAP service for translating application texts and documents by API | [11](tutorial-translation-hub-python.md) |
 | **Vector engine** | SAP HANA Cloud's store for embeddings; finds the chunks nearest to a question | [12](tutorial-rag-grounding-genai-hub.md) |
 | **Prompt template** | A saved, versioned prompt (system, user, assistant parts and variables) in AI Launchpad's prompt management | [7](sap-ai-core-launchpad.md) |

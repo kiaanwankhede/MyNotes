@@ -16,8 +16,8 @@ flowchart LR
 
 | Phase | Where in these notes |
 |---|---|
-| Foundations | [Python](../python/01-setup-and-api-basics.md), [Pydantic](../pydantic/01-why-pydantic-and-basemodel.md), [LLM Ch 3](03-inside-the-model.md) |
-| Agents in pure Python | [Python Ch 3](../python/03-anatomy-of-an-agent.md), [LLM Ch 2](02-the-agentic-loop-in-pure-python.md) |
+| Foundations | [Python](../python/01-setup-and-api-basics.md), [Pydantic](../pydantic/01-why-pydantic-and-basemodel.md), [LLM Ch 2](ai-ml-deep-learning-genai.md), [Ch 3](llm-prompt-to-answer.md), [Ch 4](03-inside-the-model.md), [Ch 5](prompt-engineering.md) |
+| Agents in pure Python | [Python Ch 3](../python/03-anatomy-of-an-agent.md), [LLM Ch 6](02-the-agentic-loop-in-pure-python.md) |
 | LangChain | [Langchain book](../langchain/01-introduction-to-langchain.md) |
 | MCP, checkpointing, RAG | [MCP book](../mcp/01-why-mcp-exists.md), Langchain Ch 6, [Projects Ch 3](../projects/03-meridian-ai-learner.md) |
 | Production projects | [Projects book](../projects/01-cinebot.md) |
@@ -109,7 +109,7 @@ flowchart LR
     Q -- "predict a number or a risk" --> ML["classic ML<br/>forecasting, scoring"]
     Q -- "look at images or video" --> V["computer vision"]
     Q -- "read, write or talk" --> L["LLM call<br/>LLM book, Langchain"]
-    Q -- "take steps with tools" --> A["agent<br/>Python Ch 3, LLM Ch 2"]
+    Q -- "take steps with tools" --> A["agent<br/>Python Ch 3, LLM Ch 6"]
 ```
 
 - A developer's reading (*added by Claude*): many headline uses are forecasting or vision, not LLMs. The agent-shaped ones are support and voice agents, document review, research, knowledge search and code generation, which is what this course builds
@@ -262,4 +262,4 @@ quality       = passed / runs               # golden rule 4: fixed real test set
 - Tools: [NotebookLM features](https://workspaceupdates.googleblog.com/2025/03/new-features-available-in-notebooklm.html?m=1), [Gemini 2.5 Flash Image](https://developers.googleblog.com/en/introducing-gemini-2-5-flash-image/), [OpenClaw](https://openclaw.ai/)
 - Added by Claude: the 1.2 code, the "kind of AI" column and diagram in 1.4, 1.5, interview question 4
 
-Next: [Chapter 2, The agentic loop in pure Python](02-the-agentic-loop-in-pure-python.md)
+Next: [Chapter 2, AI, machine learning, deep learning and generative AI](ai-ml-deep-learning-genai.md)

@@ -1,10 +1,10 @@
-# Chapter 3: Inside the model
+# Chapter 4: Inside the model
 
 *Only what a Gen AI developer needs: what you pay for, why the model forgets, why it makes things up, how to steer it, and how to pick one.*
 
 ---
 
-## 3.1 Five terms
+## 4.1 Five terms
 
 ![Class whiteboard: an LLM turns input into output by predicting the next token; "ChatGPT is to AI what Google is to the internet"](images/whiteboard-llm-next-token-predictor.png)
 
@@ -65,7 +65,7 @@ cosine([1, 0], [0, 1])           # 0.0: unrelated
   - *Added by Claude:* mixture-of-experts models use only part of their parameters per token (Sarvam-105B uses about 9B, [Chapter 1](01-course-roadmap-and-prerequisites.md), 1.4), and frontier labs don't publish counts for models like GPT-4 or Claude, so treat quoted figures as guesses
 - **Context window sizes**, web-checked: GPT-5.5's API window is 1,050,000 tokens (the class's "1M"); GPT-5.4 mini's is 400K in total, of which at most 272K can be input. Windows aren't unlimited because longer windows cost more to run
 
-## 3.2 Stateless calls: why chats get expensive
+## 4.2 Stateless calls: why chats get expensive
 
 ```mermaid
 sequenceDiagram
@@ -99,9 +99,9 @@ sum(per_turn)                          # 10000
 - **Fixes:** trim or summarise old turns, cache the stable prefix (prompt caching), new thread per task
 - **Bigger window ≠ free:** costs more per call and loses detail in the middle (below)
 
-## 3.3 How the model was made, and what you can change
+## 4.3 How the model was made, and what you can change
 
-*Sections 3.3 to 3.6 are added by Claude from standard industry practice; the class covers the terms in 3.1 and 3.2.*
+*Sections 4.3 to 4.6 are added by Claude from standard industry practice; the class covers the terms in 4.1 and 3.2.*
 
 ```mermaid
 flowchart LR
@@ -115,12 +115,12 @@ flowchart LR
 |---|---|
 | Change behaviour or format fast | **Prompting** (+ few-shot) |
 | Answer from your/fresh documents with citations | **RAG** |
-| Take actions, live data, exact maths | **Tools** ([Chapter 2](02-the-agentic-loop-in-pure-python.md)) |
+| Take actions, live data, exact maths | **Tools** ([Chapter 6](02-the-agentic-loop-in-pure-python.md)) |
 | Consistent narrow format at scale, or a cheaper small model | **Fine-tuning** |
 
 - Try them in that order. Fine-tuning teaches **how** to answer, poorly **what** is true
 
-## 3.4 Steering generation
+## 4.4 Steering generation
 
 | Setting | Effect | Use |
 |---|---|---|
@@ -144,7 +144,7 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 - **T=0 is not guaranteed deterministic;** validate structured outputs anyway
 - Code: [Langchain Ch 3](../langchain/03-models-messages-and-parameters.md)
 
-## 3.5 Hallucination
+## 4.5 Hallucination
 
 - The model produces **plausible** text with no built-in fact check
 - Most likely on rare/recent facts, false premises, exact values (numbers, citations, names)
@@ -162,7 +162,7 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 > [!IMPORTANT]
 > **🏭 In production:** never let an unverified answer trigger an irreversible action; show sources; track a groundedness metric and re-run it on every prompt or model change.
 
-## 3.6 Choosing a model
+## 4.6 Choosing a model
 
 | Criterion | Ask |
 |---|---|
@@ -184,7 +184,7 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 - **Model tiers are different brains, priced by capability.** Web-checked: GPT-5.5 costs $5 / $30 per million tokens, GPT-5.4 mini $0.75 / $4.50. In Claude's line-up, Opus is the strongest and Haiku the fastest and cheapest. A cheap brain on a hard task fails
 - Keep the model id in config; re-run evals before switching (names and prices change every few months)
 
-## 3.7 Questions from the class
+## 4.7 Questions from the class
 
 <details class="qa"><summary>"If I flip between Sonnet and Opus in the same chat, will my context window keep shifting?"</summary>
 
@@ -198,7 +198,7 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 
 - Not quite. The mentor called it "a very, very wide understanding… if you want to create agents, this understanding is wrong": **we** control how it figures things out
 - An agent isn't magic. An email agent with no access to email is useless, like an intern without a laptop; and the brain matters: a small model such as Haiku fails a complex task
-- What is true: it is the brain + memory + tools picture ([Python Ch 3](../python/03-anatomy-of-an-agent.md)), run in a loop ([Chapter 2](02-the-agentic-loop-in-pure-python.md)) whose tools, prompt and limits you define
+- What is true: it is the brain + memory + tools picture ([Python Ch 3](../python/03-anatomy-of-an-agent.md)), run in a loop ([Chapter 6](02-the-agentic-loop-in-pure-python.md)) whose tools, prompt and limits you define
 
 </details>
 
@@ -220,7 +220,7 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 
 </details>
 
-## 3.8 Added by Claude, not from the sources
+## 4.8 Added by Claude, not from the sources
 
 - **Log `usage` on every call** and turn it into money with a function like `call_cost`; per-task cost is the number that matters
 - **Reasoning models bill their hidden thinking as output tokens**, the expensive kind
@@ -316,9 +316,11 @@ chat_input = sum((2 * k - 1) * msg_tokens for k in range(1, turns + 1))   # hist
 - **Class transcripts:** the teaching part of the 4 Jul (class 03) and 5 Jul (class 04) recordings, read in full on 2026-11-15; the after-class doubt sessions were left out by your choice
 - **Web-checked (2026-11-15):** GPT-5.5's 1,050,000-token window and GPT-5.4 mini's 400K window (272K input) and $0.75 / $4.50 pricing on OpenAI's model pages; GPT-5.5 standard API pricing ($5 / $30 per million, released 23 April 2026); Claude Opus 5.5 and Sonnet 5.5 context windows (1M) and older Sonnet 4.5 (200K)
 - **Not checked:** the tokenizer count on the whiteboard (tokenizer files blocked here)
-- 3.3 to 3.6 come from the 2026 review; their claims are standard practice, not re-tested in this pass
+- 4.3 to 4.6 come from the 2026 review; their claims are standard practice, not re-tested in this pass
 
 ---
+
+- *Renumbered 2026-12-08:* chapter 3 became chapter 4 (sections 3.x to 4.x) when the three AI-fundamentals chapters moved in from the SAP AI book
 
 ## Sources and further reading
 
@@ -328,6 +330,6 @@ chat_input = sum((2 * k - 1) * msg_tokens for k in range(1, turns + 1))   # hist
 - GPT-5.5 pricing: OpenAI's announcement, as reported in [this pricing breakdown](https://dev.to/hassann/gpt-55-pricing-full-breakdown-of-api-codex-and-chatgpt-costs-april-2026-14id) and [implicator.ai](https://www.implicator.ai/openai-gpt-5-5-by-the-numbers-higher-prices-disputed-benchmarks/); check [OpenAI pricing](https://openai.com/api/pricing/) for current rates
 - Claude context windows: [Claude Opus 5.5](https://platform.claude.com/docs/en/models/opus-5-5/overview), [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview), [release notes](https://platform.claude.com/docs/en/release-notes/overview)
 - Further reading: Liu et al., [Lost in the Middle](https://arxiv.org/abs/2307.03172) (2023); Ouyang et al., [InstructGPT](https://arxiv.org/abs/2203.02155) (2022)
-- Added by Claude: 3.3 to 3.6, 3.8, the code in 3.1, 3.2 and 3.4, the answers in 3.7, interview question 6
+- Added by Claude: 4.3 to 4.6, 4.8, the code in 4.1, 4.2 and 4.4, the answers in 4.7, interview question 6
 
-Previous: [Chapter 2](02-the-agentic-loop-in-pure-python.md) · Next: [Chapter 4, Glossary](04-glossary.md)
+Previous: [Chapter 3, Inside a large language model](llm-prompt-to-answer.md) · Next: [Chapter 5, Prompt engineering](prompt-engineering.md)

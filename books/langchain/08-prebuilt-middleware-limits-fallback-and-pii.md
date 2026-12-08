@@ -4,7 +4,7 @@
 
 **Why:** cost. An agent that makes 100 model calls in one run costs real money, and there was no built-in cap.
 
-- Same idea as the `max_turns` safeguard from the raw Python loop ([LLM book, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md)), formalised with better checks
+- Same idea as the `max_turns` safeguard from the raw Python loop ([LLM book, Chapter 6](../llm/02-the-agentic-loop-in-pure-python.md)), formalised with better checks
 - **Where to set the number** comes from domain knowledge, not a framework default. A web-search agent rarely needs more than 5 to 15 searches
 - **Why not tell the model "do not call more than twice"?** A model can ignore it, and it breaks when you swap the model. A limit in code is specific and dependable
 

@@ -461,7 +461,7 @@ Items marked *checked* were run with `fastmcp` 4.1.4. Check current documentatio
 <details class="qa"><summary>10. When would you build your own MCP client instead of using Claude Desktop?</summary>
 
 - When the agent runs inside your product, on a server, or with a model the desktop apps do not offer
-- *Stronger answer:* you then own the loop: tool filtering, approvals, retries, cost limits and tracing, the same harness concerns as [LLM Ch 2](../llm/02-the-agentic-loop-in-pure-python.md)
+- *Stronger answer:* you then own the loop: tool filtering, approvals, retries, cost limits and tracing, the same harness concerns as [LLM Ch 6](../llm/02-the-agentic-loop-in-pure-python.md)
 
 </details>
 

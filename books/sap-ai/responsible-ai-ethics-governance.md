@@ -6,7 +6,7 @@
 
 - A wrong unicorn picture for a child is harmless. A wrongly approved payment, a biased hiring shortlist or a false compliance answer costs money, people and trust.
 - SAP's CEO at Sapphire 2026: 80% accuracy may suffice for consumer AI, but it "is just not good enough" for business-critical work.
-- Models are probabilistic (chapter 4), so the answer is not a perfect model. It is a **system** around the model: rules, oversight, filters, grounding, monitoring and clear responsibility.
+- Models are probabilistic ([LLM book, chapter 3](../llm/llm-prompt-to-answer.md)), so the answer is not a perfect model. It is a **system** around the model: rules, oversight, filters, grounding, monitoring and clear responsibility.
 - Three sources of those rules, covered in this chapter:
 
 | Source | Binding on | Covered in |
@@ -438,4 +438,4 @@ flowchart LR
 - SAP Architecture Center, *Integration, Security, Ethics & Governance* (North Star): https://architecture.learning.sap.com/docs/ai-native-north-star-architecture/integration-security-ethics-governance
 - GitHub, *SAP Datasphere MCP server* (community, rahulsethi): https://github.com/rahulsethi/SAPDatasphereMCP
 
-Previous: [Prompt engineering: from zero-shot to grounded prompts](prompt-engineering.md) · Next: [SAP AI Core, the generative AI hub and SAP AI Launchpad](sap-ai-core-launchpad.md)
+Previous: [The SAP AI landscape: Autonomous Enterprise, AI North Star and the Business AI Platform](sap-ai-landscape.md) · Next: [SAP AI Core, the generative AI hub and SAP AI Launchpad](sap-ai-core-launchpad.md)

@@ -719,4 +719,4 @@ print(prompt.splitlines()[1])
 - The Register, *SAP U-turn brings AI features to ECC and on-prem S/4HANA* (May 2026): https://www.theregister.com/ai-ml/2026/05/13/sap-u-turn-brings-ai-features-to-ecc-and-on-prem-s/4hana/5239040
 - SAVIC, *SAP Joule Work for on-premise ECC and S/4HANA* (partner article, used only for the press-report view): https://www.savictech.com/insights/sap-joule-work-on-premise-ai-ecc-s4hana-2026/
 
-Previous: [SAP AI book introduction](README.md) · Next: [AI, machine learning, deep learning and generative AI](ai-ml-deep-learning-genai.md)
+Previous: [SAP AI book introduction](README.md) · Next: [Responsible AI: SAP's ethics policy, the EU AI Act and the AI Terms](responsible-ai-ethics-governance.md)

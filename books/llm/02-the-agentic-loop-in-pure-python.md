@@ -1,10 +1,10 @@
-# Chapter 2: The agentic loop in pure Python
+# Chapter 6: The agentic loop in pure Python
 
 *Every agent framework runs one small loop underneath. Write it once by hand and LangChain, LangGraph and CrewAI stop being magic.*
 
 ---
 
-## 2.1 The three facts the loop rests on
+## 6.1 The three facts the loop rests on
 
 - **The model is stateless.** It sees only the `messages` you send on this call, so the list is the agent's whole memory
 - **The model never runs code.** It returns a *request* (tool name plus JSON arguments); your code runs the function
@@ -18,7 +18,7 @@
 | `assistant` | The model's reply, **or** its `tool_calls` |
 | `tool` | A tool result, tagged with the `tool_call_id` it answers |
 
-## 2.2 Tool = plain function + schema
+## 6.2 Tool = plain function + schema
 
 ```python
 def get_weather(city: str) -> str:
@@ -46,7 +46,7 @@ get_weather_schema = {
 - With no matching tool, a good model answers in text instead of inventing a call
 - A model **may return several calls in one reply** (and sometimes wrong ones), so the loop must handle a list
 
-## 2.3 The loop
+## 6.3 The loop
 
 ```mermaid
 flowchart TD
@@ -126,7 +126,7 @@ flowchart LR
 - That n8n memory kept only the last 5 messages: a window, like `MAX_MESSAGES` in [Python Ch 3](../python/03-anatomy-of-an-agent.md)
 - Frameworks package exactly this. LangChain's docs list models and tools (Tavily among them); CrewAI's "role, goal and backstory" just generates the system prompt. "Every framework is just helping you create this thing"
 
-## 2.4 Hardening: never let bad model output crash the loop
+## 6.4 Hardening: never let bad model output crash the loop
 
 ```python
 def run_tool(call) -> str:
@@ -162,9 +162,9 @@ def run_tool(call) -> str:
 > - Run independent tool calls in parallel
 > - Gate risky tools (pay, email, delete) behind approval ([Langchain Ch 11](../langchain/11-runtime-and-human-in-the-loop.md))
 > - Keep error strings short: enough to self-correct, never stack traces or secrets
-> - Every turn resends the whole history, so trim or summarise long chats ([Chapter 3](03-inside-the-model.md))
+> - Every turn resends the whole history, so trim or summarise long chats ([Chapter 4](03-inside-the-model.md))
 
-## 2.5 How the class got here: from a keyword match to the model choosing
+## 6.5 How the class got here: from a keyword match to the model choosing
 
 ```mermaid
 flowchart LR
@@ -202,11 +202,11 @@ class Agent:
 > [!WARNING]
 > **Two bugs in `_05`, reproduced against a local fake OpenAI server:**
 > - **The weather schema it sends is mis-nested.** In `get_weather_schema`, `parameters` sits beside `function`, not inside it. *Tested:* the request carried a tool whose `function` held only `name` and `description`, so the model never saw the `city` parameter. The file's own `get_complete_weather_schema` is correct, but it isn't the one sent
-> - **Every call is run as `get_weather`.** *Tested:* for the capital question, `get_weather(**{"country": "Japan"})` raised `TypeError: got an unexpected keyword argument 'country'`. Dispatch by name, as `run_tool` in 2.4 does
+> - **Every call is run as `get_weather`.** *Tested:* for the capital question, `get_weather(**{"country": "Japan"})` raised `TypeError: got an unexpected keyword argument 'country'`. Dispatch by name, as `run_tool` in 6.4 does
 
-## 2.6 Project Zero in the terminal
+## 6.6 Project Zero in the terminal
 
-- `_06_project_zero_agent.py` wraps `run_agent` (2.3) in a chat. **One growing list is the whole memory:**
+- `_06_project_zero_agent.py` wraps `run_agent` (6.3) in a chat. **One growing list is the whole memory:**
 
 ```python
 def chat() -> None:
@@ -223,16 +223,16 @@ def chat() -> None:
     print(conversation_memory)                      # the memory, on exit
 ```
 
-- The folder's `output` file is that list after a real class chat (shown in 2.3): the model knew "Mayank" on turn 2 only because turn 1 was resent
+- The folder's `output` file is that list after a real class chat (shown in 6.3): the model knew "Mayank" on turn 2 only because turn 1 was resent
 - *Tested:* "Hi I am Mayank", then "who am I ?" was answered "You are Mayank." from the list
 
 > [!WARNING]
 > **`_06` crashes the first time the model asks for a tool.** A practice line builds `{"type": function, ...}` with no quotes, and `function` is not defined. *Tested:* the third question, about Tokyo's weather, raised `NameError: name 'function' is not defined`. Also:
 > - `get_currency` is defined twice; the second is just `pass`, so it returns `None` (tested). It is in `TOOLS_BY_NAME` but not in `TOOL_SCHEMAS`, so the model is never told it exists
 > - Leftovers to delete: `from email import message`, the `l1`/`l2` exercise, empty loops at module level, and `call_tools_async`, which isn't asynchronous
-> - Fix: use the 2.3 loop with `run_tool` from 2.4. *Tested:* the fixed version answered the weather question with the tool's result
+> - Fix: use the 6.3 loop with `run_tool` from 6.4. *Tested:* the fixed version answered the weather question with the tool's result
 
-## 2.7 The Streamlit app: three tools
+## 6.7 The Streamlit app: three tools
 
 - `_07_streamlit_app.py` runs the same loop behind a chat page
 
@@ -270,7 +270,7 @@ if user_input:
 - The calculator's filtered `eval` lets `9**9**9` hang the process ([Python Ch 1](../python/01-setup-and-api-basics.md), 1.4)
 - Run it: `uv run streamlit run _07_streamlit_app.py` (needs `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `OPENAI_API_KEY` in `.env`; the README says there is no offline stand-in)
 
-## 2.8 Questions from the class
+## 6.8 Questions from the class
 
 | Question | Answer |
 |---|---|
@@ -281,7 +281,7 @@ if user_input:
 | Is the system message required? | No. Optional, good practice |
 | Do all providers return the same structure? | No. OpenAI, Groq and Anthropic differ slightly |
 
-## 2.9 Added by Claude, not from the sources
+## 6.9 Added by Claude, not from the sources
 
 - **Dispatch by name, always.** Never assume the model called the tool you expected
 - **Validate arguments with Pydantic before running a tool** ([Pydantic Ch 5](../pydantic/05-validating-llm-output.md), 5.2)
@@ -372,13 +372,15 @@ for _ in range(max_turns):
 ## How this chapter was checked
 
 - **Class files run as written** against a local fake OpenAI server (`OPENAI_BASE_URL` pointed at it, so no code was changed), Python 3.13, `openai` 3.51.0, `streamlit` 1.67.0:
-  - `_01`: the keyword match and the mock answers shown in 2.5
+  - `_01`: the keyword match and the mock answers shown in 6.5
   - `_05`: the mis-nested schema seen in the recorded request; the capital question's three calls; `TypeError` when run as `get_weather`
   - `_06`: two plain turns, with the name remembered; `NameError` on the first tool call; `get_currency` returned `None`
-  - `_07`: driven with `streamlit.testing.v1.AppTest` for five inputs, results as stated in 2.7
-- **2.3, 2.4:** the loop and `run_tool` from the 2026 review (unknown tool, bad JSON, wrong argument and a raising tool each came back as `Error: ...`); re-run in this pass inside the fixed `_06`
-- **The n8n demo in 2.3** is described from the 5 Jul class transcript (teaching part, read in full 2026-11-15); n8n was not run here
+  - `_07`: driven with `streamlit.testing.v1.AppTest` for five inputs, results as stated in 6.7
+- **6.3, 6.4:** the loop and `run_tool` from the 2026 review (unknown tool, bad JSON, wrong argument and a raising tool each came back as `Error: ...`); re-run in this pass inside the fixed `_06`
+- **The n8n demo in 6.3** is described from the 5 Jul class transcript (teaching part, read in full 2026-11-15); n8n was not run here
 - **Not run:** a real model, the live currency API (blocked here)
+
+- *Renumbered 2026-12-08:* chapter 2 became chapter 6 (sections 2.x to 6.x) when the three AI-fundamentals chapters moved in from the SAP AI book
 
 ## Sources and further reading
 
@@ -386,6 +388,6 @@ for _ in range(max_turns):
 - Live-Class-2026, class 05 summary and transcription summary (the Questions from the class table; earlier batch)
 - Class recording's transcript, 5 Jul 2026 (uploaded by you; teaching part only)
 - [Streamlit: session state](https://docs.streamlit.io/develop/concepts/architecture/session-state), [app testing](https://docs.streamlit.io/develop/concepts/app-testing)
-- Added by Claude: 2.4 hardening, 2.9, the fixes in 2.5 and 2.6, interview question 5
+- Added by Claude: 6.4 hardening, 6.9, the fixes in 6.5 and 6.6, interview question 5
 
-Previous: [Chapter 1](01-course-roadmap-and-prerequisites.md) · Next: [Chapter 3, Inside the model](03-inside-the-model.md)
+Previous: [Chapter 5, Prompt engineering](prompt-engineering.md) · Next: [Chapter 7, Glossary](04-glossary.md)

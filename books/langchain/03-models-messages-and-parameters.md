@@ -2,7 +2,7 @@
 
 *The model is the agent's reasoning engine: how to create it, tune it, call it and read what it returns.*
 
-**Before this:** [LLM, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md) (the loop by hand), [Chapter 1](01-introduction-to-langchain.md) and [Chapter 2](02-langchain-family-and-harness-engineering.md).
+**Before this:** [LLM, Chapter 6](../llm/02-the-agentic-loop-in-pure-python.md) (the loop by hand), [Chapter 1](01-introduction-to-langchain.md) and [Chapter 2](02-langchain-family-and-harness-engineering.md).
 
 ## 3.1 The first model call
 
@@ -59,7 +59,7 @@ messages = [
 print(model.invoke(messages).content)     # pirate-flavoured: the system message steers the model
 ```
 
-- Roles match [LLM, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md)
+- Roles match [LLM, Chapter 6](../llm/02-the-agentic-loop-in-pure-python.md)
 - The chat model does **not** manage history. You pass the history in
 
 ### Why LangChain's one interface matters: the same question through three SDKs

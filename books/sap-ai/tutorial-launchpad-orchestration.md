@@ -46,7 +46,7 @@ flowchart LR
 - At **0**, both runs gave the same four sections with the same bullets.
 - At **0.5**, the main topics stayed the same but the details changed.
 - At **1**, much more changed between runs.
-- Choose the value from the business case, then defend it ([chapter 4.7](llm-prompt-to-answer.md)).
+- Choose the value from the business case, then defend it ([LLM chapter 3.7](../llm/llm-prompt-to-answer.md)).
 
 > [!TIP]
 > **💡 Added by Claude:** temperature 0 makes answers highly repeatable, not guaranteed identical. Model providers say small differences can remain even at 0. If you need the exact same output again, store it.
@@ -213,8 +213,8 @@ The class worked through SAP's exercise file. In your own words, the two parts w
 
 **SAP's AIG02 exercises, the whole path** (summarised in my words; the scenario is a facility-management company sorting its tenants' emails):
 
-1. **Build the prompt** in the prompt editor, one change per saved version, until it returns clean JSON with urgency, sentiment and categories from a fixed list ([5.6](prompt-engineering.md)).
-2. **Make it a template:** system rules, a user message with an email variable, hardening rules, then XML-style tags; save 1.0.0 to 3.0.0 ([5.4](prompt-engineering.md), [7.8](sap-ai-core-launchpad.md)).
+1. **Build the prompt** in the prompt editor, one change per saved version, until it returns clean JSON with urgency, sentiment and categories from a fixed list ([5.6](../llm/prompt-engineering.md)).
+2. **Make it a template:** system rules, a user message with an email variable, hardening rules, then XML-style tags; save 1.0.0 to 3.0.0 ([5.4](../llm/prompt-engineering.md), [7.8](sap-ai-core-launchpad.md)).
 3. **Add few-shot examples** for high, medium and low urgency (4.0.0), keep a good answer as an Assistant block (4.1.0), then move the examples into variables with defaults (5.0.0) ([7.7](sap-ai-core-launchpad.md)).
 4. **Orchestrate it:** select template 5.0.0, pseudonymise card numbers, emails, names and phone numbers, add input and output filters, delete the Assistant block, run, read the **Trace**, and save the configuration (8.3, 8.7, 8.8).
 5. **Compare models:** rank them on the leaderboard, try one in Chat from its model card, then run template 5.0.0 on two or three models and weigh the answers against the cost ([7.5](sap-ai-core-launchpad.md)).

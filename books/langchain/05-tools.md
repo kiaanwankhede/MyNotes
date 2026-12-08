@@ -2,7 +2,7 @@
 
 *Give the model hands: define tools, describe them well, and control what they see and return.*
 
-**This is the LangChain version of** the by-hand loop in [LLM, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md). Running example: CineBot (see [Chapter 4](04-structured-output.md)).
+**This is the LangChain version of** the by-hand loop in [LLM, Chapter 6](../llm/02-the-agentic-loop-in-pure-python.md). Running example: CineBot (see [Chapter 4](04-structured-output.md)).
 
 ## 5.1 Binding: making the model aware
 
@@ -866,7 +866,7 @@ def refund_policy() -> str:
 - **Could not run:** headless tools. The Python API is not in `langchain` 1.5.0
 - **Details by section** (moved here from the ✅ markers):
   - *5.6 Two names you cannot use: `config` and `runtime`:* Checked, and a refinement: `config` as a plain `str` argument defines fine and fails when called. **`runtime` as a plain `str` argument worked** (the call returned normally). What LangChain treats specially is a parameter **annotated as `ToolRuntime`**, which it hides from the model. Do not rely on a plain `runtime: str` working in other versions. Avoid both names
-  - *Two whiteboard sketches (`Langchain-2-Updated.pdf`):* Checked* in [LLM Ch 2](../llm/02-the-agentic-loop-in-pure-python.md): one tool use took **2 model calls**
+  - *Two whiteboard sketches (`Langchain-2-Updated.pdf`):* Checked* in [LLM Ch 6](../llm/02-the-agentic-loop-in-pure-python.md): one tool use took **2 model calls**
   - *Tools docs page merge (2026-11-15), on `langchain` 1.5.0, `langchain-core` 1.8.0, `langgraph` 1.2.22, with a scripted `GenericFakeChatModel` (no keys, no network):*
     - 5.4: a tool without type hints defined, with schema `{'x': {'title': 'X'}}`
     - 5.5: the dict `args_schema` showed its properties in `.args`. `invoke({"location": 5})` ran (no validation); the Pydantic schema raised `ValidationError`

@@ -399,7 +399,7 @@ if __name__ == "__main__":            # demo: runs on `uv run file.py` only
 | Is agent orchestration machine learning? | No. It is software design: which agent runs, in what order, with what data |
 | `uv` picked my Anaconda Python for the class files. What now? | The class files are standalone scripts: run them directly, or make one environment for the folder and activate it. Not one environment per file. To choose the Python, see `uv venv --python` ([Ch 1](01-setup-and-api-basics.md)) |
 
-*Source: `classes_transcription_summary/02`, Q&A. This answers the glossary term "vibe coding" ([LLM Ch 4](../llm/04-glossary.md)).*
+*Source: `classes_transcription_summary/02`, Q&A. This answers the glossary term "vibe coding" ([LLM Ch 7](../llm/04-glossary.md)).*
 
 *Rows from "Why did Copilot give two developers" on: the class 02 recording subtitles (28 Jun 2026).*
 

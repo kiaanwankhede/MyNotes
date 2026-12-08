@@ -1,4 +1,4 @@
-# Prompt engineering: from zero-shot to grounded prompts
+# Chapter 5: Prompt engineering: from zero-shot to grounded prompts
 
 *Modern models are smart enough that most "prompt tricks" no longer matter. The few techniques that still do are about being specific, showing an example, and giving the model the facts it lacks.*
 
@@ -104,10 +104,10 @@ flowchart TD
   - **No chat:** when a program reads the answer, allow only the agreed output, with no greetings or explanations.
   - **Missing values:** say what to write when the input lacks a value, such as `Unknown`, so the model doesn't guess.
   - Put these rules under a clear heading such as **IMPORTANT**, apart from the task.
-- These rules reduce prompt injection but can't stop it alone. An input filter with prompt-attack detection is the second layer ([chapter 6.7](responsible-ai-ethics-governance.md)).
+- These rules reduce prompt injection but can't stop it alone. An input filter with prompt-attack detection is the second layer ([chapter 6.7](../sap-ai/responsible-ai-ethics-governance.md)).
 
 - **In Joule Studio** the agent's instructions play the role of the system prompt; put guardrails such as "read-only, never delete data" in the first instruction blocks, not in additional context.
-- **Messages in a stored template:** system (rules), user (question), assistant (a sample answer, which makes it one-shot or few-shot) and variables. How to build and version one in SAP AI Launchpad: [chapter 7.7](sap-ai-core-launchpad.md).
+- **Messages in a stored template:** system (rules), user (question), assistant (a sample answer, which makes it one-shot or few-shot) and variables. How to build and version one in SAP AI Launchpad: [SAP AI chapter 7.7](../sap-ai/sap-ai-core-launchpad.md).
 
 ## 5.5 ReAct: reason, then act
 
@@ -180,7 +180,7 @@ except json.JSONDecodeError:
 
 ✅ *Verified: run with Python 3 (details at the end).*
 
-**Refine in small steps** (SAP's AIG02 exercise 1, in short). Turn a free-text answer into data a program can read, one change at a time, and save each step as a version ([chapter 7.8](sap-ai-core-launchpad.md)):
+**Refine in small steps** (SAP's AIG02 exercise 1, in short). Turn a free-text answer into data a program can read, one change at a time, and save each step as a version ([SAP AI chapter 7.8](../sap-ai/sap-ai-core-launchpad.md)):
 
 | Step | Prompt change | Problem it removes |
 |---|---|---|
@@ -414,10 +414,10 @@ Grounded Q&A  specific SAP terms · context · compare · ask for evidence · it
 
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
-- **Write and test prompts:** [Prompt LLMs in the generative AI hub in SAP AI Core & Launchpad](tutorial-ai-core-generative-ai.md)
-- **Save prompts as reusable templates:** [Leveraging Prompt Registry for Seamless Orchestration](tutorial-ai-core-genaihub-prompt-registry.md)
-- **Measure whether a prompt got better:** [Generative AI Custom Evaluation - Quickstart](tutorial-ai-core-genaihub-evaluation.md)
-- **Let SAP refine a prompt for you:** [Prompt optimization](tutorial-ai-core-genaihub-prompt-optimization.md), then [Prompt Optimization with Tool Calling](tutorial-prompt-optimization-tool-calling.md)
+- **Write and test prompts:** [Prompt LLMs in the generative AI hub in SAP AI Core & Launchpad](../sap-ai/tutorial-ai-core-generative-ai.md)
+- **Save prompts as reusable templates:** [Leveraging Prompt Registry for Seamless Orchestration](../sap-ai/tutorial-ai-core-genaihub-prompt-registry.md)
+- **Measure whether a prompt got better:** [Generative AI Custom Evaluation - Quickstart](../sap-ai/tutorial-ai-core-genaihub-evaluation.md)
+- **Let SAP refine a prompt for you:** [Prompt optimization](../sap-ai/tutorial-ai-core-genaihub-prompt-optimization.md), then [Prompt Optimization with Tool Calling](../sap-ai/tutorial-prompt-optimization-tool-calling.md)
 
 ## Practice
 
@@ -443,6 +443,8 @@ Grounded Q&A  specific SAP terms · context · compare · ask for evidence · it
 - **SAP's AIG02 exercise book (29 Nov 2026):** read in full (96 pages; master row BT085). Its steps and tips are in my own words in 5.2, 5.4 and 5.6; its prompts and emails are not reproduced.
 - **Run with Python 3.12.10, standard library only (29 Nov 2026):** the tagged-template snippet in 5.6 prints the five tag names, parses the clean reply and rejects the fenced reply and the unknown label.
 
+- **Moved on 8 Dec 2026** from the SAP AI book (its chapter 5) to this book as chapter 5. Section numbers unchanged; links to the SAP AI chapters now cross books.
+
 ## Sources and further reading
 
 - Mentors Pool course, Lecture 7 recording (BT018); course Drive: *Prompt Engineering* deck (BT051), *Joule for Consultant.pptx* (BT055), *J4C Hands On* (BT069)
@@ -454,4 +456,4 @@ Grounded Q&A  specific SAP terms · context · compare · ask for evidence · it
 - Yao et al., *ReAct: Synergizing Reasoning and Acting in Language Models* (2022): https://arxiv.org/abs/2210.03629
 - SAP Learning, AIG02 *Solving Your Business Problems Using Prompts and LLMs in SAP Generative AI Hub*, exercises and solutions (course version 11), from the course Drive (BT085). Summarised in my own words; nothing reproduced.
 
-Previous: [Inside a large language model: from prompt to answer](llm-prompt-to-answer.md) · Next: [Responsible AI: SAP's ethics policy, the EU AI Act and the AI Terms](responsible-ai-ethics-governance.md)
+Previous: [Chapter 4, Inside the model](03-inside-the-model.md) · Next: [Chapter 6, The agentic loop in pure Python](02-the-agentic-loop-in-pure-python.md)

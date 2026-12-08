@@ -779,4 +779,4 @@ uv run python app.py           # always the project's .venv
 - Framework landscape: [Choosing an agent framework in late 2026 (Developers Digest)](https://www.developersdigest.tech/blog/choosing-an-agent-framework-late-2026), [Python AI agent frameworks: the 2026 comparison (Uvik)](https://uvik.net/python-ai-agent-frameworks/)
 - Sections 1.10, the "In production" boxes and the senior interview questions are added by Claude and are not from the course sources. So are: the key-leak steps in 1.4, the measured framework time in 1.5, the `find_lines` fix in 1.7, the cache rules in 1.8, the workflow-or-agent rule in 1.9, and interview questions 9–14
 
-Previous: [LLM, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md) · Next: [Chapter 2, LangChain family and harness engineering](02-langchain-family-and-harness-engineering.md)
+Previous: [LLM, Chapter 6](../llm/02-the-agentic-loop-in-pure-python.md) · Next: [Chapter 2, LangChain family and harness engineering](02-langchain-family-and-harness-engineering.md)

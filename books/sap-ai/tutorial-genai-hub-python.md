@@ -169,7 +169,7 @@ print(response.usage.total_tokens, "tokens")
 
 ![A notebook cell, Listing Deployments & Using a Deployment ID: chat.completions.create(deployment_id="…", messages=messages) with a system and a user message, answered in 14.2 s; the deployment ID and the response ID are pixelated](images/aicore-deployment-id-call.png)
 
-- `role` values: **system** sets the rules, **user** asks, **assistant** holds earlier answers for multi-turn context ([prompt engineering](prompt-engineering.md)).
+- `role` values: **system** sets the rules, **user** asks, **assistant** holds earlier answers for multi-turn context ([prompt engineering](../llm/prompt-engineering.md)).
 - The response also carries `content_filter_results`: the hub's safety filter verdicts for each answer.
 
 ## 9.4 The Responses API and typed answers
@@ -298,7 +298,7 @@ vector = e.data[0].embedding
 print(len(vector))          # 1536 in the course run
 ```
 
-- Similar meanings give vectors that are close together. That powers semantic search, duplicate-ticket detection, classification and RAG ([Prompt engineering](prompt-engineering.md), grounded prompts).
+- Similar meanings give vectors that are close together. That powers semantic search, duplicate-ticket detection, classification and RAG ([Prompt engineering](../llm/prompt-engineering.md), grounded prompts).
 - Store the vectors in a vector store, for example the SAP HANA Cloud vector engine, and search them before you prompt.
 
 ## 9.8 When it fails

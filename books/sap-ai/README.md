@@ -6,14 +6,14 @@ Notes for an SAP consultant or developer on SAP's AI stack: SAP's AI strategy an
 * Every lecture and file is tracked in `master/master.xlsx` with IDs starting `BT`.
 * One of three SAP books made from that course: [SAP BTP](../sap-btp/cloud-computing-service-models.md), **SAP AI** (this book) and [SAP Joule](../sap-joule/joule-for-consultants.md). A link into another book names it, for example *SAP Joule 3.3*.
 * Laid out by concept, in study order, not by lecture:
-  * **SAP AI:** SAP's AI strategy, platform and careers
-  * **AI Fundamentals:** how machine learning and large language models work, and prompting
+  * **SAP AI:** SAP's AI strategy and platform
   * **Responsible AI:** ethics, regulation and SAP's AI terms
   * **SAP AI Core and AI Launchpad:** where SAP's models run, workspaces and resource groups, the model library, prompt editor and management, rate limits and cost, and a hands-on orchestration pipeline built in AI Launchpad
   * **SAP AI Services: Hands-On:** Python code that calls the generative AI hub, SAP Document AI and SAP Translation Hub, and RAG with SAP HANA Cloud or AI Launchpad grounding
-  * **AI Core Tutorials (SAP Developer Center):** one page per SAP tutorial for SAP AI Core, in SAP's own words and screenshots (CC BY 4.0): setup, the generative AI hub and orchestration, evaluation and prompt optimization, tabular AI, classic ML, and ABAP with ISLM (chapters 13 to 57)
-  * **AI Launchpad Tutorials (SAP Developer Center):** setting up the generative AI hub in SAP AI Launchpad and the SAP AI Core basic trial, in SAP's own words and screenshots (chapters 58 and 59)
+  * **AI Core Tutorials (SAP Developer Center):** one page per SAP tutorial for SAP AI Core, in SAP's own words and screenshots (CC BY 4.0): setup, the generative AI hub and orchestration, evaluation and prompt optimization, tabular AI, classic ML, and ABAP with ISLM
+  * **AI Launchpad Tutorials (SAP Developer Center):** setting up the generative AI hub in SAP AI Launchpad and the SAP AI Core basic trial, in SAP's own words and screenshots
   * **Reference:** a glossary and the current facts (prices, quotas, dates) to re-check
-* New to AI? The AI Fundamentals chapters (3 to 5) can be read before the SAP AI chapters (1 and 2).
+* New to AI? Read the LLM book's chapters 2 to 5 first (machine learning basics, how a language model answers, the model in practice, prompt engineering): [LLM book](../llm/ai-ml-deep-learning-genai.md). They moved there from this book on 8 Dec 2026.
+* Section numbers inside the chapters keep their original chapter numbers, so there are gaps where chapters were removed or moved out.
 * Reading paths for each role, across all three books, are on the [SAP BTP book's introduction](../sap-btp/README.md).
 * Anything not taught in the course is labelled **Added by Claude**, and every claim about the current state of an SAP product is web-checked and dated.

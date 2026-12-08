@@ -2,7 +2,7 @@
 
 *MCP gives a model no new intelligence. It gives every AI app one standard way to reach the same tools.*
 
-**Before this:** how tool calling works. See [Langchain, Chapter 5](../langchain/05-tools.md) (binding) and [LLM, Chapter 2](../llm/02-the-agentic-loop-in-pure-python.md) (the loop by hand). MCP is taught here **independent of any framework**. How LangChain uses it is in the Langchain book.
+**Before this:** how tool calling works. See [Langchain, Chapter 5](../langchain/05-tools.md) (binding) and [LLM, Chapter 6](../llm/02-the-agentic-loop-in-pure-python.md) (the loop by hand). MCP is taught here **independent of any framework**. How LangChain uses it is in the Langchain book.
 
 ## 1.1 From black box to hands
 

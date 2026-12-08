@@ -42,7 +42,7 @@ class Chatbot:
         return answer
 ```
 
-- Its `Agent` adds a `tools` dict and picks a tool by **keyword match**, a placeholder the class replaces with the model choosing ([LLM Ch 2](../llm/02-the-agentic-loop-in-pure-python.md), 2.5)
+- Its `Agent` adds a `tools` dict and picks a tool by **keyword match**, a placeholder the class replaces with the model choosing ([LLM Ch 6](../llm/02-the-agentic-loop-in-pure-python.md), 2.5)
 - The class's picture of the model on its own: a **"Ghajini brain"**, after the film hero who has no short-term memory. It forgets everything between calls
 - A **chatbot** is a wrapper around the model: system instructions plus the previous messages. Whether it keeps memory is up to you
   - In that sense ChatGPT and Claude are **agents**, not just models: they run memory and tools around one
@@ -230,9 +230,9 @@ def call_tool_safely(name: str, raw_arguments: dict):
 ```
 
 - **`_13`:** three tools: currency (real API), weather (sample data), calculator (Chapter 1's filtered `eval`)
-- The same build continues in Weekend 02's **Project Zero**, up to a real loop and a Streamlit app ([LLM Ch 2](../llm/02-the-agentic-loop-in-pure-python.md), 2.5–2.7)
+- The same build continues in Weekend 02's **Project Zero**, up to a real loop and a Streamlit app ([LLM Ch 6](../llm/02-the-agentic-loop-in-pure-python.md), 2.5–2.7)
 - **`_14`:** names the memory out loud: *"Memory, in every agent you'll ever build, is a Python list"* of `{"role", "content"}` dicts
-- The agent still doesn't **decide** which tool to use; `use_tool(...)` is called by your code. The model choosing is the agentic loop ([LLM Ch 2](../llm/02-the-agentic-loop-in-pure-python.md))
+- The agent still doesn't **decide** which tool to use; `use_tool(...)` is called by your code. The model choosing is the agentic loop ([LLM Ch 6](../llm/02-the-agentic-loop-in-pure-python.md))
 - *Tested:* `use_tool("convert_currency", amount=100, from_currency="usd", to_currency="inr")` normalised the codes to `USD`/`INR` and converted; `amount=-5` with `"xyz"` was rejected with 2 validation errors before the tool ran; an unknown tool name returned `No tool named 'send_email'`
 
 ### What the class agent still lacks
@@ -243,7 +243,7 @@ The class `Agent` teaches the parts but has gaps that real agents must close. Th
 |---|---|---|
 | System prompt | stored, never sent (tested: no `system` message in `messages`) | always first message; versioned, tested |
 | Memory | grows forever | per user/thread; trimmed or summarised; persisted in a database table or a memory service such as mem0 (class 04) |
-| Tool choice | your code decides | the **model** decides via schemas ([LLM Ch 2](../llm/02-the-agentic-loop-in-pure-python.md)) |
+| Tool choice | your code decides | the **model** decides via schemas ([LLM Ch 6](../llm/02-the-agentic-loop-in-pure-python.md)) |
 | Tool results | not in memory (tested: the `_14` transcript held only the user and assistant turns) | saved as `tool` messages |
 | Tool errors | raise, stop the run (tested: a bad calculator expression raised `ValueError` out of `use_tool`) | caught, returned as text |
 | Provider failure | silent fallback, which also drops the history (tested: the fake sees only the last question) | timeouts, retries on 429/5xx, clear error |

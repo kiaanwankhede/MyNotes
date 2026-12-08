@@ -26,8 +26,11 @@
    "folder": "books/llm",
    "chapters": [
     "Course roadmap and prerequisites",
-    "The agentic loop in pure Python",
+    "AI, machine learning, deep learning and generative AI",
+    "Inside a large language model: from prompt to answer",
     "Inside the model",
+    "Prompt engineering: from zero-shot to grounded prompts",
+    "The agentic loop in pure Python",
     "Glossary"
    ]
   },
@@ -100,13 +103,9 @@
   },
   "SAP AI": {
    "folder": "books/sap-ai",
-   "sections": ["SAP AI", "AI Fundamentals", "Responsible AI", "SAP AI Core and AI Launchpad", "SAP AI Services: Hands-On", "AI Core Tutorials: Setup", "AI Core Tutorials: Generative AI Hub and Orchestration", "AI Core Tutorials: Evaluation and Prompt Optimization", "AI Core Tutorials: Tabular AI", "AI Core Tutorials: Classic ML on SAP AI Core", "AI Core Tutorials: ABAP and ISLM", "AI Launchpad Tutorials", "Reference"],
+   "sections": ["SAP AI", "Responsible AI", "SAP AI Core and AI Launchpad", "SAP AI Services: Hands-On", "AI Core Tutorials: Setup", "AI Core Tutorials: Generative AI Hub and Orchestration", "AI Core Tutorials: Evaluation and Prompt Optimization", "AI Core Tutorials: Tabular AI", "AI Core Tutorials: Classic ML on SAP AI Core", "AI Core Tutorials: ABAP and ISLM", "AI Launchpad Tutorials", "Reference"],
    "chapters": [
     "The SAP AI landscape: Autonomous Enterprise, AI North Star and the Business AI Platform",
-    "SAP AI certifications, roles and staying current",
-    "AI, machine learning, deep learning and generative AI",
-    "Inside a large language model: from prompt to answer",
-    "Prompt engineering: from zero-shot to grounded prompts",
     "Responsible AI: SAP's ethics policy, the EU AI Act and the AI Terms",
     "SAP AI Core, the generative AI hub and SAP AI Launchpad",
     "Hands-on: Build an orchestration pipeline in SAP AI Launchpad",
