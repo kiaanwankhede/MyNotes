@@ -54,6 +54,12 @@ Every chapter in every book follows this. The reader (`index.html`) and GitHub b
 - Headings, bullets, table rows and callouts are all highlightable. "★ Marked only" shows just the highlighted lines under their headings.
 - **My highlights page** (`#highlights`, also in the chapter menu and the ⚙ panel): every highlight across all books, grouped by book and chapter, with search, book filter, Open in chapter, Remove and Copy all. Chapter titles come from `SUMMARY.md`, so keep titles and file names there accurate.
 
+## Flashcards (reader feature, made on request)
+- The 🃏 Cards button builds a deck for the chapter from its interview Q&As, the glossary terms and the current-facts rows that point to it. Nothing to do per chapter.
+- A chapter can also have **written cards**: `books/<book>/cards/<chapter-id>.md`, made with the `/cards <book> <chapter>` skill. The reader shows them first, as "Written", and the counts page (#lines) shows how many each chapter has.
+- Format: a `# Cards: <chapter title>` heading, a `Written <date> from sections …` line, then one `### <question> <!-- <section> -->` heading per card with the answer as 1 to 4 bullets. The front text is the card's key, so progress is kept as long as the question wording stays.
+- Cards come from the chapter text only. Never copy a question from the interview corner (it is already a card), never add facts the chapter doesn't have.
+
 ## Project chapters (Projects book)
 Project chapters use a write-up shape instead of the lesson shape:
 - Title, italic one-line subtitle, then a `> [!NOTE]` **📍 Project card**: Problem, Stack, You practise, Status (honest: class example / run locally / deployed), Level and time to rebuild, Builds on

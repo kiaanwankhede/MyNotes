@@ -314,7 +314,7 @@ function loadBook(b){
     });
     b.chapters=chs;
     var real=chs.filter(function(c){return !c.divider});
-    return Promise.all(real.map(function(c){return getText('books/'+b.slug+'/'+c.file).then(function(md){c.md=md;c.written=!!md&&md.indexOf('_Not written yet._')<0;});}));
+    return Promise.all(real.map(function(c){return Promise.all([getText('books/'+b.slug+'/'+c.file),getText('books/'+b.slug+'/cards/'+c.id+'.md')]).then(function(r){c.md=r[0];c.written=!!r[0]&&r[0].indexOf('_Not written yet._')<0;c.cardsMd=r[1]||'';});}));
   }).then(function(){return getText('books/'+b.slug+'/README.md')}).then(function(intro){b.intro=intro;return b});
   return b.loading;
 }
@@ -360,30 +360,30 @@ function chs(n){ return n+' chapter'+(n===1?'':'s'); }
 function doneLoad(){ return (window.HL&&HL.doneMap)?HL.doneMap():{}; }   /* ticks live with the highlights (highlights.js), synced through the private repo */
 window.linesRefresh=function(){ if(location.hash!=='#lines') return; var m=doneLoad(); document.querySelectorAll('.lines input[data-k]').forEach(function(x){ x.checked=!!m[x.getAttribute('data-k')]; }); linesTotals(); };
 function linesPage(){
-  var rows='', all=0, allN=0, done=doneLoad();
+  var rows='', all=0, allN=0, allC=0, done=doneLoad();
   SHELVES.forEach(function(sh,si){
     var bs=BOOKS.filter(function(b){return (b.shelf||'Other')===sh}); if(!bs.length) return;
-    var st=0, sn=0;
+    var st=0, sn=0, stc=0;
     bs.forEach(function(b){
-      var bt=0, bn=0, k=0;
+      var bt=0, bn=0, bc=0, k=0;
       (b.chapters||[]).forEach(function(c){
         if(c.divider) return; k++;
-        var n=c.written?linesOf(c.md):0, key=hashFor(b.slug,c.id), on=c.written&&!!done[key];
+        var n=c.written?linesOf(c.md):0, wc=c.written?cdWrittenCount(c):0, key=hashFor(b.slug,c.id), on=c.written&&!!done[key];
         rows+='<tr'+(c.written?' data-k="'+key+'" data-n="'+n+'" data-b="'+b.slug+'" data-s="'+si+'"':'')+(on?' class="done"':'')+'>'
           +'<td class="ck">'+(c.written?'<input type="checkbox" data-k="'+key+'"'+(on?' checked':'')+' aria-label="Mark '+esc(c.title)+' as done">':'')+'</td>'
-          +'<td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td><a href="#'+key+'">'+k+'. '+esc(c.title)+'</a>'+(c.written?'':' <em>(not written yet)</em>')+'</td><td class="n">'+(c.written?fmtN(n):'—')+'</td></tr>';
-        if(c.written){ bt+=n; bn++; }
+          +'<td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td><a href="#'+key+'">'+k+'. '+esc(c.title)+'</a>'+(c.written?'':' <em>(not written yet)</em>')+'</td><td class="n">'+(c.written?fmtN(n):'—')+'</td><td class="n">'+(wc?fmtN(wc):'—')+'</td></tr>';
+        if(c.written){ bt+=n; bn++; bc+=wc; }
       });
-      rows+='<tr class="sub" data-tb="'+b.slug+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td>Book total ('+chs(bn)+')</td><td class="n">'+fmtN(bt)+'<small class="dl"></small></td></tr>';
-      st+=bt; sn+=bn;
+      rows+='<tr class="sub" data-tb="'+b.slug+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td>Book total ('+chs(bn)+')</td><td class="n">'+fmtN(bt)+'<small class="dl"></small></td><td class="n">'+fmtN(bc)+'</td></tr>';
+      st+=bt; sn+=bn; stc+=bc;
     });
-    rows+='<tr class="sec" data-ts="'+si+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>All books</td><td>Section total ('+chs(sn)+')</td><td class="n">'+fmtN(st)+'<small class="dl"></small></td></tr>';
-    all+=st; allN+=sn;
+    rows+='<tr class="sec" data-ts="'+si+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>All books</td><td>Section total ('+chs(sn)+')</td><td class="n">'+fmtN(st)+'<small class="dl"></small></td><td class="n">'+fmtN(stc)+'</td></tr>';
+    all+=st; allN+=sn; allC+=stc;
   });
-  rows+='<tr class="tot"><td class="ck"></td><td>All sections</td><td>All books</td><td>Grand total ('+chs(allN)+')</td><td class="n">'+fmtN(all)+'<small class="dl"></small></td></tr>';
-  return '<div class="lines"><h1>Chapters and line counts</h1>'+linesTabs()+'<div class="lpanel" data-panel="list"'+(linesTab()==='list'?'':' hidden')+'><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page. Tick a chapter when you finish it. Ticks sync across your devices with your highlights (\u2699 settings); without a sync token they stay in this browser.</p>'
+  rows+='<tr class="tot"><td class="ck"></td><td>All sections</td><td>All books</td><td>Grand total ('+chs(allN)+')</td><td class="n">'+fmtN(all)+'<small class="dl"></small></td><td class="n">'+fmtN(allC)+'</td></tr>';
+  return '<div class="lines"><h1>Chapters and line counts</h1>'+linesTabs()+'<div class="lpanel" data-panel="list"'+(linesTab()==='list'?'':' hidden')+'><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page. Tick a chapter when you finish it. Ticks sync across your devices with your highlights (\u2699 settings); without a sync token they stay in this browser. <b>Cards</b> is the number of written flashcards the chapter has (\ud83c\udccf in the chapter); the deck also holds the automatic ones from the interview corner and the glossary.</p>'
     +'<p class="lnsum" id="lnsum"></p>'
-    +'<div class="tbl"><table><thead><tr><th class="ck">Done</th><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
+    +'<div class="tbl"><table><thead><tr><th class="ck">Done</th><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th><th class="n">Cards</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
     +'<div class="lpanel lstats" data-panel="stats" id="lnstats"'+(linesTab()==='stats'?'':' hidden')+'></div></div>';
 }
 function linesTab(){ try{ return localStorage.getItem('notes-lines-tab')==='stats'?'stats':'list'; }catch(e){ return 'list'; } }
@@ -536,10 +536,23 @@ function cdHash(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|
 function cdLoad(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch(e){return {}}}
 function cdSave(key,st){try{localStorage.setItem(key,JSON.stringify(st))}catch(e){}}
 function cdCells(line){return line.trim().replace(/^\||\|$/g,'').split('|').map(function(x){return x.trim()})}
+function cdWritten(c){ /* hand-written cards from books/<book>/cards/<chapter>.md (made with the /cards skill): "### front <!-- section -->" then the answer bullets */
+  var t=(c.cardsMd||'').replace(/\r\n/g,'\n'), out=[];
+  t.split(/\n(?=### )/).forEach(function(blk){
+    if(blk.indexOf('### ')!==0) return;
+    var nl=blk.indexOf('\n'), head=(nl<0?blk:blk.slice(0,nl)).slice(4), body=nl<0?'':blk.slice(nl+1).trim();
+    var sm=head.match(/<!--\s*([\s\S]*?)\s*-->\s*$/), front=head.replace(/<!--[\s\S]*?-->\s*$/,'').trim();
+    if(!front||!body) return;
+    out.push({type:'Written',front:front,back:fixLinks(marked.parse(body)),src:sm?sm[1]:'Written card'});
+  });
+  return out;
+}
+function cdWrittenCount(c){ return ((c.cardsMd||'').match(/^### /gm)||[]).length; }
 function cdBuild(b,c){
   if(c._cards) return c._cards;
   var out=[], md=(c.md||'').replace(/\r\n/g,'\n'), re=/<details class="qa"><summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g, m, link='('+c.id+'.md)';
   var secOf=function(i){var hs=md.slice(0,i).match(/^##\s+.+$/gm); return hs?hs[hs.length-1].replace(/^##\s+/,''):''};
+  cdWritten(c).forEach(function(w){out.push(w)});
   while((m=re.exec(md))){
     var s=m[1].trim(), n=s.match(/^(\d+)\.\s*/);
     if(/^build guide$/i.test(s)||!(n||/\?|\.\s*$/.test(s))) continue;
@@ -587,7 +600,7 @@ function cardsAll(){CARDS.q=CARDS.all.slice();CARDS.i=0;CARDS.knew=0;CARDS.miss=
 function cdRender(){
   var K=CARDS, doc=document.getElementById('doc'), now=Date.now();
   var seen=K.all.filter(function(x){return K.st[x.id]}).length;
-  var NAMES={'Interview':'interview questions','Check yourself':'check-yourself questions','Assignment':'assignments','Term':'terms','Fact':'facts'}, cnt={};
+  var NAMES={'Written':'written cards','Interview':'interview questions','Check yourself':'check-yourself questions','Assignment':'assignments','Term':'terms','Fact':'facts'}, cnt={};
   K.all.forEach(function(x){cnt[x.type]=(cnt[x.type]||0)+1});
   var parts=Object.keys(NAMES).filter(function(t){return cnt[t]}).map(function(t){return cnt[t]+' '+NAMES[t]});
   var h='<div class="cards"><h1>Cards: '+esc(K.c.title)+'</h1><p class="cdmeta">'+K.all.length+' cards: '+parts.join(', ')+'. '+(K.all.length-seen)+' new. Progress is saved in this browser.</p>';
