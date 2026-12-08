@@ -192,6 +192,8 @@ resource "btp_globalaccount_role_collection_assignment" "ram" {
 | Gets | The cockpit URL | The app's own URL; they need not know BTP exists |
 
 - Both kinds are added under the same subaccount *Security → Users*. The role collections decide what each can reach.
+- A developer is both: an application user of Business Application Studio, where the code is written, and a platform user of the Cloud Foundry space, where it runs. They get both kinds of role collection (trainer).
+- In the trainer's projects, senior security consultants get global-account access; juniors work in subaccounts only.
 - Give someone the wrong URL and they log in fine, but see "not authorized": authentication worked, authorization didn't.
 
 > [!CAUTION]
@@ -327,6 +329,8 @@ Assignment 2, Part 1, in your trial:
 - **Enriched on 20 Nov 2026** (the directory level in 7.1, section 7.5a):
   - Lecture 4 captions 10:00 to 16:07 (Roles, Trust Configuration, Encryption, Settings) and 1:23:38 to 1:45:16 (access by level) read in full
   - screenshots at 12:52 and 15:20; account name and avatar pixelated
+  - **Recaptured at 1080p on 8 Dec 2026**, both, now 1,300 px wide. Same pixelation.
+- **Lecture 4 review (8 Dec 2026), at your request:** captions 0:00 to 3:34 re-read; the developer as both kinds of user and who gets global-account access added to 7.6.
   - SAP Fundamentals Notes page 5 (security controls and settings) read in full
   - web-checked against SAP's docs: token validity defaults, ranges and the 30-minute advice; the `oauth2-configuration` keys; customer-managed keys
   - **Run:** the `xs-security.json` snippet was parsed with Python's `json` module. It was not deployed.

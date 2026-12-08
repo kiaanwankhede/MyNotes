@@ -509,6 +509,7 @@ Then, as a stretch: write the btp CLI commands for steps 1, 3 and 4, and compare
   - **Recaptured at 1080p on 7 Dec 2026:** the three Lecture 2 frames, now 1,300 px wide. Same pixelation.
 - **Web-checked:** the Audit Log Management central and default plans. That the copy dialog exists was confirmed by an SAP KBA and by the recording's screen.
 - **Enriched on 20 Nov 2026** (shared units and subaccount entitlement rights in 4.4a): Lecture 4 captions 16:07 to 22:18 read in full; screenshot at 19:55, account name and avatar pixelated.
+  - **Recaptured at 1080p on 8 Dec 2026**, now 1,300 px wide. Same pixelation.
 - **Added 21 Nov 2026 (4.7):** the trial lifecycle from SAP Help's *Trial Accounts and Free Tier* (the *Trial Lifecycle* section, read in full), under the FAQ line it refines.
 - **Review screenshot (29 Nov 2026):** Lecture 1 at 3:08:40, the trial's entitlements in Edit mode (4.7); captions 3:06 to 3:11 read in full. The trial account's name and the avatar are pixelated.
 - **Review (7 Dec 2026), at your request:** Lecture 1 captions 0:00 to 3:49 re-read against this chapter. Added from the class Q&A: the subaccount rule (4.3), role collections only after subscribing (4.6), and the trial's card, activation-delay and cache points (4.7). Second pass the same day: who places BTP orders, and partner or Pay-As-You-Go accounts (4.2a).

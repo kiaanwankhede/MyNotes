@@ -5,6 +5,7 @@
 ## 8.1 What a subaccount is for
 
 - A subaccount gives the apps inside it a place to run, plus features they share: users and roles, connections to other systems, environments.
+- The trainer's picture: the apps run in a data centre somewhere; the subaccount is the remote control for them, like the phone app for a CCTV camera at home. You subscribe, license, deploy, connect and add users from it.
 - Every subaccount has the same menu. What changes is what you have entitled and enabled.
 
 | Menu item | What it is for |
@@ -67,6 +68,7 @@
 | Status | Ends 31 Dec 2028 | The common default for custom apps | For container and Kubernetes teams | For ABAP developers and extensions |
 
 - **BOSH, not Bosch.** BOSH is the open-source tool that deploys and runs Cloud Foundry on the hyperscaler's VMs. It has nothing to do with the company Bosch.
+- SAP's contract with AWS and Azure is for the hardware only. If a hyperscaler region goes down, BTP in that region goes down with it (trainer).
 - Cloud Foundry and Kyma can run the same languages. The real choice is the operating model: push code and let Cloud Foundry handle the rest, or manage containers on Kubernetes.
 - **The ABAP environment and Cloud Foundry:**
   - The course explains that the ABAP system is a separate server, and Cloud Foundry only hosts the way in. You aren't charged Cloud Foundry memory for it.
@@ -405,6 +407,7 @@ Stretch: deploy any small static app to the space, create an XSUAA instance ther
   - checked against SAP's docs: deleting and force-deleting subaccounts, the 200 GB default, Cloud Foundry and Kyma environments
   - also against SAP's docs: ABAP environment plans and metering, and TCP access to on-premise systems through the Connectivity service
   - checked against bosh.io: what BOSH is
+- **Lecture 4 review (8 Dec 2026), at your request:** captions 0:00 to 3:34 re-read; the remote-control picture (8.1) and the hyperscaler dependency (8.3) added.
 
 ## Sources and further reading
 

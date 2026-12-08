@@ -21,6 +21,7 @@
   - Cloud Transport Management *moves* artifacts from Dev to Test to Prod. A second copy would have nothing to do.
   - AI Launchpad works the same way: one subscription for all AI engineers, connected through service keys to AI Core instances in other subaccounts.
 - Some customers add a fourth tier, such as pre-production. Treat three as the minimum for anything you build.
+- Cloud ALM is SaaS, so two tiers. Some customers run three because they build project plans in it; the trainer calls that an unneeded burden.
 
 ```mermaid
 flowchart LR
@@ -123,6 +124,7 @@ flowchart LR
 ```
 
 - A managed directory can only hand out what the global account reserved for it. Ask the global account admin for more.
+- **When the quota is used up there is no request button in BTP.** The subaccount owner asks the project owner, who asks the business to buy more (trainer). Under a consumption model every service is available in unlimited quantity, so the real gate is approval, not quota (9.6).
 - **Auto-assign:** a directory entitlement can be set to give a fixed quota automatically to every subaccount *created in or moved into* the directory. Subaccounts already there are not changed.
 - Always-free services show up in a directory's list on their own, because its subaccounts receive them automatically.
 
@@ -178,6 +180,11 @@ resource "btp_subaccount" "app2_dev" {
 - A developer who only deploys apps can be added **straight to one Cloud Foundry space** as a Space Developer.
 - They need no role at the global account, directory, subaccount or org level.
 - Grant access only where the work happens: that is least privilege, and it keeps reviews short.
+- Access to a directory you don't belong to goes through that directory's admin, with a project approval behind the request (trainer).
+**Who does the adding (trainer)**
+- Usually the BTP administrator creates directories, subaccounts, orgs and spaces and adds the first users. Security consultants look after the identity services and the complex cases.
+- Some customers want every access granted by security. Then the admin only creates the entities and adds the security team, who add everyone else.
+- Day-to-day user creation is automated through the identity provider rather than typed in by hand ([identity chapter](btp-identity-trust-federation.md)).
 
 | Level | Who has access automatically | Where you add others |
 |---|---|---|
@@ -245,6 +252,8 @@ flowchart TB
 **One service under each model**
 - Business Application Studio, standard edition, lists at **EUR 28 per user per month** (Discovery Center, SAP BTPEA list price, read 20 Nov 2026). The free plan is EUR 0.
 - **Subscription:** you order five users and pay 5 × 28 every month, whether anyone logs in or not. More users means a new order.
+- Ordering is automated: an order placed in SAP Store or SAP for Me lands in the global account within the hour, and the admin's welcome mail arrives the same day. The contract runs its term, but a service you delete stops costing at once (trainer).
+- **Every tier costs.** Dev and Test subaccounts consume like Prod; apart from the always-free plans, nothing on BTP is free (trainer).
 - **Pay-As-You-Go or BTPEA:** you may assign ten users, but you pay for the users actually counted that month.
 - **Cloud Foundry in consumption accounts:** every subaccount gets a default runtime-memory quota of 200 GB. You pay for the memory your apps really use (SAP docs).
 
@@ -288,6 +297,7 @@ flowchart TB
 > - In consumption accounts every eligible service is available in unlimited quantity. Nothing stops an admin assigning, or a user subscribing, something nobody approved.
 > - Assign only approved entitlements, and keep the assignment rights to a few people.
 > - A global account can't hold two consumption flavours. After a move from Pay-As-You-Go to an enterprise agreement, check *Service Assignments* with **Show commercial info** to confirm what each plan now bills under.
+> - The trainer has seen both listed while the old Pay-As-You-Go contract still runs. Subscribing the Pay-As-You-Go plan then bills without the negotiated discount. SAP gives a transition session when you switch; this is the point to note from it.
 
 ## 9.7 Watching spend: usage views and budgets
 
@@ -477,6 +487,8 @@ Budgets need a consumption-based global account, so you can't try them in a tria
 - **Lecture 1 recording, review on 7 Dec 2026:** the Q&A at 3:18 to 3:19 (several global accounts; licences not shared between them) added to 9.2. Second pass: the ten-year, 500-subaccount planning view and the seven account models (9.2).
 - **Lecture 4 recording:** captions 26:27 to 3:33:57 read in full (tiers, directories, access, commercial models, budgets, questions). 1:45:25 to 1:55:36 is the break.
 - **Screenshots:** frames at 44:16, 52:33, 56:58, 1:40:12, 2:31:50, 2:42:40 and 2:42:58. Account names, IDs, emails, the company name and avatars are pixelated. The budget screenshot is cropped above the cost history chart.
+  - **Recaptured at 1080p on 8 Dec 2026**, all seven, now 1,300 px wide. Same pixelation and the same crop for the budget frame.
+- **Review (8 Dec 2026), at your request:** Lecture 4 captions 0:00 to 3:34 re-read against this chapter. Added from the trainer's remarks and answers: Cloud ALM tiers (9.1), no request button when quota runs out (9.3), who adds users and access to other directories (9.4), automated ordering, every tier costs, and the Pay-As-You-Go plan after a switch (9.6).
 - **SAP BTP Fundamentals Notes:** pages 6 to 15 and 17 to 20 read in full and merged (tiers, directories, case study, access, commercial models, Q&As).
 - **Added on 20 Nov 2026:** the course page "Assignment - 3" (a one-page PDF titled "SAP BTP Assignment - 4"), read in full and redrawn as Exercise 2 in Practice.
 - **Discovery Center:** Business Application Studio pricing tab read on 20 Nov 2026 (opened in the lecture at 2:04:54).
