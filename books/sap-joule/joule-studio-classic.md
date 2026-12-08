@@ -599,6 +599,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 ![Testing the agent with "get order details": the timeline shows Scenario selection, Resolving input slots, Greet User And Get Order Details, Agent invoked, then Direct prompt, Decomposition and Agent planning; the details pane shows the task the agent took from its instructions](images/studio-test-agent.png)
 
 - **Plan a UAT (trainer):** while developing you phrase requests with the same words you put in the names and descriptions, so routing looks perfect. Four or five real users will phrase things differently; their failed requests tell you which names and descriptions to reword.
+- **Fixing routing after go-live (trainer, Lecture 17):** ask the user for a screenshot of how they phrased it, and add those phrasings to the agent's instructions (*if the user asks like this, do this*). A skill has only its name and description to tune; an agent also takes example requests.
 
 **Common results and fixes**
 
@@ -846,6 +847,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
   - Checked against SAP's tutorial *Use Joule Studio, Classic Edition with Document Grounding* (read 6 Dec 2026): the destinations and their property names match. The tutorial has no Simple/Advanced choice; the class tenant had one.
   - Not shown working in class: the grounded agent; every document analysis stayed in Error.
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 3:00 to 3:25 read in full: MCP hosting (3.6) and a learner's skill that Joule didn't pick, then answered with a wrong number (3.7). No frames: the skill was on a learner's screen.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's way of fixing routing from user screenshots (3.7).
 - **Lecture 11 (Part A, 4 h; Part B, 7 min) and Lecture 12 (3 h 11) recordings:** read in full (Lecture 11–12 batch). Sources of the connection steps, 3.4a, inputs and outputs, instructions, tools and export.
   - **Review on 29 Nov 2026:** Lecture 11 Part A captions 1:39:21 to 1:41:49 read again; the naming advice added to 3.4.
   - **Review (8 Dec 2026), at your request:** Lecture 12 re-read in full against this chapter and tutorials 5 to 10. Added the trainer's remarks: one destination variable per logical system (3.3), prefixes only on project names, fixed input types and one call per skill (3.4), dictated meta-prompting (3.5) and reading the timeline when a skill fails (3.7). The 6 class frames are already 1,300 wide; none recaptured.

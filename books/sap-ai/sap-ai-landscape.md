@@ -56,6 +56,7 @@ flowchart TB
 - **AI features (Lecture 17):** next to *Joule Assistants* and *Joule Agents*, the Discovery Center lists **AI features** per product, with a commercial type: **Base** (in the product licence) or **Premium** (AI units per request).
   - In class: SAP Analytics Cloud's *Just Ask* was base, *AI-assisted calculations* premium. Adding a feature to an estimate shows its AI units per request ([pricing: Joule for Consultants 1.6](../sap-joule/joule-for-consultants.md)).
   - Platform offerings appear there too, such as Joule Studio Classic, listed as the Agent Builder.
+  - **How the trainer sorted it:** *Business AI* is the umbrella for everything AI at SAP. Under it sit Joule Work's assistants and agents (the Autonomous Enterprise direction) and the *AI features*: Joule embedded in the classic apps, product features (base or premium) and platform features such as Joule Studio Classic or Mistral Studio hosted on the Business AI Platform. The *Joule* filter under AI features means that embedded Joule, not Joule Work.
 
 ## 1.1b Industry AI and accelerated adoption
 
@@ -706,6 +707,7 @@ print(prompt.splitlines()[1])
 - **Not run:** nothing else in this chapter is code.
 - **Trimmed on 21 Nov 2026:** keynote and vendor detail moved word for word from 1.1 to 1.7 into the appendix; section numbers unchanged; no new sources.
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 1:48 to 2:03 read in full: business AI and the Discovery Center's AI features (1.1a). No frames: the Discovery Center is SAP's site.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's sorting of Business AI (1.1a). The AI-unit figures quoted in class are still left out, unverified.
 
 ## Sources and further reading
 

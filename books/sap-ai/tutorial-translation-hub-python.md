@@ -58,6 +58,7 @@ sequenceDiagram
 ![File Translation: the supported file types (HTML, Microsoft Office .docx, .xlsx and .pptx, PDF, subtitles .srt and .vtt, text, XLIFF), a maximum file size of 500 MiB and storage of 0 of 600 MiB; Translated Files (1): policy (1).docx, created with AI, source en-US, target de-DE, engine SAP MT, Translation successful](images/translation-hub-file-ui.png)
 
 - **API and UI are separate plans**, entitled and paid for separately. When the translation runs inside your own CAP or RAP app, you need only the service plan (trainer).
+- **The course project (as in class):** from SAP's samples on GitHub, which ship a `requirements.txt`. The trainer copied its packages into `pyproject.toml` and ran `uv sync` ([chapter 5.2](tutorial-genai-hub-python.md)). SAP-samples is worth searching for AI examples after the course (trainer).
 
 > [!CAUTION]
 > **🔒 Don't hand the service key to an AI assistant**
@@ -117,6 +118,7 @@ print(translate_text(base, token, "Happy journey to the moon", "fr-FR", "en-US")
 
 - **SAP MT or LLM (SAP Help, *Key Terms*):** SAP MT was trained on translations checked by SAP's language experts and is specialised for SAP content and terms. The LLM engine isn't trained on SAP data, so its quality varies by language pair.
   - The trainer's example: a general translator turns *plant* into the botanical word, not the factory. For business terms, use SAP MT or a glossary.
+  - SAP MT supports a fixed set of language pairs; the LLM engine covers more languages (trainer; SAP Help's *Translation Providers and Supported Languages* lists both).
 
 ## 7.4 Translate a short document (synchronous)
 
@@ -219,11 +221,13 @@ if info["status"] == "DONE":
 
 - **Size decides the API, not taste:** check the character count first, then pick sync or async.
   - The trainer's rule of thumb on top: synchronous when the next step needs the text, such as a privacy statement shown before *Agree*; a job when nothing waits for it, such as several uploads at once.
+  - Agents don't need translation between their steps; only the person at the end does, so translate once when you present the result (trainer).
 - **Glossaries** keep company terms consistent. SAP Help has a page on using the API with a term-aware glossary.
 - **Formats:** in the course run, PDFs came back as DOCX. Plan a conversion step if users need PDF again, and check SAP Help's *Supported File Formats* page for yours.
 - **A service or a prompt? (Lecture 17)** A model in the generative AI hub translates too: a Responses call with the instruction "You translate the given text to German" answered in German.
   - The orchestration service also has translation modules ([chapter 8.6](tutorial-rag-grounding-genai-hub.md)).
   - The trainer: Translation Hub predates LLMs. With an AI team, a prompt is often enough; SAP MT and glossaries keep SAP terms consistent. The choice is the customer's.
+  - Inside Joule, the agent's model already translates a reply or reads an invoice image. These services matter for your own CAP or RAP apps, which call them by API (trainer).
 
 ![A notebook cell: responses.create(model="gpt-5.2", instructions="You translate the given text to German", input="What are the key benefits of using SAP Generative AI Hub over directly calling OpenAI or Google APIs?") prints the question in German](images/aicore-llm-translate.png)
 
@@ -267,6 +271,7 @@ if info["status"] == "DONE":
   - *User-Specific JSON Web Tokens*
   - *Testing the API with SAP BTP Free Tier*
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 3:00 read in full: setting up Translation Hub, the UI, the course notebooks and when to use the service.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the course project's origin (7.1), language pairs (7.3), translation in agent flows and the services' place next to Joule (7.6). The 6 frames are already 1,300 wide.
   - 6 frames at 1080p: 2:21:30, 2:26:30, 2:33:25 and 2:34:40 (7.1), 2:53:45 (7.3) and 2:36:02 (7.6). Pixelated: the company name and avatars.
   - Not shown: the `.env` and key file, which held the client secret.
   - Read on 6 Dec 2026: SAP Help, *Translation Providers and Supported Languages* (the two engines) and *Key Terms* (SAP MT and LLM translation).
