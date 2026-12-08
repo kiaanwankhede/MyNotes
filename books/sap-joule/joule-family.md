@@ -22,6 +22,7 @@
 - Old meanings were never retired, so all of these exist side by side today.
 - **Under the hood it changed too.** Early Joule was a classic intent-and-keyword chatbot. In BTP, some of its services still carry the old "digital assistant" name.
 - Today a large language model reads the request, works out the intent and routes it. You can type naturally instead of using fixed phrases.
+- **Names you will still hear (the trainer's account, Lecture 7):** "digital assistant" in the first year (hence `das` in BTP service names), then "copilot" while that word was popular, then for a while "Joule OS" and "omnipresent Joule" (Joule reaching into non-SAP systems). Since about 2025 SAP calls it the **experience layer**. SAP's own milestones are the table above; the trainer's labels are not product names.
 
 ## 2.2 The members of the family
 
@@ -493,6 +494,7 @@ advanced: 1,500 AI units = EUR 10,500 per month
 
 ## How this chapter was checked
 
+- **Lecture 7 recording (review, 8 Dec 2026):** captions 2:50 to 2:52 (the Joule naming history, a class question) read in full; source of the trainer bullet in 2.1.
 - **Lecture 9 recording:** captions 0:00 to 1:20 (the Joule family, the levels, progressive disclosure, the Copilot integration, the Joule core service) read in full.
 - **Screenshot (29 Nov 2026):** the Discovery Center frame at 14:12 of the Lecture 9 recording (2.5).
 - **Lecture 10 Part A recording (Lecture 10 batch):** read in full (42 minutes; the hands-on exercise that followed was not recorded). Source of 2.2a.

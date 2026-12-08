@@ -129,10 +129,12 @@ How:  Is a validation BAPI available in SAP S/4HANA Public Cloud for this check?
   - The console's *Enable Web Search* toggle lets J4C add public web results; it applies to all users of the tenant.
   - When it is off, J4C answers only from its curated sources. With it on, a notice reminds users that web results come from third-party sources SAP has not reviewed.
   - In the course's tenant J4C did not search the web, which fits the toggle being off.
+  - **Why no open web search by default (trainer):** general web results can carry partner marketing tuned for search engines, and plain errors, into answers. J4C searches the SAP sources it was given, plus gated Notes and KBAs for a linked S-user.
 - **Gated content needs an S-user.** Notes and KBAs are available only when:
   - your login email matches an SAP S-user's email
   - and that S-user belongs to a customer ID listed in the console (*Settings → Customer Information*)
 - **No model choice.** SAP does not publish which LLM runs underneath, and admins cannot change it. (Joule Studio, for custom agents, does have a model selector.)
+- **It answers; it does not act (trainer).** Asked in class whether J4C is agentic: no. It retrieves SAP content and generates an answer, and has no tools that change a system. Call it a grounded generative chat, not an agent.
 
 > [!WARNING]
 > **The answer is advice, not configuration**
@@ -172,6 +174,7 @@ flowchart TD
 7. **Role collection:** in the subaccount, create a role collection with the role **end_user** of the application das-application.
    - The application ID suffix differs per data centre.
    - Add a user-group mapping with a name you choose, for example `JOULE_FOR_CONSULTANTS_END_USER`.
+   - Any name works (trainer). Keep the documented one, so security colleagues who follow the same guide recognise it.
 8. **Activate in SAP for Me:** open the **AI Activation Dashboard** and find SAP Joule for Consultants.
    - Choose **Ready for Activation**, set the number of users, then choose **Activate**.
    - Once it shows as Activated, choose **Request Activation** for the features you want. You finish this in your SAP Central Business Configuration tenant.
@@ -223,6 +226,8 @@ flowchart TD
 - Unused requests do not roll over to the next month (the course).
 - The fee is charged once a user is assigned for the month, even if that user never asks anything.
 - Nothing hard-stops an admin from assigning more users than were planned. Billing follows the peak count, so plan users with the budget.
+- **Overage has no built-in ceiling (trainer):** extra blocks of 1,000 requests keep being charged while the global account still has AI units. The only limit is the units you prepaid, so set your own alert on the balance.
+- **Negotiable price, fixed metric (trainer):** a large customer may pay less than €7 per AI unit; the 35 units per user and the overage rate are the same for every customer.
 
 ```python
 AI_UNITS_PER_USER = 35          # per assigned user per month (SAP)
@@ -410,6 +415,7 @@ print(f"busy month: {busy:,.0f} AI units = EUR {busy * EUR_PER_UNIT:,.0f}")
   - **Screenshots (29 Nov 2026):** 7 frames at 1080p: 1:54:47, 1:54:55, 1:55:03 and 1:55:09 (the console, 1.1), 1:58:35 and 2:01:05 (the two answers, 1.3), and 2:11:20 (the AI estimate, 1.6). Pixelated: the user avatars in J4C and the Discovery Center.
   - **Review screenshot (29 Nov 2026):** 2:49:10, the free Joule on SAP Business Accelerator Hub (1.7), cropped to the Joule panel; nothing in it needed pixelating.
   - Not reproduced: SAP's provisioning slide (marked "All rights reserved") and the Discovery Center mission pages. 1.5 covers the same steps from SAP Help.
+  - **Review (8 Dec 2026), at your request:** the captions re-read in full against 1.1 to 1.7. Added the trainer's reason for no open web search and the not-an-agent answer (1.4), the group-name advice (1.5) and two pricing points, the overage ceiling and the negotiable unit price (1.6). The frames were already at 1080p; none recaptured.
 - **Course Drive (read in full):**
   - *J4C Hands On* (Google Doc, and the PDF it was made from)
   - *Joule for Consultant.pptx* (10 slides, pictures included)
