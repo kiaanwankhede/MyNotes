@@ -27,6 +27,7 @@ flowchart TB
 - Each domain holds **assistants**, for example an Accounts Payable or Billing assistant. Each assistant holds several **agents**, and each agent several **skills**.
 - SAP's press release speaks of more than 50 domain-specific Joule Assistants.
 - The Autonomous Suite is largely a repackaging of existing SAP cloud products with AI on top. The AI parts are add-ons, charged in **AI units**.
+- **Who can even buy it (trainer):** it targets customers on SAP Cloud ERP, Private edition, connected to BTP, with minimum user counts. Partners such as the training company can't license it, so the course shows its assistants from the catalogue, not live.
 
 **Why domains instead of products**
 - One area like HR spans several SAP products: the HCM module in S/4HANA, SuccessFactors, and Fieldglass for contract workers.
@@ -47,6 +48,7 @@ flowchart TB
 | **SAP Road Map Explorer** | What is planned, by product and quarter | Needs an SAP sign-in |
 | Social media, keynotes and demos | Direction and ideas | Often early, sometimes dropped; never a commitment |
 
+- **Why SAP looks slower than the third-party tools (trainer):** community MCP servers ship at speed; SAP ships only what passes its governance, compliance and security checks, by choice, the way banks stay on proven systems. Expect the same ideas to reach Joule later, with controls attached.
 - Each catalogue card shows the assistant's purpose and its agents. For example, the Accounts Payable Assistant "resolves payment exceptions and reconciles vendors".
 - Cards also show **which product a feature needs**. Many work only with SAP Cloud ERP, some only with the Private edition. Check this before promising a feature.
 - The Discovery Center also hosts the **Business AI Estimator**, to size the AI units a set of assistants needs.
@@ -130,6 +132,7 @@ flowchart TB
 >   - free **Joule Studio design time** through the end of 2026
 >   - no free AI units announced
 > - This book follows SAP. Check your contract for what is free in your account.
+> - **The trainer, citing Gartner:** the adoption jump SAP published may be the free period at work. Expect a cliff when billing starts, unless customers saw real benefit meanwhile.
 
 ## 1.4 The models underneath
 
@@ -253,6 +256,7 @@ print(prompt.splitlines()[1])
 
 - **An agent is your proxy.** It can do what the signed-in user is allowed to do, and nothing more. The backend roles still decide, for example S/4HANA authorizations for posting a GL account.
 - Access to the agent itself is managed in SAP Build (Joule Studio's lobby); access to the data is managed in the backend.
+- **What an agent can automate in S/4HANA (trainer):** anything with an API. Every Fiori app has one, so configuration and master-data steps behind Fiori apps can be driven by agents; GUI-only transactions can't. Agents ask before a destructive step and stop when they can't finish.
 - To remove or monitor agents company-wide, SAP points to the governance layer: **SAP AI Agent Hub**.
 
 ## 1.7 Where SAP AI may run, and SAP's API policy
@@ -265,6 +269,7 @@ print(prompt.splitlines()[1])
 > - **The course:** available if the customer commits 50% of its budget to moving to the cloud, and joins SAP's Max Success Plan or RISE.
 > - **SAP's press release (May 2026):** customers that commit to moving the majority of their landscape to SAP Cloud ERP get access to "select AI scenarios".
 > - The 50% figure and the Max Success Plan appear in press reports, not in SAP's release. This book follows SAP's wording; check the current contract terms with SAP.
+> - **The trainer's reading:** the limit is commercial, not technical. SAP uses Joule as an incentive to move to the cloud; large customers raise it at renewal with their account executive, where rules can be relaxed.
 
 **Where your data goes when SAP AI calls a partner model**
 - Partner LLMs usually run on a hyperscaler, not in SAP's own data centres. The data does leave SAP's landscape.
@@ -296,7 +301,7 @@ print(prompt.splitlines()[1])
 
 ## 1.8 Added by Claude, not from the sources
 
-- Treat Joule's free offers as time-boxed. Size the AI-unit cost of a use case before the free period ends, or adoption can stall when billing starts.
+- Size the AI-unit cost of a use case before the free period ends. The trainer's warning about the cliff after it is in 1.3.
 - For RAG, the quality of the documents matters more than the model: outdated or contradicting policies produce confident wrong answers. Assign an owner to the knowledge base.
 - Agents acting as the user's proxy inherit over-broad roles. An authorization review before an agent rollout pays off more than any prompt tuning.
 
@@ -659,6 +664,7 @@ print(prompt.splitlines()[1])
 ## How this chapter was checked
 
 - **Lecture 6 recording:** captions 0:00 to 2:59:39 read in full (no break).
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's remarks: who can license the Autonomous Suite (1.1), why SAP ships slower than community tools (1.1a), the adoption cliff (1.3, moved out of Added by Claude), what agents can automate in S/4HANA (1.6), and the on-premise Joule limit as a commercial lever (1.7). No frames: the recording has no product demo. Course logistics, the certification talk, career and market chatter stay out, by your decisions.
 - **Read in full on 20 Nov 2026:**
   - SAP's Business AI Platform product page (including the FAQ answer on BTP), and the SAP-ABAP-1 page
   - the SAP Community blog on Jev and RPT, and SAP's API Policy v.4.2026a
