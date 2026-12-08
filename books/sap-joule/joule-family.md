@@ -40,6 +40,7 @@
 - People say "Joule Work" for the web app, and "Joule Desktop" or "Joule Mobile" for the other two.
 - SAP's pricing page names three ways of working in it: **Conversations** for answers, **Skills** for workflow automation and **Spaces** for visual dashboards.
 - Will it replace SAP GUI and Fiori? SAP's stated plan, as reported in the course: both stay, and Joule Work becomes the first choice over time.
+- **The same answer for SAP Build (trainer):** Joule Work's Spaces overlap with SAP Build Work Zone, and its n8n workflows with SAP Build Process Automation, yet SAP says the Build products stay. A master-data clerk who keys in ten materials in five minutes will not switch to a chat that takes three minutes per material.
 
 **Embedded Joule: same name, different depth**
 - **Conversational and transactional:** answers and acts, for example in S/4HANA Cloud and SuccessFactors.
@@ -154,6 +155,8 @@ flowchart TD
   - Agents call skills as **tools**. They can also call MCP servers or other agents.
 - **What you can build yourself:** custom agents and custom skills, in Joule Studio. Assistants are SAP-delivered.
 - **Skills are where control sits.** If no skill exists for an action, no agent can perform it. So approving a new skill is like approving a new API integration.
+- **An agent can do small things itself (trainer):** like a chat model answering 2 + 2 without a calculator. Where a skill exists for the job, it calls the skill as a tool.
+- **When SAP changes an app (trainer):** Joule drives the backend API, not the screen, so retiring a Fiori app does not break an agent. A change in the core logic or tables, like the universal journal in finance, means SAP updates or replaces the agent; the person chatting should not notice. SAP had retired no agent yet at the time of the course.
 
 **One example end to end: the Accounts Payable Assistant**
 - **Persona:** an AP manager who wants to stop matching invoices by hand and handle exceptions before they become problems.
@@ -496,6 +499,7 @@ advanced: 1,500 AI units = EUR 10,500 per month
 
 - **Lecture 7 recording (review, 8 Dec 2026):** captions 2:50 to 2:52 (the Joule naming history, a class question) read in full; source of the trainer bullet in 2.1.
 - **Lecture 9 recording:** captions 0:00 to 1:20 (the Joule family, the levels, progressive disclosure, the Copilot integration, the Joule core service) read in full.
+  - **Review (8 Dec 2026), at your request:** the whole recording re-read against this chapter. Added the trainer's answers on SAP Build products next to Joule Work (2.2), what an agent does itself, and app changes (2.3). The Discovery Center frame is already at 1,300 wide.
 - **Screenshot (29 Nov 2026):** the Discovery Center frame at 14:12 of the Lecture 9 recording (2.5).
 - **Lecture 10 Part A recording (Lecture 10 batch):** read in full (42 minutes; the hands-on exercise that followed was not recorded). Source of 2.2a.
   - **Screenshots and click steps (29 Nov 2026):** 9 frames at 1080p, cropped to the shared screen without the participants' gallery: 22:52, 23:56, 24:54, 28:00, 28:32, 29:05, 29:28, 33:24 and 33:53 (2.2a).

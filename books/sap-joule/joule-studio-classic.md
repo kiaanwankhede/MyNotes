@@ -13,6 +13,7 @@
 
 - SAP Help: generative AI features in Joule Studio are deprecated and **will no longer be available from January 2027**.
 - In the course, SAP had announced no end date for the classic edition itself. Both editions exist side by side for now.
+  - In the trainer's early use, the new Joule Studio (then a controlled release) ran slower than Classic.
 - **Why it sits inside Process Automation:** that product already had a graph editor, destinations, environments and access control. Joule Studio reused them.
 - There is no Joule Studio in the BTP trial. SAP's Architecture Center lists an enterprise account (CPEA, BTPEA or subscription) as the first prerequisite.
 
@@ -208,6 +209,7 @@ flowchart LR
   - The action asks for a destination variable. Set the skill's output type to the API's response schema, and map the results into it.
   - The action has success and failure branches. Inside an agent you rarely need them, because the agent reads errors and reacts.
 - The **design console** lists errors before you can test, for example "generate response is on, so define a skill output".
+- **No model setting on a skill (trainer).** Which model reads the request and picks the skill is SAP's choice and not shown. Model settings exist only on agents (3.5).
 
 **Inputs, outputs and data types**
 - **Skill inputs are always text**, because they come from a chat. If an action field needs a number, use *Apply formula* and convert, for example with the string-to-number function.
@@ -399,6 +401,7 @@ An agent is not a flow. It is a set of prompts, models and tools.
 - The course tenant's default was **25**. Too low (5 or 10) fails requests with two or three tasks in them.
 - Too high lets a failing agent retry many times, and every step costs AI units. The course suggests 25 to 50 for most agents.
 - SAP Help's tip: a clearer prompt beats a higher step limit.
+- **Not temperature (trainer's answer to a class question):** temperature sets how creative the wording is, and SAP keeps it low for business use; the step limit sets how many plan-act-check loops the agent may run. Tune it from user feedback: if one agent keeps failing for people, look at how they ask and raise the limit.
 - On screen: total steps per run = thinking steps + setup steps + review steps, and the thinking-step slider runs from **5 to 100**. Leave **Pre-processing steps** on unless you write good tasks and plans yourself.
 
 ![Agent Execution Steps: "More steps allow for deeper problem-solving but increase cost and processing time (Total Steps per Execution = Thinking Steps + Setup Steps + Review Steps)", the Maximum Number of Thinking Steps slider with a minimum of 5 and a maximum of 100, and the Pre-processing steps checkbox](images/studio-agent-steps.png)
@@ -424,6 +427,7 @@ When the user asks for order information:
 - Name tools in double quotes exactly as they appear in the Tools list.
 - If writing is hard, describe the task to an AI assistant and ask it for a concise prompt (*meta-prompting*), then review it.
 - Try two or three real requests with each model provider before choosing one; results differ.
+  - The trainer's order of preference, from the class demos: Anthropic (forgiving of a loose design), then OpenAI, then Google.
 
 **Tools you can attach (SAP Help, *Add a Tool*)**
 - **Calculator**, **Documents** (document grounding; needs a resource group from SAP AI Core), **Joule skill**, and **Joule agent** (a subagent).
@@ -508,6 +512,7 @@ stateDiagram-v2
 ![Testing the skill on its own: two "Request Timed Out" cards for "get order details from northwind"; the timeline shows scenario selection, resolving input slots, Get Order Details and the API call, whose details list the returned fields (ShipCity, CustomerID, OrderID and so on)](images/studio-test-timeout.png)
 
 - That recovery depended on the model: with a weaker model it kept failing, and a stronger one solved it.
+  - The trainer's reading: the BTP destination returns the whole OData result with no paging, so the card choked. Put the limit in the skill (`$top`) or in the agent's instructions rather than rely on the model to add one.
 
 **A skill and an agent call the same API, in miniature**
 
@@ -589,6 +594,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 | The agent replies without the skill's nice message | A *Send Message* card shows only when a user starts the skill; an agent sees only the skill **output** | Return the message text in the skill output |
 | Scenario selection returns nothing | No capability matches, for example a news question | Expected; add a skill only if the use case needs it |
 | Only about 5 rows in the card, up to about 20 when expanded | Classic chat cards are small (course observation) | Ask narrower questions; agents can still pass large data to each other |
+| The card shows an order number but no detail, and clicking it opens little | Most cards are information cards with little or no interaction (trainer) | Follow up in the chat and name the order: "show me the details of order 10248" |
 | "Not subscribed" or "access denied" when creating a project, though your roles are right | Stale browser cache (seen several times in the course) | Try a private window first; if it works there, clear the cache |
 | Joule doesn't start your skill, or only when you word the request like its name | Joule matches the request against the skill's name and description | Reword the name and description; for varied wording, use an agent and add example requests to its instructions (Lecture 17) |
 | A plausible but wrong value, such as another business partner's number | The answer wasn't checked against the data | Compare the result with the API response in the timeline before you trust it (Lecture 17) |
@@ -807,6 +813,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 ## How this chapter was checked
 
 - **Lecture 9 recording:** captions 1:03 to 3:21 (the subaccount, the SAP Build lobby, the control tower, the skill and agent demos, testing and questions) read in full.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's remarks: the new Studio's speed (3.1), no model setting on a skill (3.4), steps are not temperature and the provider preference (3.5), the destination's missing paging (3.6) and information cards (3.7). All 25 frames are already at 1,300 wide; none recaptured.
 - **Screenshots and click steps (29 Nov 2026), at your request:** 25 frames from the Lecture 9 recording at 1080p, cropped to the app screen. Pixelated: the trainer's avatar and first name, learners' email addresses, the account and subaccount names, project, environment and action-project names that carry people's names, and IDs.
   - Frames: 1:22:40, 1:23:15 and 1:52:45 (3.2); 1:26:25, 1:26:55, 1:29:28 and 1:30:15 (3.3); 1:53:25, 1:54:40, 1:56:58, 2:03:30 and 2:07:22 (3.4); 2:24:02, 2:26:42, 2:27:20, 2:33:46, 2:33:54, 2:34:30 and 2:37:50 (3.5); 2:12:20 (3.6); 1:58:48, 2:01:02 and 2:45:38 (3.7); 3:06:58 and 3:07:16 (3.8)
   - Details taken from the screen: the Response and Planning model labels, the 5 to 100 step range, the backup provider switch, the deploy rule for a project with an agent, and SAP Note 3522611 on the public environment. The note itself was not opened.
