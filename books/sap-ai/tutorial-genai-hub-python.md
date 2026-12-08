@@ -62,7 +62,9 @@ pip install "sap-ai-sdk-gen[google]"   # or just OpenAI + Gemini
   - **Open the folder** in VS Code or the **Antigravity IDE** (*File → Open Folder*, then trust the author). Google's *Antigravity* chat app is a different product with no file view; install the one called *Antigravity IDE*.
   - **Read the README first.** It lists the extensions, the uv install command for Windows and Mac, and the steps. Run commands in the built-in terminal (*Terminal → New Terminal*).
   - `uv sync` reads `pyproject.toml` (the dependencies, such as `sap-ai-sdk-gen`, and the Python version) and builds `.venv`.
+    - `pyproject.toml` is uv's answer to pip's `requirements.txt`: it also pins the Python version and names the environment (trainer).
   - The IDE's AI assistant can do the setup from the README if you ask it to. Check what it ran.
+  - **No IDE yet?** Google Colab runs the same notebook in a browser with a Google account (trainer). It means uploading the service key to Google, so use it for a throwaway key only.
 
 ![The aicore-handson folder in the Antigravity IDE: key.json, native-client.ipynb, pyproject.toml and README.md in the Explorer; the README preview shows What You'll Need (a computer, an SAP AI Core service key from your BTP subaccount, about 15 minutes), Step 1: Install VS Code, and Install the Python & Jupyter Extensions](images/aicore-ide-readme.png)
 
@@ -449,6 +451,7 @@ print(result.final_result.choices[0].message.content)
   - SAP Help's *Service Plans* page and SAP's AI Core trial page. The 5.1 plan note was corrected to follow them, the same day.
 - **Left out:** the course tenant's deployment IDs, which appear in the notebook's saved outputs.
 - **Lecture 15 recording (BT192):** captions 2:10 to 3:08 read in full: the service key, the IDE setup, creating deployments, model name vs deployment ID, Chat Completions vs Responses.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the trainer's notes on `pyproject.toml` and Google Colab (5.2). The 10 frames are already 1,300 wide.
   - 10 frames at 1080p: 2:15:00 and 2:18:52 (5.2); 2:35:20, 2:37:08, 2:37:42, 2:39:35, 2:44:20, 2:45:05 and 2:50:20 (5.3); 2:51:02 (5.4).
   - Pixelated: the avatar; the account, subaccount, instance and environment names; the instance ID; and deployment, configuration and response IDs.
   - Not checked in the SDK: that a call by model name picks any matching deployment without load balancing (the course's statement).

@@ -89,6 +89,7 @@ db.add_documents(chunks)
 ```
 
 - **Chunks:** 500 tokens with a 25-token overlap, so a sentence cut at a border appears in both chunks. (The notebook's comment says 200; its code uses 500.)
+- **How big a chunk? (trainer):** no bigger than the embedding model's input limit, and no bigger than the answer needs. One question about a maternity cap needs one page of a 30-page policy, not the whole file.
 - **Each chunk keeps its metadata**, such as the source file and page, so an answer can cite where it came from.
 - **The table:** HanaDB creates one row per chunk with three columns: the text (`VEC_TEXT`), the metadata as JSON (`VEC_META`) and the vector (`VEC_VECTOR`). The course looks at them with SQL:
 
@@ -359,6 +360,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 - **Run:** the split, store and retrieval chain, with in-memory stand-ins for HANA, the embeddings and the model. It returned an answer and the chunks used.
 - **Not run:** anything against HANA Cloud, AI Core or AI Launchpad.
 - **Lecture 15 recording (BT192):** captions 1:48 to 2:10 read in full: the Joule Studio link (8.1) and documents vs data products (8.7). The no-code grounding demo did not happen that day: AI Launchpad returned errors.
+  - **Review (8 Dec 2026), at your request:** re-read in full; the trainer's chunk-size rule added to 8.3.
 - **Lecture 16 recording (BT193):** captions 0:03 to 0:48 read in full (the whole recording was read to 3:05; 1:40 to 1:58 is a break). The demo ran this time (8.5).
   - 7 frames at 1080p: 6:10, 6:40, 10:10, 22:41, 24:58, 25:58 and 33:04 (8.5). Pixelated: the avatar, the tenant ID, pipeline and document IDs, account and subaccount names, an instance name and an email.
   - Not shown: the AWS CLI and generic-secret screens, which showed key values; those steps are written out instead.

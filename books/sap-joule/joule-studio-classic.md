@@ -669,6 +669,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 
 - **One Joule Studio, several environments.** For example, one shared with test users and one with all users. Each deploy picks that stage's destinations, such as a quality or a production S/4HANA.
 - **Separate subaccounts** mean separate Joule Studios: export the project and import it into the next one (below). Less common, because environments already separate the stages.
+  - The subaccount matters in two places only (trainer): it is where the Joule service runs, and where the destinations your skills use are created. Everything else is environments and versions.
 - **Nothing enforces the order.** You can deploy a version to production without QA. Admins guard it, often through a ticket with test evidence, and developers usually can't deploy to production.
 - **SAP's standard agents and assistants need no deployment.** They appear when the licences, system prerequisites, AI units, Joule enablement and the user's roles are in place.
 
@@ -830,6 +831,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
   - Frames: 1:22:40, 1:23:15 and 1:52:45 (3.2); 1:26:25, 1:26:55, 1:29:28 and 1:30:15 (3.3); 1:53:25, 1:54:40, 1:56:58, 2:03:30 and 2:07:22 (3.4); 2:24:02, 2:26:42, 2:27:20, 2:33:46, 2:33:54, 2:34:30 and 2:37:50 (3.5); 2:12:20 (3.6); 1:58:48, 2:01:02 and 2:45:38 (3.7); 3:06:58 and 3:07:16 (3.8)
   - Details taken from the screen: the Response and Planning model labels, the 5 to 100 step range, the backup provider switch, the deploy rule for a project with an agent, and SAP Note 3522611 on the public environment. The note itself was not opened.
 - **Lecture 15 recording (BT192):** captions 0:00 to 3:10 read in full. Source of the standalone and shared Joule settings, the two kinds of access, release and deploy, the dev-test-production answers, the SuccessFactors action project and skills, and the Documents tool.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter; one line added, where the subaccount matters (3.8). The 17 frames are already 1,300 wide.
   - 18 frames at 1080p, cropped to the app screen: 12:08 and 17:45 (3.3); 1:18:30 and 1:25:50 (3.4); 1:01:50, 1:02:02, 1:05:28, 1:08:22, 1:11:10 and 1:12:10 (3.4a); 1:49:40 (3.5); 22:54, 24:04, 25:58, 27:18, 28:36, 36:08 and 44:50 (3.8).
   - Pixelated: avatars, learners' emails, and environment and project names that carry the trainer's name.
   - Not shown working in class: the update (PUT) call, which failed on its body, and testing the three SuccessFactors skills, which stopped on an SAP-side deployment error.
