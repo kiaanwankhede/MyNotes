@@ -57,6 +57,7 @@ flowchart LR
 
 - Corporate IdPs you will meet: **Microsoft Entra ID**, Okta, PingFederate, and the AWS and Google identity services.
 - Non-SAP apps can keep trusting the corporate IdP directly. Only the SAP side goes through Cloud Identity Services.
+- **Why SAP insists on its own tenant in between (trainer):** SAP ties its automation to Cloud Identity Services. Formations and the Integration Automation service set up trusts by themselves, and the AI tools assume it. A direct trust from SAP apps to Entra ID or Okta loses all of that.
 
 > [!NOTE]
 > **"Azure AD FS" or "Entra ID"?**
@@ -66,6 +67,7 @@ flowchart LR
 **Tenants and cost**
 - Buying an SAP cloud solution bundled with Cloud Identity Services entitles you to one **productive** and one **test** tenant (SAP help, read 20 Nov 2026).
 - Buying more SAP solutions doesn't add tenants: SAP reuses the existing one. Exceptions include several regions, or several SuccessFactors instances.
+- With SuccessFactors, SAP sets up the bundled tenant itself and connects it; you never see the subaccount it runs in. Later you move SuccessFactors to your own productive tenant, so everything trusts one tenant (trainer).
 - SAP strongly recommends **one productive tenant** for all SAP cloud solutions, so SSO between them works out of the box.
 - Products on BTP usually don't create a tenant for you: you request it in the cockpit (next section). Extra and trial tenants are requested the same way.
 - To see which tenants your company already has: the *SAP Cloud Identity Services – Tenants* app (`iamtenants.accounts.cloud.sap`), or the Public Cloud Systems card in SAP for Me.
@@ -127,7 +129,7 @@ flowchart LR
 | Setup in a BTP subaccount | Manual: download and upload metadata XML on both sides | **Establish Trust** wizard: a few clicks, BTP creates the app in the tenant |
 | Expiry | Assertions carry a validity window | Tokens carry an expiry; BTP's token lifetimes are set per subaccount ([Settings → Token Validity](btp-users-role-collections.md)) |
 | SAP's position | Still supported through a Cloud Identity Services tenant | **Strongly recommended**; required by some services, such as new SAP Build Work Zone subscriptions |
-| Typical use | Many SAP cloud apps outside BTP: SuccessFactors, Ariba, Fieldglass, SAP Analytics Cloud | BTP subaccounts, and always the global account (platform trust) |
+| Typical use | Many SAP cloud apps outside BTP: SuccessFactors, Ariba, Fieldglass, SAP Analytics Cloud, Signavio, Datasphere (the trainer's list) | BTP subaccounts, and always the global account (platform trust) |
 
 > [!NOTE]
 > **Is SAML trust deprecated in BTP?**
@@ -135,6 +137,7 @@ flowchart LR
 > - **SAP's docs (read 20 Nov 2026):** SAP strongly recommends OIDC and offers a migration from SAML to OIDC. SAML 2.0 remains possible if you connect a Cloud Identity Services tenant.
 >   - Some services already refuse a SAML trust, and some features work only with OIDC.
 > - This book follows SAP: use OIDC for all new BTP trusts, and plan migrations for existing SAML ones.
+> - **The trainer's second reason:** SAP's automated trust setups, by formations and the Integration Automation service, work only with OIDC.
 
 > [!NOTE]
 > **Which protocol is "more secure"?**
@@ -182,6 +185,7 @@ flowchart LR
 - One trust serves every app subscribed in that subaccount. Each subaccount needs its own trust.
   - It works because the apps subscribed there all have URLs under the subaccount's subdomain (the course).
   - In the Identity Authentication console, an application can also get **child applications**, which inherit its settings. The class showed one; the course leaves the details to its security sessions.
+  - **The trainer's rule:** one full solution per subaccount. Apps of the same domain may share one, registered as parent and child applications in the tenant.
 - **Login works, but the app never opens?** Check the app URL you started from. Identity Authentication sends users back only to the URLs it knows from the uploaded metadata, so a wrong app URL ends in an error after login (the course).
 
 ## 10.7 OIDC trust with "Establish Trust"
@@ -193,6 +197,7 @@ flowchart LR
 
 3. **Configure Main Information**, then **Identity Provider and Parameters:** domain, *Available for User Logon*, *Link Text for User Logon*, and *Create Shadow Users on Logon*.
 4. **Review → Finish.** BTP creates the matching OIDC application in the tenant for you, named after the subaccount.
+- The automation exists only for BTP. For a non-BTP app that speaks OIDC you create the application in the tenant by hand and copy the URLs both ways, as with SAML (trainer).
 
 **The same as code**
 
@@ -241,6 +246,7 @@ resource "btp_globalaccount_trust_configuration" "platform" {
 ![Subaccount cTMS, Users: several users from the default identity provider and one user P000000 created automatically through the custom trust CIS_Trust_withcTMS (names and emails pixelated)](images/sa-users-shadow-user.png)
 
 - A user from the default identity provider and the same person from your tenant are **two different users**. Role collections given to one don't apply to the other.
+- The shadow user is refreshed at every login: a name changed in the tenant shows after the next logon, and *Last Updated* moves (trainer).
 - The first column shows the **subject name identifier** the tenant sends: user ID in one app, email in another, depending on that app's setting in the tenant.
 
 **Create Shadow Users on Logon**
@@ -253,6 +259,7 @@ resource "btp_globalaccount_trust_configuration" "platform" {
 | Off | Only users whose shadow user already exists can log on. Admins create them explicitly, for example when assigning the first role collection, or a tool such as SAP IAG provisions them |
 
 - Users created while it was on keep working after you switch it off. New users are refused until someone creates them.
+- With creation on, anyone in the tenant who opens the link gets a shadow user, even with no role collection. To keep the list clean, Identity Authentication's risk-based authentication can restrict who may log on to the app (trainer; the security course covers it).
 - For the default identity provider, automatic creation is **off by default** in subaccounts created since 24 September 2020.
 
 > [!NOTE]
@@ -335,13 +342,11 @@ resource "btp_subaccount_role_collection_assignment" "ctms_operator" {
 > - SAP's migration updates the existing trust, so user IDs, shadow users and group mappings stay.
 > - Deleting the SAML trust and creating a new OIDC one deletes the subaccount's shadow users and their role-collection assignments. Users lose access until everything is rebuilt.
 
-> [!IMPORTANT]
-> **🏭 In production**
-> - Name groups `<app>_<business role>`, for example `EventMesh_Admin` or `IntegrationSuite_Viewer`. The tenant's group list then reads as an access register for the whole landscape.
-> - Fill groups automatically: Identity Provisioning from the HR system or Entra ID, or SAP IAG with approval workflows. Manual group edits don't scale.
-> - Keep the test tenant for Dev and Test subaccounts and the productive tenant for Prod, so a test change can't lock out production users.
->
-> *Added by Claude*
+**In practice (trainer)**
+- Name groups `<app>_<role>`, for example `EventMesh_Admin` or `IntegrationSuite_Viewer`. His productive tenant has one group per app and role, so the group list reads as the access register for the whole landscape, and removing someone from a group removes the access.
+- Fill groups automatically, with Identity Provisioning or through SAP IAG's approval workflows. Adding people by hand is for small teams.
+- A custom app also needs its own XSUAA and app-router configuration pointing at the tenant. A "response is invalid" error after login usually points there, not at the trust.
+- Keep the test tenant for Dev and Test subaccounts and the productive tenant for Prod, so a test change can't lock out production users.
 
 ## 10.11 Added by Claude, not from the sources
 
@@ -351,7 +356,7 @@ resource "btp_subaccount_role_collection_assignment" "ctms_operator" {
 
 ## 10.12 Interview corner
 
-**What interviewers listen for:** a clear IdP/SP/trust explanation, OIDC vs SAML with SAP's position, platform vs application trust, and the group-to-role-collection flow including shadow users.
+**What interviewers listen for:** a clear IdP/SP/trust explanation, OIDC vs SAML with SAP's position, platform vs application trust, and the group-to-role-collection flow including shadow users. The trainer's own favourite is how to migrate a SAML trust to OIDC; of fifty people he asked, one could answer.
 
 ### 🟢 Basic
 
@@ -480,6 +485,8 @@ Stretch: create the platform trust in your global account, and log on to the coc
 
 - **Lecture 5 recording:** captions 0:00 to 3:54:47 read in full. 1:34:06 to 1:43:06 is the break.
 - **Screenshots:** frames at 37:08, 37:40, 1:08:20, 1:09:45, 1:15:16, 1:17:12, 1:59:14, 2:37:00, 2:37:12, 2:39:30, 2:55:20 and 3:03:12.
+  - **Recaptured at 1080p on 8 Dec 2026**, all twelve, now 1,300 px wide. Same pixelation; the last frame is cropped to leave out the recording's participant strip and taskbar.
+- **Review (8 Dec 2026), at your request:** captions 0:00 to 3:54 re-read against this chapter. Added from the trainer's remarks and answers: why SAP wants its tenant in between and the SuccessFactors-bundled tenant (10.2), Signavio and Datasphere on SAML and the automation reason for OIDC (10.5), one solution per subaccount (10.6), OIDC by hand for non-BTP apps (10.7), shadow-user refresh and unwanted shadow users (10.9), the interview question (10.12). The group-naming and provisioning practice in 10.10 was his, not Claude's, and is now labelled so.
 - **Review on 29 Nov 2026:** the caption outline re-read against this chapter. Captions 1:27:02 to 1:27:55 and 1:44:42 to 1:47:19 read again in full; two course points added in 10.6 (child applications, and a wrong app URL after login).
   - Tenant IDs, URLs, account names, user names, emails, SCIM and group IDs, and avatars are pixelated.
   - The logon page is cropped to hide the address bar.
