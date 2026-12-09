@@ -8,7 +8,7 @@
 > - **You will build:** a small Python lookup that answers "which UI and API does my edition give me?"
 > - **Level:** 🟢 Basic. No Document AI knowledge needed.
 > - **Time:** 15 minutes.
-> - **Builds on:** SAP BTP [8.3](../sap-btp/btp-subaccount-walkthrough.md) (environments) and [8.11](../sap-btp/btp-subaccount-walkthrough.md) (multitenancy). For Python code against the service, see the hands-on in [chapter 3](tutorial-document-ai-python.md).
+> - **Builds on:** SAP BTP [8.3](../sap-btp/btp-subaccount-walkthrough.md) (environments) and [8.11](../sap-btp/btp-subaccount-walkthrough.md) (multitenancy). For Python code against the service, see the hands-on in [chapter 4](tutorial-document-ai-python.md).
 
 **After this chapter you can**
 
@@ -27,7 +27,7 @@
   - stronger quality and compliance checks
   - less time per document
   - people freed for work that needs their expertise
-- Its REST API used to be called *Document Information Extraction*. The hands-on in [3.1](tutorial-document-ai-python.md) shows where that old name still appears.
+- Its REST API used to be called *Document Information Extraction*. The hands-on in [4.1](tutorial-document-ai-python.md) shows where that old name still appears.
   - The BTP cockpit keeps it too. Since 7 Jul 2026 the Service Marketplace has one Document AI tile, named `sap-document-information-extraction`.
 
 ## 1.2 Three ways in: UIs, APIs and editions
@@ -110,8 +110,9 @@ flowchart TD
 > - It holds for every extraction method: SAP's machine learning models, generative AI and templates.
 
 - Quality depends on many factors. SAP collects them in its *Best Practices* pages.
-- In code, the usual checks are confidence thresholds and sums. Both are shown in Python in [3.5](tutorial-document-ai-python.md).
+- In code, the usual checks are confidence thresholds and sums. Both are shown in Python in [4.5](tutorial-document-ai-python.md).
 - In the workspace, you set low, medium and high confidence ranges per schema version and per field (added during 2026).
+  - SAP's colour ranges, and what to do with each: [3.4](concepts-and-document-types.md).
 - **A model change changes results.** SAP warns that switching the processing environment changes the LLM, so the same documents can come out differently.
 
 > [!IMPORTANT]
@@ -130,6 +131,7 @@ flowchart TD
 - **Why:** to keep retraining the machine learning models, so field predictions make fewer errors over time.
 - It is platform functionality, reused by other applications.
 - SAP may reject documents submitted for retraining.
+- SAP's *Concepts* pages add: customer data isn't used to train models for SAP or for other customers, and SAP never accesses or views it. How it differs from instant learning: [3.4](concepts-and-document-types.md).
 
 > [!CAUTION]
 > **🔒 Before you switch it on**
@@ -273,7 +275,7 @@ flowchart TD
 - **Run:** the `ways_in` lookup in 1.2, Python 3.13. The output is as shown.
 - **Source read in full (9 Dec 2026):** SAP Help, *What's New for SAP Document AI* (DX011), all 115 entries from 18 Jan to 11 Nov 2026. Used in 1.1, 1.2, 1.3, 1.4 and 1.6; the rest are workspace details for later chapters.
 - **Not run:** nothing in this chapter calls SAP.
-- **Cross-checked:** the AI units link against SAP Joule 2.8; the code checks against 3.5.
+- **Cross-checked:** the AI units link against SAP Joule 2.8; the code checks against 4.5.
 - **Review (9 Dec 2026), at your request:** facts re-checked against DX001, the `ways_in` snippet run again, and a second point added to interview answer 3 (from 1.6).
 - **Not from DX001:** the 🏭 box in 1.4 and section 1.7 (Added by Claude), and the 2026 additions (from DX011). Two facts in 1.7 come from other SAP pages read on 9 Dec 2026:
   - the GDPR Article 9 rule, from *Supported Document Types (Basic UI and REST APIs)* (DX023)

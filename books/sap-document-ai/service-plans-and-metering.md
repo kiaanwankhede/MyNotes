@@ -803,4 +803,4 @@ Metrics by UI: base → basic UI and REST · premium → document blocks for bot
 - SAP Help, *Commercial Models* (SAP BTP): https://help.sap.com/docs/btp/sap-business-technology-platform/commercial-models
 - SAP Help, *Commercial Information Glossary*: https://help.sap.com/docs/help/5d771150f8f547c6bc604c7d674cf30d/7014f9db099148f1897c1bda5db21f39.html
 
-Previous: [What SAP Document AI is: features, UIs and where it runs](what-is-sap-document-ai.md) · Next: [Hands-on: Extract invoice data with SAP Document AI from Python](tutorial-document-ai-python.md)
+Previous: [What SAP Document AI is: features, UIs and where it runs](what-is-sap-document-ai.md) · Next: [Concepts: document types, schemas, templates and extraction](concepts-and-document-types.md)

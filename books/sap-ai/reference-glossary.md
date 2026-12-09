@@ -18,7 +18,7 @@
 | **AI Core** | SAP's BTP service for running AI workloads; its generative AI hub serves LLMs through deployments | [3](sap-ai-core-launchpad.md), [5](tutorial-genai-hub-python.md) |
 | **AI Launchpad** | The web UI for SAP AI Core: chat, prompt editor, grounding management, orchestration | [3](sap-ai-core-launchpad.md), [7](tutorial-rag-grounding-genai-hub.md) |
 | **Deployment (AI Core)** | One running instance of a model in SAP AI Core, with its own ID | [5](tutorial-genai-hub-python.md) |
-| **Document AI** | SAP service that extracts fields from business documents; its API was called Document Information Extraction | [SAP Document AI 3](../sap-document-ai/tutorial-document-ai-python.md) |
+| **Document AI** | SAP service that extracts fields from business documents; its API was called Document Information Extraction | [SAP Document AI 4](../sap-document-ai/tutorial-document-ai-python.md) |
 | **Generative AI hub** | The part of SAP AI Core that gives access to LLMs from several providers with one service key (extended plan) | [3](sap-ai-core-launchpad.md), [5](tutorial-genai-hub-python.md) |
 | **Orchestration (generative AI hub)** | One API call that runs grounding, templating, masking, filtering and the model as a pipeline | [7](tutorial-rag-grounding-genai-hub.md) |
 | **Resource group** | A partition of an SAP AI Core tenant that holds deployments; the course uses `default` | [3](sap-ai-core-launchpad.md), [5](tutorial-genai-hub-python.md) |

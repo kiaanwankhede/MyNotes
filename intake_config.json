@@ -208,10 +208,11 @@
   },
   "SAP Document AI": {
    "folder": "books/sap-document-ai",
-   "sections": ["Overview", "Hands-on"],
+   "sections": ["Overview", "Concepts", "Hands-on"],
    "chapters": [
     "What SAP Document AI is: features, UIs and where it runs",
     "Service plans and metering: plan names, metrics and SKUs",
+    "Concepts: document types, schemas, templates and extraction",
     "Hands-on: Extract invoice data with SAP Document AI from Python"
    ]
   }
