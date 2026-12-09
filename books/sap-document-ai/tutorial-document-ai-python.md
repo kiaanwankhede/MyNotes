@@ -5,7 +5,7 @@
 ## 3.1 What Document AI does
 
 ```mermaid
-flowchart LR
+flowchart TD
     PDF["Invoice PDF<br/>or image"] --> API["SAP Document AI<br/>(REST API)"]
     API --> OCR["OCR + AI models<br/>(SAP-DOC-1)"]
     OCR --> R["result.json<br/>fields, confidence, positions"]
@@ -222,7 +222,7 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 2:21 read in full: Document AI explained and the postponed demo (3.1). No frames.
   - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the classic-to-LLM note (3.1).
 - **SAP Help, Service Plans and Metering (DX002), 9 Dec 2026, at your request:** one sub-bullet added under the pricing line in 3.1 (premium is also metered by requests and users).
-- **Moved on 9 Dec 2026, at your request:** from the SAP AI book (chapter 6) into this book as chapter 3. Sections renumbered from 6.x to 3.x; the text is unchanged.
+- **Moved on 9 Dec 2026, at your request:** from the SAP AI book (chapter 6) into this book as chapter 3. Sections renumbered from 6.x to 3.x; the text is unchanged. The diagram in 3.1 now runs top to bottom so it is readable on a phone.
 
 ## Sources
 
