@@ -313,4 +313,4 @@ For your reference, please see the screenshots below.
 
 </details>
 
-Previous: [Tutorial: Using Custom models on SAP AI Core VIA ollama](tutorial-ai-core-custom-llm.md) · Next: [Tutorial: Generative AI Custom Evaluation - Quickstart](tutorial-ai-core-genaihub-evaluation.md)
+Previous: [Tutorial: Using Custom models on SAP AI Core VIA ollama](tutorial-ai-core-custom-llm.md) · Next: [Tutorial: Custom Evaluation for Generative AI: quickstart, custom metrics and grounding](tutorial-ai-core-genaihub-evaluation.md)

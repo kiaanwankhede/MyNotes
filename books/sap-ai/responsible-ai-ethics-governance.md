@@ -195,7 +195,7 @@ In the course's words: SAP stands behind the service, not the answers.
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
 - **Data masking and content filtering:** [Orchestration (V2): data masking, translation and content filtering](tutorial-ai-core-orchestration-consumption-v2.md) (12.3, 12.5)
-- **Grounding, to cut made-up answers:** [Orchestration (V2): grounding](tutorial-ai-core-orchestration-consumption-v2.md) (12.4 to 12.6), then check it with [GenAI Grounding Evaluations](tutorial-ai-core-genaihub-evaluation-with-grounding.md)
+- **Grounding, to cut made-up answers:** [Orchestration (V2): grounding](tutorial-ai-core-orchestration-consumption-v2.md) (12.4 to 12.6), then check it with [GenAI Grounding Evaluations](tutorial-ai-core-genaihub-evaluation.md) (20.4, 20.5)
 
 ## Practice
 

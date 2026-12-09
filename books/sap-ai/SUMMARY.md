@@ -34,9 +34,7 @@
 * [Tutorial: Using small language models on SAP AI Core](tutorial-ai-core-custom-slm.md)
 
 ## AI Core Tutorials: Evaluation and Prompt Optimization
-* [Tutorial: Generative AI Custom Evaluation - Quickstart](tutorial-ai-core-genaihub-evaluation.md)
-* [Tutorial: Custom Evaluation for Generative AI – Comprehensive Guide](tutorial-ai-core-genaihub-evaluation-comprehensive.md)
-* [Tutorial: GenAI Grounding Evaluations with SAP AI Core](tutorial-ai-core-genaihub-evaluation-with-grounding.md)
+* [Tutorial: Custom Evaluation for Generative AI: quickstart, custom metrics and grounding](tutorial-ai-core-genaihub-evaluation.md)
 * [Tutorial: Inference Observability & Feedback Workflow in SAP AI Core](tutorial-ai-core-genaihub-inference-observability.md)
 * [Tutorial: Prompt optimization](tutorial-ai-core-genaihub-prompt-optimization.md)
 * [Tutorial: Prompt Optimization with Tool Calling](tutorial-prompt-optimization-tool-calling.md)

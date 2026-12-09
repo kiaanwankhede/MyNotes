@@ -4,7 +4,7 @@
 
 <!-- Postman part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-> **How this chapter is laid out:** shared steps first (32.1–32.8), then one part per tool, each with all of that tool's steps in order: 32.10 SAP AI Launchpad, 32.11 Python: SAP AI Core SDK. Follow the part for your tool. Steps that are the same for every tool but come midway are in 32.9; each tool part tells you when to do them. The tutorial's Postman part is left out at your request.
+> **How this chapter is laid out:** shared steps first (30.1–30.8), then one part per tool, each with all of that tool's steps in order: 30.10 SAP AI Launchpad, 30.11 Python: SAP AI Core SDK. Follow the part for your tool. Steps that are the same for every tool but come midway are in 30.9; each tool part tells you when to do them. The tutorial's Postman part is left out at your request.
 
 ## Prerequisites
 
@@ -30,7 +30,7 @@ You may still complete this tutorial if you are not familiar with the Python pro
 Please find downloadable sample notebooks for the tutorials : . Note that these tutorials are for demonstration purposes only and should not be used in production environments. To execute them properly, you'll need to set up your own S3 bucket or provision services from BTP, including an AI Core with a standard plan for narrow AI and an extended plan for GenAI HUB. Ensure you input the service keys of these services into the relevant cells of the notebook.
 [Link to notebook](https://github.com/SAP-samples/ai-core-samples/blob/main/02_ai_core/tutorials/01_create_your_first_machine_learning_project_using_sap_ai_core/01_03_build_a_house_price_predictor_with_sap_ai_core/build-house-predictor.ipynb)
 
-## 32.1 Create a Docker account and generate a Docker access token
+## 30.1 Create a Docker account and generate a Docker access token
 
 You need a Docker repository to store your AI code on the cloud in the form of Docker images. SAP AI core will fetch your code from this Docker repository. The image ensures that your code is bundled along with all of the dependencies, directory structure and drivers that are required when using GPU.
 
@@ -50,7 +50,7 @@ Follow the guided steps, and then store the token that you receive in your local
 
 > **SECURITY TIP**: This access token means that SAP AI Core can access the specified Docker repository without you sharing you Docker credentials. It also means that you can revoke access by deleting the token, rather than having to change your credentials.
 
-## 32.2 Install Docker Desktop
+## 30.2 Install Docker Desktop
 
 [Download and Install](https://www.docker.com/products/docker-desktop) Docker Desktop. You will need Docker Desktop to help you build Docker images of your AI code.
 
@@ -58,7 +58,7 @@ Run your Docker Desktop. You will observe "whale icon" on your tray when Docker 
 
 ![image](images/ai-core-code/img/docker-desktop.png)
 
-## 32.3 Write AI code for house price prediction
+## 30.3 Write AI code for house price prediction
 
 Create a directory (folder) named **hello-aicore-code**.
 
@@ -105,7 +105,7 @@ scikit-learn
 
 The code builds a model using the [California Housing Dataset](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset) available in Scikit-Learn. Note that the code neither reads a datafile nor stores the model. We will cover both of these in a different tutorial.
 
-## 32.4 Transform your AI code into a Docker image
+## 30.4 Transform your AI code into a Docker image
 
 In the same directory, create a file named `Dockerfile` with **no extension**. This file stores instructions for Docker to build an image. Your Docker image is a Linux distribution, therefore commands in this `Dockerfile` are similar to Linux commands with verbs for Docker as the suffix. Paste the following content **exactly** as it is, into the file:
 
@@ -156,7 +156,7 @@ The result of this command should be:
 
 ![image](images/ai-core-code/img/docker-build.png)
 
-## 32.5 Connect your local system to a Docker account
+## 30.5 Connect your local system to a Docker account
 
 Login to your Docker account from your terminal. This is a one time step that stores your Docker account credentials in your local Docker Desktop.
 
@@ -170,7 +170,7 @@ Copy and paste your generated Docker Access Token to use as your password. For s
 
 ![image](images/ai-core-code/img/docker-login.png)
 
-## 32.6 Upload a Docker image to the cloud
+## 30.6 Upload a Docker image to the cloud
 
 ```BASH
 docker push docker.io/<YOUR_USERNAME>/house-price:01
@@ -178,7 +178,7 @@ docker push docker.io/<YOUR_USERNAME>/house-price:01
 
 ![image](images/ai-core-code/img/docker-push.png)
 
-## 32.7 Reference a Docker image in your AI workflow
+## 30.7 Reference a Docker image in your AI workflow
 
 This step requires the GitHub folder that you synced in [this tutorial](https://developers.sap.com/tutorials/ai-core-helloworld.html/#). In this folder, create another YAML file called `code-pipeline.yaml`. (This filename is not used as an identifier within SAP AI Core.)
 
@@ -217,7 +217,7 @@ spec:
         - "python /app/src/main.py"
 ```
 
-## 32.8 Description of edits in your workflow.
+## 30.8 Description of edits in your workflow.
 
 Observe the difference between the `hello.yaml` (created in the prerequisite tutorial) and `code-pipeline.yaml`.
 
@@ -228,11 +228,11 @@ Observe the difference between the `hello.yaml` (created in the prerequisite tut
 
 ---
 
-## 32.9 Shared steps you do midway
+## 30.9 Shared steps you do midway
 
 These steps are the same for every tool. Each tool part below tells you when to do them.
 
-### 32.9.1 Fix and update code
+### 30.9.1 Fix and update code
 
 Update the highlighted line in `main.py`. Set the parameter `data_home` of function `dataset.fetch_california_housing` to `/app/src`. You had already set elevated permissions for this directory in your `Dockerfile`.
 
@@ -254,7 +254,7 @@ docker push docker.io/<YOUR_DOCKER_USERNAME>/house-price:02
 
 ![image](images/ai-core-code/img/code-push-2.png)
 
-### 32.9.2 Update your AI workflow
+### 30.9.2 Update your AI workflow
 
 Locate your workflow (YAML file) in GitHub. Click on the **Pencil Icon** to edit your workflow. The original code is also available by following [this link](https://raw.githubusercontent.com/SAP-samples/ai-core-samples/main/02_ai_core/tutorials/01_create_your_first_machine_learning_project_using_sap_ai_core/01_03_build_a_house_price_predictor_with_sap_ai_core/step-8-code-pipeline.yaml)
 
@@ -271,9 +271,9 @@ Click **Commit Changes** after editing.
 
 ---
 
-## 32.10 SAP AI Launchpad
+## 30.10 SAP AI Launchpad
 
-### 32.10.1 Store your Docker credentials in SAP AI Core as a Docker registry secret
+### 30.10.1 Store your Docker credentials in SAP AI Core as a Docker registry secret
 
 This step is required once. Storing Docker credentials enables SAP AI Core to pull (download) your Docker images from a **private** Docker repository. Use of a private Docker image prevents others from seeing your content.
 
@@ -301,7 +301,7 @@ Name your secret, and paste and edit the snippet into the `Secret` field.
 
 > **TIP** You can store multiple Docker credentials in SAP AI Core.
 
-### 32.10.2 Check the sync status of your workflow
+### 30.10.2 Check the sync status of your workflow
 
 Click **Workspaces** >  **Applications** > **your SAP AI Core connection** in SAP AI Launchpad.
 
@@ -318,7 +318,7 @@ Under scenarios, you will also see a scenario named `Code (Tutorial)`.
 > #### How is a different Scenario created even when the application is syncing the your GitHub folder?
 > The application's only task is to sync and look for syntax errors in YAML files. By modifying annotations (`scenarios.ai.sap.com/id`, `scenarios.ai.sap.com/name` and `scenarios.ai.sap.com/description`) within the YAML you create new scenario.
 
-### 32.10.3 Run your AI workflow
+### 30.10.3 Run your AI workflow
 
 In the **Workspaces** app, select the `default` resource group.
 
@@ -349,7 +349,7 @@ Click the **refresh icon**.
 
 The execution will go from **UNKNOWN** to **RUNNING** then to the **DEAD** state. Resolving this is covered in next step.
 
-### 32.10.4 Look for error logs in execution
+### 30.10.4 Look for error logs in execution
 
 In the **Overview** tab in the **Status details** section, you will find the most recent log from your execution. You should see a stack trace of errors.
 
@@ -363,15 +363,15 @@ Click the **Logs** tab to see the stack trace generated from your code.
 
 We can see that `scikit-learn` was unable to create directory for caching. Let's resolve this in the next step.
 
-### 32.10.5 Fix and update code
+### 30.10.5 Fix and update code
 
-Same for every tool: do **32.9.1 Fix and update code** in 32.9 above, then continue with the next step.
+Same for every tool: do **30.9.1 Fix and update code** in 30.9 above, then continue with the next step.
 
-### 32.10.6 Update your AI workflow
+### 30.10.6 Update your AI workflow
 
-Same for every tool: do **32.9.2 Update your AI workflow** in 32.9 above, then continue with the next step.
+Same for every tool: do **30.9.2 Update your AI workflow** in 30.9 above, then continue with the next step.
 
-### 32.10.7 Create execution
+### 30.10.7 Create execution
 
 Go to SAP AI Launchpad. Click **ML Operations** > **Configuration**.
 
@@ -387,9 +387,9 @@ Check the status of your execution. When the status turns to **COMPLETED**, you 
 
 ---
 
-## 32.11 Python: SAP AI Core SDK
+## 30.11 Python: SAP AI Core SDK
 
-### 32.11.1 Store your Docker credentials in SAP AI Core as a Docker registry secret
+### 30.11.1 Store your Docker credentials in SAP AI Core as a Docker registry secret
 
 This step is required once. Storing Docker credentials enables SAP AI Core to pull (download) your Docker images from a **private** Docker repository. Use of a private Docker image prevents others from seeing your content.
 
@@ -417,7 +417,7 @@ print(response.__dict__)
 
 > **TIP** You can store multiple Docker credentials in SAP AI Core.
 
-### 32.11.2 Check the sync status of your workflow
+### 30.11.2 Check the sync status of your workflow
 
 Get the application status.
 
@@ -456,7 +456,7 @@ for executable in response.resources:
 > #### How is a different Scenario created even when the application is syncing the your GitHub folder?
 > The application's only task is to sync and look for syntax errors in YAML files. By modifying annotations (`scenarios.ai.sap.com/id`, `scenarios.ai.sap.com/name` and `scenarios.ai.sap.com/description`) within the YAML you create new scenario.
 
-### 32.11.3 Run your AI workflow
+### 30.11.3 Run your AI workflow
 
 Create a configuration using the following code snippet:
 
@@ -516,7 +516,7 @@ response.__dict__
 
 The execution will go from **UNKNOWN** to **RUNNING** then to the **DEAD** state. Resolving this is covered in next step.
 
-### 32.11.4 Look for error logs in execution
+### 30.11.4 Look for error logs in execution
 
 To query the execution logs, paste and edit the snippet below, using your execution ID. You should see a stack trace of errors.
 
@@ -536,15 +536,15 @@ for log in response.data.result:
 
 We can see that `scikit-learn` was unable to create directory for caching. Let's resolve this in the next step.
 
-### 32.11.5 Fix and update code
+### 30.11.5 Fix and update code
 
-Same for every tool: do **32.9.1 Fix and update code** in 32.9 above, then continue with the next step.
+Same for every tool: do **30.9.1 Fix and update code** in 30.9 above, then continue with the next step.
 
-### 32.11.6 Update your AI workflow
+### 30.11.6 Update your AI workflow
 
-Same for every tool: do **32.9.2 Update your AI workflow** in 32.9 above, then continue with the next step.
+Same for every tool: do **30.9.2 Update your AI workflow** in 30.9 above, then continue with the next step.
 
-### 32.11.7 Create execution
+### 30.11.7 Create execution
 
 Use the code snippet to list the executables for the scenario `learning-code`. You should see that the version has updated to `2.0`. If not please wait for ~ 3 minutes and list the executables again.
 
@@ -563,7 +563,7 @@ Check the status of your execution. When the status turns to **COMPLETED**, you 
 
 ---
 
-## 32.12 Scheduling Execution (optional)
+## 30.12 Scheduling Execution (optional)
 
 AI core Also provides the functionality to auto schedule Executions based on Time. 
 

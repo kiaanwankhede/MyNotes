@@ -4,7 +4,7 @@
 
 <!-- Bruno part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-> **How this chapter is laid out:** shared steps first (27.1), then 27.2 Python SDK with all its steps in order. The tutorial's Bruno part is left out at your request.
+> **How this chapter is laid out:** shared steps first (25.1), then 25.2 Python SDK with all its steps in order. The tutorial's Bruno part is left out at your request.
 
 ## Prerequisites
 
@@ -30,7 +30,7 @@ Large language models are often asked to read a user's question and decide **whi
 
 This tutorial goes one step further than simply *using* a pre-existing metric: you will **create the custom evaluation metric itself** from code, run the full pipeline, and finish by comparing a custom-metric-optimized prompt against a `JSON_Match`-optimized one to see how the metric choice affects the result.
 
-## 27.1 Understand the pipeline (Pre-Read)
+## 25.1 Understand the pipeline (Pre-Read)
 
 Before writing any code, it helps to hold the whole flow in your head. Every step below re-uses a single authenticated `client` object and builds on variables created earlier, so the notebook cells (and the steps here) are meant to run **in order, top to bottom**.
 
@@ -70,9 +70,9 @@ A few SAP AI Core terms used throughout:
 
 ---
 
-## 27.2 Python SDK
+## 25.2 Python SDK
 
-### 27.2.1 Set up your environment and connect to AI Core
+### 25.2.1 Set up your environment and connect to AI Core
 
 Create a `.env` file in your working directory with the credentials from your AI Core service key:
 
@@ -120,7 +120,7 @@ print(f"   Resource group: {resource_group}")
 
 `✅ Connected to AI Core` confirms the OAuth handshake succeeded and `client` is ready. The **resource group** printed is the namespace all subsequent artifacts, configurations, prompts, and executions are created inside.
 
-### 27.2.2 Verify and create the custom evaluation metric
+### 25.2.2 Verify and create the custom evaluation metric
 
 The built-in `JSON_Match` metric does a rigid structural comparison between the model's JSON and the golden answer. It catches gross formatting errors, but it can't tell "the model called the *wrong* tool" apart from "the model got the right tool but phrased an argument slightly differently." A **custom LLM-as-a-judge metric** solves this: a second LLM reads the candidate output alongside the golden answer and scores it against criteria you define.
 
@@ -216,7 +216,7 @@ else:
 
 ![img](images/prompt-optimization-custom-metric/img/metric_created.png)
 
-### 27.2.3 Configure the optimization parameters
+### 25.2.3 Configure the optimization parameters
 
 Define every constant the run needs. Note the difference between the **reference model** (`gpt-4o:2024-08-06`, a teacher the optimizer compares against) and the **target model** (`gemini-2.5-pro:001`, the model the final prompt is actually tuned for). The **train/test split** (25 train, 15 test) mirrors traditional ML: train samples refine candidate prompts, held-out test samples score them so the reported score reflects generalization, not memorization.
 
@@ -263,7 +263,7 @@ The Pydantic models give the prompt template a strict, typed shape (a list of `{
 
 > Replace the hard-coded `CUSTOM_METRIC_ID` with the `id` your verify/create step returned, or the optimizer won't find the metric.
 
-### 27.2.4 Load and normalize the BFCL v3 dataset
+### 25.2.4 Load and normalize the BFCL v3 dataset
 
 The optimizer doesn't understand BFCL's native structure — it expects each example as a **golden record**: `{"fields": {"question": ...}, "answer": "<JSON object string>"}`. This step is the translation layer. Several helper functions handle it: a robust reader (BFCL v3 ships as concatenated JSON objects with no separators), a tool-schema normalizer (BFCL's `float`/`dict`/`any` → OpenAI's `number`/`object`/`string`), a deduplicator for same-named tools with different schemas, and a golden-record builder.
 
@@ -437,7 +437,7 @@ The `random.seed(42)` makes the sampling reproducible. Inspect the printed sampl
 
 ![img](images/prompt-optimization-custom-metric/img/golden.png)
 
-### 27.2.5 Upload the dataset files and register the artifact
+### 25.2.5 Upload the dataset files and register the artifact
 
 Serialize the four prepared objects (`bfcl_train.json`, `bfcl_test.json`, `bfcl_tools.json`, `bfcl_prompt_template.json`) to local files, upload each to the shared remote folder `default/datasets/bfcl-optimizer/`, then register that folder as a single **dataset artifact** under the `genai-optimizations` scenario. The optimizer reads all files from this artifact folder.
 
@@ -493,7 +493,7 @@ print(f"Artifact ID: {optimizer_artifact_id}")
 
 `overwrite=true` means re-running won't error if the files already exist. `get_or_create_artifact` reuses an existing artifact with the same `ai://` URL, so repeated runs won't create duplicates. Keep the printed **Artifact ID** — it binds as the configuration's input in Step 7.
 
-### 27.2.6 Register the base prompt template
+### 25.2.6 Register the base prompt template
 
 Push the deliberately minimal base prompt (system `"You are a helpful assistant."`, user `{{?question}}`) to the Prompt Registry. Starting from a weak, generic prompt gives the optimizer maximum room to add structure — JSON-only instructions, tool schemas, reasoning steps — and makes the improvement in Step 9 obvious. `{{?question}}` is a placeholder that gets replaced by the actual user question at inference time.
 
@@ -517,7 +517,7 @@ push_prompt(prompt, PROMPT_NAME, PROMPT_VERSION, SCENARIO)
 
 A `409` means the prompt already exists — safe, and the existing version is reused.
 
-### 27.2.7 Configure, trigger, and monitor the optimization run
+### 25.2.7 Configure, trigger, and monitor the optimization run
 
 This is the heart of the pipeline. Build a **configuration** from the parameters (base prompt reference, models, dataset filenames, and — crucially — the `customMetricId`), create an **execution** from it, then poll until the execution reaches a terminal state.
 
@@ -600,7 +600,7 @@ print(f"Final status: {status_str}")
 ![img](images/prompt-optimization-custom-metric/img/image_config.png)
 You first get a `Configuration ID` and `Execution ID`, then one status line per poll (~every 30s). The progress typically jumps in discrete stages rather than climbing smoothly — that reflects the optimizer's internal phases. `Final status: COMPLETED` means a refined prompt has been written back to the Prompt Registry (retrieved in Step 8). On `FAILED`/`DEAD`/`STOPPED`, the execution logs are printed to help you diagnose.
 
-### 27.2.8 Retrieve the optimized prompt
+### 25.2.8 Retrieve the optimized prompt
 
 The Prompt Registry has no "get by name" shortcut here, so first **list every prompt template** to find the `id` matching your `targetPromptMapping` output name (`bfcl-tool-optimized-custom:0.0.1`), then **fetch that ID** to see its full content. The optimized prompt will be dramatically more detailed than the two-line base — expect a structured-output parser role, strict JSON constraints (no markdown, no backticks), full tool schemas across all functions with per-field normalization rules, a conflict-resolution policy, and internal reasoning steps.
 
@@ -621,7 +621,7 @@ print(json.dumps(optimized, indent=2))
 
 The fetched `spec.template` shows two messages — `system` and `user`. The `system` message now defines one "intent" per tool with explicit field types and normalization rules, a conflict-resolution policy for repeated mentions of the same intent, and strict output-formatting instructions (begin with `{`, end with `}`, no markdown, no trailing commas). The optimizer generated all of this automatically by iterating against your `tool-call-accuracy` metric — you wrote none of it by hand.
 
-### 27.2.9 Compare base vs optimized prompts via live inference using Python
+### 25.2.9 Compare base vs optimized prompts via live inference using Python
 
 This is the "proof in the pudding" step. Run four multi-tool test questions through **both** the base and optimized prompts on `gemini-2.5-pro` and compare. Live inference runs through a **deployed** orchestration scenario (a running service with its own URL), so first find a deployment with `scenario=orchestration` and `status=RUNNING`, then run the comparison.
 
@@ -719,7 +719,7 @@ For the Tokyo question, the base prompt apologizes that it has no real-time weat
 
 ---
 
-## 27.3 Compare the custom metric against `JSON_Match`
+## 25.3 Compare the custom metric against `JSON_Match`
 
 Because this tutorial creates its *own* metric, it's worth asking: does `tool-call-accuracy` (LLM-as-a-judge) actually change what the optimizer produces versus the built-in `JSON_Match`? Optimizing the same base prompt and dataset separately under each metric reveals a consistent difference.
 
@@ -731,7 +731,7 @@ Neither is strictly better in the abstract — it depends on your downstream sys
 
 To try `JSON_Match` yourself, re-run Step 7 with the metric parameter swapped — pass `optimizationMetric = JSON_Match` instead of `customMetricId`, and point `targetPromptMapping` at a new output name so the two optimized prompts don't overwrite each other.
 
-## 27.4 Test yourself
+## 25.4 Test yourself
 
 In the v1 orchestration `/completion` request, where do the prompt template messages live?
 

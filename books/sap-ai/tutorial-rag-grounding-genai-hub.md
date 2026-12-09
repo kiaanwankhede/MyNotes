@@ -381,7 +381,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 
 - **Grounding through orchestration (7.6):** [Orchestration (V2): grounding](tutorial-ai-core-orchestration-consumption-v2.md) (12.4 to 12.6)
 - **Your own vector store in SAP HANA Cloud:** [RAG using generative-ai-hub-sdk and HANA vector search](tutorial-ai-core-genai-hana-vector.md)
-- **Check the answers stay grounded:** [GenAI Grounding Evaluations](tutorial-ai-core-genaihub-evaluation-with-grounding.md)
+- **Check the answers stay grounded:** [GenAI Grounding Evaluations](tutorial-ai-core-genaihub-evaluation.md) (20.4, 20.5)
 - **Grounding from ABAP:** [Custom ABAP AI Scenario including Grounding Capabilities](tutorial-abap-islm-orchestration-grounding-consumption.md)
 
 ## Check yourself

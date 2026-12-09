@@ -4,7 +4,7 @@
 
 <!-- Bruno part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-> **How this chapter is laid out:** shared steps first (25.1–25.3), then 25.4 Python SDK with all its steps in order, and the summary in 25.5. The tutorial's Bruno part is left out at your request.
+> **How this chapter is laid out:** shared steps first (23.1–23.3), then 23.4 Python SDK with all its steps in order, and the summary in 23.5. The tutorial's Bruno part is left out at your request.
 
 ## You will learn
 
@@ -36,7 +36,7 @@
 7. You have access to the `genai-optimizations` scenario and have the required roles such as `mloperations_editor` or `genai_manager`.
 8. A BFCL v3 dataset file (e.g., `BFCL_v3_parallel_multiple_10tools.json`) is available locally.
 
-## 25.1 Pre-Read
+## 23.1 Pre-Read
 
 Before starting this tutorial, ensure that you:
 - Understand the basics of Generative AI workflows in SAP AI Core.
@@ -44,7 +44,7 @@ Before starting this tutorial, ensure that you:
 - Are familiar with creating and managing prompt templates and artifacts in SAP AI Core.
 - Have completed the Quick Start tutorial or equivalent setup for SAP AI Core access.
 
-## 25.2 Architecture Overview
+## 23.2 Architecture Overview
 
 - Prompt Optimization for tool calling connects the Prompt Registry, AI Core Dataset Storage, and ML Tracking Service to form an end-to-end optimization workflow.
 - A BFCL v3 dataset is loaded, normalized, and split into train and test sets. All four files (train goldens, test goldens, tool definitions, and prompt template) are uploaded to a shared folder in AI Core's built-in dataset storage.
@@ -54,7 +54,7 @@ Before starting this tutorial, ensure that you:
 - During execution, the optimizer iteratively refines the prompt. Metrics are tracked in the ML Tracking Service, and the optimized prompt is saved back to the Prompt Registry.
 - After completion, the base and optimized prompts are compared via live inference through the Orchestration Service.
 
-## 25.3 Notebook Reference
+## 23.3 Notebook Reference
 
 For hands-on execution and end-to-end reference, use the accompanying notebook `bffcl23.ipynb`. It is a single self-contained notebook that runs the entire pipeline — from loading the BFCL dataset and uploading files, to configuration creation, execution, monitoring, and inference comparison.
 
@@ -68,9 +68,9 @@ For hands-on execution and end-to-end reference, use the accompanying notebook `
 
 ---
 
-## 25.4 Python SDK
+## 23.4 Python SDK
 
-### 25.4.1 Environment Variables Setup
+### 23.4.1 Environment Variables Setup
 
 - Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the `.ipynb` extension (e.g., `bffcl23.ipynb`).
 - Create a **`.env`** file in the root directory of your project.
@@ -138,7 +138,7 @@ print("✅ Connected to AI Core")
 print(f"   Resource group: {resource_group}")
 ```
 
-### 25.4.2 Configure Optimization Parameters
+### 23.4.2 Configure Optimization Parameters
 
 Before running the pipeline, define the key configuration constants used throughout the notebook.
 
@@ -186,7 +186,7 @@ print(f"   Target        : {list(TARGET_MODELS.keys())}")
 print(f"   Metric        : {METRIC}")
 ```
 
-### 25.4.3 Load and Normalize the BFCL v3 Dataset
+### 23.4.3 Load and Normalize the BFCL v3 Dataset
 
 The BFCL v3 dataset contains parallel and multi-tool function calling samples. The notebook uses a robust reader that handles three file formats — JSON array, standard JSONL, and concatenated JSON objects — before normalizing samples into the SAP optimizer golden format.
 
@@ -393,7 +393,7 @@ A sample golden record looks like:
 }
 ```
 
-### 25.4.4 Upload Dataset Files to AI Core Storage
+### 23.4.4 Upload Dataset Files to AI Core Storage
 
 All four files are uploaded to a shared folder in AI Core's built-in dataset storage via the `/lm/dataset/files` endpoint. No S3 or external object store is required.
 
@@ -428,7 +428,7 @@ def upload_file(local_path: str, remote_subfolder: str, filename: str) -> str:
     return f"default/{remote_subfolder}"
 ```
 
-### 25.4.5 Register Dataset Artifact
+### 23.4.5 Register Dataset Artifact
 
 After all four files are uploaded to the same shared folder, register that folder as a single artifact. The optimizer reads all files from this artifact folder.
 
@@ -469,7 +469,7 @@ print(f"Artifact ID: {optimizer_artifact_id}")
 
 *(Screenshot missing in SAP's source.)*
 
-### 25.4.6 Create and Register the Base Prompt Template
+### 23.4.6 Create and Register the Base Prompt Template
 
 The base prompt template is pushed to the Prompt Registry. The optimizer uses this as the starting point and iteratively refines it to improve tool-calling accuracy.
 
@@ -502,7 +502,7 @@ A successful registration returns HTTP `200` with `"Prompt created successfully.
 
 ![img](images/prompt-optimization-tool-calling/img/image_prompt.png)
 
-### 25.4.7 Register an Optimization Configuration
+### 23.4.7 Register an Optimization Configuration
 
 The optimization configuration links all required inputs — the artifact, base prompt, reference model, target model, and metric — into one executable setup.
 
@@ -605,7 +605,7 @@ print(f"Configuration ID: {configuration_id}")
 ⚠️ **Note:** Model availability and versions (for example, `gpt-4o:2024-08-06`, `gemini-2.5-pro:001`) may vary across SAP AI Core tenants. Always verify available models in Generative AI Hub → Models before use.  
 For the latest updates, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766) – Model Availability and Support for Generative AI Hub.
 
-### 25.4.8 Run the Prompt Optimization Execution
+### 23.4.8 Run the Prompt Optimization Execution
 
 After registering the configuration, trigger the optimization run. The optimizer iteratively refines the base prompt using the train goldens and evaluates candidate prompts against the test goldens using the `JSON_Match` metric.
 
@@ -620,7 +620,7 @@ print(f"Execution ID: {execution_id}")
 
 ![img](images/prompt-optimization-tool-calling/img/image_exec.png)
 
-### 25.4.9 Monitor and View Optimization Progress
+### 23.4.9 Monitor and View Optimization Progress
 
 After triggering the execution, monitor its status until it reaches `COMPLETED`. The execution transitions through `UNKNOWN` → `RUNNING` → `COMPLETED`.
 
@@ -658,7 +658,7 @@ while True:
 print(f"\nFinal status: {status_str}")
 ```
 
-### 25.4.10 Review Optimization Results
+### 23.4.10 Review Optimization Results
 
 Once the execution completes, the optimized prompt is stored in the Prompt Registry under the name you specified in `targetPromptMapping`. Retrieve it to inspect how the optimizer refined the base prompt.
 
@@ -686,7 +686,7 @@ Look for the entry `name=bfcl-tool-optimized-gemini25  version=0.0.1`. The optim
 
 ![img](images/prompt-optimization-tool-calling/img/image_results.png)
 
-### 25.4.11 Compare Base vs Optimized Prompt via Orchestration Service
+### 23.4.11 Compare Base vs Optimized Prompt via Orchestration Service
 
 After retrieving both prompt templates, use the Orchestration Service to run live inference and compare output quality between the base and optimized prompts.
 
@@ -873,7 +873,7 @@ OPTIMIZED    → valid JSON ✅ | tools called: ['currency_conversion', 'restaur
 
 ---
 
-## 25.5 Summary
+## 23.5 Summary
 
 In this tutorial, you completed the following steps to optimize a function-calling prompt using SAP AI Core with a BFCL v3 dataset:
 
