@@ -2,12 +2,14 @@
 
 *In this tutorial, you will learn how to execute AI inferences and leverage Inference Observability in SAP AI Core to track, analyze, and improve model responses using feedback and labeling mechanisms.*
 
+<!-- Bruno steps removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
+
+> **How this chapter is laid out:** the pre-read, what must be in place (23.1) and cleanup (23.2). SAP does every hands-on step of this tutorial in Bruno: run an inference with observability turned on, retrieve inferences, add and retrieve feedback, and add labels. Those steps are left out at your request.
+
 ## You will learn
 
-- How to execute inference using orchestration or foundation models
-- How to record and retrieve inference details
-- How to add feedback to improve responses
-- How to use labels for filtering and analysis
+- What inference observability records, and what must be in place first: a deployment, an S3 object store and a persistence mode
+- What the cleanup API deletes
 
 ## Prerequisites
 1. **BTP Account**  
@@ -25,10 +27,6 @@
    [AI Core Setup Tutorial](https://developers.sap.com/tutorials/ai-core-genaihub-provisioning.html)
 6. An **Extended** SAP AI Core service plan is required, as the Generative AI Hub is not available in the Free or Standard plans. For more details, refer to 
 [SAP AI Core Service Plans](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans?version=CLOUD)
-7. **Bruno Tool Version**
-   Ensure you are using **Bruno version 3.1 or higher**.  
-   Versions up to 3.0 do not support `.yml` files used in this tutorial.  
-   You can download the latest version from: https://www.usebruno.com/
 
 ## Pre-Read
 
@@ -45,48 +43,7 @@ By enabling observability, AI systems move from being black-box models to transp
 
 **Note:** Inference data is recorded only when explicitly enabled using observability headers in the request. 
 
-## 23.1 Bruno Collection
-
-To simplify execution, this tutorial provides a pre-configured Bruno collection containing all required API requests.
-
-This collection includes:
-
-    - Inference execution
-    - Observability APIs
-    - Feedback APIs
-    - Label management APIs
-
-👉 Download the Bruno collection from here: [Bruno_collections](https://github.com/SAP-samples/aicore-genai-samples/tree/main/genai-sample-apps/inference_observability/bruno_collection) 
-
-**Import the Bruno Collection**
-
-    - Open Bruno
-    - Navigate to Collections
-    - Click on open Collection
-    - Upload the downloaded folder files
-
-**Configure Environment Variables**
-
-After importing the collection:
-
-    - Select any request (e.g., Get Token)
-    - Click on No Environment → Configure
-    - Provide the following values from your service key:
-        - ai_auth_url
-        - ai_api_url
-        - client_id
-        - client_secret
-        - resource_group
-    - Save the environment
-    - Select the configured environment before executing requests
-
-**Generate Access Token**
-    - Open the Get Token request
-    - Click Send to generate the access token
-
-Note: If the token expires during execution, regenerate it using the same request.
-
-## 23.2 Initial Setup Overview
+## 23.1 Initial Setup Overview
 
 Before working with inference observability, certain foundational components must be in place.
 
@@ -112,244 +69,7 @@ To store complete inference data (request, response, and feedback), an **Amazon 
 
 **Important:** Only **S3 object stores** are supported by inference observability
 
-## 23.3 Execute Inference and Enable Observability
-
-In this step, you will execute an inference request and enable observability to record the interaction.
-
-📂 Bruno File:
-
-Call orchestration service.yml
-
-**Step 1: Open the Request**
-
-Navigate to the **Call orchestration service** request in the Bruno collection.
-This request is used to send prompts to the deployed orchestration or foundation model.
-
-**Step 2: Configure Headers**
-
-Ensure the following headers are included:
-
-```http
-Authorization: Bearer <access_token>
-ai-resource-group: <resource-group>
-ai-inference-observability-persistence-mode: full
-ai-object-store-secret-name: <object-store-name>
-```
-These headers enable inference recording and specify where the data should be stored.
-
-**Step 3: Update Request Body**
-
-Provide the input prompt in the request body. For example:
-
-```json
-{
-  "config": {
-    "modules": {
-      "prompt_templating": {
-        "prompt": {
-          "template": [
-            {
-              "role": "user",
-              "content": "What is the importance of AI in today's world?"
-            }
-          ]
-        },
-        "model": {
-          "name": "anthropic--claude-3-haiku",
-          "version": "latest",
-          "params": {
-            "max_completion_tokens": 3000
-          }
-        }
-      }
-    }
-  }
-}
-```
-**Step 4: Execute the Request**
-
-Click Send to execute the request.
-
-![img](images/ai-core-genaihub-inference-observability/img/img_001.png)
-
-**Step 5: Observe the Response**
-    - The model generates a response
-    - A response header ai-inference-id is returned
-
-This ID uniquely identifies the inference and acts as a reference for all subsequent operations such as retrieval, feedback submission, and labeling.
-
-**Explanation**
-
-At this stage:
-
-    - The inference is executed
-    - Observability is enabled
-    - The request and response are recorded
-
-This forms the foundation for tracking and analysis.
-
-![img](images/ai-core-genaihub-inference-observability/img/img_002.png)
-
-**Important:** Only inferences sent to orchestration services or foundation model deployments are recorded in Inference Observability.
-
-## 23.4 Retrieve and Analyze Inference (Observability)
-
-Once an inference is recorded, you can retrieve its details for analysis.
-
-📂 Bruno File
-
-Retrieve one inference.yml
-
-**Step 1: Open the Request**
-
-Navigate to the **Retrieve one inference** request.
-
-**Step 2: Provide Inference ID**
-
-Replace the placeholder with the **Inference ID** obtained from the previous step.
-
-**Step 3: Execute the Request**
-
-Click **Send** to fetch the inference details.
-
-![img](images/ai-core-genaihub-inference-observability/img/img_003.png)
-
-**Step 4: Analyze the Response**
-
-The response includes:
-
-    - Model details
-    - Input and output tokens
-    - Latency
-    - Request and response payload (in full mode)
-
-**Explanation**
-
-This step allows you to:
-
-    - Debug incorrect outputs
-    - Understand model behavior
-    - Analyze performance metrics
-
-👉 This is the core of **Inference Observability**
-
-### Retrieve All Inferences
-
-Once multiple inferences are recorded, you can retrieve them collectively to analyze overall usage and system behavior.
-
-📂 Bruno File
-
-Retrieve all inferences.yml
-
-![img](images/ai-core-genaihub-inference-observability/img/img_004.png)
-
-This request returns all recorded inferences within the resource group, enabling broader monitoring and analysis.
-
-### Retrieve Inferences Using Labels
-
-You can filter inferences using labels to perform targeted analysis across specific environments or use cases.
-
-📂 Bruno File
-
-Retrieve all inferences with label.yml
-
-![img](images/ai-core-genaihub-inference-observability/img/img_006.png)
-
-This request retrieves inferences that match the specified label criteria.
-
-## 23.5 Add Feedback to Improve Responses
-
-Feedback helps improve the quality of AI responses over time by capturing user evaluation of model outputs.
-
-📂 Bruno File
-
-Post feedback to an inference.yml
-
-**Step 1: Open the Request**
-
-Navigate to the feedback request in the Bruno collection.
-
-**Step 2: Provide Inference ID**
-
-Replace the placeholder with the required inference ID
-
-**Step 3: Update Payload**
-
-```json
-[
-  {
-    "content": {
-      "stars": 5
-    }
-  }
-]
-```
-**Step 4: Execute the Request**
-
-Click **Send** to submit feedback.
-
-**Explanation**
-    - Feedback is stored along with the inference
-    - Multiple feedback entries can be added
-
-![img](images/ai-core-genaihub-inference-observability/img/img_005.png)
-
-> **Important:** Feedback is supported only when persistence mode is set to `full`.
-
-## 23.6 Retrieve Feedback
-
-Once feedback is added, you can retrieve it to analyze response quality and user ratings.
-
-📂 Bruno File
-
-Get inference feedback.yml
-
-This request retrieves all feedback associated with a specific inference, enabling evaluation of response quality.
-
-![img](images/ai-core-genaihub-inference-observability/img/img_007.png)
-
-## 23.7 Use Labels for Filtering and Analysis
-
-Labels allow you to categorize and organize inference data for better monitoring and targeted analysis.
-
-📂 Bruno File
-
-Post labels to an inference.yml
-
-**Step 1: Open the Request**
-
-Navigate to the label request.
-
-**Step 2: Provide Payload**
-
-```json
-[
-  {
-    "key": "ext.ai.sap.com/medium",
-    "value": "mobile"
-  }
-]
-```
-
-**Step 3: Execute the Request**
-
-Click Send to attach labels.
-
-![img](images/ai-core-genaihub-inference-observability/img/img_008.png)
-
-**Explanation**
-
-Labels help:
-    - Categorize inferences
-    - Filter results
-    - Perform targeted analysis
-
-**Note:** 
-    - Label keys must use the prefix ext.ai.sap.com
-    - Maximum of 16 labels per inference  
-    - Keys and values must not exceed 64 characters  
-
-## 23.8 Cleanup (Optional)
+## 23.2 Cleanup (Optional)
 
 Cleanup is performed using the delete inference API, where you can specify filters such as time range and labels.
 

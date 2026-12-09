@@ -2,12 +2,15 @@
 
 *This tutorial demonstrates how to use batch consumption in SAP AI Core to process multiple LLM requests asynchronously. You will submit two batch jobs — one with multiple text requests and one with mixed input types including text, base64 encoded images, and image URLs — and retrieve structured results from your object store.*
 
+<!-- Bruno steps removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
+
+> **How this chapter is laid out:** concepts first (16.1–16.2), then the input file (16.3–16.5), the upload (16.6), reading the results (16.7) and troubleshooting (16.8). SAP does the other steps only in Bruno: connect to SAP AI Core, register the object store secret, create the batch job, check its status, and manage batch jobs. Those steps are left out at your request.
+
 ## You Will Learn
 - What the supported input types are and when to use each
 - How to structure a JSONL input file with multiple requests of the same input type
 - How to structure a JSONL input file containing multiple input types in a single batch
-- How to create and submit a batch job using Bruno
-- How to monitor batch job status and retrieve results
+- How to read the results of a batch job
 
 ## Prerequisites
 1. **BTP Account**  
@@ -31,10 +34,6 @@
   - Google Cloud Storage
   - Alibaba Cloud OSS
   For more information, see [Register Your Object Store Secret](https://help.sap.com/docs/AI_CORE)
-8. **Bruno API Client**
-   Download Bruno from [usebruno.com/downloads](https://www.usebruno.com/downloads)
-9. **SAP Batch consumption Collection**
-   Clone the SAP Batch consumption Bruno collection from [github.com PLACEHOLDER](https://github.com/SAP-samples/aicore-genai-samples/tree/main/genai-sample-apps/Batch_consumption)
 
 ## 16.1 Pre-Read
 
@@ -129,62 +128,7 @@ Do not use batch consumption when:
                        │  (single file, N lines)│
                        └────────────────────────┘
 ```
-## 16.3 Step 1: Connect to SAP AI Core Instance
-
-<details class="qa"><summary>Bruno</summary>
-
-1. Download and import the **SAP AI Core — Batch Consumption** Bruno collection provided with this tutorial in prerequisites section
-
-2. In Bruno, open the collection and navigate to the **SAP-AI-Core** environment. Set the following variables using the values from your SAP AI Core service key:
-
-    | Variable | Value |
-    |---|---|
-    | `AI_API_URL` | `serviceurls.AI_API_URL` from your service key |
-    | `AUTH_URL` | `url` from your service key (without trailing slash) |
-    | `CLIENT_ID` | `clientid` from your service key |
-    | `CLIENT_SECRET` | `clientsecret` from your service key |
-    | `RESOURCE_GROUP` | Your SAP AI Core resource group (e.g. `default`) |
-
-![img](images/ai-core-genaihub-batch-consumption/img/img_001.png)
-
-3. Under the **01 - Get Token** folder, select the **Get Token** request and send it. The token is automatically saved to the `TOKEN` environment variable and used in all subsequent requests.
-
-![img](images/ai-core-genaihub-batch-consumption/img/img_002.png)
-
-</details>
-
-## 16.4 Step 2: Register an Object Store Secret
-
-Generic secrets securely store object store credentials required for batch input and output file access.
-
-<details class="qa"><summary>Bruno</summary>
-
-Under the **02 - Object Store Secret** folder, select the **Create Object Store Secret** request.
-
-Use the following payload to create a secret for AWS S3:
-
-```json
-{
-    "name": "batch-consumption",
-    "data": {
-        "AWS_ACCESS_KEY_ID": "<access key id>",
-        "AWS_SECRET_ACCESS_KEY": "<secret access key>"
-    },
-    "type": "S3",
-    "bucket": "<bucket>",
-    "endpoint": "<url>",
-    "region": "<region>",
-    "pathPrefix": ""
-}
-```
-
-> **Note:** All values in the `data` dictionary must be Base64-encoded as per AWS S3 credential requirements.
-
-![img](images/ai-core-genaihub-batch-consumption/img/img_003.png)
-
-</details>
-
-## 16.5 Step 3: Prepare Your Input File
+## 16.3 Prepare Your Input File
 
 Batch jobs require a **JSON Lines (`.jsonl`)** file as input. Each line is a self-contained JSON object representing one inference request. Lines must not be separated by commas, and the file must end with a newline after the last line.
 
@@ -246,7 +190,7 @@ The `content` field is an array containing a text prompt and a publicly accessib
 
 > **Important:** The image URL must be reachable by the LLM provider's servers at processing time — not just from your browser. GitHub raw URLs, internal network URLs, and short-expiry presigned URLs will fail with a `400` error. Use stable public CDN or object store URLs.
 
-## 16.6 Batch Example 1 — Multiple Requests of the Same Input Type
+## 16.4 Batch Example 1 — Multiple Requests of the Same Input Type
 
 The `input-batch-text.jsonl` file contains three text requests in a single batch job.
 
@@ -270,7 +214,7 @@ The `input-batch-text.jsonl` file contains three text requests in a single batch
 
 > **Note:** `request-3` demonstrates how to pass a short context passage alongside a question. The context is embedded directly in the `user` message — no special formatting is required by the batch service.
 
-## 16.7 Batch Example 2 — Multiple Requests of Different Input Types
+## 16.5 Batch Example 2 — Multiple Requests of Different Input Types
 
 The `input-batch-mixed.jsonl` file contains four requests — one per input type.
 
@@ -300,7 +244,7 @@ The `input-batch-mixed.jsonl` file contains four requests — one per input type
 
 > **Note:** For `request-2`, replace `<base64_encoded_product_image>` with your actual base64 image string. For `request-3`, replace the URL with a stable, publicly accessible URL reachable by the LLM provider's servers.
 
-## 16.8 Step 4: Upload Your Input File to the Object Store
+## 16.6 Upload Your Input File to the Object Store
 
 Upload your input file to your object store. SAP AI Core accesses it using the `ai://` URI scheme, which maps to a registered object store secret.
 
@@ -317,7 +261,7 @@ ai://batch-consumption/batch_input/input-batch-text.jsonl
 ai://batch-consumption/batch_input/input-batch-mixed.jsonl
 ```
 
-> **Note:** Decide on your output folder URI now — you will need it in the next step. The output URI must end with `/`.
+> **Note:** Decide on your output folder URI now: the batch job writes its results there. The output URI must end with `/`.
 
 **Example output URI:**
 
@@ -325,99 +269,7 @@ ai://batch-consumption/batch_input/input-batch-mixed.jsonl
 ai://batch-consumption/batch_output/
 ```
 
-## 16.9 Step 5: Create a Batch Job
-
-<details class="qa"><summary>Bruno</summary>
-
-Under the **03 - Batch Job** folder, select the **Create Batch Job** request.
-
-The headers are pre-configured in the collection. In the **Body** tab, update the `input.uri` and `output.uri` values with your actual object store paths:
-
-```json
-{
-  "type": "llm-native",
-  "input": {
-    "uri": "ai://retail-store/batch_input/input-batch-mixed.jsonl"
-  },
-  "output": {
-    "uri": "ai://retail-store/batch_output/"
-  },
-  "spec": {
-    "provider": "azure-openai",
-    "model": "gpt-4.1"
-  }
-}
-```
-
-![img](images/ai-core-genaihub-batch-consumption/img/img_004.png)
-
-![img](images/ai-core-genaihub-batch-consumption/img/img_005.png)
-
-> **Note:** The `output.uri` must end with `/`. The `spec.model` value must exactly match the model name used in your input file. To run Batch Example 1, replace the `input.uri` value with the path to `input-batch-text.jsonl`.
-
-Send the request.
-
-### Request Parameters
-
-| Parameter | Type | Description |
-|---|---|---|
-| `type` | string | Batch processing type. Only `llm-native` is supported. |
-| `input.uri` | string | URI of the input JSONL file in the object store. |
-| `output.uri` | string | URI of the output directory in the object store. Must end with `/`. |
-| `spec.provider` | string | LLM provider. Only `azure-openai` is supported. |
-| `spec.model` | string | Model name. Must match the model used in the input file. |
-
-### Result
-
-```json
-{
-  "id": "9c4f-xxxx-xxxx-xxxx-ef72bc1",
-  "created_at": "2026-06-12T05:43:26.621955+00:00",
-  "status": "PENDING",
-  "message": "Batch job scheduled"
-}
-```
-
-**Save the `id` value.** The batch ID is automatically saved to the `BATCH_ID` environment variable in Bruno and used in all subsequent requests.
-
-</details>
-
-## 16.10 Step 6: Check Batch Job Status
-
-<details class="qa"><summary>Bruno</summary>
-
-Under the **03 - Batch Job** folder, select the **Check Batch Status** request and send it.
-
-### Result
-
-```json
-{
-  "current_status": "IN_PROGRESS",
-  "target_status": "COMPLETED",
-  "updated_at": "2026-01-07T10:35:00Z",
-  "message": "Processing batch requests"
-}
-```
-![img](images/ai-core-genaihub-batch-consumption/img/img_006.png)
-
-### Status Reference
-
-| Status | Description |
-|---|---|
-| `PENDING` | Job is queued and waiting to start. |
-| `PREPARING_INPUT` | Input file is being validated and prepared for the LLM provider. |
-| `INPUT_PREPARED` | Input file is ready. Job will be submitted to the provider shortly. |
-| `IN_PROGRESS` | Job is actively being processed by the LLM provider. |
-| `PREPARING_OUTPUT` | Processing complete. Output files are being written to the object store. |
-| `COMPLETED` | Processing finished successfully. Output files are available in the object store. |
-| `FAILED` | Processing encountered an error. |
-| `CANCELLED` | Job was cancelled by the user. |
-
-Resend the request periodically until `current_status` is `COMPLETED` before proceeding.
-
-</details>
-
-## 16.11 Step 7: Retrieve and Interpret Your Results
+## 16.7 Retrieve and Interpret Your Results
 
 Once the batch status is `COMPLETED`, download the output file from your object store.
 
@@ -471,74 +323,7 @@ The output file contains four response lines — one per input type.
 
 > **Note:** `status_code: 200` means the request was processed without error. It does not mean the LLM produced the output you expected — always review the `content` field.
 
-## 16.12 Step 8: Manage Your Batch Jobs
-
-**Get Batch Details**
-
-<details class="qa"><summary>Bruno</summary>
-
-Under the **04 - Manage Batch Jobs** folder, select the **Get Batch Details** request and send it.
-
-**Result:**
-
-```json
-{
-  "id": "9c14f-xxxx-xxxx-xxxx-f72bc1",
-  "type": "llm-native",
-  "provider": "azure-openai",
-  "created_at": "2026-01-07T10:30:00Z",
-  "input": { "uri": "ai://batch-consumption/batch_input/input-batch-mixed.jsonl" },
-  "output": { "uri": "ai://batch-consumption/batch_output/" },
-  "spec": { "model": "gpt-4.1" },
-  "status": {
-    "current_status": "COMPLETED",
-    "target_status": "COMPLETED",
-    "updated_at": "2026-01-07T10:45:00Z",
-    "message": "Batch job completed successfully"
-  }
-}
-```
-
-![img](images/ai-core-genaihub-batch-consumption/img/img_007.png)
-
-**List Batch Jobs**
-
-Under the **04 - Manage Batch Jobs** folder, select the **List Batch Jobs** request and send it.
-
-**Result:**
-
-```json
-{
-  "count": 2,
-  "resources": [
-    { "id": "9c14f-xxxx-xxxx-xxxx-f72bc1", "type": "llm-native", "provider": "azure-openai", "created_at": "2026-01-07T10:30:00Z", "status": "COMPLETED" },
-    { "id": "666891-xxxx-xxxx-xxxx-557766551111", "type": "llm-native", "provider": "azure-openai", "created_at": "2026-01-07T11:00:00Z", "status": "IN_PROGRESS" }
-  ]
-}
-```
-![img](images/ai-core-genaihub-batch-consumption/img/img_010.png)
-
-### Cancel a Batch Job
-
-Under the **04 - Manage Batch Jobs** folder, select the **Cancel Batch Job** request and send it.
-
-> **Note:** Cancellation is asynchronous. The job transitions to `CANCELLED` after any in-flight provider requests are terminated. Use Step 5 to confirm cancellation status.
-
-![img](images/ai-core-genaihub-batch-consumption/img/img_008.png)
-
-### Delete a Batch Job
-
-Deleting a job removes its metadata from the service. Output files in the object store are not affected.
-
-> **Restriction:** Only jobs in `COMPLETED`, `FAILED`, or `CANCELLED` state can be deleted.
-
-Under the **04 - Manage Batch Jobs** folder, select the **Delete Batch Job** request and send it.
-
-![img](images/ai-core-genaihub-batch-consumption/img/img_009.png)
-
-</details>
-
-## 16.13 Troubleshooting
+## 16.8 Troubleshooting
 
 **Error Codes**
 

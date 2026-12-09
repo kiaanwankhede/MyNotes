@@ -2,6 +2,10 @@
 
 *Provision and configure SAP BTP services and integrate SAP AI Core with Intelligent Scenario Lifecycle Management (ISLM).*
 
+<!-- Bruno steps removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
+
+> **Left out at your request:** the optional step that enables Document Grounding for a resource group through the API, which SAP does in Bruno.
+
 ## Prerequisites
 - You have access to an SAP BTP global account with administrative permissions
 - You have SAP AI Core (plan: extended) and SAP AI Launchpad (plan: standard) entitlements available
@@ -167,7 +171,7 @@ In this step, you verify that SAP AI Launchpad is correctly configured and conne
 
 5\. After a few seconds, the connection is created and displayed.
 
-> 💡 **TIP**: If **Document Grounding** is not enabled, continue with the next optional chapter to enable it via API.
+> 💡 **TIP**: If **Document Grounding** is not enabled, SAP's tutorial enables it through the API in an optional step done in Bruno; that step is left out at your request.
 
 ![SAP AI Launchpad](images/abap-islm-setup-oauth/images/Screenshot-4-05.png)
 
@@ -177,81 +181,7 @@ In this step, you verify that SAP AI Launchpad is correctly configured and conne
 
 7\. Congratulations! You have now successfully verified SAP AI Launchpad access and confirmed that the integration is ready for your ISLM scenarios.
 
-## 42.6 Enable Document Grounding Using the API (Optional)
-In this optional exercise, you enable Document Grounding for your SAP AI Core resource group using the API. This is only required if Document Grounding is not already enabled by default for your resource group.
-
-1\. Open **Bruno** (or Postman) and choose **Create Collection**.
-
-![Bruno: Create Collection](images/abap-islm-setup-oauth/images/Screenshot-5-01.png)
-
-2\. Enter a **Name**, for example `ISLM Tutorial`, and choose **Create**.
-
-![Bruno: Create Collection](images/abap-islm-setup-oauth/images/Screenshot-5-02.png)
-
-3\. In the new collection, choose **...** next to the collection name and select **New Request**.
-
-![Bruno: New Request](images/abap-islm-setup-oauth/images/Screenshot-5-03.png)
-
-4\. In the **New Request** dialog, maintain the following values [1] and choose **Create** [2]:
-
-- **Type**: `HTTP`
-- **Name**: Enter a name, for example `Update Resource Group`
-- **HTTP Method**: `PATCH`
-- **URL**: Use the `AI_API_URL` from the service binding and append `/v2/admin/resourceGroups/default`
-
-![Bruno: New Request](images/abap-islm-setup-oauth/images/Screenshot-5-04.png)
-
-5\. In the **Request**, open the **Auth** tab and select **OAuth 2.0**.
- 
-![Bruno: Create Request](images/abap-islm-setup-oauth/images/Screenshot-5-05.png)
-
-6\. Maintain the following OAuth 2.0 values:
-
-- **Grant Type**: `Client Credentials`
-- **Access Token URL**: Use the `url` value from the service binding and append `/oauth/token`
-- **Client ID**: Enter the `clientid` value from the service binding
-- **Client Secret**: Enter the `clientsecret` value from the service binding
-
-![Bruno: Create Request](images/abap-islm-setup-oauth/images/Screenshot-5-06.png)
-
-7\. Choose **Get Access Token** [1]. After a few seconds, the token is retrieved [2] and displayed. Choose **Save**.
-
-> ℹ️ **NOTE**: The access token is used to authenticate when calling the SAP AI Core API.
-
-![Bruno: Create Request](images/abap-islm-setup-oauth/images/Screenshot-5-07.png)
-
-8\. Open the **Body** [1] tab and select **JSON** [2].  Enter the following JSON payload [3]:
-     
-```json
-	{
-		"labels": [
-    	{
-      	"key": "ext.ai.sap.com/document-grounding",
-        "value": "true"
-      }
-    ]
-  }
-```
-    
-![Bruno: Create Request](images/abap-islm-setup-oauth/images/Screenshot-5-08.png)
-
-9\. Choose **Execute**.
-
-10\. Log on to your **SAP BTP subaccount** and open **Services** &gt; **Instances and Subscriptions**.
-
-![BTP Cockpit: Instances and Subscriptions](images/abap-islm-setup-oauth/images/Screenshot-5-09.png)
-
-11\. Open **SAP AI Launchpad** from the list of subscriptions.
- 
-![BTP Cockpit: Instances and Subscriptions](images/abap-islm-setup-oauth/images/Screenshot-5-10.png)
-
-12\. Document Grounding is now enabled for the default resource group.
-  
-![SAP AI Launchpad](images/abap-islm-setup-oauth/images/Screenshot-5-11.png)
-
-13\. Congratulations! You have successfully enabled Document Grounding for the default resource group. 
-
-## 42.7 Import the Root CA Certificate into the Trust Store
+## 42.6 Import the Root CA Certificate into the Trust Store
 In this step, you import the Root CA certificate of SAP AI Core into the trust store of your SAP S/4HANA system. This ensures that secure HTTPS communication with SAP AI Core can be established.
 
 1\. From the **SAP AI Core** service binding, copy the `AI_API_URL`.
@@ -286,7 +216,7 @@ In this step, you import the Root CA certificate of SAP AI Core into the trust s
 
 11\. Congratulations! You have successfully imported the Root CA Certificate into the trust store.
 
-## 42.8 Create an OAuth 2.0 Client in SAP S/4HANA
+## 42.7 Create an OAuth 2.0 Client in SAP S/4HANA
 In this step, you create an OAuth 2.0 client in your SAP S/4HANA system. This client is used to authenticate requests from ISLM to SAP AI Core using the OAuth 2.0 client credentials flow.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **OA2C_CONFIG** (OAuth 2.0 Clients).
@@ -319,7 +249,7 @@ In this step, you create an OAuth 2.0 client in your SAP S/4HANA system. This cl
 
 6\. Congratulations! You have successfully created the OAuth 2.0 client for ISLM.
 
-## 42.9 Create an HTTP Destination to SAP AI Core
+## 42.8 Create an HTTP Destination to SAP AI Core
 In this step, you create an HTTP destination in your SAP S/4HANA system to enable communication with SAP AI Core. This destination is used by ISLM to call the SAP AI Core API.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **SM59** (Configuration of RFC Destinations).
@@ -363,7 +293,7 @@ In this step, you create an HTTP destination in your SAP S/4HANA system to enabl
 
 9\. Congratulations! You have successfully created the HTTP destination.
 
-## 42.10 Maintain the Usage Type for the Generative AI Scenario
+## 42.9 Maintain the Usage Type for the Generative AI Scenario
 In this step, you assign the HTTP destination to the generative AI usage type in ISLM. This enables ISLM to use the configured connection when executing generative AI scenarios.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **ISLM_REUSE_CFGV** (Maintain Intelligent Scenario Usage).
@@ -394,7 +324,7 @@ In this step, you assign the HTTP destination to the generative AI usage type in
 
 7\. Congratulations! You have successfully configured the usage type for the generative AI scenario.
 
-## 42.11 Test yourself
+## 42.10 Test yourself
 Test your understanding of the concepts covered in this tutorial. Select the correct answer and choose **Check Answer**.
 
 ---
