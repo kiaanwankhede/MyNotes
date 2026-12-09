@@ -211,6 +211,10 @@
     "Concepts: document types, schemas, templates and extraction",
     "Hands-on: Extract invoice data with SAP Document AI from Python"
    ]
+  },
+  "Notes": {
+   "folder": "books/notes",
+   "chapters": []
   }
  }
 }

@@ -82,6 +82,12 @@
       "shelf": "SAP",
       "blurb": "Extract data from business documents with SAP Document AI: editions, concepts, the basic UI, schemas and templates, and calls from Python.",
       "cards": "all"
+    },
+    {
+      "slug": "notes",
+      "title": "Notes",
+      "blurb": "Notes on any topic that does not belong on a shelf.",
+      "cards": "all"
     }
   ]
 }

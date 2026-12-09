@@ -347,20 +347,25 @@ function renderBooks(){
   document.getElementById('bkmenu').innerHTML='<input id="bkq" type="search" placeholder="Find a book" autocomplete="off"><div id="bklist"></div>';
   fillBk('');
 }
+function shelfGroups(){ /* books with no shelf come first, with no heading; then each shelf in order */
+  var g=[{sh:'',bs:BOOKS.filter(function(b){return !b.shelf})}];
+  SHELVES.forEach(function(sh){ g.push({sh:sh,bs:BOOKS.filter(function(b){return b.shelf===sh})}); });
+  return g;
+}
 function fillBk(q){
   q=q.toLowerCase(); var h='<a href="#library">\ud83c\udfe0 Library home</a>';
-  SHELVES.forEach(function(sh){
-    var bs=BOOKS.filter(function(b){return (b.shelf||'Other')===sh&&(!q||(b.title+' '+(b.blurb||'')).toLowerCase().indexOf(q)>=0)});
-    if(bs.length) h+='<p class="shelf">'+esc(sh)+'</p>'+bs.map(function(b){return '<a href="#'+b.slug+'" data-book="'+b.slug+'" aria-current="'+(b.slug===state.book)+'">'+esc(b.title)+'</a>'}).join('');
+  shelfGroups().forEach(function(g){
+    var sh=g.sh, bs=g.bs.filter(function(b){return !q||(b.title+' '+(b.blurb||'')).toLowerCase().indexOf(q)>=0});
+    if(bs.length) h+=(sh?'<p class="shelf">'+esc(sh)+'</p>':'')+bs.map(function(b){return '<a href="#'+b.slug+'" data-book="'+b.slug+'" aria-current="'+(b.slug===state.book)+'">'+esc(b.title)+'</a>'}).join('');
   });
   document.getElementById('bklist').innerHTML=h;
 }
 function setBk(open){var m=document.getElementById('bkmenu');m.hidden=!open;var k=document.getElementById('bk');if(k)k.setAttribute('aria-expanded',open);if(open){var q=document.getElementById('bkq');q.value='';fillBk('');if(innerWidth>700)q.focus()}}
 function libraryPage(){
   var h='<div class="lib"><h1>Library</h1><p style="color:var(--muted)">Pick a book. Your highlights are under \u2605 My highlights in any chapter menu.</p><p><a href="#lines">\ud83d\udcca Chapters and line counts</a></p>';
-  SHELVES.forEach(function(sh){
-    var bs=BOOKS.filter(function(b){return (b.shelf||'Other')===sh}); if(!bs.length) return;
-    h+='<h2>'+esc(sh)+'</h2><div class="grid">'+bs.map(function(b){return '<a class="card" href="#'+b.slug+'"><b>'+esc(b.title)+'</b><span>'+esc(b.blurb||'')+'</span></a>'}).join('')+'</div>';
+  shelfGroups().forEach(function(g){
+    var sh=g.sh, bs=g.bs; if(!bs.length) return;
+    h+=(sh?'<h2>'+esc(sh)+'</h2>':'')+'<div class="grid">'+bs.map(function(b){return '<a class="card" href="#'+b.slug+'"><b>'+esc(b.title)+'</b><span>'+esc(b.blurb||'')+'</span></a>'}).join('')+'</div>';
   });
   return h+'</div>';
 }
@@ -375,8 +380,8 @@ function doneLoad(){ return (window.HL&&HL.doneMap)?HL.doneMap():{}; }   /* tick
 window.linesRefresh=function(){ if(location.hash!=='#lines') return; var m=doneLoad(); document.querySelectorAll('.lines input[data-k]').forEach(function(x){ x.checked=!!m[x.getAttribute('data-k')]; }); linesTotals(); };
 function linesPage(){
   var rows='', all=0, allN=0, allC=0, done=doneLoad();
-  SHELVES.forEach(function(sh,si){
-    var bs=BOOKS.filter(function(b){return (b.shelf||'Other')===sh}); if(!bs.length) return;
+  shelfGroups().forEach(function(g,si){
+    var sh=g.sh, bs=g.bs; if(!bs.length) return;
     var st=0, sn=0, stc=0;
     bs.forEach(function(b){
       var bt=0, bn=0, bc=0, k=0;
@@ -391,7 +396,7 @@ function linesPage(){
       rows+='<tr class="sub" data-tb="'+b.slug+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td>Book total ('+chs(bn)+')</td><td class="n">'+fmtN(bt)+'<small class="dl"></small></td><td class="n">'+fmtN(bc)+'</td></tr>';
       st+=bt; sn+=bn; stc+=bc;
     });
-    rows+='<tr class="sec" data-ts="'+si+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>All books</td><td>Section total ('+chs(sn)+')</td><td class="n">'+fmtN(st)+'<small class="dl"></small></td><td class="n">'+fmtN(stc)+'</td></tr>';
+    if(sh) rows+='<tr class="sec" data-ts="'+si+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>All books</td><td>Section total ('+chs(sn)+')</td><td class="n">'+fmtN(st)+'<small class="dl"></small></td><td class="n">'+fmtN(stc)+'</td></tr>';
     all+=st; allN+=sn; allC+=stc;
   });
   rows+='<tr class="tot"><td class="ck"></td><td>All sections</td><td>All books</td><td>Grand total ('+chs(allN)+')</td><td class="n">'+fmtN(all)+'<small class="dl"></small></td><td class="n">'+fmtN(allC)+'</td></tr>';
