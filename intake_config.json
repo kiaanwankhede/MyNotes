@@ -214,7 +214,8 @@
    "folder": "books/sap-document-ai",
    "sections": ["Overview"],
    "chapters": [
-    "What SAP Document AI is: features, UIs and where it runs"
+    "What SAP Document AI is: features, UIs and where it runs",
+    "Service plans and metering: plan names, metrics and SKUs"
    ]
   }
  }

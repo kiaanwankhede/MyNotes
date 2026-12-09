@@ -40,6 +40,7 @@
 - **The edition decides the way in.** The base edition gets only the basic UI and REST APIs.
 - **Only the embedded edition covers all three.** It is charged in AI units, SAP's shared currency for premium AI (see [SAP Joule 2.8](../sap-joule/joule-family.md)).
 - The premium edition gives both apps, but not the Joule route.
+- Each plan's BTP cockpit name, and what it is billed on: [chapter 2](service-plans-and-metering.md).
 
 ```python
 WAYS_IN = {
@@ -251,3 +252,5 @@ flowchart TD
 - SAP Developer Center, *Use Machine Learning to Extract Information from Documents with the SAP Document AI Basic UI*: https://developers.sap.com/tutorials/cp-aibus-dox-ui.html (DX362, used in 1.7 only)
 - SAP Discovery Center, SAP Document AI (the link SAP gives on DX001): https://discovery-center.cloud.sap/protected/index.html#/serviceCatalog/sap-document-ai?tab=service_plan&region=all
 - SAP BTP trial: https://cockpit.hanatrial.ondemand.com/cockpit/#/home/trial
+
+Next: [Service plans and metering: plan names, metrics and SKUs](service-plans-and-metering.md)

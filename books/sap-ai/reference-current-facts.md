@@ -20,7 +20,7 @@
 | Fact | Value | Checked | Chapter |
 |---|---|---|---|
 | SAP AI Launchpad, standard plan | fixed monthly price per subaccount (billing metric: tenant), whatever the usage | 22 Nov 2026 | [3.12](sap-ai-core-launchpad.md) |
-| SAP Document AI, premium edition | sold in blocks of 100 documents; price on request | 21 Nov 2026 | [6.1](tutorial-document-ai-python.md) |
+| SAP Document AI, premium edition | sold in blocks of 100 documents; also metered by requests and users; price on request | 21 Nov 2026; metrics 9 Dec 2026 | [6.1](tutorial-document-ai-python.md) |
 
 ## 57.3 Free offers and end dates
 

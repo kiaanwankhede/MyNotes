@@ -20,6 +20,7 @@ flowchart LR
 - SAP's product page lists **35+ file formats** and **100+ languages**, a foundation model trained on business documents (**SAP-DOC-1**), and *instant learning* from user corrections.
 - It's also built into SAP products: Ariba Central Invoice Management, sales-order automation in S/4HANA Cloud, quality certificates and SAP Concur receipts.
 - **Pricing (SAP, 21 Nov 2026):** the premium edition is sold in blocks of 100 documents, through Pay-As-You-Go or a BTP Enterprise Agreement. Plans are listed in Discovery Center.
+  - SAP Help (9 Dec 2026) shows premium is also metered by requests and users. All plans and metrics: [SAP Document AI 2.2](../sap-document-ai/service-plans-and-metering.md).
 
 > [!NOTE]
 > **Free tier: check before you plan a lab**
@@ -220,6 +221,7 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 - **SAP's product page read on 21 Nov 2026** (main sections). The two free-tier tutorial addresses returned 404.
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 2:21 read in full: Document AI explained and the postponed demo (6.1). No frames.
   - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the classic-to-LLM note (6.1).
+- **SAP Help, Service Plans and Metering (DX002), 9 Dec 2026, at your request:** one sub-bullet added under the pricing line in 6.1 (premium is also metered by requests and users).
 
 ## Sources
 
