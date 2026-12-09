@@ -214,7 +214,9 @@
   },
   "Notes": {
    "folder": "books/notes",
-   "chapters": []
+   "chapters": [
+    "SAP AI"
+   ]
   }
  }
 }

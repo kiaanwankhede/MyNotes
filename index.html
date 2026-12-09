@@ -483,6 +483,7 @@ function renderLeft(b){
 }
 function fixLinks(html){
   html=html.replace(/src="(images\/[^"]+)"/g,function(m,p){return 'src="books/'+state.book+'/'+p+'"';});
+  html=html.replace(/src="\.\.\/([a-z0-9-]+)\/(images\/[^"]+)"/g,function(m,bk,p){return 'src="books/'+bk+'/'+p+'"';});   /* an image from another book, e.g. ../sap-ai/images/x.png */
   html=html.replace(/<p>\s*<img ([^>]*)>\s*(<!--L\d+-->)?\s*<\/p>/g,function(m,attrs,mark){
     var am=attrs.match(/alt="([^"]*)"/), alt=am?am[1]:'';
     return '<figure class="shot">'+(mark||'')+'<img '+attrs+' loading="lazy">'+(alt?'<figcaption>'+alt+'</figcaption>':'')+'</figure>';
