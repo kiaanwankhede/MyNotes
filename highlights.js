@@ -1,8 +1,10 @@
 /* Highlights for the notes reader.
    - Select text, tap "Highlight". Tap a highlight to remove it.
+   - Tap a picture, tap "Mark picture". A marked picture is stored by its file path (kind "img"),
+     gets a star and a coloured border, and stays visible in "Marked only".
    - Each highlight stores its exact text plus a little text before and after it, so it is
      re-found after the page changes. If the text itself is rewritten it moves to "Needs attention".
-   - "Marked only" shows just the highlighted lines (with their headings).
+   - "Marked only" shows just the highlighted lines and marked pictures (with their headings).
    - Highlights are kept on the device and synced through a private GitHub repo (file highlights.json).
    - The line-count page's Done ticks are kept in the same file (key "done") and synced the same way. */
 (function () {
@@ -14,7 +16,7 @@
   var store = loadStore(), cur = null, idx = null, orphans = [];
   var only = false, busy = false, again = false, timer = null, status = 'local', errMsg = '';
   var pageMode = false, focusId = null, fBook = '', fText = '';
-  var pending = null, barMode = null, removeIds = [], barTouch = false, barTimer = null, selTimer = null;
+  var pending = null, pendingImg = null, barMode = null, removeIds = [], barTouch = false, barTimer = null, selTimer = null;
   var pub = {}, pubNotes = {}, pubDone = {}, pubAt = '';   // view-only copy published on the site, used only by a browser with no token (office laptop)
   try { only = localStorage.getItem(LS_ONLY) === '1'; } catch (e) {}
 
@@ -74,6 +76,27 @@
     doc.querySelectorAll('mark.hl').forEach(function (m) {
       var p = m.parentNode; if (!p) return; while (m.firstChild) p.insertBefore(m.firstChild, m); p.removeChild(m); p.normalize();
     });
+    doc.querySelectorAll('.hlimg').forEach(function (f) { f.classList.remove('hlimg', 'flash'); f.removeAttribute('data-id'); f.removeAttribute('title'); });
+    doc.querySelectorAll('.hlstar').forEach(function (b) { b.remove(); });
+  }
+
+  /* ---------- pictures: marked by file path, not by text ---------- */
+  function imgKey(img) { return (img.getAttribute('src') || '').replace(/^books\/[^/]+\//, ''); }   // "images/<folder>/<file>.png", as written in the chapter
+  function imgHost(img) { return img.closest('figure.shot') || img.closest('li,p,td,th,dd') || img; }
+  function imgLabel(img) {
+    var f = img.closest('figure.shot'), c = f && f.querySelector('figcaption'), t = c ? c.textContent.trim() : (img.getAttribute('alt') || '').trim();
+    if (!t || /^(image|img|screenshot)$/i.test(t)) { t = imgKey(img).split('/').pop(); try { t = decodeURIComponent(t); } catch (e) {} }
+    return t;
+  }
+  function findImg(h) {
+    var hit = null;
+    doc.querySelectorAll('img').forEach(function (im) { if (!hit && !im.closest(SKIP) && imgKey(im) === h.src) hit = im; });
+    return hit;
+  }
+  function markImg(img, h) {
+    var f = imgHost(img); f.classList.add('hlimg'); f.setAttribute('data-id', h.id);
+    if (isPub(h.id)) f.title = 'Copied from your own devices (view only)';
+    var b = document.createElement('span'); b.className = 'hlstar'; b.textContent = '★ Marked picture'; f.appendChild(b);
   }
 
   /* ---------- render ---------- */
@@ -91,10 +114,10 @@
       setStatus(status);
     }).catch(function () {});
   }
-  function apply(book, ch) { pageMode = false; cur = { book: book, ch: ch || '_intro' }; render(); focus(); }
+  function apply(book, ch) { pageMode = false; cur = { book: book, ch: ch || '_intro' }; hideBar(); render(); focus(); }
   function focus() {
-    if (!focusId) return; var m = doc.querySelector('mark.hl[data-id="' + focusId + '"]'); focusId = null; if (!m) return;
-    m.scrollIntoView({ block: 'center' }); var all = doc.querySelectorAll('mark.hl[data-id="' + m.getAttribute('data-id') + '"]');
+    if (!focusId) return; var m = doc.querySelector('mark.hl[data-id="' + focusId + '"],.hlimg[data-id="' + focusId + '"]'); focusId = null; if (!m) return;
+    m.scrollIntoView({ block: 'center' }); var all = doc.querySelectorAll('mark.hl[data-id="' + m.getAttribute('data-id') + '"],.hlimg[data-id="' + m.getAttribute('data-id') + '"]');
     all.forEach(function (x) { x.classList.add('flash'); }); setTimeout(function () { all.forEach(function (x) { x.classList.remove('flash'); }); }, 2200);
   }
   function render() {
@@ -103,6 +126,7 @@
     var old = doc.querySelector('.hlbanner'); if (old) old.remove();
     buildIndex(); orphans = [];
     mine().forEach(function (h) {
+      if (h.kind === 'img') { var im = findImg(h); if (im) markImg(im, h); else if (!isPub(h.id)) orphans.push(h); return; }
       var r = locate(h); if (!r) { if (!isPub(h.id)) orphans.push(h); return; }
       wrap(r[0], r[1], h.id, h.kind); buildIndex();
     });
@@ -113,7 +137,7 @@
     var h1 = doc.querySelector('h1'); if (!h1) return;
     var d = document.createElement('div'); d.className = 'hlbanner';
     d.innerHTML = '<span></span> <button type="button">Review</button>';
-    d.firstChild.textContent = '⚠ ' + orphans.length + ' highlight' + (orphans.length > 1 ? 's' : '') + ' on this page could not be placed because the text changed.';
+    d.firstChild.textContent = '⚠ ' + orphans.length + ' highlight' + (orphans.length > 1 ? 's' : '') + ' on this page could not be placed because the text or the pictures changed.';
     d.querySelector('button').addEventListener('click', openPanel);
     h1.after(d);
   }
@@ -128,11 +152,14 @@
     doc.querySelectorAll('mark.hl').forEach(function (m) {
       var k = m.closest('li,p,tr,pre,h1,h2,h3,h4,summary'); if (k && keeps.indexOf(k) < 0) keeps.push(k);
     });
+    doc.querySelectorAll('.hlimg').forEach(function (f) {
+      var k = f.closest('figure,li,p,tr') || f; if (keeps.indexOf(k) < 0) keeps.push(k);
+    });
     var full = new Set(), anc = new Set(), h1 = doc.querySelector('h1');
     if (h1) full.add(h1);
     if (!keeps.length) {
       var n = document.createElement('p'); n.className = 'hlnone';
-      n.textContent = 'No highlights on this page yet. Select any text and tap Highlight.';
+      n.textContent = 'No highlights on this page yet. Select any text and tap Highlight, or tap a picture and choose Mark picture.';
       if (h1) h1.after(n);
     }
     keeps.forEach(function (k) {
@@ -178,6 +205,11 @@
     store.items[id] = { id: id, book: cur.book, ch: cur.ch, text: o.text, pre: o.pre, post: o.post, kind: kind === 'flag' ? 'flag' : 'hl', u: Date.now() };
     saveStore(); render(); schedule();
   }
+  function addImg(o) {
+    if (!cur) return; var id = newId();
+    store.items[id] = { id: id, book: cur.book, ch: cur.ch, kind: 'img', src: o.src, text: o.text, u: Date.now() };
+    saveStore(); render(); schedule();
+  }
   function removeId(id) {
     var h = store.items[id]; if (!h) return;
     store.items[id] = { id: id, del: 1, book: h.book, ch: h.ch, u: Date.now() };
@@ -193,7 +225,7 @@
     return out;
   }
   function page() {
-    pageMode = true; cur = null;
+    pageMode = true; cur = null; hideBar();
     var items = allItems(), slugs = {}; items.forEach(function (h) { slugs[h.book] = 1; });
     var bs = BOOKS.filter(function (b) { return slugs[b.slug]; });
     Promise.all(bs.map(function (b) { return loadBook(b); })).then(function () { if (pageMode) draw(items, bs); });
@@ -216,7 +248,7 @@
     function paint() {
       var vis = visible(); list.innerHTML = '';
       count.textContent = vis.length ? vis.length + ' highlight' + (vis.length > 1 ? 's' : '') + (items.length !== vis.length ? ' (of ' + items.length + ')' : '') : '';
-      if (!items.length) { list.appendChild(el('p', 'hlnone', 'No highlights yet. Select text in any chapter and tap Highlight.')); return; }
+      if (!items.length) { list.appendChild(el('p', 'hlnone', 'No highlights yet. Select text in any chapter and tap Highlight, or tap a picture and choose Mark picture.')); return; }
       if (!vis.length) { list.appendChild(el('p', 'hlnone', 'No highlights match.')); return; }
       bs.forEach(function (b) {
         var mine = vis.filter(function (h) { return h.book === b.slug; }); if (!mine.length) return;
@@ -226,8 +258,12 @@
           var t = chTitle(b, id), hd = el('h3'), a = el('a', '', t ? t : (id === '_intro' ? b.title + ' (intro)' : id + ' (chapter not found)'));
           if (t || id === '_intro') a.href = '#' + b.slug + (id === '_intro' ? '' : '-' + id); hd.appendChild(a); list.appendChild(hd);
           chs[id].sort(function (x, y) { return x.u - y.u; }).forEach(function (h) {
-            var row = el('div', 'hlitem' + (h.kind === 'flag' ? ' flag' : '')), q = el('blockquote', '', h.text), acts = el('div', 'hlacts');
+            var row = el('div', 'hlitem' + (h.kind === 'flag' ? ' flag' : h.kind === 'img' ? ' img' : '')), q = el('blockquote', '', h.text), acts = el('div', 'hlacts');
             if (h.kind === 'flag') row.appendChild(el('span', 'hltag', '🔴 To revisit'));
+            if (h.kind === 'img') {
+              row.appendChild(el('span', 'hltag', '★ Picture'));
+              var th = el('img', 'hlthumb'); th.src = 'books/' + h.book + '/' + h.src; th.alt = h.text; th.loading = 'lazy'; row.appendChild(th);
+            }
             if (t || id === '_intro') { var o = el('a', 'hlopen', 'Open in chapter'); o.href = a.href; o.addEventListener('click', function () { focusId = h.id; }); acts.appendChild(o); }
             if (!isPub(h.id)) { var rm = el('button', '', 'Remove'); rm.type = 'button'; rm.addEventListener('click', function () { removeId(h.id); }); acts.appendChild(rm); }
             row.appendChild(q); row.appendChild(acts); list.appendChild(row);
@@ -242,7 +278,7 @@
       bs.forEach(function (b) {
         var mine = vis.filter(function (h) { return h.book === b.slug; }); if (!mine.length) return; out.push('## ' + b.title);
         var last = null; mine.sort(function (x, y) { return chOrder(b, x.ch) - chOrder(b, y.ch) || x.u - y.u; }).forEach(function (h) {
-          if (h.ch !== last) { last = h.ch; out.push('### ' + (chTitle(b, h.ch) || h.ch)); } out.push('- ' + h.text.replace(/\s+/g, ' '));
+          if (h.ch !== last) { last = h.ch; out.push('### ' + (chTitle(b, h.ch) || h.ch)); } out.push('- ' + (h.kind === 'img' ? 'Picture: ' : '') + h.text.replace(/\s+/g, ' '));
         });
       });
       var txt = out.join('\n');
@@ -259,19 +295,23 @@
   var btnHl = document.createElement('button'); btnHl.type = 'button'; btnHl.className = 'hlbtn'; btnHl.textContent = '✎ Highlight';
   var btnFlag = document.createElement('button'); btnFlag.type = 'button'; btnFlag.className = 'hlbtn flagbtn'; btnFlag.textContent = '🔴 Revisit';
   var btnRm = document.createElement('button'); btnRm.type = 'button'; btnRm.className = 'hlbtn rmbtn'; btnRm.textContent = '✕ Remove';
-  bar.appendChild(btnHl); bar.appendChild(btnFlag); bar.appendChild(btnRm); document.body.appendChild(bar);
+  var btnImg = document.createElement('button'); btnImg.type = 'button'; btnImg.className = 'hlbtn imgbtn'; btnImg.textContent = '★ Mark picture';
+  bar.appendChild(btnHl); bar.appendChild(btnFlag); bar.appendChild(btnImg); bar.appendChild(btnRm); document.body.appendChild(bar);
   function showBar(mode) {
     barMode = mode;
-    btnHl.hidden = mode !== 'add'; btnFlag.hidden = mode !== 'add'; btnRm.hidden = mode !== 'rm';
-    if (mode === 'rm') { btnRm.textContent = '✕ Remove ' + (removeIds.length > 1 ? 'marks' : 'mark'); clearTimeout(barTimer); barTimer = setTimeout(hideBar, 7000); }
+    btnHl.hidden = mode !== 'add'; btnFlag.hidden = mode !== 'add'; btnImg.hidden = mode !== 'img'; btnRm.hidden = mode !== 'rm';
+    clearTimeout(barTimer);
+    if (mode === 'rm') { btnRm.textContent = '✕ Remove ' + (removeIds.length > 1 ? 'marks' : 'mark'); barTimer = setTimeout(hideBar, 7000); }
+    if (mode === 'img') barTimer = setTimeout(hideBar, 7000);
     bar.hidden = false;
   }
-  function hideBar() { bar.hidden = true; barMode = null; pending = null; removeIds = []; clearTimeout(barTimer); }
+  function hideBar() { bar.hidden = true; barMode = null; pending = null; pendingImg = null; removeIds = []; clearTimeout(barTimer); }
   bar.addEventListener('pointerdown', function (e) { barTouch = true; e.preventDefault(); setTimeout(function () { barTouch = false; }, 600); });
   bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
   function doAdd(kind) { if (pending) { add(pending, kind); var s = window.getSelection(); if (s) s.removeAllRanges(); } hideBar(); }
   btnHl.addEventListener('click', function () { doAdd('hl'); });
   btnFlag.addEventListener('click', function () { doAdd('flag'); });
+  btnImg.addEventListener('click', function () { if (pendingImg) addImg(pendingImg); hideBar(); });
   btnRm.addEventListener('click', function () { removeIds.forEach(removeId); hideBar(); });
   document.addEventListener('selectionchange', function () {
     clearTimeout(selTimer);
@@ -287,12 +327,19 @@
       }
       var o = readSelection();
       if (o) { pending = o; showBar('add'); }
-      else if (barMode === 'add') hideBar();
+      else if (barMode === 'add') hideBar();   // a tap on a picture collapses the selection too: the 'img' bar stays
     }, 140);
   });
   doc.addEventListener('click', function (e) {
     var m = e.target.closest && e.target.closest('mark.hl'); var s = window.getSelection();
-    if (!m || (s && !s.isCollapsed)) { if (barMode === 'rm') hideBar(); return; }
+    var im = !m && e.target.tagName === 'IMG' && !e.target.closest(SKIP) && !e.target.closest('a') ? e.target : null;
+    if (im && !pageMode && (!s || s.isCollapsed)) {   // a tap on a picture: offer Mark picture, or Remove if it is marked
+      var f = imgHost(im), fid = f.getAttribute('data-id');
+      if (fid && !isPub(fid)) { removeIds = [fid]; showBar('rm'); return; }
+      if (fid) { if (barMode) hideBar(); return; }   // a view-only copy cannot be removed here
+      pendingImg = { src: imgKey(im), text: imgLabel(im) }; showBar('img'); return;
+    }
+    if (!m || (s && !s.isCollapsed)) { if (barMode === 'rm' || barMode === 'img') hideBar(); return; }
     removeIds = []; for (var x = m; x && x !== doc; x = x.parentElement) if (x.tagName === 'MARK' && x.getAttribute('data-id') && !isPub(x.getAttribute('data-id'))) removeIds.push(x.getAttribute('data-id'));
     if (!removeIds.length) { if (barMode === 'rm') hideBar(); return; }   // a view-only copy cannot be removed here
     showBar('rm');
@@ -471,7 +518,7 @@
       var h = document.createElement('p'); h.className = 'hlstat'; h.textContent = 'Needs attention on this page (' + orphans.length + '): the text changed, so these could not be placed.'; box.appendChild(h);
       orphans.forEach(function (o) {
         var row = document.createElement('div'); row.className = 'hlorph';
-        var q = document.createElement('q'); q.textContent = o.text.length > 160 ? o.text.slice(0, 160) + '…' : o.text;
+        var q = document.createElement('q'); q.textContent = (o.kind === 'img' ? 'Picture: ' : '') + (o.text.length > 160 ? o.text.slice(0, 160) + '…' : o.text);
         var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove';
         b.addEventListener('click', function () { removeId(o.id); openPanel(); });
         row.appendChild(q); row.appendChild(b); box.appendChild(row);
