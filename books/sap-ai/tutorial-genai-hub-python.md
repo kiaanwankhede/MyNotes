@@ -99,92 +99,69 @@ load_aicore_key()          # run this before importing gen_ai_hub clients
 > - With no settings yet, it fails: *No credentials found in any source*.
 > - Load the key first, then import.
 
-## 5.3 First calls: deployments and chat
+## 5.3 The calls, one table
 
-**See which models you can use**
+<!-- Kept as one table on purpose (9 Dec 2026, at Hitesh's request): one row per call, the code on the left, what it does on the right. When a later pass re-reads Lecture 15, Lecture 16 or the course notebook, add any new fact as a bullet in the matching row. Do not expand this table back into one section per call. -->
 
-```python
-from gen_ai_hub.proxy.core.proxy_clients import get_proxy_client
+Each row is one call from the course notebook: the code on the left, what it does and what the class said about it on the right. The three OpenAI-style clients (`chat`, `responses`, `embeddings`) and the Gemini `Client` all go through the key loaded in 5.2.
 
+<table>
+<thead><tr><th>Code example</th><th>What it does</th></tr></thead>
+<tbody>
+<tr>
+<td><strong>See which models you can use</strong>
+<pre><code class="language-python">from gen_ai_hub.proxy.core.proxy_clients import get_proxy_client
 proxy_client = get_proxy_client("gen-ai-hub")
 for d in proxy_client.get_deployments():
-    print(f"{d.model_name:40s} {d.deployment_id}")
-```
-
-- The course tenant listed GPT, Gemini, Claude and embedding models. Yours will differ: run this cell first.
-- SAP keeps the list of models available in the generative AI hub in an SAP Note, linked from the SDK docs.
-
-**No deployment for your model?**
-
-A call by model name fails with a `ValueError` from `select_deployment` when your resource group has no deployment of that model.
-
-![A notebook cell calling completions.create with model_name "gpt-4o-mini" fails: a ValueError whose traceback runs through gen_ai_hub's openai clients.py into proxy_client.select_deployment(**model_identification)](images/aicore-no-deployment-error.png)
-
-- **The class had only the orchestration deployment.** It serves every model in AI Launchpad's chat and orchestration, so those need no model deployments. Calling a model straight from code, as in this chapter, needs a deployment of that model.
-- **Create one in AI Launchpad:** configuration, then deployment, as [chapter 12.3](tutorial-ai-core-generative-ai.md) walks through. In class the executable was *azure-openai* for GPT models; Claude models come through *aws-bedrock*, Gemini through *gcp-vertexai*. When the deployment is *RUNNING*, run the listing cell again: it appears with its ID.
-- **That cell also uses the legacy Completions API (Lecture 16).** `completions.create(prompt=…)` continues a text; it takes no messages.
-  - The trainer: OpenAI, Anthropic and Google have deprecated it, and current models don't support it. The course keeps the cell only to show a failure.
-  - Use Chat Completions, with role-based messages, instead (below).
-
-**Chat: a conversation as a list of messages**
-
-```python
-from gen_ai_hub.proxy.native.openai import chat
-
+    print(f"{d.model_name:40s} {d.deployment_id}")</code></pre></td>
+<td><ul>
+<li>Lists the deployments in your resource group. The course tenant showed GPT, Gemini, Claude and embedding models; yours will differ, so run this cell first.</li>
+<li>SAP keeps the list of models available in the generative AI hub in an SAP Note, linked from the SDK docs.</li>
+<li>A call by model name fails with a <code>ValueError</code> from <code>select_deployment</code> when no deployment of that model exists. The orchestration deployment does not count: it serves AI Launchpad's chat and orchestration only.</li>
+<li>No deployment? Create a configuration and a deployment in AI Launchpad (<a href="tutorial-ai-core-generative-ai.md">chapter 12.3</a>). In class the executable was <em>azure-openai</em> for GPT models; Claude comes through <em>aws-bedrock</em>, Gemini through <em>gcp-vertexai</em>. When it is <em>RUNNING</em>, run this cell again.</li>
+<li>The course's failing cell also used the legacy <code>completions.create(prompt=…)</code>, which continues a text and takes no messages. OpenAI, Anthropic and Google have deprecated it; use Chat Completions (next row).</li>
+</ul></td>
+</tr>
+<tr>
+<td><strong>Chat: a conversation as a list of messages</strong>
+<pre><code class="language-python">from gen_ai_hub.proxy.native.openai import chat
 messages = [
     {"role": "system", "content": "You are an SAP AI expert who helps functional consultants."},
     {"role": "user", "content": "What is the difference between SAP AI Core and SAP AI Launchpad?"},
 ]
 response = chat.completions.create(model_name="gpt-4o-mini", messages=messages)
 print(response.choices[0].message.content)
-print(response.usage.total_tokens, "tokens")
-```
-
-| Pick a model by | Write | Use it when |
-|---|---|---|
-| Model name | `model_name="gpt-4o-mini"` | Learning, and code that should follow whatever deployment of that model exists |
-| Deployment ID | `deployment_id="d123…"` | Production: pin one deployment so results are reproducible |
-
-- **Several deployments of one model?** A call by name goes to any one of them, without load balancing (course). Pin the deployment ID when it must always reach the same one.
-- **One deployment per app (course advice).** Apps that share a deployment share its rate limit, so a spike in one slows the others.
-
-![A notebook cell, Listing Deployments & Using a Deployment ID: chat.completions.create(deployment_id="…", messages=messages) with a system and a user message, answered in 14.2 s; the deployment ID and the response ID are pixelated](images/aicore-deployment-id-call.png)
-
-- `role` values: **system** sets the rules, **user** asks, **assistant** holds earlier answers for multi-turn context ([prompt engineering](../llm/prompt-engineering.md)).
-- The response also carries `content_filter_results`: the hub's safety filter verdicts for each answer.
-
-## 5.4 The Responses API and typed answers
-
-**Responses: instructions plus input, no message list**
-
-```python
-from gen_ai_hub.proxy.native.openai import responses
-
+print(response.usage.total_tokens, "tokens")</code></pre></td>
+<td><ul>
+<li><code>system</code> sets the rules, <code>user</code> asks, <code>assistant</code> holds earlier answers for multi-turn context (<a href="../llm/prompt-engineering.md">prompt engineering</a>).</li>
+<li><strong>Pick the model by name or by deployment ID.</strong> <code>model_name="gpt-4o-mini"</code> goes to any deployment of that model, with no load balancing (course): fine for learning. <code>deployment_id="d123…"</code> pins one deployment, which production needs for reproducible results.</li>
+<li><strong>One deployment per app</strong> (course advice): apps that share a deployment share its rate limit, so a spike in one slows the others.</li>
+<li>The response also carries <code>content_filter_results</code>: the hub's safety filter verdicts for each answer.</li>
+</ul></td>
+</tr>
+<tr>
+<td><strong>Responses API: instructions plus input, no message list</strong>
+<pre><code class="language-python">from gen_ai_hub.proxy.native.openai import responses
 r = responses.create(
     model="gpt-5",
     instructions="You are an SAP AI expert. Keep answers short and practical.",
     input="Why call LLMs through the generative AI hub instead of the provider directly?",
 )
-print(r.output_text)
-```
-
-- Added to the SDK in **6.10.0** (SAP release notes). Older SDKs don't have `responses`.
-- **What you get back.** Chat Completions returns a nested object; the text sits in `choices[0].message.content`. Responses puts it in `output_text`.
-- Responses doesn't replace Chat Completions; both stay supported. Use Responses when you only need the text for a user, and Chat Completions when you want the other fields (course).
-- **Where it's going (trainer):** Chat Completions is still the most used, but new projects are moving to Responses, which also covers reasoning, tools and context. He expects Chat Completions to become legacy in time, as Completions did.
-
-![The Responses API cell: responses.create(model="gpt-5.2", instructions=…, input="What are the key benefits of using SAP Generative AI Hub over directly calling OpenAI or Google APIs?") and print(response.output_text), answered with a plain-text list](images/aicore-responses-api.png)
-
-**Structured output: let Pydantic define the answer**
-
-```python
-from pydantic import BaseModel
+print(r.output_text)</code></pre></td>
+<td><ul>
+<li>Added to the SDK in <strong>6.10.0</strong> (SAP release notes). Older SDKs don't have <code>responses</code>.</li>
+<li>Chat Completions returns a nested object with the text in <code>choices[0].message.content</code>; Responses puts it in <code>output_text</code>.</li>
+<li>Both stay supported. Use Responses when you only need the text for a user, Chat Completions when you want the other fields (course).</li>
+<li><strong>Where it's going (trainer):</strong> Chat Completions is still the most used, but new projects are moving to Responses, which also covers reasoning, tools and context. He expects Chat Completions to become legacy in time, as Completions did.</li>
+</ul></td>
+</tr>
+<tr>
+<td><strong>Structured output: Pydantic defines the answer</strong>
+<pre><code class="language-python">from pydantic import BaseModel
 from gen_ai_hub.proxy.native.openai import chat, responses
-
 class SAPService(BaseModel):
     name: str
     description: str
-
 # Chat Completions
 c = chat.completions.parse(
     model="gpt-4o-mini",
@@ -192,100 +169,80 @@ c = chat.completions.parse(
     response_format=SAPService,
 )
 print(c.choices[0].message.parsed)          # SAPService(name=..., description=...)
-
 # Responses API
 r = responses.parse(model="gpt-5", input="Describe SAP AI Launchpad.", text_format=SAPService)
-print(r.output_parsed.name)
-```
-
-- You get a validated Python object instead of text to parse. Use it to turn a ticket or an email into fields you can post to S/4HANA.
-- **Why it matters (trainer):** a model returns text, which is why AI Launchpad and Joule Studio inputs are always strings. `response_format` is the code form of the orchestration's Response Format module ([chapter 4.2](tutorial-launchpad-orchestration.md)).
-- **Types are enforced.** In class (Lecture 16), a `price: int` field came back as the number `500`, not the text `"500"`.
-- More on schemas: [Pydantic: validating LLM output](../pydantic/05-validating-llm-output.md).
-
-## 5.5 Gemini and streaming through the same key
-
-```python
-from gen_ai_hub.proxy import get_proxy_client
+print(r.output_parsed.name)</code></pre></td>
+<td><ul>
+<li>You get a validated Python object instead of text to parse. Use it to turn a ticket or an email into fields you can post to S/4HANA.</li>
+<li><strong>Why it matters (trainer):</strong> a model returns text, which is why AI Launchpad and Joule Studio inputs are always strings. <code>response_format</code> is the code form of the orchestration's Response Format module (<a href="tutorial-launchpad-orchestration.md">chapter 4.2</a>).</li>
+<li><strong>Types are enforced.</strong> In class (Lecture 16), a <code>price: int</code> field came back as the number <code>500</code>, not the text <code>"500"</code>.</li>
+<li>More on schemas: <a href="../pydantic/05-validating-llm-output.md">Pydantic: validating LLM output</a>.</li>
+</ul></td>
+</tr>
+<tr>
+<td><strong>Gemini and streaming through the same key</strong>
+<pre><code class="language-python">from gen_ai_hub.proxy import get_proxy_client
 from gen_ai_hub.proxy.native.google_genai import Client
-
 client = Client(proxy_client=get_proxy_client("gen-ai-hub"))
-
 r = client.models.generate_content(
     model="gemini-2.5-flash",
     contents="List three SAP AI services on BTP and what each does.",
 )
 print(r.text)
-
 # Streaming: print the answer as it arrives
 for chunk in client.models.generate_content_stream(
         model="gemini-2.5-flash", contents="Explain SAP AI Launchpad to a CEO."):
-    print(chunk.text, end="")
-```
-
-- Same key, same governance, a different provider. Comparing models on your own SAP tasks needs no new setup.
-- Stream when a person is waiting, as in a chat UI; the first words show in a fraction of the total time.
-- The response also reports `thoughts_token_count` for thinking models. Those tokens are billed too.
-- **Code that can switch providers (course, Lecture 16).** Most providers now also offer OpenAI-compatible endpoints.
-  - To change provider by changing only the model name, the course uses LangChain, which the SDK supports ([chapter 8](tutorial-rag-grounding-genai-hub.md) uses it).
-  - LangChain began as the vendor-neutral layer when every provider had its own API. Joule's own stack runs on LangChain, so SAP treats it as the standard; following it is a safe best practice (trainer).
-
-## 5.6 Tool calling: let the model call your function
-
-```python
-from google.genai import types
+    print(chunk.text, end="")</code></pre></td>
+<td><ul>
+<li>Same key, same governance, a different provider. Comparing models on your own SAP tasks needs no new setup.</li>
+<li>Needs the <code>[google]</code> or <code>[all]</code> extra; the plain install fails with <em>No module named 'google'</em>.</li>
+<li>Stream when a person is waiting, as in a chat UI; the first words show in a fraction of the total time.</li>
+<li>The response also reports <code>thoughts_token_count</code> for thinking models. Those tokens are billed too.</li>
+<li><strong>Code that can switch providers (course, Lecture 16).</strong> Most providers now also offer OpenAI-compatible endpoints. To change provider by changing only the model name, the course uses LangChain, which the SDK supports (<a href="tutorial-rag-grounding-genai-hub.md">chapter 8</a> uses it). LangChain began as the vendor-neutral layer when every provider had its own API; the trainer said Joule's own stack runs on it, so SAP treats it as the standard.</li>
+</ul></td>
+</tr>
+<tr>
+<td><strong>Tool calling: let the model call your function</strong>
+<pre><code class="language-python">from google.genai import types
 from gen_ai_hub.proxy import get_proxy_client
 from gen_ai_hub.proxy.native.google_genai import Client
-
-def get_order_status(order_id: str) -> str:
+def get_order_status(order_id: str) -&gt; str:
     """Return the delivery status of a sales order.
-
     Args:
         order_id: The S/4HANA sales order number, e.g. 4500001234
     """
     return {"4500001234": "shipped"}.get(order_id, "unknown")   # call your OData API here
-
 client = Client(proxy_client=get_proxy_client("gen-ai-hub"))
 r = client.models.generate_content(
     model="gemini-2.5-flash",
     contents="Has order 4500001234 shipped?",
     config=types.GenerateContentConfig(tools=[get_order_status]),
 )
-print(r.text)
-```
-
-```mermaid
-sequenceDiagram
-    participant You as Your code
-    participant M as Model (via the hub)
-    You->>M: question + tool description (from the docstring)
-    M-->>You: call get_order_status("4500001234")
-    You->>You: run the function
-    You->>M: result: "shipped"
-    M-->>You: "Yes, order 4500001234 has shipped."
-```
-
-- The Gemini SDK reads the function's **name, type hints and docstring** to describe the tool, and runs the loop above for you.
-- The course does it twice: a dummy weather function, then a real one calling the free Open-Meteo API. In a project, the function calls S/4HANA or SuccessFactors instead.
-- Write good docstrings: they are the only thing the model knows about your tool.
-
-## 5.7 Embeddings: text to vectors
-
-```python
-from gen_ai_hub.proxy.native.openai import embeddings
-
+print(r.text)</code></pre></td>
+<td><ul>
+<li>The Gemini SDK reads the function's <strong>name, type hints and docstring</strong> to describe the tool, and runs the loop for you: your question and the tool description go to the model, the model asks for <code>get_order_status("4500001234")</code>, your code runs it, the result <em>shipped</em> goes back, and the model answers in words.</li>
+<li>Write good docstrings: they are the only thing the model knows about your tool.</li>
+<li>The course does it twice: a dummy weather function, then a real one calling the free Open-Meteo API. In a project, the function calls S/4HANA or SuccessFactors instead.</li>
+</ul></td>
+</tr>
+<tr>
+<td><strong>Embeddings: text to vectors</strong>
+<pre><code class="language-python">from gen_ai_hub.proxy.native.openai import embeddings
 e = embeddings.create(
     input="SAP AI Core runs AI workflows and serves models on SAP BTP.",
     model_name="text-embedding-ada-002",
 )
 vector = e.data[0].embedding
-print(len(vector))          # 1536 in the course run
-```
+print(len(vector))          # 1536 in the course run</code></pre></td>
+<td><ul>
+<li>Similar meanings give vectors that are close together. That powers semantic search, duplicate-ticket detection, classification and RAG (<a href="../llm/prompt-engineering.md">Prompt engineering</a>, grounded prompts).</li>
+<li>Store the vectors in a vector store, for example the SAP HANA Cloud vector engine, and search them before you prompt (<a href="tutorial-rag-grounding-genai-hub.md">chapter 8</a>).</li>
+</ul></td>
+</tr>
+</tbody>
+</table>
 
-- Similar meanings give vectors that are close together. That powers semantic search, duplicate-ticket detection, classification and RAG ([Prompt engineering](../llm/prompt-engineering.md), grounded prompts).
-- Store the vectors in a vector store, for example the SAP HANA Cloud vector engine, and search them before you prompt.
-
-## 5.8 When it fails
+## 5.4 When it fails
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
@@ -298,14 +255,14 @@ print(len(vector))          # 1536 in the course run
 | `ValueError` from `select_deployment` when you call by `model_name` | No deployment of that model in your resource group; the orchestration deployment doesn't count | Create a configuration and a deployment in AI Launchpad (5.3) |
 | `responses` missing | SDK older than 6.10.0 | Upgrade `sap-ai-sdk-gen` |
 | Calls still use the old resource group after you change `os.environ` | The settings were read when the client was first built (course) | Restart the kernel, then run the cells from the top |
-| *404 Not Found* from a saved orchestration | The deployment ID is from another resource group | Use the orchestration deployment in `AICORE_RESOURCE_GROUP` (5.10) |
-| *Extra inputs are not permitted* (`extra_forbidden`) under `final_result.usage` | SDK 6.10.0 rejects response fields it doesn't know | Upgrade to 7.4.1 or later, run `uv sync`, restart the kernel (5.10) |
+| *404 Not Found* from a saved orchestration | The deployment ID is from another resource group | Use the orchestration deployment in `AICORE_RESOURCE_GROUP` (5.6) |
+| *Extra inputs are not permitted* (`extra_forbidden`) under `final_result.usage` | SDK 6.10.0 rejects response fields it doesn't know | Upgrade to 7.4.1 or later, run `uv sync`, restart the kernel (5.6) |
 
-## 5.9 Things to watch
+## 5.5 Things to watch
 
 - **Model names change.** Providers retire versions; list your deployments before hard-coding a name.
 - **Every call costs.** The usage block in each response shows prompt, completion and thinking tokens. Log it.
-- **The SDK can also call the orchestration service** (templating, filtering, masking in one pipeline). This tutorial calls models directly, as the course does; 5.10 runs a saved orchestration (Lecture 16).
+- **The SDK can also call the orchestration service** (templating, filtering, masking in one pipeline). This tutorial calls models directly, as the course does; 5.6 runs a saved orchestration (Lecture 16).
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -316,7 +273,7 @@ print(len(vector))          # 1536 in the course run
 >
 > *Added by Claude*
 
-## 5.10 Run a saved orchestration from Python
+## 5.6 Run a saved orchestration from Python
 
 *As in class (Lecture 16): an orchestration built and saved in AI Launchpad ([chapter 4](tutorial-launchpad-orchestration.md)), run from the notebook with the SDK's orchestration v2 client.*
 
@@ -326,7 +283,7 @@ print(len(vector))          # 1536 in the course run
 
 - The **configuration ID of the saved version.** Each version has its own: in class, versions 0.0.1 and 0.0.2 of one configuration had different IDs.
 - The ID of a **running orchestration deployment** in the resource group set in `AICORE_RESOURCE_GROUP`.
-  - AI Launchpad creates one when you first build an orchestration. Otherwise create one for the scenario *orchestration* (5.3).
+  - AI Launchpad creates one when you first build an orchestration. Otherwise create one for the scenario *orchestration*, as in [chapter 12.3](tutorial-ai-core-generative-ai.md) but with that scenario.
   - An ID from another resource group gives *404 Not Found*.
 - `sap-ai-sdk-gen` **7.4.1 or later** (step 5).
 
@@ -436,13 +393,14 @@ print(result.final_result.choices[0].message.content)
 - **Left out:** the course tenant's deployment IDs, which appear in the notebook's saved outputs.
 - **Lecture 15 recording (BT192):** captions 2:10 to 3:08 read in full: the service key, the IDE setup, creating deployments, model name vs deployment ID, Chat Completions vs Responses.
   - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the trainer's notes on `pyproject.toml` and Google Colab (5.2). The 10 frames are already 1,300 wide.
-  - 10 frames at 1080p: 2:15:00 and 2:18:52 (5.2); 2:35:20, 2:37:08, 2:37:42, 2:39:35, 2:44:20, 2:45:05 and 2:50:20 (5.3); 2:51:02 (5.4).
+  - 10 frames at 1080p: 2:15:00 and 2:18:52 (5.2); 2:35:20, 2:37:08, 2:37:42, 2:39:35, 2:44:20, 2:45:05, 2:50:20 and 2:51:02 (5.3).
   - **Cut (9 Dec 2026), at your request:** the Launchpad deployment walkthrough left 5.3, since [chapter 12.3](tutorial-ai-core-generative-ai.md) has it from SAP's tutorial. Its five frames (2:37:08 to 2:45:05) are no longer on this page.
+  - **Rewrite (9 Dec 2026), at your request:** the former 5.3 to 5.7, one section per call, became the one table in 5.3: code on the left, bullets on the right. Nothing from the class was dropped except the tool-calling sequence diagram, now a bullet, and the frames at 2:35:20 and 2:51:02. 5.8 to 5.10 became 5.4 to 5.6. **Keep it a table:** a later pass adds new facts as bullets in the matching row and does not expand it back into sections.
   - Pixelated: the avatar; the account, subaccount, instance and environment names; the instance ID; and deployment, configuration and response IDs.
   - Not checked in the SDK: that a call by model name picks any matching deployment without load balancing (the course's statement).
-- **Lecture 16 recording (BT193):** captions 1:58 to 3:05 read in full: the legacy Completions cell (5.3), structured output (5.4), LangChain (5.5), restarting the kernel (5.8) and a saved orchestration run from code (5.10).
-  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added who writes pro-code (5.1), uv and Rust (5.2), the trend to Responses and why typed output matters (5.4), LangChain as SAP's standard (5.5) and design-versus-consume (5.10). One frame (5.10, 3:02:16) is 1,037 wide: the trainer's IDE window filled only part of the screen, so a recapture would not widen it.
-  - 4 frames at 1080p: 2:52:40, 2:54:18, 3:00:45 and 3:02:16 (5.10). Pixelated: configuration and deployment IDs, and the trainer's name in a configuration name.
+- **Lecture 16 recording (BT193):** captions 1:58 to 3:05 read in full: the legacy Completions cell, structured output and LangChain (5.3), restarting the kernel (5.4) and a saved orchestration run from code (5.6).
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added who writes pro-code (5.1), uv and Rust (5.2), the trend to Responses, why typed output matters and LangChain as SAP's standard (5.3) and design-versus-consume (5.6). One frame (5.6, 3:02:16) is 1,037 wide: the trainer's IDE window filled only part of the screen, so a recapture would not widen it.
+  - 4 frames at 1080p: 2:52:40, 2:54:18, 3:00:45 and 3:02:16 (5.6). Pixelated: configuration and deployment IDs, and the trainer's name in a configuration name.
   - Read on 6 Dec 2026: SAP's SDK docs, *Orchestration Service V2 API* (`config_ref`, how the deployment is found), and the release notes (7.4.1 relaxed response validation). PyPI lists 7.5.0 on 27 Nov 2026; SAP's release notes have no 7.5.0 entry yet.
   - Not run: the 5.10 code. It needs a tenant with a saved configuration and an orchestration deployment, and no SDK was installed for this check.
 

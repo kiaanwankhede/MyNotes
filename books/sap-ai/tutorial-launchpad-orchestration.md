@@ -39,6 +39,8 @@ The same sequence as a list:
 
 ## 4.2 The modules at a glance
 
+<!-- Kept as one table on purpose (9 Dec 2026, at Hitesh's request): the former 4.2 to 4.9, one section per module, became this table. When a later pass re-reads Lecture 14 or the AIG02 exercises, add any new fact as a bullet in the matching row. Do not expand it back into sections or re-add the screenshots. -->
+
 Click a module in the **Modules** list to open its settings in the middle panel. The optional ones appear after you switch **Advanced** on.
 
 | Module | What it does | Switch on when | Points to remember |

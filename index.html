@@ -168,6 +168,11 @@ article details.qa>*:not(summary){margin-left:14px;margin-right:14px}
 article details.qa>ul,article details.qa>p{margin-top:0}
 /* Level badges in tables */
 article table td:first-child strong{white-space:nowrap}
+article table:has(td>pre){table-layout:fixed;width:100%}
+article table:has(td>pre) th:first-child{width:54%}
+article td>pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:.6em 0 0;padding:10px 12px}
+article td>ul{margin:.2em 0;padding-left:1.1em}
+@media (max-width:760px){article table:has(td>pre){table-layout:auto;min-width:0}article table:has(td>pre) th:first-child{width:auto}}
 @media (max-width:1100px){.shell{grid-template-columns:minmax(0,1fr)}aside.right{display:none}.mtoc{display:block}}
 @media (max-width:760px){
   .brand{display:none}

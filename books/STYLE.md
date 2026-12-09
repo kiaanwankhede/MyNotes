@@ -42,6 +42,7 @@ Every chapter in every book follows this. The reader (`index.html`) and GitHub b
 ## Rules
 
 - Keep section numbers stable where possible. If they change, update the master's "Where covered" in the same batch.
+- **Condensed on request stays condensed.** Where Hitesh had a chapter or a run of sections turned into one table (noted in its "How this page was checked", and usually in an HTML comment above the table), a later pass that re-reads the same lecture, notebook or tutorial adds new facts as bullets in the matching row. It never expands the table back into sections, and never re-adds the screenshots that left with it. Current cases: SAP AI 4.2 (orchestration modules), 5.3 (SDK calls) and 12.4 to 12.5 (prompting in Launchpad and from Python).
 - Class-specific sections ("Questions from the class" and the like) stay where they are, polished. They are not removed.
 - Any current-state claim (versions, companies, framework landscape) is web-checked and sourced.
 - Emojis only as block markers and level badges, not sprinkled in text.

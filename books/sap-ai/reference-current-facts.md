@@ -42,7 +42,7 @@
 
 | Change | Effect | Checked | Chapter |
 |---|---|---|---|
-| SAP Cloud SDK for AI (Python) | `sap-ai-sdk-gen` 7.4.1 installed; Responses API since 6.10.0; Gemini needs the `[google]` extra; its LangChain classes need `[all]` | 21 Nov 2026 | [5.2](tutorial-genai-hub-python.md), [5.4](tutorial-genai-hub-python.md) |
+| SAP Cloud SDK for AI (Python) | `sap-ai-sdk-gen` 7.4.1 installed; Responses API since 6.10.0; Gemini needs the `[google]` extra; its LangChain classes need `[all]` | 21 Nov 2026 | [5.2](tutorial-genai-hub-python.md), [5.3](tutorial-genai-hub-python.md) |
 
 ## How this page was built
 

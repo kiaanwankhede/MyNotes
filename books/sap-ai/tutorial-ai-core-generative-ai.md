@@ -98,6 +98,8 @@ flowchart LR
 
 ## 12.4 Prompting in SAP AI Launchpad
 
+<!-- Kept short on purpose (8 Dec 2026, at Hitesh's request): 12.4 and 12.5 are a ready reckoner, one table each, and the prompt tasks in 12.6 are one-liners. No REST or Bruno anywhere in this chapter. When a later pass re-reads SAP's tutorial, add facts as rows or bullets; do not expand these sections back into the tutorial's full walkthrough. -->
+
 | Step | Where | What you do |
 |---|---|---|
 | Run a prompt | **Generative AI Hub → Prompt Editor** | Give the prompt a name and, optionally, a collection. Open the model panel (the arrow), pick the model, set the parameters from 12.2, type the prompt, **Run**. **Save** keeps prompt and response together. |
