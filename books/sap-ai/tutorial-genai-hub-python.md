@@ -118,7 +118,7 @@ for d in proxy_client.get_deployments():
 <li>Lists the deployments in your resource group. The course tenant showed GPT, Gemini, Claude and embedding models; yours will differ, so run this cell first.</li>
 <li>SAP keeps the list of models available in the generative AI hub in an SAP Note, linked from the SDK docs.</li>
 <li>A call by model name fails with a <code>ValueError</code> from <code>select_deployment</code> when no deployment of that model exists. The orchestration deployment does not count: it serves AI Launchpad's chat and orchestration only.</li>
-<li>No deployment? Create a configuration and a deployment in AI Launchpad (<a href="tutorial-ai-core-generative-ai.md">chapter 12.3</a>). In class the executable was <em>azure-openai</em> for GPT models; Claude comes through <em>aws-bedrock</em>, Gemini through <em>gcp-vertexai</em>. When it is <em>RUNNING</em>, run this cell again.</li>
+<li>No deployment? Create a configuration and a deployment in AI Launchpad (<a href="tutorial-ai-core-generative-ai.md">chapter 11.3</a>). In class the executable was <em>azure-openai</em> for GPT models; Claude comes through <em>aws-bedrock</em>, Gemini through <em>gcp-vertexai</em>. When it is <em>RUNNING</em>, run this cell again.</li>
 <li>The course's failing cell also used the legacy <code>completions.create(prompt=…)</code>, which continues a text and takes no messages. OpenAI, Anthropic and Google have deprecated it; use Chat Completions (next row).</li>
 </ul></td>
 </tr>
@@ -198,7 +198,7 @@ for chunk in client.models.generate_content_stream(
 <li>Needs the <code>[google]</code> or <code>[all]</code> extra; the plain install fails with <em>No module named 'google'</em>.</li>
 <li>Stream when a person is waiting, as in a chat UI; the first words show in a fraction of the total time.</li>
 <li>The response also reports <code>thoughts_token_count</code> for thinking models. Those tokens are billed too.</li>
-<li><strong>Code that can switch providers (course, Lecture 16).</strong> Most providers now also offer OpenAI-compatible endpoints. To change provider by changing only the model name, the course uses LangChain, which the SDK supports (<a href="tutorial-rag-grounding-genai-hub.md">chapter 8</a> uses it). LangChain began as the vendor-neutral layer when every provider had its own API; the trainer said Joule's own stack runs on it, so SAP treats it as the standard.</li>
+<li><strong>Code that can switch providers (course, Lecture 16).</strong> Most providers now also offer OpenAI-compatible endpoints. To change provider by changing only the model name, the course uses LangChain, which the SDK supports (<a href="tutorial-rag-grounding-genai-hub.md">chapter 7</a> uses it). LangChain began as the vendor-neutral layer when every provider had its own API; the trainer said Joule's own stack runs on it, so SAP treats it as the standard.</li>
 </ul></td>
 </tr>
 <tr>
@@ -236,7 +236,7 @@ vector = e.data[0].embedding
 print(len(vector))          # 1536 in the course run</code></pre></td>
 <td><ul>
 <li>Similar meanings give vectors that are close together. That powers semantic search, duplicate-ticket detection, classification and RAG (<a href="../llm/prompt-engineering.md">Prompt engineering</a>, grounded prompts).</li>
-<li>Store the vectors in a vector store, for example the SAP HANA Cloud vector engine, and search them before you prompt (<a href="tutorial-rag-grounding-genai-hub.md">chapter 8</a>).</li>
+<li>Store the vectors in a vector store, for example the SAP HANA Cloud vector engine, and search them before you prompt (<a href="tutorial-rag-grounding-genai-hub.md">chapter 7</a>).</li>
 </ul></td>
 </tr>
 </tbody>
@@ -248,7 +248,7 @@ print(len(vector))          # 1536 in the course run</code></pre></td>
 |---|---|---|
 | *No credentials found in any source* | Clients imported before the settings were loaded | Run `load_aicore_key()` first, then import |
 | *No module named 'google'* | Plain install has no Gemini support | `pip install "sap-ai-sdk-gen[google]"` |
-| *No module named 'botocore'* when importing `gen_ai_hub.proxy.langchain…` | The SDK's LangChain package also loads its Amazon module | `pip install "sap-ai-sdk-gen[all]"` ([chapter 8](tutorial-rag-grounding-genai-hub.md)) |
+| *No module named 'botocore'* when importing `gen_ai_hub.proxy.langchain…` | The SDK's LangChain package also loads its Amazon module | `pip install "sap-ai-sdk-gen[all]"` ([chapter 7](tutorial-rag-grounding-genai-hub.md)) |
 | *No module named 'gen_ai_hub'* | Wrong notebook kernel | Select the `.venv` kernel, or run `uv sync` again |
 | *401 Unauthorized* | Expired or wrong service key | Create a new key in the cockpit |
 | *Deployment not found* | An example ID from someone else's tenant | List your deployments (5.3) and use one of yours |
@@ -283,7 +283,7 @@ print(len(vector))          # 1536 in the course run</code></pre></td>
 
 - The **configuration ID of the saved version.** Each version has its own: in class, versions 0.0.1 and 0.0.2 of one configuration had different IDs.
 - The ID of a **running orchestration deployment** in the resource group set in `AICORE_RESOURCE_GROUP`.
-  - AI Launchpad creates one when you first build an orchestration. Otherwise create one for the scenario *orchestration*, as in [chapter 12.3](tutorial-ai-core-generative-ai.md) but with that scenario.
+  - AI Launchpad creates one when you first build an orchestration. Otherwise create one for the scenario *orchestration*, as in [chapter 11.3](tutorial-ai-core-generative-ai.md) but with that scenario.
   - An ID from another resource group gives *404 Not Found*.
 - `sap-ai-sdk-gen` **7.4.1 or later** (step 5).
 
@@ -337,7 +337,7 @@ print(result.final_result.choices[0].message.content)
 
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
-- **Set up the SDK and service key:** the keys in [Set Up Tools to Connect With SAP AI Core](tutorial-ai-core-setup.md) (9.1), then the Python SDK setup step in [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md) (13.3.1)
+- **Set up the SDK and service key:** the keys in [Set Up Tools to Connect With SAP AI Core](tutorial-ai-core-setup.md) (8.1), then the Python SDK setup step in [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md) (12.3.1)
 - **Orchestration from code:** [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md), then [Leveraging Orchestration(V2) Capabilities](tutorial-ai-core-orchestration-consumption-opt-v2.md)
 - **Images in, text out:** [Multimodal Response Assistant Chatbot](tutorial-ai-core-genaihub-multimodal-usage.md)
 - **Many requests in one job:** [Batch Consumption](tutorial-ai-core-genaihub-batch-consumption.md)
@@ -394,7 +394,7 @@ print(result.final_result.choices[0].message.content)
 - **Lecture 15 recording (BT192):** captions 2:10 to 3:08 read in full: the service key, the IDE setup, creating deployments, model name vs deployment ID, Chat Completions vs Responses.
   - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the trainer's notes on `pyproject.toml` and Google Colab (5.2). The 10 frames are already 1,300 wide.
   - 10 frames at 1080p: 2:15:00 and 2:18:52 (5.2); 2:35:20, 2:37:08, 2:37:42, 2:39:35, 2:44:20, 2:45:05, 2:50:20 and 2:51:02 (5.3).
-  - **Cut (9 Dec 2026), at your request:** the Launchpad deployment walkthrough left 5.3, since [chapter 12.3](tutorial-ai-core-generative-ai.md) has it from SAP's tutorial. Its five frames (2:37:08 to 2:45:05) are no longer on this page.
+  - **Cut (9 Dec 2026), at your request:** the Launchpad deployment walkthrough left 5.3, since [chapter 11.3](tutorial-ai-core-generative-ai.md) has it from SAP's tutorial. Its five frames (2:37:08 to 2:45:05) are no longer on this page.
   - **Rewrite (9 Dec 2026), at your request:** the former 5.3 to 5.7, one section per call, became the one table in 5.3: code on the left, bullets on the right. Nothing from the class was dropped except the tool-calling sequence diagram, now a bullet, and the frames at 2:35:20 and 2:51:02. 5.8 to 5.10 became 5.4 to 5.6. **Keep it a table:** a later pass adds new facts as bullets in the matching row and does not expand it back into sections.
   - Pixelated: the avatar; the account, subaccount, instance and environment names; the instance ID; and deployment, configuration and response IDs.
   - Not checked in the SDK: that a call by model name picks any matching deployment without load balancing (the course's statement).
@@ -418,4 +418,4 @@ print(result.final_result.choices[0].message.content)
 - SAP Help, *Service Plans* (SAP AI Core): https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans
 - SAP, *SAP AI Core trial*: https://www.sap.com/products/artificial-intelligence/core-ai-trial.html
 
-Previous: [Hands-on: Build an orchestration pipeline in SAP AI Launchpad](tutorial-launchpad-orchestration.md) · Next: [Hands-on: Extract invoice data with SAP Document AI from Python](tutorial-document-ai-python.md)
+Previous: [Hands-on: Build an orchestration pipeline in SAP AI Launchpad](tutorial-launchpad-orchestration.md) · Next: [Hands-on: Translate text and documents with SAP Translation Hub from Python](tutorial-translation-hub-python.md)

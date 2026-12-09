@@ -13,7 +13,7 @@
 ## Intro
 In this tutorial we would be Creating a movie recommendation Template and deploying the same using AI core.
 
-## 43.1 Installing Application wizard in Visual Studio Code
+## 39.1 Installing Application wizard in Visual Studio Code
 
 In your Visual Studio Code Application, go to extensions and search for application wizard. Go to the Applictation wizard by SAP OS and install it.
 
@@ -31,7 +31,7 @@ Search for *ai core* and install the **@sap/ai-core** generator.
 
 ![image](images/ai-core-template-wizard/img/inst3.png)
 
-## 43.2 Generate a template for movie recommendaiton
+## 39.2 Generate a template for movie recommendaiton
 
 -  press Command + shift + p for *mac* and Control + shift + p for *Windows* to open control center and choose open template wizard.
 
@@ -69,7 +69,7 @@ Search for *ai core* and install the **@sap/ai-core** generator.
 
 ![image](images/ai-core-template-wizard/img/tempelate_gen9.png)
 
-## 43.3 Deploying Template to AI Core
+## 39.3 Deploying Template to AI Core
 
 In the generated template visit Template folder > Pipelines and replace `ai-core_creds.json` and `S3_creds.json` with your actual AI core credentials.
 

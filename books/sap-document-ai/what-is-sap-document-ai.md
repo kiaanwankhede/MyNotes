@@ -8,7 +8,7 @@
 > - **You will build:** a small Python lookup that answers "which UI and API does my edition give me?"
 > - **Level:** 🟢 Basic. No Document AI knowledge needed.
 > - **Time:** 15 minutes.
-> - **Builds on:** SAP BTP [8.3](../sap-btp/btp-subaccount-walkthrough.md) (environments) and [8.11](../sap-btp/btp-subaccount-walkthrough.md) (multitenancy). For Python code against the service, see the hands-on in [SAP AI chapter 6](../sap-ai/tutorial-document-ai-python.md).
+> - **Builds on:** SAP BTP [8.3](../sap-btp/btp-subaccount-walkthrough.md) (environments) and [8.11](../sap-btp/btp-subaccount-walkthrough.md) (multitenancy). For Python code against the service, see the hands-on in [chapter 3](tutorial-document-ai-python.md).
 
 **After this chapter you can**
 
@@ -27,7 +27,7 @@
   - stronger quality and compliance checks
   - less time per document
   - people freed for work that needs their expertise
-- Its REST API used to be called *Document Information Extraction*. The hands-on in [SAP AI 6.1](../sap-ai/tutorial-document-ai-python.md) shows where that old name still appears.
+- Its REST API used to be called *Document Information Extraction*. The hands-on in [3.1](tutorial-document-ai-python.md) shows where that old name still appears.
 
 ## 1.2 Three ways in: UIs, APIs and editions
 
@@ -96,7 +96,7 @@ flowchart TD
 > - It holds for every extraction method: SAP's machine learning models, generative AI and templates.
 
 - Quality depends on many factors. SAP collects them in its *Best Practices* pages.
-- In code, the usual checks are confidence thresholds and sums. Both are shown in Python in [SAP AI 6.5](../sap-ai/tutorial-document-ai-python.md).
+- In code, the usual checks are confidence thresholds and sums. Both are shown in Python in [3.5](tutorial-document-ai-python.md).
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -132,7 +132,8 @@ flowchart TD
 ## 1.7 Added by Claude, not from the sources
 
 - **The review step** (the 🏭 box in 1.4): SAP says "validate" but does not say how. A threshold, a few checks and a review queue are the usual way. SAP's basic UI works this way too: a user confirms a document before it counts as final.
-- **Decide on data feedback per document type, and write the decision down.** SAP's *Supported Document Types* pages add a hard rule here. Don't use data feedback collection or instant learning for documents that contain sensitive personal data (GDPR Article 9).
+- **Decide on data feedback per document type, and write the decision down.**
+  - SAP's *Supported Document Types* pages add a hard rule here. Don't use data feedback collection or instant learning for documents that contain sensitive personal data (GDPR Article 9).
 
 ## 1.8 Interview corner
 
@@ -159,6 +160,7 @@ flowchart TD
 <details class="qa"><summary>3. Where does Document AI run?</summary>
 
 - On SAP BTP, in the Cloud Foundry and Kyma environments
+- It also runs on a free BTP trial account, in Cloud Foundry, under extra limits
 - *Stronger answer:* check its region and release status in SAP Discovery Center before you promise it to a customer
 
 </details>
@@ -243,8 +245,11 @@ flowchart TD
 - **Source read in full (9 Dec 2026):** SAP Help, *What Is SAP Document AI?* (DX001). The page builds itself with script, so it was read in a headless browser.
 - **Run:** the `ways_in` lookup in 1.2, Python 3.13. The output is as shown.
 - **Not run:** nothing in this chapter calls SAP.
-- **Cross-checked:** the AI units link against SAP Joule 2.8; the code checks against SAP AI 6.5.
-- **Not from DX001:** the 🏭 box in 1.4 and section 1.7 (Added by Claude). Two facts in 1.7 come from other SAP pages read on 9 Dec 2026: the GDPR Article 9 rule from *Supported Document Types (Basic UI and REST APIs)* (DX023), and the basic UI's confirm step from the tutorial *Use Machine Learning to Extract Information from Documents with the SAP Document AI Basic UI* (DX362).
+- **Cross-checked:** the AI units link against SAP Joule 2.8; the code checks against 3.5.
+- **Review (9 Dec 2026), at your request:** facts re-checked against DX001, the `ways_in` snippet run again, and a second point added to interview answer 3 (from 1.6).
+- **Not from DX001:** the 🏭 box in 1.4 and section 1.7 (Added by Claude). Two facts in 1.7 come from other SAP pages read on 9 Dec 2026:
+  - the GDPR Article 9 rule, from *Supported Document Types (Basic UI and REST APIs)* (DX023)
+  - the basic UI's confirm step, from the tutorial *Use Machine Learning to Extract Information from Documents with the SAP Document AI Basic UI* (DX362)
 
 ## Sources and further reading
 

@@ -50,7 +50,7 @@ flowchart TB
 
 - **What it looks like in the class subaccount** (BTP cockpit → **Services → Instances and Subscriptions**):
   - **Subscriptions:** SAP AI Launchpad, plan *standard*
-  - **Instances:** `aicore` on plan *extended*, and an Object Store instance that document grounding uses later ([chapter 8](tutorial-rag-grounding-genai-hub.md))
+  - **Instances:** `aicore` on plan *extended*, and an Object Store instance that document grounding uses later ([chapter 7](tutorial-rag-grounding-genai-hub.md))
 
 ![BTP cockpit, Instances and Subscriptions: under Subscriptions, SAP AI Launchpad on plan standard with status Subscribed; under Instances, aicore on plan extended (tooltip "extended") and ObjectStore on plan standard with 3 keys, both Usable](images/launchpad-btp-subaccount.png)
 
@@ -167,7 +167,7 @@ flowchart TB
 - **Multimodal** models handle more than text: images, audio, sometimes video. Most current LLMs are multimodal.
 - **Reasoning models** think in steps before answering (you can watch this in some chat apps). They solve hard multi-step problems better but **use more tokens**, so they cost more.
   - Use them for complex or high-stakes tasks. For a canned reply to a store review, a small non-reasoning model is enough.
-- **Embedding models** don't return text: they return vectors. They power RAG and document grounding ([chapter 8](tutorial-rag-grounding-genai-hub.md)).
+- **Embedding models** don't return text: they return vectors. They power RAG and document grounding ([chapter 7](tutorial-rag-grounding-genai-hub.md)).
   - A knowledge graph does not replace them (trainer): embeddings give similarity search over text, a graph gives relationships between objects. Serious RAG uses both.
 - **Leaderboard tab:** SAP scores models on its own benchmarks, for example how often a model refuses biased or discriminatory requests. Useful when, say, an HR app must never discriminate. For general rankings, see public sites such as llm-stats.com ([LLM chapter 3.11](../llm/llm-prompt-to-answer.md)).
   - In class the columns included **AIRBench Refusal Rate** and **AIRBench Discrimination/Bias Refusal Rate**. The same Catalog, Leaderboard and Chart views come up when you pick a model in Chat (3.6).
@@ -184,7 +184,7 @@ flowchart TB
 - **Why companies want this:** public chat apps may keep or train on what you type. Enterprise terms don't. Many companies ban public tools and give staff an approved chat instead.
   - To roll it out, give staff AI Launchpad users and make the approved models available to them.
 - **Why "playground":** a chat for trying models is called a playground. Google's is AI Studio and OpenAI has its Playground; in AI Launchpad it's **Chat**.
-- **It doesn't know your company.** Ask "how many sick days do I get?" and it can't answer, until you ground it in your documents ([chapter 8.5](tutorial-rag-grounding-genai-hub.md)).
+- **It doesn't know your company.** Ask "how many sick days do I get?" and it can't answer, until you ground it in your documents ([chapter 7.5](tutorial-rag-grounding-genai-hub.md)).
 
 ![Chat with Claude 4.5 Haiku: the question "how many sick leaves do I get in a year in my current org" and the answer "I don't have access to any information about your organization, employment contract, or company policies", followed by places to look instead](images/launchpad-chat-no-company-data.png)
 
@@ -355,7 +355,7 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 
 - So far there's a model and a prompt. **Orchestration** builds a pipeline around them: input filtering, data masking, grounding, the templated prompt, tool calling, output filtering.
 - **Why a prompt alone isn't enough:** a prompt can say "don't repeat personal data", but by then the data has already reached the model. An input filter or masking step removes it **before** the call.
-- The modules and the no-code setup are in [chapter 8.6](tutorial-rag-grounding-genai-hub.md); [chapter 4](tutorial-launchpad-orchestration.md) builds one in AI Launchpad, with screenshots from the class.
+- The modules and the no-code setup are in [chapter 7.6](tutorial-rag-grounding-genai-hub.md); [chapter 4](tutorial-launchpad-orchestration.md) builds one in AI Launchpad, with screenshots from the class.
 - **SAP fixes the order:** grounding, templating, input translation, data masking, input filtering, the model call, output filtering, output translation. You switch modules on and set them up; you can't reorder them.
 - **What the course recommends:** keep filtering and masking on; a response format and translation are often optional with current models ([chapter 4.2](tutorial-launchpad-orchestration.md)).
 

@@ -8,7 +8,7 @@
 > - **You will build:** one running model deployment, then prompt it from Launchpad and from Python.
 > - **Level:** 🟡 Intermediate. You already know what summarisation, classification, few-shot and zero-shot are; this chapter only shows where to do them.
 > - **Time:** 20 minutes to read, about an hour to run once.
-> - **Builds on:** [chapter 3](sap-ai-core-launchpad.md) (model library, chat, prompt editor), [chapter 5](tutorial-genai-hub-python.md) (SDK setup), [chapter 11](tutorial-ai-core-genaihub-provisioning.md) (extended plan and service key).
+> - **Builds on:** [chapter 3](sap-ai-core-launchpad.md) (model library, chat, prompt editor), [chapter 5](tutorial-genai-hub-python.md) (SDK setup), [chapter 10](tutorial-ai-core-genaihub-provisioning.md) (extended plan and service key).
 
 **After this chapter you can**
 
@@ -16,17 +16,17 @@
 - Pick the right surface for a task: Launchpad for trying and saving prompts, the SDK for notebooks and apps.
 - Reuse the nine prompt patterns the tutorial demonstrates without re-reading the long sample texts.
 
-## 12.1 Before you start
+## 11.1 Before you start
 
-Provisioning is already covered, so this section is only a checklist. Before you start 12.2, make sure you have:
+Provisioning is already covered, so this section is only a checklist. Before you start 11.2, make sure you have:
 
-- **An SAP AI Core instance on the `extended` plan** with a service key: entitlement, booster and key creation are in [chapter 11](tutorial-ai-core-genaihub-provisioning.md) (11.1 to 11.3). The generative AI hub is not in the Free or Standard plans.
-- **An SAP AI Launchpad subscription** connected to that instance: entitlement and booster are in [chapter 10](tutorial-ai-core-launchpad-provisioning.md) (10.4 to 10.6), and connecting it to AI Core is in [chapter 9](tutorial-ai-core-setup.md) (9.2). Sections 12.3 and 12.4 happen there.
-- **For 12.5:** Python with the SDK installed and configured ([chapter 5.2](tutorial-genai-hub-python.md)).
+- **An SAP AI Core instance on the `extended` plan** with a service key: entitlement, booster and key creation are in [chapter 10](tutorial-ai-core-genaihub-provisioning.md) (10.1 to 10.3). The generative AI hub is not in the Free or Standard plans.
+- **An SAP AI Launchpad subscription** connected to that instance: entitlement and booster are in [chapter 9](tutorial-ai-core-launchpad-provisioning.md) (9.4 to 9.6), and connecting it to AI Core is in [chapter 8](tutorial-ai-core-setup.md) (8.2). Sections 11.3 and 11.4 happen there.
+- **For 11.5:** Python with the SDK installed and configured ([chapter 5.2](tutorial-genai-hub-python.md)).
 
-## 12.2 The path from model to prompt
+## 11.2 The path from model to prompt
 
-The same four steps happen whichever tool you prompt from. Steps 1 to 3 are done once, in AI Launchpad (12.3). Step 4 is where Launchpad (12.4) and Python (12.5) differ.
+The same four steps happen whichever tool you prompt from. Steps 1 to 3 are done once, in AI Launchpad (11.3). Step 4 is where Launchpad (11.4) and Python (11.5) differ.
 
 ```mermaid
 flowchart LR
@@ -55,15 +55,15 @@ flowchart LR
 > - **Auto upgrade:** create or patch the configuration with `modelVersion` set to `latest`. Deployments follow whatever SAP supports next.
 > - **Manual upgrade:** patch the configuration to the replacement version you chose. It stays there whatever SAP adds.
 
-## 12.3 Deploy an LLM in SAP AI Launchpad
+## 11.3 Deploy an LLM in SAP AI Launchpad
 
-### 12.3.1 Check the foundation-models scenario
+### 11.3.1 Check the foundation-models scenario
 
 - Go to **ML Operations → Scenarios** and confirm **foundation-models** is listed for your AI Core workspace and resource group.
 
 ![ML Operations, Scenarios: the foundation-models scenario listed](images/ai-core-generative-ai/images/ail05.png)
 
-### 12.3.2 Create a configuration
+### 11.3.2 Create a configuration
 
 - Go to **ML Operations → Configurations** and click **Create**.
 
@@ -72,7 +72,7 @@ flowchart LR
 1. Give the configuration a name.
 2. Select the **foundation-models** scenario.
 3. Choose the scenario version.
-4. Choose the **Executable ID** (the provider, see 12.2).
+4. Choose the **Executable ID** (the provider, see 11.2).
 
 ![Create Configuration step 1: name, scenario foundation-models, version and executable ID](images/ai-core-generative-ai/images/ail03.png)
 
@@ -82,7 +82,7 @@ flowchart LR
 
 - Click **Next → Review → Create**.
 
-### 12.3.3 Create a deployment
+### 11.3.3 Create a deployment
 
 - On the new configuration, click **Create Deployment**.
 
@@ -96,13 +96,13 @@ flowchart LR
 
 ![The deployment with Current Status RUNNING](images/ai-core-generative-ai/images/ail08.png)
 
-## 12.4 Prompting in SAP AI Launchpad
+## 11.4 Prompting in SAP AI Launchpad
 
-<!-- Kept short on purpose (8 Dec 2026, at Hitesh's request): 12.4 and 12.5 are a ready reckoner, one table each, and the prompt tasks in 12.6 are one-liners. No REST or Bruno anywhere in this chapter. When a later pass re-reads SAP's tutorial, add facts as rows or bullets; do not expand these sections back into the tutorial's full walkthrough. -->
+<!-- Kept short on purpose (8 Dec 2026, at Hitesh's request): 11.4 and 11.5 are a ready reckoner, one table each, and the prompt tasks in 11.6 are one-liners. No REST or Bruno anywhere in this chapter. When a later pass re-reads SAP's tutorial, add facts as rows or bullets; do not expand these sections back into the tutorial's full walkthrough. -->
 
 | Step | Where | What you do |
 |---|---|---|
-| Run a prompt | **Generative AI Hub → Prompt Editor** | Give the prompt a name and, optionally, a collection. Open the model panel (the arrow), pick the model, set the parameters from 12.2, type the prompt, **Run**. **Save** keeps prompt and response together. |
+| Run a prompt | **Generative AI Hub → Prompt Editor** | Give the prompt a name and, optionally, a collection. Open the model panel (the arrow), pick the model, set the parameters from 11.2, type the prompt, **Run**. **Save** keeps prompt and response together. |
 | Start over or reopen | Prompt Editor | **Create New** for a blank prompt. **Select** opens a saved one. |
 | Manage saved prompts | **Generative AI Hub → Prompt Management** | Click a prompt for its page: versions in the left pane, **Open in Prompt Editor**, **Delete**. Filter by date, collection or model (toggle the filter pane if hidden). Star a prompt for the **Favorites** tab. Multi-select to delete several. |
 | Clean up a user's data | **Generative AI Hub → Administration** | Type the user's email and press *Enter*. If data is found, **Delete** removes every prompt that user saved. |
@@ -110,15 +110,15 @@ flowchart LR
 
 - Prompt Editor, Prompt Management and Chat are explained in depth in [chapter 3.6 to 3.8](sap-ai-core-launchpad.md). This table is only the click path.
 
-## 12.5 Prompting from Python with the generative AI hub SDK
+## 11.5 Prompting from Python with the generative AI hub SDK
 
 | Step | What you do in Python |
 |---|---|
 | Install and configure | `pip install "sap-ai-sdk-gen[all]"` (the tutorial's older package name is `generative-ai-hub-sdk[all]`). Put the service key values in `~/.aicore/config.json` (below) or in environment variables ([chapter 5.2](tutorial-genai-hub-python.md)). |
 | Get a token | Automatic. The SDK reads the config and fetches the token itself. |
-| Deploy the model | Not in code in this tutorial. Do 12.3 once in Launchpad; the SDK finds the running deployment by model name. |
+| Deploy the model | Not in code in this tutorial. Do 11.3 once in Launchpad; the SDK finds the running deployment by model name. |
 | Query the model | `init_llm("gpt-4", temperature=0.0, max_tokens=256)` then `.invoke(prompt).content` (below). |
-| Parameters | Keyword arguments of `init_llm`: `temperature`, `max_tokens` and the others from 12.2. |
+| Parameters | Keyword arguments of `init_llm`: `temperature`, `max_tokens` and the others from 11.2. |
 
 **SDK config file** (`~/.aicore/config.json`, values from your service key):
 
@@ -132,7 +132,7 @@ flowchart LR
 }
 ```
 
-**SDK query** (the same lines for every task in 12.6; only `prompt` changes):
+**SDK query** (the same lines for every task in 11.6; only `prompt` changes):
 
 ```python
 from gen_ai_hub.proxy.langchain.init_models import init_llm
@@ -143,9 +143,9 @@ print(llm.invoke(prompt).content)
 ```
 
 > [!TIP]
-> **💡 Prefer the orchestration service for new work.** Direct deployments as in 12.3 are one deployment per model. The orchestration deployment that AI Core creates for you ([chapter 11.4](tutorial-ai-core-genaihub-provisioning.md)) takes the model name in the request, so switching models needs no new deployment. The next chapters use it. *Added by Claude*
+> **💡 Prefer the orchestration service for new work.** Direct deployments as in 11.3 are one deployment per model. The orchestration deployment that AI Core creates for you ([chapter 10.4](tutorial-ai-core-genaihub-provisioning.md)) takes the model name in the request, so switching models needs no new deployment. The next chapters use it. *Added by Claude*
 
-## 12.6 The prompt patterns, one line each
+## 11.6 The prompt patterns, one line each
 
 The tutorial runs the same nine prompts in Launchpad and in Python. The texts it pastes in are pages from SAP's 2022 Integrated Report and product reviews; any text of your own works. Fence the input with triple backticks or triple quotes so the model knows where the instruction ends.
 
@@ -159,13 +159,13 @@ The tutorial runs the same nine prompts in Launchpad and in Python. The texts it
 - **Few-shot:** "Your task is to answer in a consistent style." then one completed Child/Grandparent exchange and a second Child line left open. The model continues the pattern; no task is stated.
 - **Zero-shot, multi-step:** set a role ("You are a customer service AI assistant"), then numbered steps: extract the sentiment, then write a reply that thanks or apologises based on it, concise and professional, signed `AI customer agent`.
 
-- **With an image** (Launchpad Chat, 12.4): upload a shelf photo and ask it to list products and packaging colours, group by main ingredient, describe the shelf placement strategy, or analyse mascots, colours and typography. Later questions reuse the uploaded image.
+- **With an image** (Launchpad Chat, 11.4): upload a shelf photo and ask it to list products and packaging colours, group by main ingredient, describe the shelf placement strategy, or analyse mascots, colours and typography. Later questions reuse the uploaded image.
 
 ## How this chapter was checked
 
 - Rewritten on 8 Dec 2026 from the chapter's earlier full copy of SAP's tutorial; the click paths, parameter ranges and snippets are taken from that text, not re-run.
 - No SAP AI Core tenant was available in this session, so the Python snippet and the Launchpad steps were **not run** here. The SDK config shape matches [chapter 5.2](tutorial-genai-hub-python.md), which was run.
-- Left out on purpose: the tutorial's REST and Bruno path (at your request), the long sample texts, the per-task explanations, and the prompt editor and prompt management screenshots. The seven deployment screenshots in 12.3 are the tutorial's own.
+- Left out on purpose: the tutorial's REST and Bruno path (at your request), the long sample texts, the per-task explanations, and the prompt editor and prompt management screenshots. The seven deployment screenshots in 11.3 are the tutorial's own.
 
 ## Sources and further reading
 

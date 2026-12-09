@@ -266,6 +266,7 @@ False
 <details class="qa"><summary>9. Finance sees SKU 8011284 on the bill. What is it?</summary>
 
 - Compute hours for the base edition (`blocks_of_100`)
+- The base edition's other metric is blocks of 100 documents (SKU 8008952), so its bill can show two lines
 - *Stronger answer:* look up what counts as a compute hour on SAP's Metering and Pricing pages, then check which apps drive it
 
 </details>
@@ -308,7 +309,7 @@ Metrics by UI: base → basic UI and REST · premium → document blocks for bot
 - Free, base and premium are consumption-based. Embedded is charged in AI units.
 - Premium has three metrics: documents, requests and users.
 - Prices are in Discovery Center; contract terms are in the Service Description Guide and the AI Services List.
-- Free and trial give the full basic UI, generative AI included, for 50 pages a month. The paid base edition has no generative AI or instant learning.
+- Free and trial give the full basic UI, generative AI included, for 50 pages per tenant in a rolling 30 days. The paid base edition has no generative AI or instant learning.
 - Upgrades go one way, by updating the service instance.
 
 ## Practice
@@ -327,6 +328,7 @@ Metrics by UI: base → basic UI and REST · premium → document blocks for bot
 - **Source read in full (9 Dec 2026):** SAP Help, *Service Plans* (DX003): the plan list, its five-row table and the upgrade note. Used in 2.1 (the trial row), 2.4 and 2.5.
 - **Source read in full (9 Dec 2026):** SAP Help, *Metering and Pricing* (DX004): which metric belongs to which plan and UI, and the two estimators. Used in 2.2 and 2.3.
 - **Run:** `can_upgrade` in 2.5, Python 3.13: `True`, then `False`, as shown. `can_upgrade("embedded_edition", "premium_edition")` also gave `False`.
+- **Review (9 Dec 2026), at your request:** every SKU re-checked against the two diagrams, the limits against DX003, and both snippets run again. Fixed: the recap's "50 pages a month" now says per tenant in a rolling 30 days, as SAP does; a second point added to interview answer 9 (from 2.2).
 - **Not run:** nothing in this chapter calls SAP.
 - **Not from SAP's pages:** the 🏭 box in 2.3 and section 2.6 (Added by Claude).
 
@@ -348,4 +350,4 @@ Metrics by UI: base → basic UI and REST · premium → document blocks for bot
 - SAP Help, *Commercial Models* (SAP BTP): https://help.sap.com/docs/btp/sap-business-technology-platform/commercial-models
 - SAP Help, *Commercial Information Glossary*: https://help.sap.com/docs/help/5d771150f8f547c6bc604c7d674cf30d/7014f9db099148f1897c1bda5db21f39.html
 
-Previous: [What SAP Document AI is: features, UIs and where it runs](what-is-sap-document-ai.md)
+Previous: [What SAP Document AI is: features, UIs and where it runs](what-is-sap-document-ai.md) · Next: [Hands-on: Extract invoice data with SAP Document AI from Python](tutorial-document-ai-python.md)

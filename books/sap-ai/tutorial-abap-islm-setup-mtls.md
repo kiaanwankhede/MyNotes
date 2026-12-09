@@ -13,7 +13,7 @@
 
 ---
 
-## 49.1 Overview
+## 45.1 Overview
 In this tutorial, you enhance the authentication of **Intelligent Scenario Lifecycle Management** (ISLM) with mutual TLS (mTLS) for communication with **SAP AI Core**. You configure certificate-based authentication, create the required service bindings, and update the communication setup in **SAP S/4HANA**. 
 
 This tutorial demonstrates a generic approach. You can also use your own public key infrastructure (PKI) if your certificates are issued by a trusted certificate authority supported by SAP BTP.
@@ -28,7 +28,7 @@ The diagram illustrates how ISLM is embedded in the overall architecture and how
 - Explore additional resources in the SAP Community: [Intelligent Scenario Lifecycle Management for SAP S/4HANA](https://pages.community.sap.com/topics/intelligent-scenario-lifecycle-management-s4hana)
 - Review supported certificate authorities for mTLS: [Trusted Authorities for X.509 Certificates](https://help.sap.com/docs/btp/sap-business-technology-platform/trusted-certificate-authorities-for-x-509-secrets?version=Cloud)
 
-## 49.2 Generate a Client Certificate in SAP BTP
+## 45.2 Generate a Client Certificate in SAP BTP
 In this step, you create a client certificate in SAP BTP to enable secure communication using mutual TLS (mTLS). This demonstrates a generic approach, but you can also use your own PKI if the certificate is issued by a supported certificate authority.
 
 1\. Log on to your **SAP BTP subaccount** and open **Connectivity** &gt; **Destination Certificates**.
@@ -59,7 +59,7 @@ In this step, you create a client certificate in SAP BTP to enable secure commun
 
 6\. Congratulations! You have successfully created the client certificate.
 
-## 49.3 Create a Destination Service Instance for API Access
+## 45.3 Create a Destination Service Instance for API Access
 In this step, you create a Destination service instance in SAP BTP and generate a service binding to retrieve the credentials required for API access. Since the private key of the client certificate is not available for download in the SAP BTP cockpit, you use the Destination Service REST API to download the full certificate.
 
 1\. Log on to your **SAP BTP subaccount** and open **Services** &gt; **Instances and Subscriptions**.
@@ -101,7 +101,7 @@ In this step, you create a Destination service instance in SAP BTP and generate 
 
 10\. Congratulations! You have successfully created the destination service instance and binding.
 
-## 49.4 Download the Client Certificate using the Destination Service API
+## 45.4 Download the Client Certificate using the Destination Service API
 In this step, you use the Destination Service REST API to download the client certificate along with its private key, and prepare it for use in SAP S/4HANA.
 
 1\. Open **Bruno** (or Postman) and choose **Create Collection**.
@@ -170,7 +170,7 @@ Set-Content client_certificate.pem -Value $bytes -Encoding Byte
      
 11\. Congratulations! You have successfully downloaded and prepared the client certificate for SAP S/4HANA.
 
-## 49.5 Import the Client Certificate into SAP S/4HANA
+## 45.5 Import the Client Certificate into SAP S/4HANA
 In this step, you create a new SSL client identity, import the client certificate into your SAP S/4HANA system, and assign it to the corresponding SSL client configuration for secure communication.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **STRUST** (Trust Manager).
@@ -217,7 +217,7 @@ In this step, you create a new SSL client identity, import the client certificat
 
 13\. Congratulations! You have successfully imported and assigned the client certificate to SAP S/4HANA.
 
-## 49.6 Export Public Certificate from ISLM Keystore for mTLS
+## 45.6 Export Public Certificate from ISLM Keystore for mTLS
 In this step, you export the public certificate from your SAP S/4HANA keystore to use it in the service binding configuration to enable mTLS.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **STRUST** (Trust Manager).
@@ -236,7 +236,7 @@ In this step, you export the public certificate from your SAP S/4HANA keystore t
 
 5\. Congratulations! You have successfully exported the public certificate for mTLS.
 
-## 49.7 Create an SAP AI Core Service Binding with mTLS Authentication
+## 45.7 Create an SAP AI Core Service Binding with mTLS Authentication
 In this step, you create an additional SAP AI Core service binding for mTLS. You use the public certificate to establish trust and enable certificate-based authentication in the binding parameters.
 
 1\. The **public certificate** extracted in the previous step must be converted into a single-line format before it can be used in the **service binding** configuration. Convert the certificate as follows:
@@ -293,7 +293,7 @@ tr -d '\r' < DEV.cer | sed 's/$/\\n/' | tr -d '\n'; echo
 
 10\. Congratulations! You have successfully created the SAP AI Core service binding for mTLS.
 
-## 49.8 Import the Root CA Certificate into the Trust Store
+## 45.8 Import the Root CA Certificate into the Trust Store
 In this step, you import the Root CA certificate into your SAP S/4HANA trust store to establish trust with the SAP BTP endpoint used for mTLS authentication and token requests.
 
 1\. Open the [DigiCert](https://cacerts.digicert.com/DigiCertGlobalRootG2.crt) URL in a browser and download the Root CA certificate.
@@ -320,7 +320,7 @@ In this step, you import the Root CA certificate into your SAP S/4HANA trust sto
 
 8\. Congratulations! You have successfully imported the Root CA Certificate into the trust store.
 
-## 49.9 Create an OAuth 2.0 Client for mTLS Authentication
+## 45.9 Create an OAuth 2.0 Client for mTLS Authentication
 In this step, you create an OAuth 2.0 client configured for mTLS authentication to securely obtain tokens from SAP AI Core.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **OA2C_CONFIG** (OAuth 2.0 Clients).
@@ -355,7 +355,7 @@ In this step, you create an OAuth 2.0 client configured for mTLS authentication 
 
 6\. Congratulations! You have successfully created the OAuth 2.0 client for ISLM.
 
-## 49.10 Update the Destination with the New OAuth Client
+## 45.10 Update the Destination with the New OAuth Client
 In this step, you update the existing HTTP destination in your SAP S/4HANA system to use the OAuth client configured for mTLS authentication. This ensures that communication with SAP AI Core is secured using certificate-based authentication.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **SM59** (Configuration of RFC Destinations).
@@ -380,7 +380,7 @@ In this step, you update the existing HTTP destination in your SAP S/4HANA syste
 
 7\. Congratulations! You have successfully updated the HTTP destination to use the mTLS-enabled OAuth client.
 
-## 49.11 Test the Usage Type for the Generative AI Scenario with mTLS
+## 45.11 Test the Usage Type for the Generative AI Scenario with mTLS
 In this step, you test the assigned HTTP destination for the generative AI usage type in ISLM. This verifies that the configured mTLS-based connection is working correctly when used in ISLM.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **ISLM_REUSE_CFGV** (Maintain Intelligent Scenario Usage).
@@ -395,7 +395,7 @@ In this step, you test the assigned HTTP destination for the generative AI usage
 
 4\. Congratulations! You have successfully updated and verified the usage type for the generative AI scenario with mTLS.
 
-## 49.12 Test yourself
+## 45.12 Test yourself
 Test your understanding of the concepts covered in this tutorial. Select the correct answer and choose **Check Answer**.
 
 ---

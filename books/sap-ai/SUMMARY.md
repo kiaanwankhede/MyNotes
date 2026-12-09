@@ -14,7 +14,6 @@
 
 ## SAP AI Services: Hands-On
 * [Hands-on: Call LLMs through the generative AI hub from Python](tutorial-genai-hub-python.md)
-* [Hands-on: Extract invoice data with SAP Document AI from Python](tutorial-document-ai-python.md)
 * [Hands-on: Translate text and documents with SAP Translation Hub from Python](tutorial-translation-hub-python.md)
 * [Hands-on: RAG and document grounding with the generative AI hub](tutorial-rag-grounding-genai-hub.md)
 
@@ -26,11 +25,8 @@
 ## AI Core Tutorials: Generative AI Hub and Orchestration
 * [Tutorial: Prompt LLMs in the generative AI hub in SAP AI Core & Launchpad](tutorial-ai-core-generative-ai.md)
 * [Tutorial: Consumption of GenAI models Using Orchestration(V2) service - A Beginner's Guide](tutorial-ai-core-orchestration-consumption-v2.md)
-* [Tutorial: Consumption of GenAI models Using Orchestration - A Beginner's Guide (V1, deprecated)](tutorial-ai-core-orchestration-consumption.md)
 * [Tutorial: Leveraging Orchestration(V2) Capabilities to Enhance Responses](tutorial-ai-core-orchestration-consumption-opt-v2.md)
-* [Tutorial: Leveraging Orchestration Capabilities to Enhance Responses (V1, deprecated)](tutorial-ai-core-orchestration-consumption-opt.md)
 * [Tutorial: Orchestration(V2) with Grounding Capabilities in SAP AI Core](tutorial-ai-core-orchestration-grounding-v2.md)
-* [Tutorial: Orchestration with Grounding Capabilities in SAP AI Core (V1, deprecated)](tutorial-ai-core-orchestration-grounding.md)
 * [Tutorial: Leveraging Prompt Registry for Seamless Orchestration](tutorial-ai-core-genaihub-prompt-registry.md)
 * [Tutorial: Multimodal Response Assistant Chatbot Using SAP AI Core](tutorial-ai-core-genaihub-multimodal-usage.md)
 * [Tutorial: Using Multimodal inputs with GPT4o for Image Recognition on SAP AI Core](tutorial-ai-core-gpt4o-consumption.md)

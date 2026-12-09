@@ -18,7 +18,7 @@
    [AI Core Setup Tutorial](https://developers.sap.com/tutorials/ai-core-setup.html)
 6. An Extended SAP AI Core service plan is required, as the Generative AI Hub is not available in the Free or Standard tiers. For more details, refer to [SAP AI Core Service Plans](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans?version=CLOUD)
 
-## 20.1 PREREAD
+## 16.1 PREREAD
 
 ### What We’re Building
 A **web-based intelligent chatbot** capable of interacting with users via **text**, **audio**, **images**, and **video**. It returns **context-aware responses** using a **multimodal AI model**.
@@ -46,7 +46,7 @@ Multimodal assistants are the future of enterprise automation. With varied input
 
 ---
 
-## 20.2 Clone the GitHub Repository and Install Dependencies
+## 16.2 Clone the GitHub Repository and Install Dependencies
 
 Clone the project from the repository:
 
@@ -65,7 +65,7 @@ In **VS Code**, open the cloned folder and install dependencies:
 pip install -r requirements.txt
 ```
 
-## 20.3 Application Environment Setup
+## 16.3 Application Environment Setup
 
 ### Deployment Steps
 To deploy **Gemini 2.0 Flash**, follow the steps from the official SAP tutorial:
@@ -105,7 +105,7 @@ streamlit run main.py
 
 ![Image](images/ai-core-genaihub-multimodal-usage/img/image003.png)
 
-## 20.4 Video Input – Demo and Analysis
+## 16.4 Video Input – Demo and Analysis
 
 ### ➕ Upload Video
 - Choose a short video file in formats: **MP4 or MOV**
@@ -120,7 +120,7 @@ streamlit run main.py
 
 ---
 
-## 20.5 Audio Input – Demo and Analysis
+## 16.5 Audio Input – Demo and Analysis
 
 ### ➕ Upload or Record Audio
 - Use an audio file in formats: WAV or MP3, or record live.
@@ -135,7 +135,7 @@ streamlit run main.py
 
 ---
 
-## 20.6 Image Input – Demo and Analysis
+## 16.6 Image Input – Demo and Analysis
 
 Upload an image in formats like JPG or PNG for analysis.
 
@@ -152,7 +152,7 @@ Upload an image in formats like JPG or PNG for analysis.
 
 ---
 
-## 20.7 Summary & Use Cases
+## 16.7 Summary & Use Cases
 
 ### Summary
 The assistant delivers accurate, context-aware responses across media types. It’s an enterprise-ready, scalable solution leveraging SAP’s AI infrastructure.

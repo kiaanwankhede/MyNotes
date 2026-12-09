@@ -12,14 +12,14 @@ Ai core Instance with Standard Plan or Extended Plan
 Docker Desktop Setup [Download and Install](https://www.docker.com/products/docker-desktop)
 GitHub Account
 
-## 24.1 Architecture Overview
+## 20.1 Architecture Overview
 In this tutorial we are deploying ollama an open-source project that serves as a powerful and user-friendly platform for running LLMs on on SAP AI core. which acts as a bridge between the complexities of LLM technology and the desire for an accessible and customizable AI experience.
 
 ![image](images/ai-core-custom-llm/img/solution-architecture.png)
 
 We can pick any model from the above model hubs and connect it to AI core for the example we are going to deploy ollama on AI core and enable Gemma and inference the same.
 
-## 24.2 Adding workflow file to github
+## 20.2 Adding workflow file to github
 Workflows for SAP AI Core are created using YAML or JSON files that are compatible with the SAP AI Core schema. Let’s start with adding a Argo Workflow file to manage: `ollama`.
 
 In your GitHub Create a new repository, click **Add file** > **Create new file**.
@@ -75,7 +75,7 @@ Replace `<YOUR_DOCKER_SECRET>` with Default and replace `<YOUR_DOCKER_USER>` wit
 
 **NOTE** - we'll generate the docker image referred here in the following steps.
 
-## 24.3 Create a Docker account and generate a Docker access token and Install Docker
+## 20.3 Create a Docker account and generate a Docker access token and Install Docker
 [Sign Up](https://www.docker.com/) for a Docker account.
 
 Click on the profile button (your profile name) and then select **Account Settings**.
@@ -167,7 +167,7 @@ docker build --platform=linux/amd64 -t docker.io/<YOUR_DOCKER_USER>/ollama:ai-co
 docker push docker.io/<YOUR_DOCKER_USER>/ollama:ai-core
 ```
 
-## 24.4 Storing docker secrets to AI core
+## 20.4 Storing docker secrets to AI core
 
 This step is required once. Storing Docker credentials enables SAP AI Core to pull (download) your Docker images from a private Docker repository. Use of a private Docker image prevents others from seeing your content.
 
@@ -183,7 +183,7 @@ A Pop up will appear on screen and add the following Json with the details to yo
 }
 ```
 
-## 24.5 Onboarding GitHub and application on AI core
+## 20.5 Onboarding GitHub and application on AI core
 
 Select on your SAP AI Core connection under **Workspaces app** in the SAP AI Launchpad.
 
@@ -242,7 +242,7 @@ Use the following information for reference:
 
 4. Refresh the launchpad, and create a fresh application.   
 
-## 24.6 Creating configuration
+## 20.6 Creating configuration
 
 Go to **ML Operations** > **Configurations**. Click on the **Create** button.
 
@@ -258,7 +258,7 @@ Enter the model Name and choose the workflow with following parameters
 
 Then click on **next** > **review and create**.
 
-## 24.7 Deploying Ollama to AI core
+## 20.7 Deploying Ollama to AI core
 
 In the model click on **create deployment**. A screen will appear
 
@@ -272,7 +272,7 @@ Once you create the deployment, wait for the current status to be set to RUNNING
 
 Once the deployment is running, you can access the LLM’s using ollama.
 
-## 24.8 Pulling Gemma inside Ollama deployment
+## 20.8 Pulling Gemma inside Ollama deployment
 
 Now we need to import Gemma to our ollama pod before we can inference the model so here we would be using SAP AI API to call pull model call in Ollama.
 
@@ -348,7 +348,7 @@ print('Result:', response.text)
 
 </details>
 
-## 24.9 Inferencing Gemma
+## 20.9 Inferencing Gemma
 
 <details class="qa"><summary>Postman</summary>
 

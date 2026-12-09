@@ -2,7 +2,7 @@
 
 *Send an invoice PDF to SAP Document AI, get its header fields and line items back as JSON, then check the result in code before anyone pays.*
 
-## 6.1 What Document AI does
+## 3.1 What Document AI does
 
 ```mermaid
 flowchart LR
@@ -16,11 +16,11 @@ flowchart LR
 
 - **SAP Document AI** reads business documents (invoices, purchase orders, quality certificates and more) and returns structured data.
 - Its REST API was called *Document Information Extraction*. The Python library still uses that path: `document-information-extraction/v1/`.
-  - The old service ran on SAP's own OCR models; Document AI replaced it with an LLM-based one (trainer). Translation Hub kept both engines side by side ([chapter 7.3](tutorial-translation-hub-python.md)).
+  - The old service ran on SAP's own OCR models; Document AI replaced it with an LLM-based one (trainer). Translation Hub kept both engines side by side ([SAP AI 6.3](../sap-ai/tutorial-translation-hub-python.md)).
 - SAP's product page lists **35+ file formats** and **100+ languages**, a foundation model trained on business documents (**SAP-DOC-1**), and *instant learning* from user corrections.
 - It's also built into SAP products: Ariba Central Invoice Management, sales-order automation in S/4HANA Cloud, quality certificates and SAP Concur receipts.
 - **Pricing (SAP, 21 Nov 2026):** the premium edition is sold in blocks of 100 documents, through Pay-As-You-Go or a BTP Enterprise Agreement. Plans are listed in Discovery Center.
-  - SAP Help (9 Dec 2026) shows premium is also metered by requests and users. All plans and metrics: [SAP Document AI 2.2](../sap-document-ai/service-plans-and-metering.md).
+  - SAP Help (9 Dec 2026) shows premium is also metered by requests and users. All plans and metrics: [chapter 2.2](service-plans-and-metering.md).
 
 > [!NOTE]
 > **Free tier: check before you plan a lab**
@@ -30,7 +30,7 @@ flowchart LR
 - **In class (Lecture 17), the demo was postponed.** In the course tenant the Document AI service plan was free, but its UI application needed a paid subscription. The trainer will show it on a trial account or from code.
   - As with Translation Hub, the API and the UI are separate plans, paid for separately (trainer).
 
-## 6.2 Set up
+## 3.2 Set up
 
 1. Create a Document AI instance and a **service key** in your subaccount.
 2. Install the library and helpers:
@@ -54,7 +54,7 @@ UAADOMAIN=<uaa.url>
 > - `.env` holds the client secret. Add `.env` to `.gitignore`, and share a `.env.example` with placeholders instead.
 > - **The results are personal data too.** An invoice result contains names, addresses and tax IDs: the course's `result.json` did. Store results like the documents themselves, and never commit them.
 
-## 6.3 Extract an invoice
+## 3.3 Extract an invoice
 
 ```python
 import json, os
@@ -88,7 +88,7 @@ with open("result.json", "w", encoding="utf-8") as f:
 - `client_id="default"` is a Document AI client, which groups documents. The course uses the one called `default`; the commented-out lines in its script show `get_clients()` and `create_client()` for more.
 - Ask only for the fields you need: fewer fields, a smaller result, less to check.
 
-## 6.4 Read the result
+## 3.4 Read the result
 
 A trimmed result, with made-up values but the same structure as the course run:
 
@@ -125,7 +125,7 @@ A trimmed result, with made-up values but the same structure as the course run:
 - **Totals that don't add up:** the gross amount was read from page 1 with low confidence, and didn't equal net plus the tax lines from page 2.
 - So a result is a **proposal**, not a fact. The next section checks it.
 
-## 6.5 Check before you trust *(added by Claude)*
+## 3.5 Check before you trust *(added by Claude)*
 
 ```python
 def header(result, name):
@@ -153,7 +153,7 @@ for p in check_extraction(result):
 - Anything flagged goes to a person; clean results can flow on. This is the same rule as SAP's own *instant learning*: corrections come from people.
 - Tune `min_confidence` per field. A wrong amount costs more than a wrong address line.
 
-## 6.6 See what was extracted, on the page
+## 3.6 See what was extracted, on the page
 
 The course's `utils.py` draws a box around each value on a copy of the PDF, so a reviewer can see it in place. The key step converts Document AI's fractions into PDF points:
 
@@ -175,7 +175,7 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 >
 > *Added by Claude; not run here*
 
-## 6.7 Things to watch
+## 3.7 Things to watch
 
 - **Throughput:** one call per document, each polling until done. For volume, run documents in parallel and respect the service's limits.
 - **Language and country:** the result reports both (`languageCodes`, `country`). Tax fields differ by country, for example the GST lines in the course invoice.
@@ -212,16 +212,17 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 - **Course files read in full on 21 Nov 2026:** `README.md`, `document_ai.py`, `utils.py`, `result.json`.
   - `result.json` comes from a real bill and contains a person's name, address and tax IDs. Only its structure is used here; all values shown are made up.
 - **Not read:** `pyproject.toml` (Drive shows no preview). **Never opened:** `.env`.
-- **Read on 9 Dec 2026, at your request:** the `Dockerfile` (5 lines), summarised in 6.7.
+- **Read on 9 Dec 2026, at your request:** the `Dockerfile` (5 lines), summarised in 3.7.
 - **Library checked on 21 Nov 2026:** `sap-business-document-processing` 0.4.1 installed in a throwaway folder.
   - Checked: the `DoxApiClient` parameters, the default path `document-information-extraction/v1/`, `get_capabilities`, and `CONTENT_TYPE_PDF`.
   - Nothing called SAP.
 - **Run:** `check_extraction` and `to_points`, on a made-up result.
 - **Not run:** the extraction itself (needs a Document AI instance) and the PDF overlay.
 - **SAP's product page read on 21 Nov 2026** (main sections). The two free-tier tutorial addresses returned 404.
-- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 2:21 read in full: Document AI explained and the postponed demo (6.1). No frames.
-  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the classic-to-LLM note (6.1).
-- **SAP Help, Service Plans and Metering (DX002), 9 Dec 2026, at your request:** one sub-bullet added under the pricing line in 6.1 (premium is also metered by requests and users).
+- **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 2:21 read in full: Document AI explained and the postponed demo (3.1). No frames.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the classic-to-LLM note (3.1).
+- **SAP Help, Service Plans and Metering (DX002), 9 Dec 2026, at your request:** one sub-bullet added under the pricing line in 3.1 (premium is also metered by requests and users).
+- **Moved on 9 Dec 2026, at your request:** from the SAP AI book (chapter 6) into this book as chapter 3. Sections renumbered from 6.x to 3.x; the text is unchanged.
 
 ## Sources
 
@@ -230,4 +231,4 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 - SAP, *SAP Document AI*: https://www.sap.com/products/artificial-intelligence/document-ai.html
 - `sap-business-document-processing` 0.4.1, the installed Python library (inspected, not its website); project home: https://github.com/SAP/business-document-processing
 
-Previous: [Hands-on: Call LLMs through the generative AI hub from Python](tutorial-genai-hub-python.md) · Next: [Hands-on: Translate text and documents with SAP Translation Hub from Python](tutorial-translation-hub-python.md)
+Previous: [Service plans and metering: plan names, metrics and SKUs](service-plans-and-metering.md)

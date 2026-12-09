@@ -22,7 +22,7 @@ In this tutorial, you'll use SAP AI Launchpad to compare two models that have be
 
 ---
 
-## 41.1 Starter code
+## 37.1 Starter code
 
 Create a folder named `hello-aicore-metrics`. Within it, create a file called `main.py`, and paste the following starter code to this file.
 
@@ -102,7 +102,7 @@ pickle.dump(clf, open(MODEL_PATH, 'wb'))
 
 This Python script contains all of the modifications needed for logging metrics, meaning that you can leave your previous workflows as they are.
 
-## 41.2 Add connection
+## 37.2 Add connection
 
 Add the following code snippet.
 
@@ -114,7 +114,7 @@ aic_connection = Tracking()
 
 > **CAUTION**: This code snippet is very similar to the code used to connect the SAP AI Core SDK to your local system. However, in this case, it is required to establish a connection within the SAP AI Core execution environment.
 
-## 41.3 Add basic metric logging
+## 37.3 Add basic metric logging
 
 Add the following snippet to log the number of observations in your dataset.
 
@@ -132,7 +132,7 @@ After execution, this is shown in SAP AI Launchpad. You can zoom in for details.
 
 ![image](images/ai-core-metrics/img/ail/basic.png)
 
-## 41.4 Step information
+## 37.4 Step information
 
 Add the following snippet to store metrics for step information. This snippet is also useful for tracking the metrics on epochs of the training process.
 
@@ -148,7 +148,7 @@ The variable `i` is already present in your code to pass to the parameter `step=
 
 ![image](images/ai-core-metrics/img/ail/step.png)
 
-## 41.5 Attach metrics to generated model
+## 37.5 Attach metrics to generated model
 
 Add the following snippet to store metrics for artifact information.
 
@@ -177,7 +177,7 @@ After execution, this is shown in SAP AI Launchpad.
 
 ![image](images/ai-core-metrics/img/ail/modelB.png)
 
-## 41.6 Custom metrics for model inspection
+## 37.6 Custom metrics for model inspection
 
 Add the following snippet to store metrics based on a customized structure.
 
@@ -219,7 +219,7 @@ After execution, you can see this in SAP AI Launchpad.
 > - Contributes to model transparency,
 > - The method or function used to measure "error" can be customized, with reference to `scikit` package implementation.
 
-## 41.7 Add tags for execution meta after training
+## 37.7 Add tags for execution meta after training
 
 Add the following snippet to tag your execution. The `tags` are customizable key-values.
 
@@ -236,7 +236,7 @@ After execution, you can see this in SAP AI Launchpad.
 
 ![image](images/ai-core-metrics/img/ail/tag.png)
 
-## 41.8 Complete files
+## 37.8 Complete files
 
 Check your modified `main.py` by comparing it with the following expected `main.py`.
 
@@ -434,7 +434,7 @@ spec:
         - "python /app/src/main.py"
 ```
 
-## 41.9 Create configuration and execution
+## 37.9 Create configuration and execution
 
 Create a configuration using the following values. The values are taken from the workflow from previous steps. For help creating a configuration, see step 11 of [this tutorial](https://developers.sap.com/tutorials/ai-core-data.html/#).
 
@@ -455,7 +455,7 @@ Attach your registered artifact to `Input Artifact`, by specifying `housedataset
 
 Create an execution from this configuration.
 
-## 41.10 Retrieve metrics
+## 37.10 Retrieve metrics
 
 <details class="qa"><summary>SAP AI Launchpad</summary>
 
@@ -537,7 +537,7 @@ Unnamed: 0: 0.000 +/- 0.000
 
 </details>
 
-## 41.11 Compare metrics (optional)
+## 37.11 Compare metrics (optional)
 
 Create two configurations: one with `DT_MAX_DEPTH = 3` and the other with `DT_MAX_DEPTH = 6`, then create executions for both configurations.
 

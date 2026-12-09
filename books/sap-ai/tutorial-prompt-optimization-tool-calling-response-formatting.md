@@ -2,7 +2,7 @@
 
 *This tutorial demonstrates how to use Prompt Optimization in SAP AI Core for tool calling scenarios using a BFCL v3 dataset, and pairs it with SAP AI Core's **Response Formatting** feature so you can enforce structured output in two complementary ways. The process loads and normalizes a BFCL v3 parallel-multiple dataset, splits it into train and test sets, uploads all files to AI Core's built-in dataset storage, registers a dataset artifact, pushes a base prompt template to the Prompt Registry, and runs an optimization execution targeting Gemini 2.5 Pro with GPT-4o as the reference model using the `JSON_Match` metric. Alongside the optimizer, it introduces the Orchestration Service `response_format` parameter (`text`, `json_object`, `json_schema`) — an API-level way to guarantee valid JSON independent of prompt wording — and builds a JSON Schema from the unioned tool definitions. After completion, the optimized prompt is retrieved and compared against the base prompt through live inference, both with and without a `response_format` schema attached.*
 
-> **How this chapter is laid out:** shared steps first (32.1–32.3), then one part per tool, each with all of that tool's steps in order: 32.4 Python SDK, 32.5 Bruno. Follow the part for your tool.
+> **How this chapter is laid out:** shared steps first (28.1–28.3), then one part per tool, each with all of that tool's steps in order: 28.4 Python SDK, 28.5 Bruno. Follow the part for your tool.
 
 ## You will learn
 
@@ -37,7 +37,7 @@
 8. A BFCL v3 dataset file (e.g., `BFCL_v3_parallel_multiple_10tools.json`) is available locally.
 9. A **running Orchestration Service deployment** in your resource group. Response Formatting and the live inference comparison are executed through the Orchestration `/completion` endpoint, so you need its deployment URL. See [Create a Deployment for Orchestration](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/orchestration).
 
-## 32.1 Pre-Read
+## 28.1 Pre-Read
 
 Before starting this tutorial, ensure that you:
 - Understand the basics of Generative AI workflows in SAP AI Core.
@@ -48,7 +48,7 @@ Before starting this tutorial, ensure that you:
   - **Response Formatting** — an Orchestration Service parameter that constrains the model's output at the *API level*, independent of prompt wording.
 - Have completed the Quick Start tutorial or equivalent setup for SAP AI Core access.
 
-## 32.2 Architecture Overview
+## 28.2 Architecture Overview
 
 - Prompt Optimization for tool calling connects the Prompt Registry, AI Core Dataset Storage, and ML Tracking Service to form an end-to-end optimization workflow. Response Formatting sits on the Orchestration Service and is applied at inference time.
 - A BFCL v3 dataset is loaded, normalized, and split into train and test sets. All four files (train goldens, test goldens, tool definitions, and prompt template) are uploaded to a shared folder in AI Core's built-in dataset storage.
@@ -59,7 +59,7 @@ Before starting this tutorial, ensure that you:
 - Separately, a JSON Schema is built from the unioned tool definitions. At inference time it can be attached as a `response_format` to the Orchestration call to guarantee the wire format is valid JSON — regardless of prompt wording.
 - After completion, the base and optimized prompts are fetched and compared via live inference, both with and without the `response_format` schema.
 
-## 32.3 Notebook Reference
+## 28.3 Notebook Reference
 
 For hands-on execution and end-to-end reference, use the accompanying notebook `Prompt_Optimization_With_Tool_Calling_And_Response_Formatting.ipynb`. It runs the entire pipeline top to bottom — from loading the BFCL dataset and uploading files, through configuration creation, execution, monitoring, and the inference comparison — and includes a Response Formatting primer right after the connection step.
 
@@ -73,9 +73,9 @@ For hands-on execution and end-to-end reference, use the accompanying notebook `
 
 ---
 
-## 32.4 Python SDK
+## 28.4 Python SDK
 
-### 32.4.1 Environment Variables Setup
+### 28.4.1 Environment Variables Setup
 
 - Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the `.ipynb` extension (e.g., `Prompt_Optimization_With_Tool_Calling_And_Response_Formatting.ipynb`).
 - Create a **`.env`** file in the root directory of your project.
@@ -133,7 +133,7 @@ print(f"   Resource group: {resource_group}")
 
 `✅ Connected to AI Core` confirms the OAuth handshake succeeded and `client` is ready to use. The printed **resource group** is the namespace all subsequent artifacts, configurations, prompts, and executions will be created inside.
 
-### 32.4.2 Configure Optimization Parameters
+### 28.4.2 Configure Optimization Parameters
 
 Before running the pipeline, define the key configuration constants used throughout the notebook.
 
@@ -182,7 +182,7 @@ prompt = PromptTemplateSpec(template=[
 ])
 ```
 
-### 32.4.3 Load and Normalize the BFCL v3 Dataset
+### 28.4.3 Load and Normalize the BFCL v3 Dataset
 
 The BFCL v3 dataset contains parallel and multi-tool function calling samples. The notebook uses a robust reader that handles three file formats — JSON array, standard JSONL, and concatenated JSON objects — before normalizing samples into the SAP optimizer golden format. The optimizer expects each example as a **golden record**: `{"fields": {"question": ...}, "answer": "<JSON string>"}`.
 
@@ -439,7 +439,7 @@ tool_call_schema = build_tool_call_json_schema(tools)
 print(f"Built JSON schema with {len(tool_call_schema['properties'])} tool properties.")
 ```
 
-### 32.4.4 Upload Files and Register Dataset Artifact
+### 28.4.4 Upload Files and Register Dataset Artifact
 
 All four files — train goldens, test goldens, tool definitions, and the prompt template — are serialized locally and then uploaded to a shared folder in AI Core's dataset storage. The shared folder is then registered as a single artifact.
 
@@ -515,7 +515,7 @@ print(f"Artifact ID: {optimizer_artifact_id}")
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_upload.png)
 
-### 32.4.5 Create and Register the Base Prompt Template
+### 28.4.5 Create and Register the Base Prompt Template
 
 The base prompt template is pushed to the Prompt Registry. It is intentionally minimal — system `"You are a helpful assistant."` and user `{{?question}}` — so the optimizer has maximum room to add structure (JSON-only output instructions, tool schemas, reasoning steps) and you can clearly see the value it adds in the final comparison.
 
@@ -542,7 +542,7 @@ A successful registration returns HTTP `200` with message `Prompt updated succes
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_prompt.png)
 
-### 32.4.6 Register an Optimization Configuration
+### 28.4.6 Register an Optimization Configuration
 
 The optimization configuration links the artifact, base prompt, reference model, target model, and metric into one executable setup. Creating a configuration does not run anything yet — think of it as saving a recipe.
 
@@ -630,7 +630,7 @@ print(f"Configuration ID: {configuration_id}")
 ⚠️ **Note:** Model availability and versions (for example, `gpt-4o:2024-08-06`, `gemini-2.5-pro:001`) may vary across SAP AI Core tenants. Always verify available models in Generative AI Hub → Models before use.  
 For the latest updates, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766) – Model Availability and Support for Generative AI Hub.
 
-### 32.4.7 Run the Prompt Optimization Execution
+### 28.4.7 Run the Prompt Optimization Execution
 
 After registering the configuration, trigger the optimization execution. The optimizer iteratively refines the base prompt using the train goldens and evaluates candidate prompts against the test goldens using the `JSON_Match` metric.
 
@@ -645,7 +645,7 @@ print(f"Execution ID: {execution_id}")
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_exec.png)
 
-### 32.4.8 Monitor Optimization Progress
+### 28.4.8 Monitor Optimization Progress
 
 After triggering the execution, monitor its status. The execution transitions through `UNKNOWN` → `RUNNING` (with progress updates) → `COMPLETED`. Expect roughly 20–30 minutes for 25 train + 15 test samples. The notebook also fetches logs automatically if the execution fails.
 
@@ -688,7 +688,7 @@ The execution continues running server-side even if you interrupt the polling lo
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_monitor.png)
 
-### 32.4.9 Review Optimization Results
+### 28.4.9 Review Optimization Results
 
 Once the execution completes, the optimized prompt is stored in the Prompt Registry. Retrieve it by its ID to inspect how the optimizer refined the base prompt.
 
@@ -719,7 +719,7 @@ Look for the entry `name=bfcl-tool-optimized-gemini25  version=0.0.1`. The optim
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_results1.png)
 
-### 32.4.10 Compare Base vs Optimized Prompt via Live Inference (with Response Formatting)
+### 28.4.10 Compare Base vs Optimized Prompt via Live Inference (with Response Formatting)
 
 After retrieving both prompt templates, run live inference on the same test questions to compare output quality between the base and optimized prompts — and, additionally, demonstrate what `response_format=json_schema` adds on top of the optimized prompt.
 
@@ -887,9 +887,9 @@ OPTIMIZED    → valid JSON ✅ | tools called: ['currency_conversion', 'event_f
 
 ---
 
-## 32.5 Bruno
+## 28.5 Bruno
 
-### 32.5.1 Environment Variables Setup
+### 28.5.1 Environment Variables Setup
 
 - Follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your Bruno environment, refer to the step **Set Up Your Environment and Configure Access** and proceed until generating the token.
 - Ensure the following Bruno variables are configured:
@@ -898,7 +898,7 @@ OPTIMIZED    → valid JSON ✅ | tools called: ['currency_conversion', 'event_f
   - `resource_group` — the resource group you are working in
   - `orchestration_url` — the deployment URL of your **running Orchestration Service deployment** (used later for Response Formatting and the inference comparison, e.g. `https://<your-tenant>.ai.ml.hana.ondemand.com/v2/inference/deployments/<deployment_id>`)
 
-### 32.5.2 Configure Optimization Parameters
+### 28.5.2 Configure Optimization Parameters
 
 Before running the pipeline, define the key configuration constants used throughout the notebook.
 
@@ -919,7 +919,7 @@ These parameters are defined in the Python notebook. For Bruno, the equivalent v
 | Optimized Prompt Name | `bfcl-tool-optimized-gemini25:0.0.1` |
 | Metric | `JSON_Match` |
 
-### 32.5.3 Load and Normalize the BFCL v3 Dataset
+### 28.5.3 Load and Normalize the BFCL v3 Dataset
 
 The BFCL v3 dataset contains parallel and multi-tool function calling samples. The notebook uses a robust reader that handles three file formats — JSON array, standard JSONL, and concatenated JSON objects — before normalizing samples into the SAP optimizer golden format. The optimizer expects each example as a **golden record**: `{"fields": {"question": ...}, "answer": "<JSON string>"}`.
 
@@ -927,7 +927,7 @@ The dataset loading, normalization, and JSON-schema building are handled entirel
 
 Run the Python notebook up to the "Local files written." output before proceeding with Bruno API calls. The `bfcl_tools.json` file also serves as the source for the `tools` array and `response_format` schema used in the final comparison step.
 
-### 32.5.4 Upload Files and Register Dataset Artifact
+### 28.5.4 Upload Files and Register Dataset Artifact
 
 All four files — train goldens, test goldens, tool definitions, and the prompt template — are serialized locally and then uploaded to a shared folder in AI Core's dataset storage. The shared folder is then registered as a single artifact.
 
@@ -996,7 +996,7 @@ ai-resource-group: {{resource_group}}
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_upload.png)
 
-### 32.5.5 Create and Register the Base Prompt Template
+### 28.5.5 Create and Register the Base Prompt Template
 
 The base prompt template is pushed to the Prompt Registry. It is intentionally minimal — system `"You are a helpful assistant."` and user `{{?question}}` — so the optimizer has maximum room to add structure (JSON-only output instructions, tool schemas, reasoning steps) and you can clearly see the value it adds in the final comparison.
 
@@ -1050,7 +1050,7 @@ A successful response:
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_prompt.png)
 
-### 32.5.6 Register an Optimization Configuration
+### 28.5.6 Register an Optimization Configuration
 
 The optimization configuration links the artifact, base prompt, reference model, target model, and metric into one executable setup. Creating a configuration does not run anything yet — think of it as saving a recipe.
 
@@ -1106,7 +1106,7 @@ ai-resource-group: {{resource_group}}
 ⚠️ **Note:** Model availability and versions (for example, `gpt-4o:2024-08-06`, `gemini-2.5-pro:001`) may vary across SAP AI Core tenants. Always verify available models in Generative AI Hub → Models before use.  
 For the latest updates, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766) – Model Availability and Support for Generative AI Hub.
 
-### 32.5.7 Run the Prompt Optimization Execution
+### 28.5.7 Run the Prompt Optimization Execution
 
 After registering the configuration, trigger the optimization execution. The optimizer iteratively refines the base prompt using the train goldens and evaluates candidate prompts against the test goldens using the `JSON_Match` metric.
 
@@ -1147,7 +1147,7 @@ A successful response returns the execution `id`:
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_exec.png)
 
-### 32.5.8 Monitor Optimization Progress
+### 28.5.8 Monitor Optimization Progress
 
 After triggering the execution, monitor its status. The execution transitions through `UNKNOWN` → `RUNNING` (with progress updates) → `COMPLETED`. Expect roughly 20–30 minutes for 25 train + 15 test samples. The notebook also fetches logs automatically if the execution fails.
 
@@ -1183,7 +1183,7 @@ A completed execution response:
 
 ![img](images/prompt-optimization-tool-calling-response-formatting/img/image_br_monitor.png)
 
-### 32.5.9 Review Optimization Results
+### 28.5.9 Review Optimization Results
 
 Once the execution completes, the optimized prompt is stored in the Prompt Registry. Retrieve it by its ID to inspect how the optimizer refined the base prompt.
 
@@ -1231,7 +1231,7 @@ ai-resource-group: {{resource_group}}
 
 ---
 
-## 32.6 Summary
+## 28.6 Summary
 
 In this tutorial, you optimized a function-calling prompt using SAP AI Core with a BFCL v3 dataset, and paired it with Response Formatting for API-level structured-output guarantees:
 

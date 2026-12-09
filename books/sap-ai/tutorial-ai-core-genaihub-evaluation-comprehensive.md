@@ -2,7 +2,7 @@
 
 *This tutorial demonstrates how to use SAP AI Core Custom Evaluation to benchmark Large Language Models (LLMs) using **Orchestration Registry**. It guides you through  environment setup, configuration creation, execution, and result analysis in a unified and simplified workflow.*
 
-> **How this chapter is laid out:** shared steps first (27.1–27.2), then one part per tool, each with all of that tool's steps in order: 27.3 SAP AI Launchpad, 27.4 Python, 27.5 Bruno. Follow the part for your tool.
+> **How this chapter is laid out:** shared steps first (23.1–23.2), then one part per tool, each with all of that tool's steps in order: 23.3 SAP AI Launchpad, 23.4 Python, 23.5 Bruno. Follow the part for your tool.
 
 It extends the Quick Start tutorial and is intended for Application Developers and Data Scientists who already know the basics of GenAI workflows in SAP AI Core.
 
@@ -45,7 +45,7 @@ Download [requirements.txt](https://github.com/sap-tutorials/Tutorials/blob/mast
 This tutorial which showcases how a user can use AI Core custom evaluation to benchmark their large language models, evaluate orchestration configuration or prompts for their use case.
 It uses publicly available [MedicationQA dataset](https://langtest.org/docs/pages/benchmarks/medical/medicationqa/) which consists of commonly asked consumer questions about medications. The workload computes industry standard metrics to check the reliability of the response generate by llm.
 
-## 27.1 Approach Selection – How to Provide Prompts (Read-Up)
+## 23.1 Approach Selection – How to Provide Prompts (Read-Up)
 
 In this evaluation workflow, prompts can be provided in two different ways.
 Before proceeding, understand the available approaches and choose the one that fits your requirement.
@@ -78,7 +78,7 @@ If you want reusable, versioned prompts that can be managed independently.
 
 If the prompt is specific to this evaluation and does not need reuse or versioning.
 
-## 27.2 Understanding Metrics (Pre-Read)
+## 23.2 Understanding Metrics (Pre-Read)
 
 Metrics determine how your model outputs are evaluated during an evaluation run. They define the scoring logic that SAP AI Core uses to compare models, measure quality, and validate improvements over time.
 
@@ -208,9 +208,9 @@ The system defines a structure for the judge prompts and users provide the metri
 
 ---
 
-## 27.3 SAP AI Launchpad
+## 23.3 SAP AI Launchpad
 
-### 27.3.1 Environment Variables Setup
+### 23.3.1 Environment Variables Setup
 
 - Navigate to your SAP AI Core Launchpad.
 
@@ -225,11 +225,11 @@ The system defines a structure for the judge prompts and users provide the metri
 Refer to the screenshot below for guidance:
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_34.png)
 
-### 27.3.2 Preparing Dataset Files
+### 23.3.2 Preparing Dataset Files
 
 > **Note:** This step involves local setup using Python and does not require any action on the SAP AI Launchpad.
 
-### 27.3.3 Registering an Object Store Secret in AI Core
+### 23.3.3 Registering an Object Store Secret in AI Core
 
 - Open the **SAP AI Core Launchpad** and navigate to the **Administration** tab.
 - Select the **Object Store** section from the left-hand menu.
@@ -253,7 +253,7 @@ In the **Secret** field, use the following structure to provide your AWS credent
 > - For **input artifacts**, you may create additional object store secrets with different names if needed.
 > - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
 
-### 27.3.4 Upload and Register Dataset
+### 23.3.4 Upload and Register Dataset
 
 After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core.
 
@@ -293,7 +293,7 @@ To register your evaluation dataset with SAP AI Core, you need to upload it as a
 - Review all entered details carefully.
 - Click **“Add”** to complete the artifact registration.
 
-### 27.3.5 Create a Prompt Template in Orchestration Registry
+### 23.3.5 Create a Prompt Template in Orchestration Registry
 
 In this tutorial, we will use the **Orchestration Registry (Inline Prompt)** approach.
 
@@ -316,7 +316,7 @@ List the benefits and side effects of the drug in the following consumer health 
 
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_ail_or3.png)
 
-### 27.3.6 Providing Models and Metrics for Evaluation
+### 23.3.6 Providing Models and Metrics for Evaluation
 
 Metrics determine how your model outputs are evaluated during an evaluation run. They define the scoring logic that SAP AI Core uses to compare models, measure quality, and validate improvements over time.
 
@@ -383,7 +383,7 @@ You may choose one or multiple system-defined or custom metrics—examples:
 
 To evaluate and compare multiple models in a single execution, you must create a distinct orchestration registry ID for each model you wish to test. Assign a different foundation model to each registry ID, and then pass this list of registry IDs into your evaluation configuration. This ensures the system generates separate, comparable runs for each model simultaneously.
 
-### 27.3.7 Define and Create Evaluation Configurations
+### 23.3.7 Define and Create Evaluation Configurations
 
 Once your dataset artifact is registered and you have completed creating Orchestration Registry, the next step is to create an Evaluation Configuration.
 
@@ -422,7 +422,7 @@ In Additional Configuration
 
 > ✅ You have now successfully configured and triggered a Generative AI Evaluation.
 
-### 27.3.8 Create and Run Evaluation Execution
+### 23.3.8 Create and Run Evaluation Execution
 
 After creating the Evaluation Configuration, the next step is to execute it.
 
@@ -478,7 +478,7 @@ Once completed, you can navigate to:
 
     - Output Artifacts (raw results stored in the SQLite DB)
 
-### 27.3.9 View and Analyze Evaluation Results
+### 23.3.9 View and Analyze Evaluation Results
 
 Once the evaluation execution is complete, SAP AI Core generates both aggregated metrics and detailed instance-level results.
 These results help compare model performance, understand quality metrics, and debug issues.
@@ -501,7 +501,7 @@ This is the easiest way to visually inspect evaluation outcomes and you can also
 
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_46a.png)
 
-### 27.3.10 Delete Evaluation Artifacts and Configurations
+### 23.3.10 Delete Evaluation Artifacts and Configurations
 
 Over time, your workspace may accumulate old configurations, executions, and metrics.
 SAP AI Core allows you to safely delete these resources once they are no longer needed.
@@ -536,9 +536,9 @@ Deletions are permanent and cannot be undone.
 
 ---
 
-## 27.4 Python
+## 23.4 Python
 
-### 27.4.1 Environment Variables Setup
+### 23.4.1 Environment Variables Setup
 
 - Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the .ipynb extension (e.g., custom_evaluation.ipynb).
 - Create a **.env** file in the root directory of your project.
@@ -612,7 +612,7 @@ client = GenAIHubProxyClient(
 - Ensure the **requirements.txt** installation completes successfully before running the code.
 - If you face any issues, recheck your **.env** values and installed packages.
 
-### 27.4.2 Preparing Dataset Files
+### 23.4.2 Preparing Dataset Files
 
 In this step, the evaluation notebook dynamically detects the dataset file from a predefined folder structure.
 You are not required to hardcode the dataset filename.
@@ -653,7 +653,7 @@ else:
 
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_py_dtst.png)
 
-### 27.4.3 Registering an Object Store Secret in AI Core
+### 23.4.3 Registering an Object Store Secret in AI Core
 
 To make your evaluation files available for AI Core orchestration, you need to:
 
@@ -747,7 +747,7 @@ register_oss_secret(oss_name="genai-simplified-notebook", path_prefix="")
 > - For **input artifacts**, you may create additional object store secrets with different names if needed.
 > - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
 
-### 27.4.4 Upload and Register Dataset
+### 23.4.4 Upload and Register Dataset
 
 After creating the secret, organize your evaluation files into the eval/ folder testdata. Upload them to S3 and register as artifacts in AI Core.
 
@@ -839,7 +839,7 @@ artifact_id = register_artifact()
 ```
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_6.png)
 
-### 27.4.5 Create a Prompt Template in Orchestration Registry
+### 23.4.5 Create a Prompt Template in Orchestration Registry
 
 In this tutorial, we will use the **Orchestration Registry (Inline Prompt)** approach.
 
@@ -897,7 +897,7 @@ orchestration_registry_id = create_orchestration_registry_config()
 
 **Note** : If you wish to use an existing orchestration config, skip executing this cell and add the orchestration config id in `orchestration_registry_id` string in the next cell.
 
-### 27.4.6 Providing Models and Metrics for Evaluation
+### 23.4.6 Providing Models and Metrics for Evaluation
 
 Metrics determine how your model outputs are evaluated during an evaluation run. They define the scoring logic that SAP AI Core uses to compare models, measure quality, and validate improvements over time.
 
@@ -1066,7 +1066,7 @@ This ensures all required metrics are available before launching the evaluation.
 
 To evaluate and compare multiple models in a single execution, you must create a distinct orchestration registry ID for each model you wish to test. Assign a different foundation model to each registry ID, and then pass this list of registry IDs into your evaluation configuration. This ensures the system generates separate, comparable runs for each model simultaneously.
 
-### 27.4.7 Define and Create Evaluation Configurations
+### 23.4.7 Define and Create Evaluation Configurations
 
 When using the Python notebook, the evaluation configuration is created automatically based on your selections.
 Before creating the configuration, the notebook will:
@@ -1182,7 +1182,7 @@ You will receive a configuration ID, which is required for the next step (Execut
 
 SAP AI Core returns a configuration ID, which is used to trigger the evaluation execution.
 
-### 27.4.8 Create and Run Evaluation Execution
+### 23.4.8 Create and Run Evaluation Execution
 
 After creating the Evaluation Configuration, the next step is to execute it.
 
@@ -1288,7 +1288,7 @@ def poll_execution_status(execution_id, timeout_minutes=1800, poll_interval=30):
 
 ✅ Once the execution status shows COMPLETED, the evaluation results are available and can be analyzed in the next step.
 
-### 27.4.9 View and Analyze Evaluation Results
+### 23.4.9 View and Analyze Evaluation Results
 
 Once the evaluation execution is complete, SAP AI Core generates both aggregated metrics and detailed instance-level results.
 These results help compare model performance, understand quality metrics, and debug issues.
@@ -1722,7 +1722,7 @@ else:
 ```
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_py_rnk1.png)
 
-### 27.4.10 Delete Evaluation Artifacts and Configurations
+### 23.4.10 Delete Evaluation Artifacts and Configurations
 
 Over time, your workspace may accumulate old configurations, executions, and metrics.
 SAP AI Core allows you to safely delete these resources once they are no longer needed.
@@ -1779,19 +1779,19 @@ delete_configuration(configuration_id)
 
 ---
 
-## 27.5 Bruno
+## 23.5 Bruno
 
-### 27.5.1 Environment Variables Setup
+### 23.5.1 Environment Variables Setup
 
 - Download the [Bruno_collections](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-genaihub-evaluation-comprehensive/img/AI_Core.json) file
 
 - please follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your environment, refer step - **Set Up Your Environment and Configure Access** and proceed till generating the token
 
-### 27.5.2 Preparing Dataset Files
+### 23.5.2 Preparing Dataset Files
 
 > **Note:** This step involves local setup using Python and does not require any action on Bruno.
 
-### 27.5.3 Registering an Object Store Secret in AI Core
+### 23.5.3 Registering an Object Store Secret in AI Core
 
 Generic secrets securely store AWS S3 credentials required for document access
 
@@ -1823,7 +1823,7 @@ Use the below payload to create a secret for AWS S3 with NoAuthentication as aut
 > - For **input artifacts**, you may create additional object store secrets with different names if needed.
 > - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
 
-### 27.5.4 Upload and Register Dataset
+### 23.5.4 Upload and Register Dataset
 
 Before registering a dataset artifact in Bruno, you must upload your CSV file to the SAP AI Core object store using the Dataset API.
 Bruno cannot upload files directly to S3; therefore, this step is required.
@@ -1884,7 +1884,7 @@ Save the ai://… URL — you will use this when creating the dataset artifact.
 ```
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br02.png)
 
-### 27.5.5 Create a Prompt Template in Orchestration Registry
+### 23.5.5 Create a Prompt Template in Orchestration Registry
 
 In this tutorial, we will use the **Orchestration Registry (Inline Prompt)** approach.
 
@@ -1936,7 +1936,7 @@ POST {{AICORE_BASE_URL}}/v2/registry/v2/orchestrationConfigs
 
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_br_or1.png)
 
-### 27.5.6 Providing Models and Metrics for Evaluation
+### 23.5.6 Providing Models and Metrics for Evaluation
 
 Metrics determine how your model outputs are evaluated during an evaluation run. They define the scoring logic that SAP AI Core uses to compare models, measure quality, and validate improvements over time.
 
@@ -2022,7 +2022,7 @@ This metric ID can be directly passed into the evaluation configuration.
 
 To evaluate and compare multiple models in a single execution, you must create a distinct orchestration registry ID for each model you wish to test. Assign a different foundation model to each registry ID, and then pass this list of registry IDs into your evaluation configuration. This ensures the system generates separate, comparable runs for each model simultaneously.
 
-### 27.5.7 Define and Create Evaluation Configurations
+### 23.5.7 Define and Create Evaluation Configurations
 
 When creating an Evaluation Configuration through Bruno, you call:
 
@@ -2073,7 +2073,7 @@ Below is the sample request body to create configuration.
 ```
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br03.png)
 
-### 27.5.8 Create and Run Evaluation Execution
+### 23.5.8 Create and Run Evaluation Execution
 
 After creating the Evaluation Configuration, the next step is to execute it.
 
@@ -2108,7 +2108,7 @@ check the status of created execution by passing the execution ID, The Current S
 
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image-br05.png)
 
-### 27.5.9 View and Analyze Evaluation Results
+### 23.5.9 View and Analyze Evaluation Results
 
 Once the evaluation execution is complete, SAP AI Core generates both aggregated metrics and detailed instance-level results.
 These results help compare model performance, understand quality metrics, and debug issues.
@@ -2168,7 +2168,7 @@ Open the SQLite DB in any client to inspect:
 
 ![img](images/ai-core-genaihub-evaluation-comprehensive/img/image_49.png)
 
-### 27.5.10 Delete Evaluation Artifacts and Configurations
+### 23.5.10 Delete Evaluation Artifacts and Configurations
 
 Over time, your workspace may accumulate old configurations, executions, and metrics.
 SAP AI Core allows you to safely delete these resources once they are no longer needed.

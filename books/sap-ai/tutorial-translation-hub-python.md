@@ -2,7 +2,7 @@
 
 *Get a token, translate a sentence with the LLM model, translate a PDF while you wait, and run a long document as a job you poll, download and delete.*
 
-## 7.1 Two services, one key
+## 6.1 Two services, one key
 
 - **SAP Translation Hub** has two parts: **Software Translation** (UI texts of applications) and **Document Translation** (files and text). This chapter uses Document Translation.
 - One service key holds the login details and both base URLs. The course's `.env` maps them like this:
@@ -65,7 +65,7 @@ sequenceDiagram
 > - In class, the IDE's assistant turned the downloaded key file into `.env` after its warning about secrets was overruled, so it read the client secret.
 > - Copy the values by hand or with a local script. If a secret was shared, create a new key and delete the old one.
 
-## 7.2 Get a token
+## 6.2 Get a token
 
 ```python
 import os, requests
@@ -87,7 +87,7 @@ base = os.environ["DOCTRANS_BASE"]
 - The course's version prints an error when the token request fails, then still returns `access_token`, which was never set. The next line fails with a confusing error. `raise_for_status()` stops at the real cause.
 - Tokens expire. When a call returns **401**, get a new token.
 
-## 7.3 Translate text
+## 6.3 Translate text
 
 ```python
 def translate_text(base, token, text, target, source=None, model="llm"):
@@ -120,7 +120,7 @@ print(translate_text(base, token, "Happy journey to the moon", "fr-FR", "en-US")
   - The trainer's example: a general translator turns *plant* into the botanical word, not the factory. For business terms, use SAP MT or a glossary.
   - SAP MT supports a fixed set of language pairs; the LLM engine covers more languages (trainer; SAP Help's *Translation Providers and Supported Languages* lists both).
 
-## 7.4 Translate a short document (synchronous)
+## 6.4 Translate a short document (synchronous)
 
 SAP Help's limits for the synchronous API:
 
@@ -157,7 +157,7 @@ print("\n".join(p.text for p in Document(BytesIO(r.content)).paragraphs))
 - **Don't set `Content-Type: multipart/form-data` yourself.** `requests` sets it, with the boundary, when you pass `files=`.
 - The JSON-body route lost some line structure in the course run ("if: more natural formulations"). The file routes kept whole sentences.
 
-## 7.5 Translate a long document (asynchronous job)
+## 6.5 Translate a long document (asynchronous job)
 
 SAP Help's limits for the asynchronous API: **500 MB** and **2,500,000 characters** per file.
 
@@ -217,7 +217,7 @@ if info["status"] == "DONE":
 > - It needs a JWT from the *Authorization Code* or *Password Credentials* grant (SAP Help). A client-credentials token like the one above won't do.
 > - Deleting follows the token type too (course notebook). With user tokens, only that user's jobs can be deleted; without them, only jobs created without user tokens.
 
-## 7.6 Things to watch
+## 6.6 Things to watch
 
 - **Size decides the API, not taste:** check the character count first, then pick sync or async.
   - The trainer's rule of thumb on top: synchronous when the next step needs the text, such as a privacy statement shown before *Agree*; a job when nothing waits for it, such as several uploads at once.
@@ -225,7 +225,7 @@ if info["status"] == "DONE":
 - **Glossaries** keep company terms consistent. SAP Help has a page on using the API with a term-aware glossary.
 - **Formats:** in the course run, PDFs came back as DOCX. Plan a conversion step if users need PDF again, and check SAP Help's *Supported File Formats* page for yours.
 - **A service or a prompt? (Lecture 17)** A model in the generative AI hub translates too: a Responses call with the instruction "You translate the given text to German" answered in German.
-  - The orchestration service also has translation modules ([chapter 8.6](tutorial-rag-grounding-genai-hub.md)).
+  - The orchestration service also has translation modules ([chapter 7.6](tutorial-rag-grounding-genai-hub.md)).
   - The trainer: Translation Hub predates LLMs. With an AI team, a prompt is often enough; SAP MT and glossaries keep SAP terms consistent. The choice is the customer's.
   - Inside Joule, the agent's model already translates a reply or reads an invoice image. These services matter for your own CAP or RAP apps, which call them by API (trainer).
 
@@ -271,8 +271,8 @@ if info["status"] == "DONE":
   - *User-Specific JSON Web Tokens*
   - *Testing the API with SAP BTP Free Tier*
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 3:00 read in full: setting up Translation Hub, the UI, the course notebooks and when to use the service.
-  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the course project's origin (7.1), language pairs (7.3), translation in agent flows and the services' place next to Joule (7.6). The 6 frames are already 1,300 wide.
-  - 6 frames at 1080p: 2:21:30, 2:26:30, 2:33:25 and 2:34:40 (7.1), 2:53:45 (7.3) and 2:36:02 (7.6). Pixelated: the company name and avatars.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the course project's origin (6.1), language pairs (6.3), translation in agent flows and the services' place next to Joule (6.6). The 6 frames are already 1,300 wide.
+  - 6 frames at 1080p: 2:21:30, 2:26:30, 2:33:25 and 2:34:40 (6.1), 2:53:45 (6.3) and 2:36:02 (6.6). Pixelated: the company name and avatars.
   - Not shown: the `.env` and key file, which held the client secret.
   - Read on 6 Dec 2026: SAP Help, *Translation Providers and Supported Languages* (the two engines) and *Key Terms* (SAP MT and LLM translation).
 
@@ -287,4 +287,4 @@ if info["status"] == "DONE":
 - SAP Help, *Translation Providers and Supported Languages*: https://help.sap.com/docs/translation-hub/sap-translation-hub/supported-languages
 - SAP Help, *Key Terms* (SAP Translation Hub): https://help.sap.com/docs/translation-hub/sap-translation-hub/glossary-concepts
 
-Previous: [Hands-on: Extract invoice data with SAP Document AI from Python](tutorial-document-ai-python.md) · Next: [Hands-on: RAG and document grounding with the generative AI hub](tutorial-rag-grounding-genai-hub.md)
+Previous: [Hands-on: Call LLMs through the generative AI hub from Python](tutorial-genai-hub-python.md) · Next: [Hands-on: RAG and document grounding with the generative AI hub](tutorial-rag-grounding-genai-hub.md)

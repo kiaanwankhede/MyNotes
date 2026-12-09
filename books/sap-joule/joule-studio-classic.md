@@ -439,7 +439,7 @@ When the user asks for order information:
 **Tools you can attach (SAP Help, *Add a Tool*)**
 - **Calculator**, **Documents** (document grounding; needs a resource group from SAP AI Core), **Joule skill**, and **Joule agent** (a subagent).
   - **Documents** asks for a description and a **Document Analysis**. The dialog says document analyses are maintained in the control tower.
-  - The grounding behind it is built in SAP AI Core ([SAP AI chapter 8](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Per the course, that is the only link between your AI Core and Joule Studio; the agent's models come from SAP, not from your AI Core.
+  - The grounding behind it is built in SAP AI Core ([SAP AI chapter 7](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Per the course, that is the only link between your AI Core and Joule Studio; the agent's models come from SAP, not from your AI Core.
 
 ![Add Tool → Documents on the agent sf agent: Description (required) and Document Analysis (required, Select an option), with "Document analyses are maintained in the control tower. Learn More"; the Add Tool menu offers Calculator, Documents, Joule Skill and Joule Agent](images/studio-documents-tool.png)
 
@@ -454,7 +454,7 @@ When the user asks for order information:
 
 **Document grounding for the Documents tool (as in class, Lecture 16)**
 
-The Documents tool searches your documents through SAP AI Core's grounding pipeline ([SAP AI chapter 8.5](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Set up three things, then attach it.
+The Documents tool searches your documents through SAP AI Core's grounding pipeline ([SAP AI chapter 7.5](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Set up three things, then attach it.
 
 1. **A destination to SAP AI Core**, in the Joule Studio subaccount (*Connectivity → Destinations*): HTTP, *OAuth2ClientCredentials*, with the AI Core key's AI API URL, client ID and secret, and `<url>/oauth/token` as the token URL.
    - Why a destination: Joule Studio runs AI Core's data repository pipeline under the hood, and AI Core may sit in another subaccount (trainer).
@@ -576,7 +576,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - **A tool, in SAP terms (course deck):** to an agent, an MCP tool is what a BAPI or an OData service is to a program: a name, a plain-English description and typed inputs and outputs. The agent reads the description to decide when to call it. The basics of MCP and a first server are in the [MCP book](../mcp/01-why-mcp-exists.md).
 - **Hosting an MCP server (Lecture 17, trainer):** the classic route, your own server as a Cloud Foundry app behind a destination, is now obsolete.
   - That was the course's original three-phase plan (its MCP deck): understand MCP, deploy your server to a BTP subaccount, then register its URL as a destination flagged for Joule Studio and add it as an agent tool. Phases 2 and 3 were never taught; the route below replaced them.
-  - The new route is an **MCP Server** artifact in SAP Integration Suite that wraps an existing API ([SAP AI 8.7](../sap-ai/tutorial-rag-grounding-genai-hub.md)).
+  - The new route is an **MCP Server** artifact in SAP Integration Suite that wraps an existing API ([SAP AI 7.7](../sap-ai/tutorial-rag-grounding-genai-hub.md)).
 - **Why not just Integration Suite? (trainer, to a class question):** Integration Suite supplies and governs the APIs; Joule Studio adds the reasoning about which to call and when. Classic made you re-wrap each API as an action; the new Studio consumes the API artifact directly.
 
 ## 3.7 Testing
