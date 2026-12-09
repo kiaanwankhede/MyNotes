@@ -4,7 +4,7 @@
 
 > [!NOTE]
 > **📍 At a glance**
-> - **You will learn:** what Document AI does, its three ways in (UIs and APIs) and which editions unlock them, its three features, why every result needs checking, and what data feedback collection shares with SAP.
+> - **You will learn:** what Document AI does, its three ways in (UIs and APIs) and which editions unlock them, its three features and the 2026 additions, why every result needs checking, and what data feedback collection shares with SAP.
 > - **You will build:** a small Python lookup that answers "which UI and API does my edition give me?"
 > - **Level:** 🟢 Basic. No Document AI knowledge needed.
 > - **Time:** 15 minutes.
@@ -28,6 +28,7 @@
   - less time per document
   - people freed for work that needs their expertise
 - Its REST API used to be called *Document Information Extraction*. The hands-on in [3.1](tutorial-document-ai-python.md) shows where that old name still appears.
+  - The BTP cockpit keeps it too. Since 7 Jul 2026 the Service Marketplace has one Document AI tile, named `sap-document-information-extraction`.
 
 ## 1.2 Three ways in: UIs, APIs and editions
 
@@ -40,6 +41,8 @@
 - **The edition decides the way in.** The base edition gets only the basic UI and REST APIs.
 - **Only the embedded edition covers all three.** It is charged in AI units, SAP's shared currency for premium AI (see [SAP Joule 2.8](../sap-joule/joule-family.md)).
 - The premium edition gives both apps, but not the Joule route.
+- **What the Joule route does** (21 Oct 2026): it connects document sources to document grounding, applies retrieval metadata, and makes the documents available to your AI agents.
+- **Also embedded only** (7 Oct 2026): integration with SAP S/4HANA Cloud Private Edition, for automated processing of incoming documents.
 - The free plan and the trial plan also give only the basic UI and REST APIs ([chapter 2.4](service-plans-and-metering.md)).
 - Each plan's BTP cockpit name, and what it is billed on: [chapter 2](service-plans-and-metering.md).
 
@@ -87,6 +90,17 @@ flowchart TD
   - SAP has a separate guide, *Run SAP Document AI in a Multitenant Application*. What multitenancy means on BTP: [SAP BTP 8.11](../sap-btp/btp-subaccount-walkthrough.md).
 - SAP may keep improving these core features for the customer, including automation, transaction processing and machine learning.
 
+**Added in 2026: generative AI in the workspace and OData V4 APIs** (SAP's *What's New*)
+
+| Feature (since) | What it does |
+|---|---|
+| Model selection for schemas (4 May) | Pick the LLM a schema uses. The Model Service OData V4 API lists the models |
+| Processing environment (27 May) | Per instance: *best-performing* (the highest-performing LLM) or *SAP-hosted* (SAP's managed infrastructure) |
+| AI document type and schema (17 Jul) | Upload without choosing a type. Document AI picks the type and generates a schema |
+| Schema Studio (17 Jul) | On a document, edit or swap its schema. Each edit is a new schema version; AI-generated schemas can be saved for reuse |
+| Tools Service OData V4 API (17 Jul) | For apps and agents: classify documents, extract information, answer questions, summarize text |
+| Reference Data (26 Oct) | Create, import and manage reference data (entities, attributes, records), in the workspace or by OData V4 API |
+
 ## 1.4 Always check the results
 
 > [!WARNING]
@@ -97,12 +111,15 @@ flowchart TD
 
 - Quality depends on many factors. SAP collects them in its *Best Practices* pages.
 - In code, the usual checks are confidence thresholds and sums. Both are shown in Python in [3.5](tutorial-document-ai-python.md).
+- In the workspace, you set low, medium and high confidence ranges per schema version and per field (added during 2026).
+- **A model change changes results.** SAP warns that switching the processing environment changes the LLM, so the same documents can come out differently.
 
 > [!IMPORTANT]
 > **🏭 In production**
 > - Treat an extraction as a proposal, not a posting. Put a review step between Document AI and any system that books money.
 > - Start strict: send everything below your confidence threshold, or failing a check, to a person. Loosen the threshold only for fields that people rarely correct.
 > - Keep the corrections. They show which fields and suppliers cause errors, and how much review you can safely drop.
+> - Keep a fixed test set of documents, and run it again after any change of model or processing environment.
 >
 > *Added by Claude*
 
@@ -124,6 +141,7 @@ flowchart TD
 - **Environments:** Cloud Foundry and Kyma, both on SAP BTP (see [SAP BTP 8.3](../sap-btp/btp-subaccount-walkthrough.md)).
 - **Regions:** SAP Discovery Center shows availability by region, infrastructure provider and release status.
 - **Set-up and limits:** SAP's *Initial Setup* and *Technical Constraints* pages.
+- **New basic UI subscriptions need SAP Cloud Identity Services** (since 7 Jul 2026): an Identity Authentication tenant. The default or a custom identity provider no longer works; existing subscriptions are not affected.
 - **Trial:**
   - A BTP trial account is free and open to everyone.
   - It is for personal exploration, not for productive use or team development, and resources are restricted.
@@ -191,9 +209,17 @@ flowchart TD
 
 </details>
 
+<details class="qa"><summary>7. After an admin changed a setting, the same invoices extract differently. What happened?</summary>
+
+- Likely the processing environment (best-performing or SAP-hosted) or the schema's model was changed
+- SAP warns that this changes the underlying LLM, so results can differ for the same documents
+- *Stronger answer:* keep a fixed test set and re-run it after any model or environment change, before production documents go through
+
+</details>
+
 ### 🔴 Senior
 
-<details class="qa"><summary>7. You build a BTP app that many customers use to process their invoices. Which Document AI properties matter?</summary>
+<details class="qa"><summary>8. You build a BTP app that many customers use to process their invoices. Which Document AI properties matter?</summary>
 
 - Multitenancy: Document AI works in tenant-aware apps, with tenants sharing compute
 - The edition, for the UI and API your app needs
@@ -202,7 +228,7 @@ flowchart TD
 
 </details>
 
-<details class="qa"><summary>8. The business wants invoices posted with no person involved. How do you answer?</summary>
+<details class="qa"><summary>9. The business wants invoices posted with no person involved. How do you answer?</summary>
 
 - SAP itself says to validate before critical use
 - Offer straight-through posting only when confidence is above a threshold and the checks pass. Everything else goes to review
@@ -231,6 +257,7 @@ flowchart TD
 - There are three ways in, and the edition decides which you get. Only the embedded edition gives all three.
 - Its features are extraction, enrichment (match to your records) and multitenancy.
 - Every result needs checking, whatever method produced it.
+- In 2026 the workspace gained model choice, AI-generated schemas, Schema Studio and a Tools Service API. Changing the model can change results.
 - Data feedback collection is opt-in and sends a training signal to SAP. Decide it deliberately.
 
 ## Practice
@@ -244,10 +271,11 @@ flowchart TD
 
 - **Source read in full (9 Dec 2026):** SAP Help, *What Is SAP Document AI?* (DX001). The page builds itself with script, so it was read in a headless browser.
 - **Run:** the `ways_in` lookup in 1.2, Python 3.13. The output is as shown.
+- **Source read in full (9 Dec 2026):** SAP Help, *What's New for SAP Document AI* (DX011), all 115 entries from 18 Jan to 11 Nov 2026. Used in 1.1, 1.2, 1.3, 1.4 and 1.6; the rest are workspace details for later chapters.
 - **Not run:** nothing in this chapter calls SAP.
 - **Cross-checked:** the AI units link against SAP Joule 2.8; the code checks against 3.5.
 - **Review (9 Dec 2026), at your request:** facts re-checked against DX001, the `ways_in` snippet run again, and a second point added to interview answer 3 (from 1.6).
-- **Not from DX001:** the 🏭 box in 1.4 and section 1.7 (Added by Claude). Two facts in 1.7 come from other SAP pages read on 9 Dec 2026:
+- **Not from DX001:** the 🏭 box in 1.4 and section 1.7 (Added by Claude), and the 2026 additions (from DX011). Two facts in 1.7 come from other SAP pages read on 9 Dec 2026:
   - the GDPR Article 9 rule, from *Supported Document Types (Basic UI and REST APIs)* (DX023)
   - the basic UI's confirm step, from the tutorial *Use Machine Learning to Extract Information from Documents with the SAP Document AI Basic UI* (DX362)
 
@@ -258,5 +286,6 @@ flowchart TD
 - SAP Developer Center, *Use Machine Learning to Extract Information from Documents with the SAP Document AI Basic UI*: https://developers.sap.com/tutorials/cp-aibus-dox-ui.html (DX362, used in 1.7 only)
 - SAP Discovery Center, SAP Document AI (the link SAP gives on DX001): https://discovery-center.cloud.sap/protected/index.html#/serviceCatalog/sap-document-ai?tab=service_plan&region=all
 - SAP BTP trial: https://cockpit.hanatrial.ondemand.com/cockpit/#/home/trial
+- SAP Help, *What's New for SAP Document AI*: https://help.sap.com/docs/document-ai/sap-document-ai/what-s-new-for-sap-document-ai (DX011, 2026 entries)
 
 Next: [Service plans and metering: plan names, metrics and SKUs](service-plans-and-metering.md)

@@ -158,6 +158,7 @@ stateDiagram-v2
     premium_edition --> embedded_edition
 ```
 
+- Upgrading to `embedded_edition` has been possible since 27 Mar 2026 (SAP's *What's New*).
 - The subaccount needs the new plan's entitlement first, assigned from the global account: [SAP BTP 4.4](../sap-btp/btp-account-model-first-subscription.md).
 - SAP's *Updating Service Instances* pages show the steps, one for Cloud Foundry and one for Kyma.
 - Upgraded to premium or embedded and want the workspace? Subscribing to it is a separate step (SAP's *Subscribing to the SAP Document AI Workspace*).
@@ -344,6 +345,7 @@ one-time EUR 25.00, monthly EUR 201.00
   - **Basic UI and REST:** schema fields (header and line items, list fields included), plus schema field categories, plus the values of list fields.
   - **Workspace and OData V4:** schema fields.
 - Technical limit: 500 fields per schema (SAP's *Technical Constraints* page).
+- **Page ranges** (OData V4 API, since 22 Sep 2026): upload a multipage file with a page range, and only those pages are processed. The metering pages don't mention it, so confirm with SAP before you count on it to cut cost.
 
 | SAP's basic UI examples, 1-page files | Fields | Documents |
 |---|---|---|
@@ -435,6 +437,7 @@ print(blocks, "blocks:", f"EUR {premium_price(blocks):,.2f}")
 > **⚠️ By default, documents are kept forever**
 > - The workspace's *Document Retention Time* is empty by default, so documents are never deleted.
 > - Once they are older than 30 days, they count as storage. Set 1 to 10,000 days in *Manage Configuration* or with the Configuration Service API.
+> - Since 17 Jul 2026, a schema version can set its own retention time, which overrides the instance's.
 
 **SAP's example**
 
@@ -771,6 +774,7 @@ Metrics by UI: base → basic UI and REST · premium → document blocks for bot
 - **Also checked (9 Dec 2026):** Discovery Center's price data for compute hours, premium blocks, requests and users. The SAP BTPEA prices match SAP Help; the tier ranges and pay-as-you-go prices come from it. The embedded AI-unit factors were not checked there.
 - **Run:** the 2.6.2 to 2.6.5 snippets, Python 3.13. Each reproduces SAP's own figures: compute hours 1, 1, 2, 3 and the HR example's EUR 201 plus EUR 25; premium EUR 290 and EUR 580; scenario B EUR 6,336.50; embedded 444.19 AI units.
   - Edge checks: 11 premium blocks gave EUR 440 and 101 gave EUR 2,424; 1,000 embedded requests gave 86 AI units and 1,001 gave 57.06; storage not kept over 30 days added no users.
+- **Source read in full (9 Dec 2026):** SAP Help, *What's New for SAP Document AI* (DX011). Used in 2.5 (upgrade to embedded), 2.6.3 (page ranges) and 2.6.4 (retention per schema version).
 - **Not run:** nothing in this chapter calls SAP.
 - **Not from SAP's pages:** the 🏭 boxes in 2.3, 2.6.1, 2.6.3, 2.6.4 and 2.6.5, and section 2.7 (Added by Claude).
 
@@ -790,6 +794,7 @@ Metrics by UI: base → basic UI and REST · premium → document blocks for bot
 - SAP Help, *Blocks of 100 Documents for Premium Edition (Workspace and ODATA V4 APIs)*: https://help.sap.com/docs/document-ai/sap-document-ai/blocks-of-100-documents-for-premium-edition-version-2 (DX008)
 - SAP Help, *Requests and Users for Premium Edition (Workspace and ODATA V4 APIs)*: https://help.sap.com/docs/document-ai/sap-document-ai/requests-and-users-for-premium-edition (DX009)
 - SAP Help, *Requests and Users for Embedded Edition (Workspace and ODATA V4 APIs)*: https://help.sap.com/docs/document-ai/sap-document-ai/ai-features-for-embedded-edition (DX010)
+- SAP Help, *What's New for SAP Document AI*: https://help.sap.com/docs/document-ai/sap-document-ai/what-s-new-for-sap-document-ai (DX011, 2026 entries)
 - SAP Discovery Center, *Service Estimator*: https://discovery-center.cloud.sap/estimator/
 - SAP Discovery Center, *AI Estimator*: https://discovery-center.cloud.sap/ai-estimator-v1
 - SAP Help, *Updating Service Instances* (Cloud Foundry): https://help.sap.com/docs/service-manager/sap-service-manager/updating-service-instances?version=Cloud
