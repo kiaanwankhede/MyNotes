@@ -337,8 +337,8 @@ print(result.final_result.choices[0].message.content)
 
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
-- **Set up the SDK and service key:** the keys in [Set Up Tools to Connect With SAP AI Core](tutorial-ai-core-setup.md) (8.1), then the Python SDK setup step in [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md) (12.3.1)
-- **Orchestration from code:** [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md), then [Leveraging Orchestration(V2) Capabilities](tutorial-ai-core-orchestration-consumption-opt-v2.md)
+- **Set up the SDK and service key:** the keys in [Set Up Tools to Connect With SAP AI Core](tutorial-ai-core-setup.md) (8.1), then the Python SDK setup step in [Orchestration (V2): consume models, enhance responses and add grounding](tutorial-ai-core-orchestration-consumption-v2.md) (12.5, row 1)
+- **Orchestration from code:** [Orchestration (V2): consume models, enhance responses and add grounding](tutorial-ai-core-orchestration-consumption-v2.md): every module as a table (12.5), then one script (12.6)
 - **Images in, text out:** [Multimodal Response Assistant Chatbot](tutorial-ai-core-genaihub-multimodal-usage.md)
 - **Many requests in one job:** [Batch Consumption](tutorial-ai-core-genaihub-batch-consumption.md)
 

@@ -2,7 +2,7 @@
 
 *This guide describes how to use SAP AI Core Custom Evaluation to benchmark Large Language Models (LLMs) in a Retrieval-Augmented Generation (RAG) scenario, with a specific focus on groundedness evaluation.*
 
-> **How this chapter is laid out:** shared steps first (24.1–24.2), then one part per tool, each with all of that tool's steps in order: 24.3 SAP AI Launchpad, 24.4 Python, 24.5 Bruno. Follow the part for your tool.
+> **How this chapter is laid out:** shared steps first (22.1–22.2), then one part per tool, each with all of that tool's steps in order: 22.3 SAP AI Launchpad, 22.4 Python, 22.5 Bruno. Follow the part for your tool.
 
 In RAG-based enterprise applications, model responses must be grounded in trusted data sources such as enterprise documents, knowledge bases, or curated repositories. SAP AI Core’s evaluation capabilities allow you to systematically measure grounding quality, retrieval relevance, and alignment of generated responses with source content.
 
@@ -43,7 +43,7 @@ Download [requirements.txt](https://github.com/sap-tutorials/Tutorials/blob/mast
 
 **Below are the Steps to Run a GenAI Evaluation in SAP AI Core**
 
-## 24.1 Pre-Read
+## 22.1 Pre-Read
 
 This tutorial uses a structured evaluation dataset named **emanual.csv** Placed inside the folder **DATASET_RAG**
 
@@ -69,7 +69,7 @@ It leverages the publicly available **emanual.csv**, which contains commonly ask
 
 - The grounding metrics evaluate if the output faithfully uses the provided context.
 
-## 24.2 Notebook Reference
+## 22.2 Notebook Reference
 
 For hands-on execution and end-to-end reference, use the accompanying [Evaluation Grounding Notebook](https://github.com/SAP-samples/aicore-genai-samples/blob/main/genai-sample-apps/Evaluation/evaluation_with_grounding/evaluation_RAG.ipynb ). It includes complete Python code examples that align with each step of this tutorial — from dataset preparation and artifact registration to configuration creation, execution, and result retrieval.
 
@@ -82,9 +82,9 @@ For hands-on execution and end-to-end reference, use the accompanying [Evaluatio
 
 ---
 
-## 24.3 SAP AI Launchpad
+## 22.3 SAP AI Launchpad
 
-### 24.3.1 Environment Variables Setup
+### 22.3.1 Environment Variables Setup
 
 - Navigate to your SAP AI Core Launchpad.
 
@@ -101,11 +101,11 @@ Refer to the screenshot below for guidance:
 
 **Important Note:**  Please note that for using the document grounding service, your request must contain the **document grounding label** set to **true**. Therefore, existing resource groups without the label won’t work.
 
-### 24.3.2 Preparing Dataset Files and Reference Files
+### 22.3.2 Preparing Dataset Files and Reference Files
 
 > **Note:** This step involves local setup using Python and does not require any action on the SAP AI Launchpad.
 
-### 24.3.3 Registering an Object Store Secret in AI Core
+### 22.3.3 Registering an Object Store Secret in AI Core
 
 You can upload the orchestration run files, grounding test datasets, and any optional metric definitions to SAP AI Core using the Tracking API. To upload these files, you must first register an object store secret containing your object store credentials
 
@@ -131,7 +131,7 @@ In the **Secret** field, use the following structure to provide your AWS credent
 > - For **input artifacts**, you may create additional object store secrets with different names if needed.
 > - If a secret named `default` is not configured, orchestration runs will **fail** due to missing output target setup.
 
-### 24.3.4 Create a Generic Secret
+### 22.3.4 Create a Generic Secret
 
 In the next step, we create a secret that enables grounding by adding on the "labels" config. This generic secret needs to be created to provide details of the hyperscaler and bucket details so that grounding service will know how to retrieve data from it.
 
@@ -180,7 +180,7 @@ Add the following key-value pairs as labels:
 
 Click Add to save the secret.
 
-### 24.3.5 Create a Grounding Pipeline
+### 22.3.5 Create a Grounding Pipeline
 
 Before running grounding evaluations, you must create a grounding pipeline in SAP AI Core. This pipeline is responsible for reading documents from your object store, processing them, and preparing them for retrieval.
 
@@ -205,7 +205,7 @@ Before running grounding evaluations, you must create a grounding pipeline in SA
 
 > ✅ After completing this step, your knowledge base (data repository) will be linked to your document source. The documents will be embedded and made available for grounding in the chat experience.
 
-### 24.3.6 Upload Evaluation Files to Object Store and Register Artifact in AI Core
+### 22.3.6 Upload Evaluation Files to Object Store and Register Artifact in AI Core
 
 After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core.
 
@@ -245,7 +245,7 @@ To register your evaluation dataset with SAP AI Core, you need to upload it as a
 - Review all entered details carefully.
 - Click **“Add”** to complete the artifact registration.
 
-### 24.3.7 Create an Evaluation Configuration
+### 22.3.7 Create an Evaluation Configuration
 
 **Create Orchestration Registry Configuration**
 
@@ -354,7 +354,7 @@ You may choose one or multiple system-defined or custom metrics—examples:
 
 > ✅ You have now successfully configured and triggered a Generative AI Evaluation.
 
-### 24.3.8 Evaluation Execution Creation
+### 22.3.8 Evaluation Execution Creation
 
 - Once the evaluation configuration is created, the system automatically triggers an evaluation execution.
 
@@ -379,7 +379,7 @@ You may choose one or multiple system-defined or custom metrics—examples:
 > [For More information](https://help.sap.com/docs/sap-ai-core/generative-ai-hub/create-evaluation)
 > You’ve now completed an evaluation run and are ready to view and interpret the results.
 
-### 24.3.9 Evaluation Results Analysis
+### 22.3.9 Evaluation Results Analysis
 
 #### Retrieve Aggregate Metrics Using Run Name
 
@@ -389,9 +389,9 @@ Once the evaluation workflow execution is completed, this step retrieves the agg
 
 ---
 
-## 24.4 Python
+## 22.4 Python
 
-### 24.4.1 Environment Variables Setup
+### 22.4.1 Environment Variables Setup
 
 - Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the .ipynb extension (e.g., custom_evaluation.ipynb).
 - Create a **.env** file in the root directory of your project.
@@ -463,7 +463,7 @@ client = GenAIHubProxyClient(
 
 **Important Note:**  Please note that for using the document grounding service, your request must contain the **document grounding label** set to **true**. Therefore, existing resource groups without the label won’t work.
 
-### 24.4.2 Preparing Dataset Files and Reference Files
+### 22.4.2 Preparing Dataset Files and Reference Files
 
 In this step, we prepare the dataset and optional reference documents required for grounding evaluation.
 
@@ -505,7 +505,7 @@ else:
 
 ![img](images/ai-core-genaihub-evaluation-with-grounding/img/image_py_dtst.png)
 
-### 24.4.3 Registering an Object Store Secret in AI Core
+### 22.4.3 Registering an Object Store Secret in AI Core
 
 You can upload the orchestration run files, grounding test datasets, and any optional metric definitions to SAP AI Core using the Tracking API. To upload these files, you must first register an object store secret containing your object store credentials
 
@@ -574,7 +574,7 @@ register_oss_secret()
 > - For **input artifacts**, you may create additional object store secrets with different names if needed.
 > - If a secret named `default` is not configured, orchestration runs will **fail** due to missing output target setup.
 
-### 24.4.4 Create a Generic Secret
+### 22.4.4 Create a Generic Secret
 
 In the next step, we create a secret that enables grounding by adding on the "labels" config. This generic secret needs to be created to provide details of the hyperscaler and bucket details so that grounding service will know how to retrieve data from it.
 
@@ -626,7 +626,7 @@ create_generic_secret()
 ```
 ![img](images/ai-core-genaihub-evaluation-with-grounding/img/image_py_sec.png)
 
-### 24.4.5 Create a Grounding Pipeline
+### 22.4.5 Create a Grounding Pipeline
 
 Before running grounding evaluations, you must create a grounding pipeline in SAP AI Core. This pipeline is responsible for reading documents from your object store, processing them, and preparing them for retrieval.
 
@@ -659,7 +659,7 @@ This registers the grounding pipeline in SAP AI Core. After creation, you will u
 
 ![img](images/ai-core-genaihub-evaluation-with-grounding/img/image_py_pip.png)
 
-### 24.4.6 Upload Evaluation Files to Object Store and Register Artifact in AI Core
+### 22.4.6 Upload Evaluation Files to Object Store and Register Artifact in AI Core
 
 After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core.
 
@@ -753,7 +753,7 @@ artifact_id = register_artifact()
 ```
 ![img](images/ai-core-genaihub-evaluation-with-grounding/img/image_6.png)
 
-### 24.4.7 Create an Evaluation Configuration
+### 22.4.7 Create an Evaluation Configuration
 
 To begin evaluating your model programmatically, you need to create an Evaluation Configuration using the **genai-evaluations** scenario in **SAP AI Core**. This configuration defines what to evaluate, which orchestration deployment to use, which dataset and metrics to apply, and how the evaluation will be executed — all through Python.
 
@@ -1074,7 +1074,7 @@ configuration_id = create_aicore_configuration()
 ```
 ![img](images/ai-core-genaihub-evaluation-with-grounding/img/image_8.png)
 
-### 24.4.8 Evaluation Execution Creation
+### 22.4.8 Evaluation Execution Creation
 
 After creating the configuration, the next step is to trigger the evaluation workload by creating an AI Core execution.
 
@@ -1149,7 +1149,7 @@ UNKNOWN → PENDING → RUNNING → COMPLETED.
 
 **NOTE:** After triggering the execution, wait a few minutes, then re-run the **get_execution_status()** function. Once the status is **COMPLETED**, proceed to the next steps.
 
-### 24.4.9 Evaluation Results Analysis
+### 22.4.9 Evaluation Results Analysis
 
 #### Retrieve Aggregate Metrics Using Execution ID
 
@@ -1370,9 +1370,9 @@ delete_execution()
 
 ---
 
-## 24.5 Bruno
+## 22.5 Bruno
 
-### 24.5.1 Environment Variables Setup
+### 22.5.1 Environment Variables Setup
 
 - Download the [Bruno_collections](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-genaihub-evaluation-with-grounding/img/AI_Core.json) file
 
@@ -1380,11 +1380,11 @@ delete_execution()
 
 **Important Note:**  Please note that for using the document grounding service, your request must contain the **document grounding label** set to **true**. Therefore, existing resource groups without the label won’t work.
 
-### 24.5.2 Preparing Dataset Files and Reference Files
+### 22.5.2 Preparing Dataset Files and Reference Files
 
 > **Note:** This step involves local setup using Python and does not require any action on Bruno.
 
-### 24.5.3 Registering an Object Store Secret in AI Core
+### 22.5.3 Registering an Object Store Secret in AI Core
 
 You can upload the orchestration run files, grounding test datasets, and any optional metric definitions to SAP AI Core using the Tracking API. To upload these files, you must first register an object store secret containing your object store credentials
 
@@ -1418,7 +1418,7 @@ Use the below payload to create a secret for AWS S3 with NoAuthentication as aut
 > - For **input artifacts**, you may create additional object store secrets with different names if needed.
 > - If a secret named `default` is not configured, orchestration runs will **fail** due to missing output target setup.
 
-### 24.5.4 Create a Generic Secret
+### 22.5.4 Create a Generic Secret
 
 In the next step, we create a secret that enables grounding by adding on the "labels" config. This generic secret needs to be created to provide details of the hyperscaler and bucket details so that grounding service will know how to retrieve data from it.
 
@@ -1467,7 +1467,7 @@ Use the below payload to create a secret for AWS S3 with NoAuthentication as aut
 
 ![img](images/ai-core-genaihub-evaluation-with-grounding/img/image_br_sec.png)
 
-### 24.5.5 Create a Grounding Pipeline
+### 22.5.5 Create a Grounding Pipeline
 
 Before running grounding evaluations, you must create a grounding pipeline in SAP AI Core. This pipeline is responsible for reading documents from your object store, processing them, and preparing them for retrieval.
 
@@ -1497,7 +1497,7 @@ This creates the S3-based grounding pipeline and links it to your previously cre
 
 ![img](images/ai-core-genaihub-evaluation-with-grounding/img/image_br_pip.png)
 
-### 24.5.6 Upload Evaluation Files to Object Store and Register Artifact in AI Core
+### 22.5.6 Upload Evaluation Files to Object Store and Register Artifact in AI Core
 
 Before registering a dataset artifact in Bruno, you must upload your CSV file to the SAP AI Core object store using the Dataset API.
 Bruno cannot upload files directly to S3; therefore, this step is required.
@@ -1558,7 +1558,7 @@ Save the ai://… URL — you will use this when creating the dataset artifact.
 ```
 ![img](images/ai-core-genaihub-evaluation-with-grounding/img/image-br02.png)
 
-### 24.5.7 Create an Evaluation Configuration
+### 22.5.7 Create an Evaluation Configuration
 
 Before setting up your evaluation configuration in **Bruno**, you need to create and deploy the orchestration workflow that powers the evaluation process. This is a prerequisite step and must be completed before proceeding.
 
@@ -1624,7 +1624,7 @@ Below is a sample configuration payload that you can use in **Bruno** to trigger
 >
 > - [Learn more about variable mapping](https://help.sap.com/docs/sap-ai-core/generative-ai-hub/variable-mapping)
 
-### 24.5.8 Evaluation Execution Creation
+### 22.5.8 Evaluation Execution Creation
 
 After creating the configuration, the next step is to trigger the evaluation workload by creating an AI Core execution.
 
@@ -1643,7 +1643,7 @@ check the status of created execution by passing the execution ID, The Current S
 
 ![img](images/ai-core-genaihub-evaluation-with-grounding/img/image-br05.png)
 
-### 24.5.9 Evaluation Results Analysis
+### 22.5.9 Evaluation Results Analysis
 
 **Retrieve Aggregate Metrics Using Execution ID**
 

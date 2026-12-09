@@ -2,7 +2,7 @@
 
 *In this tutorial, you will learn how to use SAP RPT-1 — SAP's Relational Pretrained Transformer — to run regression and classification predictions on structured business data*
 
-> **How this chapter is laid out:** shared steps first (30.1–30.3), then one part per tool, each with all of that tool's steps in order: 30.4 SAP AI Launchpad, 30.5 Python SDK, 30.6 JavaScript SDK, 30.7 Bruno. Follow the part for your tool.
+> **How this chapter is laid out:** shared steps first (28.1–28.3), then one part per tool, each with all of that tool's steps in order: 28.4 SAP AI Launchpad, 28.5 Python SDK, 28.6 JavaScript SDK, 28.7 Bruno. Follow the part for your tool.
 
 ## You Will Learn
 
@@ -95,7 +95,7 @@ By the end of this tutorial, you will have run your first regression and classif
 
 Refer to the [SAP RPT-1 documentation](https://help.sap.com/docs/sap-ai-core/generative-ai/sap-rpt-1) for complete API reference information.
 
-## 30.1 The Dataset Used in This Tutorial
+## 28.1 The Dataset Used in This Tutorial
 
 This tutorial uses a single local CSV file. Two prediction targets are demonstrated simultaneously in one API call.
 
@@ -133,7 +133,7 @@ TXN C18O8PW7      Small Business   Education   Europe           GBP         1276
 
 > **Note:** Rows with known `Days Late` and `Risk Score` values are context rows — the model learns from these. Rows marked `[PREDICT]` are the prediction rows the model will fill in.
 
-## 30.2 Companion Notebooks
+## 28.2 Companion Notebooks
 
 This tutorial is accompanied by two Jupyter notebooks that provide a complete, executable version of all prediction steps covered in the Python SDK and JavaScript SDK sections. Download them from the tutorial's GitHub repository before starting the hands-on sections.
 
@@ -144,7 +144,7 @@ This tutorial is accompanied by two Jupyter notebooks that provide a complete, e
 
 > **Note:** Replace the `#` placeholders above with the actual GitHub repository links once the notebooks are published. Each notebook follows the same step sequence as the corresponding section in this tutorial — credentials setup, dataset loading, context/prediction row split, model call, result parsing, and CSV export.
 
-## 30.3 Prepare the Parquet File
+## 28.3 Prepare the Parquet File
 
 This step is run **once** before using any of the prediction methods. The same `payment_transactions.parquet` file is shared across Python SDK (advanced), JavaScript SDK, and Bruno — no need to create it separately for each method.
 
@@ -174,9 +174,9 @@ print("Parquet file generated successfully!")
 
 ---
 
-## 30.4 SAP AI Launchpad
+## 28.4 SAP AI Launchpad
 
-### 30.4.1 Deploy SAP RPT-1
+### 28.4.1 Deploy SAP RPT-1
 
 **Step 1: Open SAP AI Launchpad.**
 
@@ -214,7 +214,7 @@ Once the deployment status shows **Running**, open the deployment details and co
 > The full predict endpoint URL follows this pattern:
 > `https://<AI_API_BASE_URL>/v2/inference/deployments/<DEPLOYMENT_ID>/predict`
 
-### 30.4.2 Run Predictions Using SAP RPT-1
+### 28.4.2 Run Predictions Using SAP RPT-1
 
 With the deployment running and credentials configured, you are now ready to send prediction requests.
 
@@ -224,9 +224,9 @@ For production prediction calls, use the **Python SDK**, **Javascript SDK** or *
 
 ---
 
-## 30.5 Python SDK
+## 28.5 Python SDK
 
-### 30.5.1 Deploy SAP RPT-1
+### 28.5.1 Deploy SAP RPT-1
 
 You can also create a configuration and deployment programmatically using `ai-core-sdk`.
 
@@ -332,7 +332,7 @@ print(f'Deployment ID: {ready_deployment.id}')
 
 > **Note:** Copy the Deployment ID printed above — it is required in the prediction steps.
 
-### 30.5.2 Run Predictions Using SAP RPT-1
+### 28.5.2 Run Predictions Using SAP RPT-1
 
 With the deployment running and credentials configured, you are now ready to send prediction requests.
 
@@ -478,9 +478,9 @@ Ensure your RPT-1 deployment status is **Running** in AI Launchpad before execut
 
 ---
 
-## 30.6 JavaScript SDK
+## 28.6 JavaScript SDK
 
-### 30.6.1 Deploy SAP RPT-1
+### 28.6.1 Deploy SAP RPT-1
 
 You can create a configuration and deployment programmatically using `@sap-ai-sdk/ai-api`.
 
@@ -573,7 +573,7 @@ console.log('Deployment ID:', deployment?.id);
 > **Important:** A new deployment takes a few minutes to become ready. Monitor the deployment status in SAP AI Launchpad under **Deployments** and wait until the status shows **Running** before running prediction steps.
 > Once Running, copy the Deployment ID and update your `.env` file — add `"deploymentId": "<COPIED_ID>"` inside the `AICORE_SERVICE_KEY` JSON value.
 
-### 30.6.2 Run Predictions Using SAP RPT-1
+### 28.6.2 Run Predictions Using SAP RPT-1
 
 With the deployment running and credentials configured, you are now ready to send prediction requests.
 
@@ -884,9 +884,9 @@ Ensure your RPT-1 deployment status is **Running** in AI Launchpad before runnin
 
 ---
 
-## 30.7 Bruno
+## 28.7 Bruno
 
-### 30.7.1 Deploy SAP RPT-1
+### 28.7.1 Deploy SAP RPT-1
 
 This tutorial provides a purpose-built Bruno collection scoped entirely to the payment transaction use case — with the correct endpoint, dataset, and prediction configuration pre-filled. Download it and follow the steps below.
 
@@ -1002,7 +1002,7 @@ The `configurationId` from the previous step to be filled here. The post-respons
 
 > **Important:** A new deployment takes a few minutes to become ready. Monitor the status in SAP AI Launchpad under **Deployments** and wait until the status shows **Running** before proceeding to the predict step.
 
-### 30.7.2 Run Predictions Using SAP RPT-1
+### 28.7.2 Run Predictions Using SAP RPT-1
 
 With the deployment running and credentials configured, you are now ready to send prediction requests.
 
@@ -1142,7 +1142,7 @@ Ensure your RPT-1 deployment status is **Running** in AI Launchpad before sendin
 
 ---
 
-## 30.8 Context Row Best Practices
+## 28.8 Context Row Best Practices
 
 Regardless of which access method you use, the quality of your context rows directly affects prediction accuracy.
 
@@ -1154,7 +1154,7 @@ Regardless of which access method you use, the quality of your context rows dire
 | Use recency-biased sampling for drifting data | If your data changes over time, weight sampling toward recent records |
 | Use descriptive column names | The model reads column names as semantic signals — `PAYMENT_RISK_LABEL` gives more signal than `COL_7` |
 
-## 30.9 Troubleshooting
+## 28.9 Troubleshooting
 
 | Error | Likely Cause | Fix |
 |---|---|---|
@@ -1164,7 +1164,7 @@ Regardless of which access method you use, the quality of your context rows dire
 | All rows returning the same prediction | All context rows belong to one class | Ensure context rows contain examples of all possible target categories |
 | Regression predictions returning `None` | Unparseable value from model | Wrap parsing in `try/except`; check that context rows contain numeric values in the regression target column |
 
-## 30.10 Summary
+## 28.10 Summary
 
 You have now covered all four ways to work with SAP RPT-1, from the point-and-click AI Launchpad for deployment management, to the Python SDK,JavaScript SDK and Bruno REST API for full programmatic control.
 

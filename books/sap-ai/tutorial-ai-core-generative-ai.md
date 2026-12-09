@@ -173,4 +173,4 @@ The tutorial runs the same nine prompts in Launchpad and in Python. The texts it
 - SAP Help, [Models and Scenarios in the Generative AI Hub](https://help.sap.com/docs/ai-launchpad/generative-ai-hub-in-sap-ai-launchpad-e2eb894cbc6445f99784ccd973d2ddee/models-and-scenarios-in-generative-ai-hub#models) and [SAP AI Core Service Plans](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans).
 - SAP Note [3437766](https://me.sap.com/notes/3437766): executable IDs for the generative AI hub models.
 
-Previous: [Tutorial: Set up Generative AI Hub in SAP AI Core](tutorial-ai-core-genaihub-provisioning.md) · Next: [Tutorial: Consumption of GenAI models Using Orchestration(V2) service - A Beginner's Guide](tutorial-ai-core-orchestration-consumption-v2.md)
+Previous: [Tutorial: Set up Generative AI Hub in SAP AI Core](tutorial-ai-core-genaihub-provisioning.md) · Next: [Tutorial: Orchestration (V2): consume models, enhance responses and add grounding](tutorial-ai-core-orchestration-consumption-v2.md)

@@ -45,7 +45,7 @@ By enabling observability, AI systems move from being black-box models to transp
 
 **Note:** Inference data is recorded only when explicitly enabled using observability headers in the request. 
 
-## 25.1 Bruno Collection
+## 23.1 Bruno Collection
 
 To simplify execution, this tutorial provides a pre-configured Bruno collection containing all required API requests.
 
@@ -86,7 +86,7 @@ After importing the collection:
 
 Note: If the token expires during execution, regenerate it using the same request.
 
-## 25.2 Initial Setup Overview
+## 23.2 Initial Setup Overview
 
 Before working with inference observability, certain foundational components must be in place.
 
@@ -112,7 +112,7 @@ To store complete inference data (request, response, and feedback), an **Amazon 
 
 **Important:** Only **S3 object stores** are supported by inference observability
 
-## 25.3 Execute Inference and Enable Observability
+## 23.3 Execute Inference and Enable Observability
 
 In this step, you will execute an inference request and enable observability to record the interaction.
 
@@ -192,7 +192,7 @@ This forms the foundation for tracking and analysis.
 
 **Important:** Only inferences sent to orchestration services or foundation model deployments are recorded in Inference Observability.
 
-## 25.4 Retrieve and Analyze Inference (Observability)
+## 23.4 Retrieve and Analyze Inference (Observability)
 
 Once an inference is recorded, you can retrieve its details for analysis.
 
@@ -257,7 +257,7 @@ Retrieve all inferences with label.yml
 
 This request retrieves inferences that match the specified label criteria.
 
-## 25.5 Add Feedback to Improve Responses
+## 23.5 Add Feedback to Improve Responses
 
 Feedback helps improve the quality of AI responses over time by capturing user evaluation of model outputs.
 
@@ -296,7 +296,7 @@ Click **Send** to submit feedback.
 
 > **Important:** Feedback is supported only when persistence mode is set to `full`.
 
-## 25.6 Retrieve Feedback
+## 23.6 Retrieve Feedback
 
 Once feedback is added, you can retrieve it to analyze response quality and user ratings.
 
@@ -308,7 +308,7 @@ This request retrieves all feedback associated with a specific inference, enabli
 
 ![img](images/ai-core-genaihub-inference-observability/img/img_007.png)
 
-## 25.7 Use Labels for Filtering and Analysis
+## 23.7 Use Labels for Filtering and Analysis
 
 Labels allow you to categorize and organize inference data for better monitoring and targeted analysis.
 
@@ -349,7 +349,7 @@ Labels help:
     - Maximum of 16 labels per inference  
     - Keys and values must not exceed 64 characters  
 
-## 25.8 Cleanup (Optional)
+## 23.8 Cleanup (Optional)
 
 Cleanup is performed using the delete inference API, where you can specify filters such as time range and labels.
 

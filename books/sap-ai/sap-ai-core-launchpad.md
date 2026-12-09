@@ -498,7 +498,7 @@ Quota Management   = rate limit per scope + model, approved, enforced
 - **Model library, chat and prompt editor (3.5 to 3.7):** [Prompt LLMs in the generative AI hub in SAP AI Core & Launchpad](tutorial-ai-core-generative-ai.md)
 - **Prompt management (3.8):** [Leveraging Prompt Registry for Seamless Orchestration](tutorial-ai-core-genaihub-prompt-registry.md)
 - **Prompt optimisation (3.9):** [Prompt optimization](tutorial-ai-core-genaihub-prompt-optimization.md)
-- **Orchestration, the next step (3.11):** [Consumption of GenAI models Using Orchestration(V2)](tutorial-ai-core-orchestration-consumption-v2.md)
+- **Orchestration, the next step (3.11):** [Orchestration (V2): consume models, enhance responses and add grounding](tutorial-ai-core-orchestration-consumption-v2.md)
 
 ## Practice
 

@@ -2,7 +2,7 @@
 
 *Prices, SKUs, counts, free offers and release changes go out of date fast. This page lists every one the book relies on, with the date it was last checked and the chapter that uses it, so a re-check means opening one page.*
 
-## 53.1 How to re-check
+## 51.1 How to re-check
 
 
 1. Open the chapter's source for the fact (listed in that chapter's *Sources*).
@@ -15,21 +15,21 @@
 > - After SAP Sapphire (May) and TechEd (autumn), when SAP announces most changes.
 > - At each AI-unit or BTP contract renewal.
 
-## 53.2 Prices and SKUs
+## 51.2 Prices and SKUs
 
 | Fact | Value | Checked | Chapter |
 |---|---|---|---|
 | SAP AI Launchpad, standard plan | fixed monthly price per subaccount (billing metric: tenant), whatever the usage | 22 Nov 2026 | [3.12](sap-ai-core-launchpad.md) |
 | SAP Document AI, premium edition | sold in blocks of 100 documents; also metered by requests and users; price on request | 21 Nov 2026; metrics 9 Dec 2026 | [SAP Document AI 4.1](../sap-document-ai/tutorial-document-ai-python.md) |
 
-## 53.3 Free offers and end dates
+## 51.3 Free offers and end dates
 
 | Fact | Value | Checked | Chapter |
 |---|---|---|---|
 | SAP AI Launchpad free plan | discontinued on 22 May 2026; a 30-day trial (with generative AI hub) is offered instead | 22 Nov 2026 | [3.12](sap-ai-core-launchpad.md) |
 | Generative AI hub | only on the SAP AI Core **extended** plan; plans are standard and extended (enterprise accounts); a 30-day basic trial exists | 21 Nov 2026 | [5.1](tutorial-genai-hub-python.md), [7.1](tutorial-rag-grounding-genai-hub.md) |
 
-## 53.4 Counts and quotas
+## 51.4 Counts and quotas
 
 | Fact | Value | Checked | Chapter |
 |---|---|---|---|
@@ -37,7 +37,7 @@
 | Document Translation limits | sync: 500 MB and 40,000 characters (fewer for ja, zh, ko, th); async: 2,500,000 characters; job results kept 3 days | 21 Nov 2026 | [6.4](tutorial-translation-hub-python.md), [6.5](tutorial-translation-hub-python.md) |
 | SAP AI Core quotas | at most 50 resource groups and 5 tenant-wide generic secrets per tenant | 21 Nov 2026 | [7.5](tutorial-rag-grounding-genai-hub.md) |
 
-## 53.5 Release changes that alter the steps
+## 51.5 Release changes that alter the steps
 
 | Change | Effect | Checked | Chapter |
 |---|---|---|---|

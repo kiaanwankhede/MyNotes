@@ -13,7 +13,7 @@ SAP AI Core instance with **Extended Service Plan** (required for Generative AI 
 
 > 🚨 If you running this as part of the Developer Garage at TechEd Berlin 2026 please follow the instructions below to get a service key from SAP AI Core.
 
-## 32.1 🚨 ONLY FOR DEVELOPER GARAGE AT TECHED 2026 IN BERLIN
+## 30.1 🚨 ONLY FOR DEVELOPER GARAGE AT TECHED 2026 IN BERLIN
 There are temporary (limited lifetime) service keys available for your use
 at the Developer Garage during SAP TechEd 2026 in Berlin. In this step, you'll
 retrieve such a service key, and store the credentials in your .env file. Instructions will follow below.
@@ -29,7 +29,7 @@ password-protected ZIP files, which are suffixed with a timestamp
 
 ---
 
-## 32.2 Architecture Overview
+## 30.2 Architecture Overview
 
 The agent follows a simple three-step flow:
 
@@ -41,7 +41,7 @@ The agent follows a simple three-step flow:
 
 ---
 
-## 32.3 Dataset
+## 30.3 Dataset
 
 This tutorial uses the **E-Commerce Delivery & Shipping Dataset 2026**, which contains 50,000 simulated e-commerce orders with logistics attributes such as shipping method, carrier, distance, package weight, warehouse processing time, weather conditions, and delivery outcome.
 
@@ -56,7 +56,7 @@ The agent uses a representative sample of 50 training rows (every 1,000th order)
 
 ---
 
-## 32.4 Deploy TabPFN-3.5 Plus on SAP AI Core
+## 30.4 Deploy TabPFN-3.5 Plus on SAP AI Core
 
 Before writing any code you need a running deployment of TabPFN-3.5 Plus in your SAP AI Core instance.
 
@@ -76,7 +76,7 @@ Once the deployment status is **Running**, copy the deployment ID. You will need
 
 ---
 
-## 32.5 Create your project folder
+## 30.5 Create your project folder
 
 Create a new empty folder on your machine for this project — for example `prior-labs-agent`. Open it in VS Code using **File > Open Folder**.
 
@@ -84,7 +84,7 @@ All files you create in this tutorial (`.env`, `payload_data.py`, and `agent-pri
 
 ---
 
-## 32.6 Configure environment variables
+## 30.6 Configure environment variables
 
 Create a file named `.env` in your project folder and add the following variables. Use the [.env.example](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-prior-labs-langgraph/.env.example) as a reference. Never commit this file! Add `.env` to your `.gitignore`. When deploying to Cloud Foundry you can simply bind those variables using [environmental variables](https://docs.cloudfoundry.org/devguide/deploy-apps/environment-variable.html).
 
@@ -104,7 +104,7 @@ You can find all SAP AI Core credentials in the SAP BTP cockpit under your SAP A
 
 ---
 
-## 32.7 Install Python dependencies
+## 30.7 Install Python dependencies
 
 In your terminal/IDE of choice: Create and activate a virtual environment, then install the required packages:
 
@@ -128,7 +128,7 @@ pip install --isolated langchain langchain-litellm requests pandas python-dotenv
 
 ---
 
-## 32.8 Create the Python file
+## 30.8 Create the Python file
 
 Create a file named `agent-prior-labs.py` in your project folder. Start with the imports and top-level setup:
 
@@ -159,7 +159,7 @@ A few things worth noting here:
 
 ---
 
-## 32.9 Add the authentication helper
+## 30.9 Add the authentication helper
 
 SAP AI Core uses OAuth 2.0 client credentials. Add this helper function to your code to get your Bearer token:
 
@@ -182,7 +182,7 @@ def _get_auth_token() -> str:
 
 ---
 
-## 32.10 Prepare the prediction data
+## 30.10 Prepare the prediction data
 
 Calling TabPFN or SAP-RPT via Generative AI Hub work differently from most ML APIs: you do not need to train the model separately. Instead, you send everything in one request: rows with known labels teach the model on the fly (in context learning), and rows marked with a `[PREDICT]` placeholder become the test set (missing values to predict).
 
@@ -262,7 +262,7 @@ payload = {
 
 ---
 
-## 32.11 Build the TabPFN prediction function
+## 30.11 Build the TabPFN prediction function
 
 Now define which columns the model should use as input features. Both target columns — `DELAY_DAYS` and `LATE` — are deliberately excluded:
 
@@ -357,7 +357,7 @@ The response always comes back as `{"prediction": [...]}` — a list of values i
 
 ---
 
-## 32.12 Build the agent
+## 30.12 Build the agent
 
 A LangChain agent is built from three things: a **language model** (which decides what to do next), **tools** (which the model can call), and a **system prompt** (which defines the model's role and behaviour).
 
@@ -407,7 +407,7 @@ forecast_agent = create_agent(
 
 ---
 
-## 32.13 Add the evaluation function
+## 30.13 Add the evaluation function
 
 After the agent returns its predictions you can verify how well TabPFN performed against the known ground truth values from `GROUND_TRUTH`. Add the following function to your file:
 
@@ -447,7 +447,7 @@ The function expects the raw JSON string returned by `call_tabpfn`. It computes:
 
 ---
 
-## 32.14 Add the main function
+## 30.14 Add the main function
 
 Finally, add `main()` to invoke the agent and print the results, followed by the entry-point guard:
 
@@ -478,7 +478,7 @@ if __name__ == "__main__":
 
 ---
 
-## 32.15 Run the agent
+## 30.15 Run the agent
 
 Run the script from your project folder:
 
@@ -515,7 +515,7 @@ International
 
 ---
 
-## 32.16 Complete source code
+## 30.16 Complete source code
 
 The complete agent script is available at [agent-prior-labs.py](https://github.com/sap-tutorials/Tutorials/blob/master/tutorials/ai-core-prior-labs-langgraph/agent-prior-labs.py).
 

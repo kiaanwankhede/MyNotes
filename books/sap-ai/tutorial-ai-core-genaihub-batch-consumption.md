@@ -36,7 +36,7 @@
 9. **SAP Batch consumption Collection**
    Clone the SAP Batch consumption Bruno collection from [github.com PLACEHOLDER](https://github.com/SAP-samples/aicore-genai-samples/tree/main/genai-sample-apps/Batch_consumption)
 
-## 18.1 Pre-Read
+## 16.1 Pre-Read
 
 ### What Is Batch Consumption?
 
@@ -80,7 +80,7 @@ Do not use batch consumption when:
 | Maximum input files (no expiry set) | 500 |
 | Maximum input files (expiry set) | 10,000 |
 
-## 18.2 Architecture
+## 16.2 Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -129,7 +129,7 @@ Do not use batch consumption when:
                        │  (single file, N lines)│
                        └────────────────────────┘
 ```
-## 18.3 Step 1: Connect to SAP AI Core Instance
+## 16.3 Step 1: Connect to SAP AI Core Instance
 
 <details class="qa"><summary>Bruno</summary>
 
@@ -153,7 +153,7 @@ Do not use batch consumption when:
 
 </details>
 
-## 18.4 Step 2: Register an Object Store Secret
+## 16.4 Step 2: Register an Object Store Secret
 
 Generic secrets securely store object store credentials required for batch input and output file access.
 
@@ -184,7 +184,7 @@ Use the following payload to create a secret for AWS S3:
 
 </details>
 
-## 18.5 Step 3: Prepare Your Input File
+## 16.5 Step 3: Prepare Your Input File
 
 Batch jobs require a **JSON Lines (`.jsonl`)** file as input. Each line is a self-contained JSON object representing one inference request. Lines must not be separated by commas, and the file must end with a newline after the last line.
 
@@ -246,7 +246,7 @@ The `content` field is an array containing a text prompt and a publicly accessib
 
 > **Important:** The image URL must be reachable by the LLM provider's servers at processing time — not just from your browser. GitHub raw URLs, internal network URLs, and short-expiry presigned URLs will fail with a `400` error. Use stable public CDN or object store URLs.
 
-## 18.6 Batch Example 1 — Multiple Requests of the Same Input Type
+## 16.6 Batch Example 1 — Multiple Requests of the Same Input Type
 
 The `input-batch-text.jsonl` file contains three text requests in a single batch job.
 
@@ -270,7 +270,7 @@ The `input-batch-text.jsonl` file contains three text requests in a single batch
 
 > **Note:** `request-3` demonstrates how to pass a short context passage alongside a question. The context is embedded directly in the `user` message — no special formatting is required by the batch service.
 
-## 18.7 Batch Example 2 — Multiple Requests of Different Input Types
+## 16.7 Batch Example 2 — Multiple Requests of Different Input Types
 
 The `input-batch-mixed.jsonl` file contains four requests — one per input type.
 
@@ -300,7 +300,7 @@ The `input-batch-mixed.jsonl` file contains four requests — one per input type
 
 > **Note:** For `request-2`, replace `<base64_encoded_product_image>` with your actual base64 image string. For `request-3`, replace the URL with a stable, publicly accessible URL reachable by the LLM provider's servers.
 
-## 18.8 Step 4: Upload Your Input File to the Object Store
+## 16.8 Step 4: Upload Your Input File to the Object Store
 
 Upload your input file to your object store. SAP AI Core accesses it using the `ai://` URI scheme, which maps to a registered object store secret.
 
@@ -325,7 +325,7 @@ ai://batch-consumption/batch_input/input-batch-mixed.jsonl
 ai://batch-consumption/batch_output/
 ```
 
-## 18.9 Step 5: Create a Batch Job
+## 16.9 Step 5: Create a Batch Job
 
 <details class="qa"><summary>Bruno</summary>
 
@@ -382,7 +382,7 @@ Send the request.
 
 </details>
 
-## 18.10 Step 6: Check Batch Job Status
+## 16.10 Step 6: Check Batch Job Status
 
 <details class="qa"><summary>Bruno</summary>
 
@@ -417,7 +417,7 @@ Resend the request periodically until `current_status` is `COMPLETED` before pro
 
 </details>
 
-## 18.11 Step 7: Retrieve and Interpret Your Results
+## 16.11 Step 7: Retrieve and Interpret Your Results
 
 Once the batch status is `COMPLETED`, download the output file from your object store.
 
@@ -471,7 +471,7 @@ The output file contains four response lines — one per input type.
 
 > **Note:** `status_code: 200` means the request was processed without error. It does not mean the LLM produced the output you expected — always review the `content` field.
 
-## 18.12 Step 8: Manage Your Batch Jobs
+## 16.12 Step 8: Manage Your Batch Jobs
 
 **Get Batch Details**
 
@@ -538,7 +538,7 @@ Under the **04 - Manage Batch Jobs** folder, select the **Delete Batch Job** req
 
 </details>
 
-## 18.13 Troubleshooting
+## 16.13 Troubleshooting
 
 **Error Codes**
 

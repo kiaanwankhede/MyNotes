@@ -15,7 +15,7 @@ You will learn how to access your SAP AI Core Basic Trial environment.
 
 This tutorial will guide you through the steps to access your SAP AI Core Basic Trial environment. The trial provides a hands-on experience with SAP AI Core.
 
-## 51.1 Register for a SAP AI Core instance
+## 49.1 Register for a SAP AI Core instance
 
 Register for the SAP AI Core Trial at: https://www.sap.com/products/artificial-intelligence/core-ai-trial.html
 
@@ -29,7 +29,7 @@ You should also receive an email with the same information.
 
 ![Welcome Email](images/teched2026-aicore-basic-trial/images/email.png)
 
-## 51.2 Start Your Basic Trial and Access the Workbook
+## 49.2 Start Your Basic Trial and Access the Workbook
 
 Click **Start your basic trial!**
 
@@ -51,7 +51,7 @@ This workbook includes multiple exercises feel free to do them all. To finish th
 
 > Good news: You have access to this user account and workbook for 30 days from the registration date. You can complete the other exercises after finishing this tutorial.
 
-## 51.3 Knowledge Check
+## 49.3 Knowledge Check
 
 Congratulations! You have explored Generative AI Hub and SAP AI Launchpad.
 

@@ -28,7 +28,7 @@
 8. Basic Knowledge:
     Familiarity with the orchestration workflow is recommended
 
-## 15.1 Pre-read
+## 13.1 Pre-read
 
 In this tutorial, we explore the **Prompt Registry** feature within the **Generative AI Hub**, focusing on how to efficiently manage and utilize prompt templates in orchestration pipelines.
 
@@ -60,7 +60,7 @@ There are two key approaches to managing prompts in a **Prompt Registry**:
 For more information on prompt registry, refer to the official documentation:  
 [Prompt Registry in SAP Generative AI Hub – Help Portal](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/prompt-registry?version=CLOUD)
 
-## 15.2 Create a Prompt Template (Declarative)
+## 13.2 Create a Prompt Template (Declarative)
 
 <details class="qa"><summary>AI Launchpad</summary>
 
@@ -103,7 +103,7 @@ spec:
 
 </details>
 
-## 15.3 Onboarding Github and Application on AI core
+## 13.3 Onboarding Github and Application on AI core
 
 <details class="qa"><summary>AI Launchpad</summary>
 
@@ -159,7 +159,7 @@ After synchronization, navigate to **ML Operations > Scenarios** in the **SAP AI
 
 </details>
 
-## 15.4 Verifying and Consuming the Prompt Template
+## 13.4 Verifying and Consuming the Prompt Template
 
 <details class="qa"><summary>AI Launchpad</summary>
 
@@ -199,7 +199,7 @@ Once the template is synced to the **AI Core Launchpad**, follow these steps to 
 
 </details>
 
-## 15.5 Prompt Templates for Different Use Cases and Reusability
+## 13.5 Prompt Templates for Different Use Cases and Reusability
 
 <details class="qa"><summary>AI Launchpad</summary>
 
@@ -359,4 +359,4 @@ spec:
 
 </details>
 
-Previous: [Tutorial: Orchestration(V2) with Grounding Capabilities in SAP AI Core](tutorial-ai-core-orchestration-grounding-v2.md) · Next: [Tutorial: Multimodal Response Assistant Chatbot Using SAP AI Core](tutorial-ai-core-genaihub-multimodal-usage.md)
+Previous: [Tutorial: Orchestration (V2): consume models, enhance responses and add grounding](tutorial-ai-core-orchestration-consumption-v2.md) · Next: [Tutorial: Multimodal Response Assistant Chatbot Using SAP AI Core](tutorial-ai-core-genaihub-multimodal-usage.md)

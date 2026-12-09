@@ -2,7 +2,7 @@
 
 *This tutorial demonstrates how to use **Tabular AI** in SAP AI Core to predict missing values in tabular data, using your own dataset as retrieval context. The process deploys the `tabular-orchestration` scenario, registers a data destination and a tabular artifact against a dataset stored in SAP HANA Data Lake (HDL), creates a scenario configuration that binds the two, and then runs predictions where selected cells are marked with a `[PREDICT]` placeholder. Instead of sending the whole dataset with every call, Tabular AI retrieves comparable rows from the registered dataset at inference time — and the tutorial walks through each **context selection strategy** (`random`, `heuristic`, `auto`, `none`) so you can see how retrieval quality changes both the predicted values and their confidence scores. The full flow is executed twice: once with the Python and once with a Bruno collection.*
 
-> **How this chapter is laid out:** shared steps first (31.1–31.4), then one part per tool, each with all of that tool's steps in order: 31.5 Python, 31.6 Bruno. Follow the part for your tool.
+> **How this chapter is laid out:** shared steps first (29.1–29.4), then one part per tool, each with all of that tool's steps in order: 29.5 Python, 29.6 Bruno. Follow the part for your tool.
 
 ## You will learn
 
@@ -36,7 +36,7 @@
 8. A tabular dataset (CSV) uploaded to a storage location that Tabular AI can read — this tutorial uses SAP HANA Data Lake Files with a used-cars dataset. The dataset used in this tutorial is available [here](https://github.com/SAP-samples/aicore-genai-samples/tree/main/genai-sample-apps/tabular-ai-orchestration) 
 9. **Read access to that storage from your resource group.** HDL Files authorizes clients by certificate: the subject pattern of your resource group's certificate must be registered in the HDL instance, otherwise reads fail with `401 ... may not be registered in HDL`.
 
-## 31.1 Pre-Read
+## 29.1 Pre-Read
 
 Before starting this tutorial, ensure that you:
 - Understand the basics of Generative AI workflows in SAP AI Core.
@@ -46,7 +46,7 @@ Before starting this tutorial, ensure that you:
   - **Scenario configuration** — a Context Registry object that describes *which data* a prediction should draw context from.
 - Understand the core idea of Tabular AI: the model does not receive your whole dataset. You register the dataset once, and at prediction time the service retrieves a subset of rows as context. How that subset is chosen is the **context selection strategy**, and it is the main quality lever in this tutorial.
 
-## 31.2 Overview
+## 29.2 Overview
 
 - Tabular AI predictions combine three AI Core pieces: the **`tabular-orchestration` deployment** (the inference endpoint), the **Context Registry** (which knows where your data lives), and the **tabular model** (for example `sap-rpt-1.5-large`) that performs the prediction.
 - A configuration is created for the `tabular-orchestration` scenario and a virtual deployment is created from it. Predictions are only possible once that deployment reaches `RUNNING`.
@@ -55,7 +55,7 @@ Before starting this tutorial, ensure that you:
 - The service retrieves context rows from the registered dataset according to the chosen strategy, sends them along with the query rows to the tabular model, and returns predictions with confidence scores and metadata describing how much context was used.
 - Running the same query rows under different strategies shows the effect of retrieval quality: weak retrieval tends to produce the dataset's most common value with low confidence, while targeted retrieval produces more differentiated predictions.
 
-## 31.3 Bruno Collection Reference
+## 29.3 Bruno Collection Reference
 
 For hands-on execution, use the accompanying Bruno collection `TabularAI`. It runs the entire pipeline top to bottom — bearer token, AI Core scenario and deployment, the three Context Registry registrations, and one prediction request per context selection strategy.
 
@@ -67,7 +67,7 @@ For hands-on execution, use the accompanying Bruno collection `TabularAI`. It ru
 - Fill in `clientid`, `clientsecret`, `auth_url`, `ai_api_url` from your AI Core service key, and set `test_prefix` to something unique to you — every object you create is named with that prefix, so it will not collide with other users' objects.
 - Run `GET Bearer Token` first, then work down the numbered folders.
 
-## 31.4 Subject Pattern Configuration in HANA Data Lake
+## 29.4 Subject Pattern Configuration in HANA Data Lake
 
 If the resource group certificate is not yet registered in the HANA Data Lake Files instance, configure the subject patterns before registering the Tabular Artifact.
 
@@ -86,9 +86,9 @@ If the resource group certificate is not yet registered in the HANA Data Lake Fi
 
 ---
 
-## 31.5 Python
+## 29.5 Python
 
-### 31.5.1 Environment Variables Setup
+### 29.5.1 Environment Variables Setup
 
 - Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the `.ipynb` extension (e.g., `Tabular_AI_Predictions_With_Context_Registry.ipynb`).
 - Create a **`.env`** file in the root directory of your project.
@@ -209,7 +209,7 @@ def show(obj, limit=4000):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/25.png)
 
-### 31.5.2 Create a Configuration and Virtual Deployment
+### 29.5.2 Create a Configuration and Virtual Deployment
 
 Look up the scenario, create a configuration for it, then create a virtual deployment and wait for it to run:
 
@@ -299,7 +299,7 @@ print("Deployment URL:", DEPLOYMENT_URL)
 
 A `404` on the scenario means Tabular AI is not available in this landscape — stop here, because nothing downstream will work.
 
-### 31.5.3 Register the Data Destination
+### 29.5.3 Register the Data Destination
 
 The data destination tells the Context Registry where your dataset lives:
 
@@ -373,7 +373,7 @@ if status not in (200, 201, 202, 204, 409):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/16.png)
 
-### 31.5.4 Register the Tabular Artifact
+### 29.5.4 Register the Tabular Artifact
 
 The artifact points at the specific file within the destination and declares its schema:
 
@@ -437,7 +437,7 @@ if status != 200:
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/17.png)
 
-### 31.5.5 Register the Scenario Configuration
+### 29.5.5 Register the Scenario Configuration
 
 The scenario configuration is the named object that prediction requests reference:
 
@@ -467,7 +467,7 @@ if status not in (200, 201, 202, 204, 409):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/18.png)
 
-### 31.5.6 Run Predictions
+### 29.5.6 Run Predictions
 
 Send a small table with the cells to predict marked `[PREDICT]`, and declare those columns in `targetColumns`:
 
@@ -554,7 +554,7 @@ summarize(result)
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/20.png)
 
-### 31.5.7 Compare Context Selection Strategies
+### 29.5.7 Compare Context Selection Strategies
 
 Only `contextSelectionConfig` changes between runs, so sweep it:
 
@@ -666,9 +666,9 @@ What to look for: retrieval-aware strategies should produce more differentiated 
 
 ---
 
-## 31.6 Bruno
+## 29.6 Bruno
 
-### 31.6.1 Environment Variables Setup
+### 29.6.1 Environment Variables Setup
 
 Open the `TabularAI` collection in Bruno and select your environment. The environment holds:
 
@@ -694,7 +694,7 @@ Use Basic auth with `clientid` / `clientsecret`. Its post-response script writes
 
 💡 Do not add an `Authorization` header manually anywhere in the collection. Set the request's **Auth** tab to Bearer with `{{bearer_token}}` and let Bruno build the header; adding both produces a malformed value and an authentication-format error.
 
-### 31.6.2 Create a Configuration and Virtual Deployment
+### 29.6.2 Create a Configuration and Virtual Deployment
 
 Run the requests in the **`1. AI Core`** folder in order.
 
@@ -728,7 +728,7 @@ Run the requests in the **`1. AI Core`** folder in order.
 
 💡 The collection ships with a hardcoded `configurationId` and a leftover `deployment_id` from whoever exported it. Replace the `configurationId` with the one you created in step 3, and let step 4 overwrite `deployment_id`. Predictions against a deployment that is not yet `RUNNING` will fail.
 
-### 31.6.3 Register the Data Destination
+### 29.6.3 Register the Data Destination
 
 Run **`2. Context Registry (Pre-step)` → `1. Register Data Destination`**, then **`1b. Get Data Destination status`** and wait until it reports a ready state.
 
@@ -759,7 +759,7 @@ GET {{ai_api_url}}/v2/admin/tcr/dataDestinations/{{test_prefix}}-platform-test-d
 
 💡 A `RBAC: access denied` here means your credentials or resource group lack Context Registry permissions — check the `AI-Resource-Group` and `x-aicore-service-plan` headers against a working request before assuming the URL is wrong.
 
-### 31.6.4 Register the Tabular Artifact
+### 29.6.4 Register the Tabular Artifact
 
 Run **`2. Register Tabular Artifact`**, then **`2b. Get Tabular Artifact status`** until it reports registered.
 
@@ -852,7 +852,7 @@ Your resource group's certificate is not authorized in the HDL instance. This ca
 
 Access works, but the file is not at that path — correct `path` and re-register. If the artifact name already exists from the failed attempt, delete it first using the request in the `Others` folder.
 
-### 31.6.5 Register the Scenario Configuration
+### 29.6.5 Register the Scenario Configuration
 
 Run **`3. Register Scenario Configurations`**, then **`3b. Get Scenario Configuration status`** until it is ready.
 
@@ -878,7 +878,7 @@ Check the status:
 
 💡 This name must match the `scenarioConfigName` used by the prediction requests, which is built from `{{test_prefix}}`. If you change `test_prefix` between registration and prediction, the prediction will fail to find the configuration.
 
-### 31.6.6 Run Predictions
+### 29.6.6 Run Predictions
 
 Run **`3. Tabular Orchestration` → `1. Get predictions`**.
 
@@ -921,7 +921,7 @@ POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
 
 `modelName` comes from the folder-level variable — change it there (right-click the folder → **Settings** → **Vars**) to try a different tabular model, for example a smaller `sap-rpt` variant.
 
-### 31.6.7 Compare Context Selection Strategies
+### 29.6.7 Compare Context Selection Strategies
 
 The numbered requests in **`3. Tabular Orchestration`** each set a different `contextSelectionConfig`. They all use the same URL — only the body changes:
 
@@ -1221,7 +1221,7 @@ The last two rows have a known `Location` and act as the context; the first thre
 
 ---
 
-## 31.7 Summary
+## 29.7 Summary
 
 In this tutorial, you ran the complete Tabular AI flow in SAP AI Core and compared its context selection strategies:
 
