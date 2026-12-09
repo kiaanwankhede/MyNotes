@@ -17,8 +17,9 @@ If you are an external developer or a customer or a partner kindly refer to this
 - How to write a pipeline and necessary docker code to enable GPU deployment.
 - How to deploy an AI model and use it for online inferencing.
 
-## Pre-read
- All the required files are available for download in the specified step, so that you can easily complete the tutorial.
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
+
+> SAP's pre-read is left out at your request.
 
 ## Intro
 This tutorial demonstrates a use-case in which you have trained an ML model on your local computer and would like to deploy this model to production with SAP AI Core.

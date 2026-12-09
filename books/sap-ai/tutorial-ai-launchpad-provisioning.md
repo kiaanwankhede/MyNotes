@@ -14,19 +14,9 @@ If you are an external developer or a customer or a partner kindly refer to this
 ## You will learn
 - In this tutorial, you’ll learn how to set up SAP AI Launchpad and connect it to SAP AI Core to get started with orchestration in the Generative AI Hub.
 
-## Pre-read
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-In this tutorial, you’ll learn how to **set up SAP AI Launchpad** and connect it to SAP AI Core to get started with **orchestration** in the **Generative AI Hub**.
-
-SAP AI Launchpad is a service which you can link to your BTP global account. The launchpad offers an easy-to-use interface to manage AI workflow administration, processes, and tasks. 
- 
-The **Generative AI Hub** incorporates generative AI into your AI activities in SAP AI Core. You can access Generative AI Hub via SAP AI Launchpad.
-
-Boosters is available for SAP AI Launchpad. Boosters are a set of guided interactive steps that enable you to select, configure, and consume services on SAP BTP. In this tutorial, we'll use the SAP AI Launchpad booster to create the subscription for SAP AI Launchpad in your subaccount with the standard plans.
-
-> **Note:** SAP AI Launchpad is optional, but is the recommended interface for use with SAP AI Core.
-
----
+> SAP's pre-read is left out at your request.
 
 ## 46.1 Add AI Launchpad Entitlements to your subaccount
 

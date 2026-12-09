@@ -28,39 +28,11 @@
 8. Basic Knowledge:
     Familiarity with the orchestration workflow is recommended
 
-## 13.1 Pre-read
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-In this tutorial, we explore the **Prompt Registry** feature within the **Generative AI Hub**, focusing on how to efficiently manage and utilize prompt templates in orchestration pipelines.
+> SAP's pre-read is left out at your request.
 
-Prompt templates allow for dynamic and structured interactions with AI models. This tutorial will guide you through the end-to-end process of integrating these templates into your orchestration workflows.
-A **Prompt Registry** is a centralized system for storing, managing, and versioning prompt templates used in AI-driven applications. It allows developers and teams to reuse, modify, and track changes in prompts efficiently. This is particularly useful in large-scale AI projects where prompts need to be standardized, refined, and deployed across different models or scenarios. 
-
-**Why Use a Prompt Registry?** 
-
--	**Consistency** – Ensures uniform prompts across different use cases.
-
--	**Version Control** – Tracks prompt iterations and allows rollback if needed.
-
--	**Collaboration** – Enables teams to work on prompt engineering collaboratively.
-
--	**Automation** – Integrates prompts seamlessly into AI workflows and CI/CD pipelines.
-
-There are two key approaches to managing prompts in a **Prompt Registry**:
-
-1.	**Imperative API (Direct API Control for Dynamic Prompt Management)**: The Imperative API allows you to create, update, and manage prompt templates dynamically via API calls. This approach is best suited for interactive design-time use cases, where you need to iteratively refine prompts and track their versions. Each change is explicitly made via CRUD operations, and you can manage versions manually.
-2.	**Declarative API (Git-based Sync for Automated Prompt Management)**: The Declarative API, on the other hand, integrates with SAP AI Core applications and is ideal for CI/CD pipelines. Instead of managing templates through direct API interactions, you define them as YAML files in a Git repository. The system automatically syncs these templates, ensuring that updates are seamlessly reflected in the prompt registry without manual intervention.
-
-**You will learn:**
-
-- Declarative approach to creating a prompt template. 
-- How to **register and sync** a prompt template in Generative AI Hub.
-- How to **consume the registered prompt** within an orchestration workflow.
-- How to apply **Grounding**, **Data Masking**, and **Content Filtering** to improve the quality, safety, and relevance of AI-generated responses.
-
-For more information on prompt registry, refer to the official documentation:  
-[Prompt Registry in SAP Generative AI Hub – Help Portal](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/prompt-registry?version=CLOUD)
-
-## 13.2 Create a Prompt Template (Declarative)
+## 13.1 Create a Prompt Template (Declarative)
 
 <details class="qa"><summary>AI Launchpad</summary>
 
@@ -103,7 +75,7 @@ spec:
 
 </details>
 
-## 13.3 Onboarding Github and Application on AI core
+## 13.2 Onboarding Github and Application on AI core
 
 <details class="qa"><summary>AI Launchpad</summary>
 
@@ -159,7 +131,7 @@ After synchronization, navigate to **ML Operations > Scenarios** in the **SAP AI
 
 </details>
 
-## 13.4 Verifying and Consuming the Prompt Template
+## 13.3 Verifying and Consuming the Prompt Template
 
 <details class="qa"><summary>AI Launchpad</summary>
 
@@ -199,7 +171,7 @@ Once the template is synced to the **AI Core Launchpad**, follow these steps to 
 
 </details>
 
-## 13.5 Prompt Templates for Different Use Cases and Reusability
+## 13.4 Prompt Templates for Different Use Cases and Reusability
 
 <details class="qa"><summary>AI Launchpad</summary>
 

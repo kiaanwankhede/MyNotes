@@ -12,8 +12,9 @@ You have successfully configured your system as described in [Set Up Your SAP S/
 
 ---
 
-## Pre-Read
-Intelligent Scenario Lifecycle Management (ISLM) features the creation and deployment of an intelligent scenario (INTS). This intelligent scenario facilitates the interaction with a large language model (LLM) deployment on SAP AI Core in custom ABAP AI scenarios. The runtime APIs for this purpose are provided by the ABAP AI SDK powered by ISLM. More information can be found in the [Developing Your Own AI-Enabled Applications](https://help.sap.com/docs/abap-ai/generative-ai-in-abap-cloud/developing-your-own-ai-enabled-applications?version=s4_hana) documentation.
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
+
+> SAP's pre-read is left out at your request.
 
 ## 42.1 Create an Intelligent Scenario
 

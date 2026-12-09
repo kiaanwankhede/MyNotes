@@ -4,7 +4,7 @@
 
 <!-- Bruno part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-> **How this chapter is laid out:** shared steps first (22.1–22.4), then one part per tool, each with all of that tool's steps in order: 22.5 SAP AI Launchpad, 22.6 Python SDK. Follow the part for your tool. The tutorial's Bruno part is left out at your request.
+> **How this chapter is laid out:** shared steps first (22.1–22.3), then one part per tool, each with all of that tool's steps in order: 22.4 SAP AI Launchpad, 22.5 Python SDK. Follow the part for your tool. SAP's pre-read and the tutorial's Bruno part are left out at your request.
 
 The process optimizes a prompt for a specific model, stores metrics in the ML Tracking Service, and saves the optimized prompt and results back to the Prompt Registry and Object Store.
 
@@ -34,15 +34,9 @@ The process optimizes a prompt for a specific model, stores metrics in the ML Tr
 [SAP AI Core Service Plans](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans?version=CLOUD)
 7. You've prepared a prompt template and your template is available in the prompt registry. For more information, see [Save a Template](https://help.sap.com/docs/AI_LAUNCHPAD/3f71b1e9d5124e26ace1aa1edb11e450/49d4248485644184ab3ca2ddf36119a6.html?locale=en-US&state=DRAFT&version=DEV)
 
-## 22.1 Pre-Read
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-Before starting this tutorial, ensure that you:
-- Understand the basics of Generative AI workflows in SAP AI Core.
-- Are familiar with creating and managing prompt templates, artifacts, and object stores
-- Have the required roles such as genai_manager or custom_evaluation.
-- Have completed the Quick Start tutorial or equivalent setup for SAP AI Core and AI Launchpad access.
-
-## 22.2 Architecture Overview
+## 22.1 Architecture Overview
 
 - Prompt Optimization in SAP AI Core connects the Prompt Registry, Object Store, and ML Tracking Service to form an end-to-end optimization workflow.
 - The dataset (for example, Test-Data.json) is stored in the Object Store and registered as an artifact.
@@ -52,7 +46,7 @@ Before starting this tutorial, ensure that you:
 
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_arch.png)
 
-## 22.3 Notebook Reference
+## 22.2 Notebook Reference
 
 For hands-on execution and end-to-end reference, use the accompanying [Prompt Optimization Notebook](https://github.com/SAP-samples/aicore-genai-samples/blob/main/genai-sample-apps/prompt-optimizer/prompt-optimizer.ipynb). It includes complete Python code examples that align with each step of this tutorial — from dataset preparation and artifact registration to configuration creation, execution, and result retrieval.
 
@@ -63,7 +57,7 @@ For hands-on execution and end-to-end reference, use the accompanying [Prompt Op
 - Configure your environment variables such as AICORE_BASE_URL, AICORE_AUTH_TOKEN, and object store credentials .
 - Execute each cell in order to reproduce the complete prompt optimization workflow demonstrated in this tutorial.
 
-## 22.4 Prepare Dataset
+## 22.3 Prepare Dataset
 
 The dataset provides the examples used by the Prompt Optimization process to evaluate and refine your input prompt.
 Each record should contain a sample input message and its corresponding expected structured JSON output, which represents the correct behavior you want the model to learn.
@@ -112,9 +106,9 @@ Example record from facility-train.json:
 
 ---
 
-## 22.5 SAP AI Launchpad
+## 22.4 SAP AI Launchpad
 
-### 22.5.1 Environment Variables Setup
+### 22.4.1 Environment Variables Setup
 
 - Navigate to your SAP AI Core Launchpad.
 
@@ -129,7 +123,7 @@ Example record from facility-train.json:
 Refer to the screenshot below for guidance:
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_34.png)
 
-### 22.5.2 Register Object Store Secret in AI Core
+### 22.4.2 Register Object Store Secret in AI Core
 
 The object store is used by Prompt Optimization to read datasets and store generated artifacts and results.
 In most environments, a default object store is already registered.
@@ -152,7 +146,7 @@ In the **Secret** field, use the following structure to provide your AWS credent
 }
 ```
 
-### 22.5.3 Register Dataset Artifact
+### 22.4.3 Register Dataset Artifact
 
 The dataset used for optimization must be registered as an artifact in SAP AI Core.
 Artifacts act as the link between your files stored in the object store and the services that use them during prompt optimization runs.Each artifact is uniquely identified by its name and associated with a scenario.
@@ -218,7 +212,7 @@ A wizard appears to guide you through the process of uploading an artifact for o
 
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_ail01.png)
 
-### 22.5.4 Create and save the prompt template
+### 22.4.4 Create and save the prompt template
 
 Prompt templates define how the model interprets each dataset input.
 In this step, you’ll create a structured prompt that guides the model to extract the correct fields (urgency, sentiment, and categories) from a facility-related message and return a well-formatted JSON response.
@@ -296,7 +290,7 @@ Go to Generative AI Hub → Prompt Management → Templates and confirm:
 
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_ail02.png)
 
-### 22.5.5 Register an Optimization Configuration
+### 22.4.5 Register an Optimization Configuration
 
 The optimization configuration defines how prompt optimization runs — it links the dataset artifact, prompt template, model, and metric into one executable setup.
 When you run the optimization, SAP AI Core uses this configuration to iteratively tune your prompt so that the chosen metric (for example, json_exact_match) is maximized.
@@ -351,7 +345,7 @@ The configuration will appear in the Optimizations → Configurations list.
 For the latest updates, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766) – Model Availability and Support for Generative AI Hub
 .
 
-### 22.5.6 Run the Prompt Optimization Execution
+### 22.4.6 Run the Prompt Optimization Execution
 
 After registering the optimization configuration, the next step is to execute the optimization run.
 This execution launches the prompt optimization workflow in SAP AI Core, which iteratively refines your prompt using the specified dataset and metric.
@@ -361,7 +355,7 @@ Once you complete Review your inputs and click Create in the Register an Optimiz
 
 After the job reaches Completed status, you can inspect logs, review evaluation metrics, and view the optimized prompt details.
 
-### 22.5.7 Monitor and View Optimization Progress
+### 22.4.7 Monitor and View Optimization Progress
 
 After triggering the prompt optimization execution, you can monitor the progress and verify its status in real time.
 Monitoring helps ensure that your run completes successfully and allows you to access intermediate and final optimization results.
@@ -388,7 +382,7 @@ Once the execution succeeds, proceed to view the generated optimized prompt and 
 
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_ail10.png)
 
-### 22.5.8 Review Optimization Results
+### 22.4.8 Review Optimization Results
 
 Once the prompt optimization execution completes successfully, the system generates an optimized version of your prompt and stores it in the Prompt Registry.
 You can review the optimization results, inspect metrics, and compare the base and optimized prompts to understand how performance has improved.
@@ -411,9 +405,9 @@ You can review the optimization results, inspect metrics, and compare the base a
 
 ---
 
-## 22.6 Python SDK
+## 22.5 Python SDK
 
-### 22.6.1 Environment Variables Setup
+### 22.5.1 Environment Variables Setup
 
 - Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the .ipynb extension (e.g., prompt_optimization.ipynb).
 - Create a **.env** file in the root directory of your project.
@@ -476,7 +470,7 @@ client = GenAIHubProxyClient(
 )
 ```
 
-### 22.6.2 Register Object Store Secret in AI Core
+### 22.5.2 Register Object Store Secret in AI Core
 
 The object store is used by Prompt Optimization to read datasets and store generated artifacts and results.
 In most environments, a default object store is already registered.
@@ -539,7 +533,7 @@ After registration, verify that your store is visible under Object Stores in AI 
 client.list_object_stores()
 ```
 
-### 22.6.3 Register Dataset Artifact
+### 22.5.3 Register Dataset Artifact
 
 The dataset used for optimization must be registered as an artifact in SAP AI Core.
 Artifacts act as the link between your files stored in the object store and the services that use them during prompt optimization runs.Each artifact is uniquely identified by its name and associated with a scenario.
@@ -649,7 +643,7 @@ print(f"Dataset uploaded to {artifact.url}/{dataset_path} -> Artifact ID: {artif
 
 After registration, the artifact will be visible in AI Launchpad → Workspaces → Artifacts, and can be reused in future prompt optimization runs
 
-### 22.6.4 Create and save the prompt template
+### 22.5.4 Create and save the prompt template
 
 In your notebook or Python environment, you can define and register the same template programmatically using the SAP Generative AI SDK.
 
@@ -703,7 +697,7 @@ print(f"✅ Created Prompt Template with ID: {template.id}")
 
 - Ensure you use the same template name (facility-json-template) in the optimization configuration.
 
-### 22.6.5 Register an Optimization Configuration
+### 22.5.5 Register an Optimization Configuration
 
 The optimization configuration defines how prompt optimization runs — it links the dataset artifact, prompt template, model, and metric into one executable setup.
 When you run the optimization, SAP AI Core uses this configuration to iteratively tune your prompt so that the chosen metric (for example, json_exact_match) is maximized.
@@ -771,7 +765,7 @@ print("Optimization Configuration ID:", configuration_id)
 For the latest updates, refer to [SAP Note 3437766](https://me.sap.com/notes/3437766) – Model Availability and Support for Generative AI Hub
 .
 
-### 22.6.6 Run the Prompt Optimization Execution
+### 22.5.6 Run the Prompt Optimization Execution
 
 After registering the optimization configuration, the next step is to execute the optimization run.
 This execution launches the prompt optimization workflow in SAP AI Core, which iteratively refines your prompt using the specified dataset and metric.
@@ -792,7 +786,7 @@ print('Execution started with ID:', execution_id)
 
 When the execution completes, the optimized prompt is stored in the Prompt Registry and the metrics are stored in the ML Tracking Service.
 
-### 22.6.7 Monitor and View Optimization Progress
+### 22.5.7 Monitor and View Optimization Progress
 
 After triggering the prompt optimization execution, you can monitor the progress and verify its status in real time.
 Monitoring helps ensure that your run completes successfully and allows you to access intermediate and final optimization results.
@@ -813,7 +807,7 @@ print(execution_details)
 ```
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_py04.png)
 
-### 22.6.8 Review Optimization Results
+### 22.5.8 Review Optimization Results
 
 Once the prompt optimization execution completes successfully, the system generates an optimized version of your prompt and stores it in the Prompt Registry.
 You can review the optimization results, inspect metrics, and compare the base and optimized prompts to understand how performance has improved.

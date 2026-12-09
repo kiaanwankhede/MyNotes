@@ -13,25 +13,9 @@ You have successfully configured your system as described in [Set Up SAP BTP and
 
 ---
 
-## Pre-Read
-Beyond pure large language model (LLM) interactions, SAP AI Core features an orchestration service. Orchestration in SAP AI Core is a managed service that enables unified access, control, and execution of generative AI models through standardized APIs, templating, and configurable AI workflow components.
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-This allows you to enrich pure LLM interactions with additional capabilities such as data masking, content filtering, document grounding, and translation. Intelligent Scenario Lifecycle Management (ISLM) in ABAP can be used to leverage LLM interactions, including the consumption of orchestration features. The runtime APIs for this purpose are provided by the ABAP AI SDK powered by Intelligent Scenario Lifecycle Management.
-
-> **NOTE:** In SAP AI Core, an orchestration deployment is available by default in the default resource group during the onboarding. For any new or additional resource groups, you must deploy a separate orchestration setup.
-
-While orchestration in SAP AI Core offers a broader set of capabilities, this tutorial focuses on the consumption of the following modules: 
-- model templating
-- model configuration
-- data masking
-- input/output filtering
-- output translation
-
-Consumption of other orchestration service modules is optional.
-
-Want to learn more? Please see the [Orchestration documentation](https://help.sap.com/docs/sap-ai-core/generative-ai/orchestration) for more information.
-
----
+> SAP's pre-read is left out at your request.
 
 ## 43.1 Prepare the Execution Flow Template (optional)
 

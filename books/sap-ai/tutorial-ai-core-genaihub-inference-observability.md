@@ -4,7 +4,7 @@
 
 <!-- Bruno steps removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
 
-> **How this chapter is laid out:** the pre-read, what must be in place (21.1) and cleanup (21.2). SAP does every hands-on step of this tutorial in Bruno: run an inference with observability turned on, retrieve inferences, add and retrieve feedback, and add labels. Those steps are left out at your request.
+> **How this chapter is laid out:** what must be in place (21.1) and cleanup (21.2). SAP does every hands-on step of this tutorial in Bruno: run an inference with observability turned on, retrieve inferences, add and retrieve feedback, and add labels. Those steps and SAP's pre-read are left out at your request.
 
 ## You will learn
 
@@ -28,20 +28,7 @@
 6. An **Extended** SAP AI Core service plan is required, as the Generative AI Hub is not available in the Free or Standard plans. For more details, refer to 
 [SAP AI Core Service Plans](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans?version=CLOUD)
 
-## Pre-Read
-
-In real-world AI applications, executing a model is only the first step. Once deployed, it becomes essential to monitor how the model behaves with actual user inputs, identify issues, and continuously improve the system.
-
-Inference Observability in SAP AI Core provides this capability by recording inference requests, responses, metadata, and feedback for later analysis.
-
-This feature works with both:
-
-    - Orchestration services
-    - Foundation model deployments
-
-By enabling observability, AI systems move from being black-box models to transparent and trackable systems.
-
-**Note:** Inference data is recorded only when explicitly enabled using observability headers in the request. 
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
 ## 21.1 Initial Setup Overview
 

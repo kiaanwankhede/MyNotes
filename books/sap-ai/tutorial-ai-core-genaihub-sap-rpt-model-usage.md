@@ -4,7 +4,7 @@
 
 <!-- JavaScript SDK and Bruno parts removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
 
-> **How this chapter is laid out:** shared steps first (26.1–26.3), then one part per tool, each with all of that tool's steps in order: 26.4 SAP AI Launchpad, 26.5 Python SDK. Follow the part for your tool. The tutorial's JavaScript SDK and Bruno parts are left out at your request.
+> **How this chapter is laid out:** shared steps first (26.1–26.3), then one part per tool, each with all of that tool's steps in order: 26.4 SAP AI Launchpad, 26.5 Python SDK. Follow the part for your tool. SAP's pre-read and the tutorial's JavaScript SDK and Bruno parts are left out at your request.
 
 ## You Will Learn
 
@@ -39,58 +39,7 @@
     - Navigate to your BTP service instance page and Click on the SAP AI Core instance to view the service key details.
     - click the service key name to view it, then click Download to save it as **creds.json** to your local machine.
 
-## Pre-Read
-
-This tutorial provides a complete, practical guide to using **SAP RPT-1** — SAP's first enterprise relational foundation model — for structured business data prediction.
-
-**SAP RPT-1 is a Relational Pretrained Transformer model that delivers accurate predictive insights from structured business data using in-context learning, allowing users to provide data records to generate instant, reliable predictions without any model training.**
-
-The concept is straightforward: rather than training a new AI model for every business question, you send your existing data rows directly to the model. Rows with known values teach the model the pattern. Rows where you want a prediction are marked with `[PREDICT]`. The model fills them in — no pipeline, no training job, no waiting.
-
-Unlike large language models that process text sequences, RPT-1 is designed to detect connections and dependencies across rows and columns using a table-native 2D attention scheme, with optimised processing for the unique semantics and data types found in business data.
-
-RPT-1 supports two prediction task types — and both can be run on the same dataset in a single API call:
-
-- **Classification** — predicts a category label and returns a confidence score (0–1) alongside each prediction. Examples: demand category, payment risk tier, sales group assignment.
-- **Regression** — predicts a continuous numeric value. Examples: days late, forecast units, invoice amount.
-
-SAP RPT-1 is available in three variants:
-
-| Variant | Access | Best For |
-|---|---|---|
-| `sap-rpt-1-small` | SAP Gen AI Hub | Prototyping, high-volume, cost-sensitive workloads |
-| `sap-rpt-1-large` | SAP Gen AI Hub | Production deployments requiring highest accuracy |
-
-**Key capabilities at a glance:**
-
-| Feature | What It Means |
-|---|---|
-| No model training | Send data, get predictions — no pipeline, no wait |
-| Multi-target prediction | Up to 10 target columns predicted in one API call |
-| `index_column` | Maps each prediction back to its source row reliably |
-| Missing data resilience | Handles nulls and incomplete rows — no imputation needed |
-| Semantic column awareness | Descriptive column names improve prediction accuracy |
-| Ephemeral data processing | Data is never stored or used to modify model weights |
-
-**When to use RPT-1:**
-
-- You have structured tabular data and need predictions without a training cycle
-- Your data changes frequently and retraining a traditional model is costly
-- You need multiple columns predicted simultaneously
-- Audit trail and confidence scores matter for your use case
-
-**Limitations to be aware of:**
-
-- Exclusively for tabular data — does not process text, images, or audio
-- Maximum 128 prediction rows per API call
-- Classification supports up to 256 classes (`sap-rpt-1-small`) or 1023 classes (`sap-rpt-1-large`)
-- Does not produce natural language explanations — pair with an LLM via Orchestration if narrative output is needed
-
-By the end of this tutorial, you will have run your first regression and classification predictions using both access methods: **SAP AI Launchpad** and the **Python SDK**. 
-
-> ⚠️ **Beta notice:** The `@sap-ai-sdk/rpt` package is experimental and subject to change. Do not use in production.
-
-Refer to the [SAP RPT-1 documentation](https://help.sap.com/docs/sap-ai-core/generative-ai/sap-rpt-1) for complete API reference information.
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
 ## 26.1 The Dataset Used in This Tutorial
 

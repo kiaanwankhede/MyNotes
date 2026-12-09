@@ -15,30 +15,9 @@ If you are an external developer or a customer or a partner kindly refer to this
 - How to setup SAP AI Core to get started with Generative AI Hub.
 - How to get  your Orchestration URL 
 
-## Pre-read
-In this tutorial, you’ll learn how to set up Generative AI Hub in SAP AI Core to start consuming Large Language Models (LLMs). By the end of the steps, you’ll have your Orchestration URL ready to use.
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-SAP AI Core and SAP AI Launchpad are services which you can link to your BTP global account. SAP AI Core offers a powerful AI runtime which is natively integrated with SAP AI Launchpad. The launchpad offers an easy-to-use interface to manage AI workflow administration, processes, and tasks.
- 
-The Generative AI Hub incorporates generative AI into your AI activities in SAP AI Core and SAP AI Launchpad. The generative AI hub is available only with the **extended** service plan in SAP AI Core.
-
-If you are an existing SAP AI Core tenant with free tier or standard plan, you can upgrade to extended plan without losing your data or work.
-
-Note: Upgrading from free tier to extended incur cost
-
-Boosters is available for SAP AI Core. Boosters are a set of guided interactive steps that enable you to select, configure, and consume services on SAP BTP. In this tutorial, we'll use the SAP AI Core booster to to provision SAP AI Core in your subaccount with the extended plans.
-
-> Remember, Generative AI Hub is available only for SAP AI Core **extended** plan.
-
-> If you are an existing SAP AI Core tenant with **free** tier or **standard** plan, you can upgrade your instance to **extended** plan without losing your data or work. Upgrading from free Tier to extended incur cost.
-
-> If you are an **SAP employee**, recommended to use **sap-internal** SAP AI Core plan instead of extended.
-
-[Explore Generative AI Hub](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/generative-ai-hub-in-sap-ai-core-7db524ee75e74bf8b50c167951fe34a5?locale=en-US&version=LATEST).
-
-[SAP AI Core Service Plans](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans?version=CLOUD)
-
----
+> SAP's pre-read is left out at your request.
 
 ## 10.1 Add SAP AI Core Entitlements to your subaccount
 

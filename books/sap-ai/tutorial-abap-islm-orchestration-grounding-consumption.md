@@ -12,12 +12,9 @@ You have successfully configured your system as described in [Set Up Your SAP S/
 - How to deploy and activate the Intelligent Scenario in the Intelligent Scenario Management Application 
 - How to use the Intelligent Scenario in a simple ABAP class
 
-## Pre-Read
-SAP AI Core's orchestration service including its consumption in ABAP has already been introduced in the previous tutorial, i.e. [Implement a Custom ABAP AI Scenario Consuming SAP AI Core Orchestration Service in Your SAP S/4HANA System](https://github.com/sap-tutorials/abap-core-development/blob/main/tutorials/abap-islm-orchestration-grounding-consumption/abap-islm-orchestration-service-consumption). To further improve results in large language model (LLM) interactions, the LLM can be grounded using additional information. Such additional information could be e.g. company-specific or organisation-specific policies, custom- or user-defined rules, etc. In the orchestration service pipeline, the query on existing grounding documents is executed before the actual prompt is handed over to the large language model.
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-Want to learn more? Please see the [Orchestration documentation](https://help.sap.com/docs/sap-ai-core/generative-ai/orchestration) for more information.
-
----
+> SAP's pre-read is left out at your request.
 
 ## 44.1 Prepare the Execution Flow Template (optional)
 

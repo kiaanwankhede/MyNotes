@@ -4,7 +4,7 @@
 
 <!-- Bruno steps removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
 
-> **How this chapter is laid out:** concepts first (16.1–16.2), then the input file (16.3–16.5), the upload (16.6), reading the results (16.7) and troubleshooting (16.8). SAP does the other steps only in Bruno: connect to SAP AI Core, register the object store secret, create the batch job, check its status, and manage batch jobs. Those steps are left out at your request.
+> **How this chapter is laid out:** the architecture first (16.1), then the input file (16.2–16.4), the upload (16.5), reading the results (16.6) and troubleshooting (16.7). SAP does the other steps only in Bruno: connect to SAP AI Core, register the object store secret, create the batch job, check its status, and manage batch jobs. Those steps and SAP's pre-read are left out at your request.
 
 ## You Will Learn
 - What the supported input types are and when to use each
@@ -35,51 +35,9 @@
   - Alibaba Cloud OSS
   For more information, see [Register Your Object Store Secret](https://help.sap.com/docs/AI_CORE)
 
-## 16.1 Pre-Read
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-### What Is Batch Consumption?
-
-Batch consumption lets you process large volumes of LLM inference requests asynchronously in SAP AI Core. You package all your requests into a single JSON Lines (`.jsonl`) file, upload it to your object store, and submit it as a batch job. SAP AI Core processes the requests in the background and writes all results to your object store in a single output file when complete.
-
-### When to Use Batch Consumption
-
-Use batch consumption when:
-
-- You have **50 or more requests** to process in one run
-- Your workload is **not time-critical**
-- You want to **reduce inference costs** compared to synchronous calls
-- You want SAP AI Core to **manage retries and rate limits** automatically
-
-Do not use batch consumption when:
-
-- You need **real-time responses** (for example, a user-facing chat interface)
-- Your requests use **orchestration pipelines** — only native LLM calls are supported
-
-### Batch Consumption vs Other Asynchronous Approaches
-
-| Aspect | Batch Consumption | Custom Async Orchestration | Message Queue |
-|---|---|---|---|
-| **Setup complexity** | Low — single API call | Medium — custom code required | High — integration design required |
-| **Rate limit handling** | Automatic | Manual | Manual or platform-managed |
-| **Cost** | Reduced vs synchronous | Same as synchronous | Additional platform cost |
-| **Best for** | Bulk LLM workloads, offline processing | Moderate volumes, custom workflows | Event-driven, cross-system pipelines |
-
-### Key Constraints
-
-- Supports **native LLM calls only** — orchestration requests are not supported
-- All requests in a single batch job must use the **same model**
-- Output lines are **not guaranteed to be in the same order as input lines** — always use `custom_id` to match responses to requests
-
-### Batch Limits
-
-| Limit | Value |
-|---|---|
-| Maximum input file size | 200 MB |
-| Maximum requests per file | 100,000 |
-| Maximum input files (no expiry set) | 500 |
-| Maximum input files (expiry set) | 10,000 |
-
-## 16.2 Architecture
+## 16.1 Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -128,7 +86,7 @@ Do not use batch consumption when:
                        │  (single file, N lines)│
                        └────────────────────────┘
 ```
-## 16.3 Prepare Your Input File
+## 16.2 Prepare Your Input File
 
 Batch jobs require a **JSON Lines (`.jsonl`)** file as input. Each line is a self-contained JSON object representing one inference request. Lines must not be separated by commas, and the file must end with a newline after the last line.
 
@@ -190,7 +148,7 @@ The `content` field is an array containing a text prompt and a publicly accessib
 
 > **Important:** The image URL must be reachable by the LLM provider's servers at processing time — not just from your browser. GitHub raw URLs, internal network URLs, and short-expiry presigned URLs will fail with a `400` error. Use stable public CDN or object store URLs.
 
-## 16.4 Batch Example 1 — Multiple Requests of the Same Input Type
+## 16.3 Batch Example 1 — Multiple Requests of the Same Input Type
 
 The `input-batch-text.jsonl` file contains three text requests in a single batch job.
 
@@ -214,7 +172,7 @@ The `input-batch-text.jsonl` file contains three text requests in a single batch
 
 > **Note:** `request-3` demonstrates how to pass a short context passage alongside a question. The context is embedded directly in the `user` message — no special formatting is required by the batch service.
 
-## 16.5 Batch Example 2 — Multiple Requests of Different Input Types
+## 16.4 Batch Example 2 — Multiple Requests of Different Input Types
 
 The `input-batch-mixed.jsonl` file contains four requests — one per input type.
 
@@ -244,7 +202,7 @@ The `input-batch-mixed.jsonl` file contains four requests — one per input type
 
 > **Note:** For `request-2`, replace `<base64_encoded_product_image>` with your actual base64 image string. For `request-3`, replace the URL with a stable, publicly accessible URL reachable by the LLM provider's servers.
 
-## 16.6 Upload Your Input File to the Object Store
+## 16.5 Upload Your Input File to the Object Store
 
 Upload your input file to your object store. SAP AI Core accesses it using the `ai://` URI scheme, which maps to a registered object store secret.
 
@@ -269,7 +227,7 @@ ai://batch-consumption/batch_input/input-batch-mixed.jsonl
 ai://batch-consumption/batch_output/
 ```
 
-## 16.7 Retrieve and Interpret Your Results
+## 16.6 Retrieve and Interpret Your Results
 
 Once the batch status is `COMPLETED`, download the output file from your object store.
 
@@ -323,7 +281,7 @@ The output file contains four response lines — one per input type.
 
 > **Note:** `status_code: 200` means the request was processed without error. It does not mean the LLM produced the output you expected — always review the `content` field.
 
-## 16.8 Troubleshooting
+## 16.7 Troubleshooting
 
 **Error Codes**
 

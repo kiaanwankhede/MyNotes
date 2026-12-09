@@ -2,7 +2,7 @@
 
 *Consume generative AI models through the orchestration service V2, add data masking, translation and content filtering, and ground the answers in your own documents: in SAP AI Launchpad and in Python.*
 
-> **How this chapter is laid out:** 12.1 explains orchestration and its modules. 12.2 to 12.4 are the SAP AI Launchpad steps: consume a model, add the optional modules, then grounding. 12.5 is the Python code as one table, module by module, and 12.6 is one script with every module.
+> **How this chapter is laid out:** 12.1 to 12.3 are the SAP AI Launchpad steps: consume a model, add the optional modules, then grounding. 12.4 is the Python code as one table, module by module, and 12.5 is one script with every module. SAP's pre-read is left out at your request.
 
 ## You will learn
 
@@ -31,85 +31,11 @@
  Step-by-step guide to set up AI Launchpad:
  [AI Launchpad Tutorial](https://developers.sap.com/tutorials/ai-launchpad-provisioning.html)
 
-## 12.1 Pre-read
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. Its grounding flow diagram was kept, at the top of 12.3 (Hitesh highlighted it). -->
 
-### 12.1.1 Orchestration service V2
+## 12.1 SAP AI Launchpad: consume a model
 
-This tutorial provides a basic introduction to using **orchestration service V2 in SAP AI Core**.
-
-**Orchestration service V2 in SAP AI Core is a managed service that enables unified access, control, and execution of generative AI models through standardized APIs, templating, and configurable AI workflow components.**
-
-You will learn how to deploy and configure orchestration to enable the consumption of ** GenAI models** within a single workflow.
-
-We will walk through a **step-by-step guide** and demonstrate the orchestration flow using a **resume processing use case**. This real-world scenario highlights how llm models can collaborate within a cohesive pipeline using orchestration.
-
-> **Note:** In SAP AI Core, orchestration deployment is available by default in the default resource group during the onboarding. For any new or additional resource groups, you must deploy a separate orchestration setup.
-
-While orchestration in SAP AI Core offers capabilities such as **data masking, content filtering, translation, and grounding**, this tutorial focuses on the basic consumption flow using mandatory modules like **templating** and **model configuration**. Others modules are Optional and usage of those modules are covered in 12.1.2 and 12.1.3.
-
-By the end of this tutorial,
-
-   * you will have a foundational understanding of orchestration through its minimal usage, focusing on practical application of templates and how to use llm models using harmonized APIs.
-
-   * Learn how to implement the solution using **SAP AI Launchpad** and the **Python SDK**.
-
-   Refer to the [orchestration documentation](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/orchestration-8d022355037643cebf775cd3bf662cc5?locale=en-US&version=CLOUD) for more information.
-
-### 12.1.2 Data masking, translation and content filtering
-
-
-This part builds on the foundational orchestration concepts in 12.1.1 and focuses on enhancing GenAI responses using orchestration service V2 modules such as **data masking**, **translation** and **content filtering**.
-
-In 12.2, we used a **resume processing use case** to illustrate how to create orchestration workflow to consume models using harmonized API. Here, we use a sentiment analysis use case to demonstrate how optional orchestration service V2 modules such as **Data Masking**, **Translation**, and **Content Filtering** can be applied to protect sensitive information, translate multilingual support requests, and filter out undesirable or non-compliant content—thereby enhancing the quality, safety, and compliance of generative AI outputs.
-
-**Data masking** in SAP AI Core allows you to anonymize or pseudonymize personal or confidential data before sending it to the generative AI model.  
-🔗 [Learn more about Data Masking in SAP AI Core](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/data-masking?version=CLOUD)
-
-**Translation** in SAP GenAI Orchestration enables automatic language conversion of inputs and outputs during LLM processing.
-🔗 [Learn more about Translation in SAP AI Core](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/input-translation?version=CLOUD)
-
-**Content filtering** helps identify and block inappropriate, offensive, or non-compliant input and output content within an orchestration workflow.  
-🔗 [Learn more about Content Filtering in SAP AI Core](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/input-filtering?version=CLOUD)
-
-In this tutorial, we specifically focus on **data masking**, **translation** and **content filtering**. Other orchestration modules such as **grounding** are also available in SAP AI Core and it is covered in 12.1.3.
-
-You will learn how to:
-
-- Integrate data masking within the orchestration flow to safeguard personal or confidential information.
-- Apply content filtering to identify and restrict inappropriate or non-compliant responses.
-- Use relevant SAP AI Core features and configurations to support these capabilities.
-
-By the end of this tutorial
-
-  * you'll understand how to design a secure and controlled orchestration pipeline suitable for **enterprise-grade GenAI applications**.
-  
-  * Learn how to implement the solution using **SAP AI Launchpad** and the **Python SDK**.
-
-### 12.1.3 Grounding
-
-
-In this tutorial, we explore how to extend orchestration capabilities in SAP AI Core by incorporating **grounding** — the process of enriching GenAI outputs with **domain-relevant context** to ensure accurate and reliable responses. **Grounding** addresses key challenges such as hallucinations and lack of specificity by connecting the model to external knowledge sources during inference.
-
-In this tutorial we are covering:
-
-- How to create the Data Injestion Pipeline(pipeline API and vectore API options). You can choose either of these options based on the requirements 
-- How to use **Amazon S3** or **Microsoft SharePoint** as document repository.
-- How to retrieve and verify the content dynamically from uploaded documents.
-- How to configure and use grounding in orchestration.  We are focusing on the **grounding** module usage, but in the consumption request you will also find optional modules such as **data masking** and **content filtering** and **templating**, **model configuration** are the mandatory modules in orchestration.
-- how to use the solution using **SAP AI Launchpad** and the **Python SDK**.
-
-> **Use Case:** In our scenario, we use **facility management emails** uploaded to **Microsoft SharePoint** or **Amazon S3** as grounding documents. The orchestration pipeline retrieves relevant content from these documents and enables **context-aware question answering** using retrieval-augmented generation (RAG).
-
-For additional context, refer to:  
-🔗 [Grounding in SAP AI Core (Help Portal)](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/grounding?version=CLOUD)
-
-**Overview of the tutorial steps:**
-
-![img](images/ai-core-orchestration-grounding-v2/img/grounding-usage-flow1.png)
-
-## 12.2 SAP AI Launchpad: consume a model
-
-### 12.2.1 Set Up Your Environment and Configure Access
+### 12.1.1 Set Up Your Environment and Configure Access
 
 •	Open AI Launchpad.
 
@@ -119,7 +45,7 @@ For additional context, refer to:
 
 For the detailed step follow the tutorial - Setup Generative AI Hub in SAP AI Launchpad
 
-### 12.2.2 Create Configuration for Orchestration deployment - Optional Step
+### 12.1.2 Create Configuration for Orchestration deployment - Optional Step
 
 > Execute this step only if orchestration deployment is not available. Other wise **skip** this step and proceed to the next step `Consume LLM's in Generative AI Hub through Orchestration`
 
@@ -158,7 +84,7 @@ Once the deployment begins, continue to the status page. Verify that the Deploym
 
 ![img](images/ai-core-orchestration-consumption-v2/img/image015.png)
 
-### 12.2.3 Consume LLM's in Generative AI Hub through Orchestration
+### 12.1.3 Consume LLM's in Generative AI Hub through Orchestration
 
 • Navigate to the resource group where your orchestration has been deployed. 
 
@@ -297,13 +223,13 @@ Ensure at least one orchestration deployment is ready to be consumed during this
 
 **Optional Advanced Modules**
 
-Data masking and content filtering are available to enhance data privacy and safety. Data masking hides sensitive information like phone numbers or organization names, while content filtering can screen for categories such as hate self-harm, sexual content, and violence. In this tutorial, the response generated by the LLM models may carry sensitive information, such as names and phone numbers. For further enhancement, see 12.3 (SAP AI Launchpad) and 12.5 (Python). 
+Data masking and content filtering are available to enhance data privacy and safety. Data masking hides sensitive information like phone numbers or organization names, while content filtering can screen for categories such as hate self-harm, sexual content, and violence. In this tutorial, the response generated by the LLM models may carry sensitive information, such as names and phone numbers. For further enhancement, see 12.2 (SAP AI Launchpad) and 12.4 (Python). 
 
-## 12.3 SAP AI Launchpad: data masking, translation and content filtering
+## 12.2 SAP AI Launchpad: data masking, translation and content filtering
 
-### 12.3.1 Accessing Orchestration Capabilities
+### 12.2.1 Accessing Orchestration Capabilities
 
-**In this tutorial**, we will build upon the orchestration framework introduced in 12.2. The focus will shift from basic orchestration to leveraging optional modules to enhance data privacy and refine response quality. These enhancements include: 
+**In this tutorial**, we will build upon the orchestration framework introduced in 12.1. The focus will shift from basic orchestration to leveraging optional modules to enhance data privacy and refine response quality. These enhancements include: 
 
     **Data Masking** : Hiding sensitive information like phone numbers, organizational details, or personal identifiers. 
 
@@ -324,7 +250,7 @@ Data masking and content filtering are available to enhance data privacy and saf
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image_ail_orch1.png)
 
-### 12.3.2 Template Configuration
+### 12.2.2 Template Configuration
 
 The templating module is a mandatory step in orchestration. It allows you to define dynamic inputs using placeholders, construct structured prompts, and generate a final query that will be passed to the model configuration module.
 
@@ -364,7 +290,7 @@ You are a customer support assistant. Analyze the sentiment of the user request 
 ```
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image005.png)  
 
-### 12.3.3 Setting Up Data Masking Parameters
+### 12.2.3 Setting Up Data Masking Parameters
 
 The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizing sensitive information before it is processed. 
 
@@ -387,7 +313,7 @@ The **Data Masking** Module ensures data privacy by anonymizing or pseudonymizin
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image009.png)
 
-### 12.3.4 Translation
+### 12.2.4 Translation
 
 The Translation Module enables multilingual processing by translating content sent to and received from the generative AI model. This is especially useful when the user input or model output is not in the default language expected by the LLM.
 
@@ -417,7 +343,7 @@ Refer to the screenshots below for guidance:
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image025.png)
 
-### 12.3.5 Defining Content Filtering Rules
+### 12.2.5 Defining Content Filtering Rules
 
 The **Content Filtering** Module allows screening of both input and output content to remove inappropriate or unwanted elements such as hate speech or violent content. This ensures that sentiment analysis is performed on safe and relevant inputs, and the responses generated are also safe for consumption.
 
@@ -467,7 +393,7 @@ Navigate to the Model Configuration section and:
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image019.png) 
 
-### 12.3.6 Executing the Orchestration Workflow
+### 12.2.6 Executing the Orchestration Workflow
 
 This step runs the orchestration pipeline for each selected LLM model using the provided input text for sentiment analysis. It captures and stores the model-generated responses, enabling comparison of output quality across different models.
 
@@ -481,9 +407,13 @@ This step runs the orchestration pipeline for each selected LLM model using the 
 
 ![img](images/ai-core-orchestration-consumption-opt-v2/img/image_ail_sav.png)
 
-## 12.4 SAP AI Launchpad: grounding
+## 12.3 SAP AI Launchpad: grounding
 
-### 12.4.1 Create/Update resource group to use grounding module
+**Overview of the tutorial steps:**
+
+![img](images/ai-core-orchestration-grounding-v2/img/grounding-usage-flow1.png)
+
+### 12.3.1 Create/Update resource group to use grounding module
 
 Resource groups segment workloads and manage resources for specific AI Core services.
 
@@ -519,7 +449,7 @@ To enable document grounding in SAP AI Core, your Resource Group (RG) must inclu
 
 • The All Resource Groups screen appears and shows the **new resource group**.
 
-### 12.4.2 Create generic secret
+### 12.3.2 Create generic secret
 
 This step is required only if you are using external document repositories such as Amazon S3 or Microsoft SharePoint for grounding.
 
@@ -657,7 +587,7 @@ Add the following key-value pairs as labels:
 
 1. Click Add to save the secret.
 
-### 12.4.3 Data Ingestion from Document Repositories via Pipeline API
+### 12.3.3 Data Ingestion from Document Repositories via Pipeline API
 
 Choose your data repository type and set up the integration.
 
@@ -689,7 +619,7 @@ In the **SAP AI Launchpad**:
 1. In the **Create Data Repository** form:
    - **Embedding Model**: Leave as default (`Text Embedding 3 Large`).
    - **Document Store Type**: Select `MSSharePoint`.
-   - **Document Grounding Generic Secret**: Select the secret you created in **12.4.2**.
+   - **Document Grounding Generic Secret**: Select the secret you created in **12.3.2**.
    - **Document Store Name**: Provide a name for your repository. For example:  
      ```
      Dev_blr3_document
@@ -713,7 +643,7 @@ In the **SAP AI Launchpad**:
 1. In the **Create Data Repository** form:
    - **Embedding Model**: Leave as default (`Text Embedding 3 Large`).
    - **Document Store Type**: Select `S3`.
-   - **Document Grounding Generic Secret**: Select the AWS secret you created in **12.4.2** (e.g., `aws-credentials-1`).
+   - **Document Grounding Generic Secret**: Select the AWS secret you created in **12.3.2** (e.g., `aws-credentials-1`).
 
 2. Once selected, you're ready to proceed. The required S3 bucket, region, and credentials are handled through the secret.
 
@@ -725,7 +655,7 @@ In the **SAP AI Launchpad**:
 
 > ✅ After completing this step, your knowledge base (data repository) will be linked to your document source. The documents will be embedded and made available for grounding in the chat experience.
 
-### 12.4.4 Configure Grounding Module in Orchestration Workflow
+### 12.3.4 Configure Grounding Module in Orchestration Workflow
 
 Grounding is a crucial step in orchestration that ensures responses are enriched with relevant and accurate data from predefined sources. This section explains how grounding works in the AI Launchpad.
 
@@ -755,7 +685,7 @@ Model configuration allows you to select the AI model for your workflow. If no m
 
 ![img](images/ai-core-orchestration-grounding-v2/img/image049.png)
 
-### 12.4.5 Run Orchestration with Prompt to Get Context-aware Response
+### 12.3.5 Run Orchestration with Prompt to Get Context-aware Response
 
 **Orchestration Workflow**
 
@@ -771,11 +701,11 @@ You can also save the created orchestration for future use as shown in image
 
 ![img](images/ai-core-orchestration-grounding-v2/img/image_ail_resp.png)
 
-## 12.5 Python SDK: the code, module by module
+## 12.4 Python SDK: the code, module by module
 
-<!-- Kept as one table on purpose (9 Dec 2026, at Hitesh's request): one row per module, its code, and what it does. The rows are the pieces of the script in 12.6. When a later pass re-reads SAP's orchestration tutorials, add new facts as bullets in the matching row; do not expand the table back into one section per step. -->
+<!-- Kept as one table on purpose (9 Dec 2026, at Hitesh's request): one row per module, its code, and what it does. The rows are the pieces of the script in 12.5. When a later pass re-reads SAP's orchestration tutorials, add new facts as bullets in the matching row; do not expand the table back into one section per step. -->
 
-Each row is one piece of the script in 12.6, in the order it runs. Rows 3, 4 and 13 are needed for any call; the others are optional modules, or grounding's one-time set-up.
+Each row is one piece of the script in 12.5, in the order it runs. Rows 3, 4 and 13 are needed for any call; the others are optional modules, or grounding's one-time set-up.
 
 <table>
 <thead><tr><th style="width:110px;min-width:110px">Module</th><th style="width:400px;min-width:400px">Code</th><th style="width:250px;min-width:250px">Explanation</th></tr></thead>
@@ -943,7 +873,7 @@ print(result.final_result.choices[0].message.content)</code></pre></td>
 </tbody>
 </table>
 
-## 12.6 Python SDK: one script with every module
+## 12.5 Python SDK: one script with every module
 
 ```python
 # Orchestration V2 in one script: grounding, templating, model, data masking, translation, content filtering
@@ -1060,7 +990,7 @@ print(result.final_result.choices[0].message.content)
 
 - **Once only:** call `set_up_grounding("<secret name>", s3)`, wait for the pipeline to finish, then `list_repositories()`, and paste the ID into `DATA_REPOSITORY_ID`.
 - **Every call:** steps 2 and 3 build the configuration and run it. The answer comes back in German, from the output translation.
-- **Use the grounding resource group** in `config.json` (`AICORE_RESOURCE_GROUP`). It needs the label and its own running orchestration deployment (12.5, rows 2 and 8).
+- **Use the grounding resource group** in `config.json` (`AICORE_RESOURCE_GROUP`). It needs the label and its own running orchestration deployment (12.4, rows 2 and 8).
 - **Drop a module** by deleting its argument in `ModuleConfig`. Only `prompt_templating` is required.
 
 > [!WARNING]
@@ -1069,7 +999,7 @@ print(result.final_result.choices[0].message.content)
 > - `OrchestrationService(proxy_client)` passes the client as `api_url`, the first argument. Pass `proxy_client=` by name.
 > - `ai_core_client`, `credCF`, `AI_API_URL` and `headers` are used but never defined. The script gets all of them from `get_proxy_client()`.
 
-## 12.7 Conclusion
+## 12.6 Conclusion
 
 Once the orchestration completes, you can observe that the output is now more refined, with sensitive information masked and inappropriate content filtered. This demonstrates the power of modules like data masking and content filtering to enhance privacy and ensure response quality.  
 
@@ -1085,12 +1015,12 @@ Adding Grounding significantly enhances the model's ability to provide Accurate 
   - Their SAP AI Launchpad steps are kept word for word. Only section numbers, references between the three tutorials, a "Step 5" reference and one wrong link label (translation) were changed.
   - One *You will learn* and one *Prerequisites* list are kept. The three lists were the same.
 - **Left out at your request:** the JavaScript SDK and Bruno parts of all three.
-  - That includes four grounding steps SAP shows only with Bruno. Two are in the Python table anyway: the data repository ID (12.5, row 11) and the orchestration deployment (12.5, row 2).
+  - That includes four grounding steps SAP shows only with Bruno. Two are in the Python table anyway: the data repository ID (12.4, row 11) and the orchestration deployment (12.4, row 2).
   - The other two are not in this chapter: sending your own chunks through the Vector API, and retrieval search without orchestration.
-- **Python, at your request:** SAP's step-by-step Python parts are replaced by the table (12.5) and one script (12.6). The code is SAP's, with the three fixes in the warning in 12.6.
+- **Python, at your request:** SAP's step-by-step Python parts are replaced by the table (12.4) and one script (12.5). The code is SAP's, with the three fixes in the warning in 12.5.
 - **Run:** sap-ai-sdk-gen 7.5.0 (with sap-ai-sdk-core 3.5.0) installed in a throwaway folder, Python 3.13.
-  - Every class and argument in 12.5 and 12.6 was checked against the installed SDK.
-  - The 14 rows of 12.5, in order, and the script in 12.6 ran from start to finish against stand-ins: fake credentials, and no network.
+  - Every class and argument in 12.4 and 12.5 was checked against the installed SDK.
+  - The 14 rows of 12.4, in order, and the script in 12.5 ran from start to finish against stand-ins: fake credentials, and no network.
   - Checked in the requests the SDK built: all five modules were in one orchestration request; the resource group label, the base64 S3 secret and the S3 pipeline request were built as shown.
 - **Not run:** nothing called SAP AI Core or a model, so no real answer was checked. The Launchpad steps were not repeated.
 

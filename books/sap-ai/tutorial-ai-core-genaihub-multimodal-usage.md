@@ -18,35 +18,11 @@
    [AI Core Setup Tutorial](https://developers.sap.com/tutorials/ai-core-setup.html)
 6. An Extended SAP AI Core service plan is required, as the Generative AI Hub is not available in the Free or Standard tiers. For more details, refer to [SAP AI Core Service Plans](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans?version=CLOUD)
 
-## 14.1 PREREAD
+<!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-### What We’re Building
-A **web-based intelligent chatbot** capable of interacting with users via **text**, **audio**, **images**, and **video**. It returns **context-aware responses** using a **multimodal AI model**.
+> SAP's pre-read is left out at your request.
 
-### Why Build This?
-Multimodal assistants are the future of enterprise automation. With varied input types and conversational memory, such assistants:
-
-- Increase productivity
-- Provide rapid technical support
-- Aid in education and training
-- Analyze rich media content
-
-### What We’re Using
-- **SAP Generative AI Hub** for model management
-- **Gemini 2.0 Flash** for multimodal LLM capabilities
-- **Streamlit** for the user interface
-- **Python** backend
-- **Media processing** using Pillow, base64
-- **Environment handling** with `python-dotenv`
-
-### Demo Video
-> **Watch the walkthrough:**
-- You can find the **demo video** of the application [here](https://video.sap.com/media/t/1_4nixy23y).
-![Image](images/ai-core-genaihub-multimodal-usage/img/video_image.png)
-
----
-
-## 14.2 Clone the GitHub Repository and Install Dependencies
+## 14.1 Clone the GitHub Repository and Install Dependencies
 
 Clone the project from the repository:
 
@@ -65,7 +41,7 @@ In **VS Code**, open the cloned folder and install dependencies:
 pip install -r requirements.txt
 ```
 
-## 14.3 Application Environment Setup
+## 14.2 Application Environment Setup
 
 ### Deployment Steps
 To deploy **Gemini 2.0 Flash**, follow the steps from the official SAP tutorial:
@@ -105,7 +81,7 @@ streamlit run main.py
 
 ![Image](images/ai-core-genaihub-multimodal-usage/img/image003.png)
 
-## 14.4 Video Input – Demo and Analysis
+## 14.3 Video Input – Demo and Analysis
 
 ### ➕ Upload Video
 - Choose a short video file in formats: **MP4 or MOV**
@@ -120,7 +96,7 @@ streamlit run main.py
 
 ---
 
-## 14.5 Audio Input – Demo and Analysis
+## 14.4 Audio Input – Demo and Analysis
 
 ### ➕ Upload or Record Audio
 - Use an audio file in formats: WAV or MP3, or record live.
@@ -135,7 +111,7 @@ streamlit run main.py
 
 ---
 
-## 14.6 Image Input – Demo and Analysis
+## 14.5 Image Input – Demo and Analysis
 
 Upload an image in formats like JPG or PNG for analysis.
 
@@ -152,7 +128,7 @@ Upload an image in formats like JPG or PNG for analysis.
 
 ---
 
-## 14.7 Summary & Use Cases
+## 14.6 Summary & Use Cases
 
 ### Summary
 The assistant delivers accurate, context-aware responses across media types. It’s an enterprise-ready, scalable solution leveraging SAP’s AI infrastructure.
