@@ -4,10 +4,10 @@
 
 > [!NOTE]
 > **📍 At a glance**
-> - **You will learn:** the two names of each plan, the metrics each plan is billed on, their SKUs, where SAP publishes prices and terms, what each plan includes and its limits, and which upgrades SAP allows.
-> - **You will build:** a Python lookup from either plan name to its metrics and SKUs, and a check of which upgrades SAP allows.
+> - **You will learn:** the two names of each plan, the metrics each plan is billed on, their SKUs, where SAP publishes prices and terms, how the base edition's document blocks are counted and priced, what each plan includes and its limits, and which upgrades SAP allows.
+> - **You will build:** a Python lookup from either plan name to its metrics and SKUs, a check of which upgrades SAP allows, and a base-edition price calculator.
 > - **Level:** 🟢 Basic.
-> - **Time:** 15 minutes.
+> - **Time:** 20 minutes.
 > - **Builds on:** [chapter 1](what-is-sap-document-ai.md) (editions and ways in), [SAP BTP 9.6](../sap-btp/btp-directories-tiers-commercial-models.md) (commercial models), [SAP BTP 4.4](../sap-btp/btp-account-model-first-subscription.md) (entitlements) and [SAP Joule 2.8](../sap-joule/joule-family.md) (AI units).
 
 **After this chapter you can**
@@ -16,6 +16,7 @@
 - Say what each plan is metered on, and find the SKU for each metric.
 - Point a customer to SAP's price pages and contract terms.
 - Say what each plan includes, its limits, and which upgrades are allowed.
+- Work out the base edition's monthly cost for document blocks.
 
 ## 2.1 Two names for every plan
 
@@ -63,6 +64,7 @@ flowchart TD
 - Both are charged in **AI units**, under one SKU, 8019164. AI units are SAP's shared currency for premium AI: [SAP Joule 2.8](../sap-joule/joule-family.md).
 - SKUs as shown on SAP's diagrams on 9 Dec 2026.
 - What counts as a document, a compute hour, a request or a user is defined on SAP's *Metering and Pricing* pages.
+  - Those definitions, one metric at a time: 2.6.
 
 **Which UI each metric belongs to** (SAP's *Metering and Pricing* page)
 
@@ -182,13 +184,108 @@ False
 
 ✅ *Verified: run with Python 3.13; output as shown (details at the end).*
 
-## 2.6 Added by Claude, not from the sources
+## 2.6 What each metric counts, and what it costs
+
+- SAP defines each metric on its own page under *Metering and Pricing*, with a price example. This section takes them one at a time.
+- SAP warns that the prices on those pages can be out of date. Discovery Center has the current ones (2.3).
+
+```mermaid
+flowchart TD
+    F["Each file:<br/>count its pages"] --> D["Documents<br/>(one document is at most 3 pages)"]
+    D --> S["Add up the month's documents"]
+    S --> B["Blocks = documents ÷ 100"]
+    B --> T["The total picks the tier"]
+    T --> P["Price = every block × that tier's rate"]
+```
+
+### 2.6.1 Blocks of 100 documents (base edition)
+
+**What counts as a document**
+
+- A document is a unique record processed by the service.
+- For metering, a document is at most **3 pages**.
+- On longer files, SAP's page says: "each additional page, or portion thereof, is metered and charged as an additional document."
+
+> [!WARNING]
+> **⚠️ Two ways to read the page rule**
+> - **As written:** every page after the third is one more document. A 10-page file is 1 + 7 = **8 documents**.
+> - **As "1 document = 3 pages":** the heading of SAP's own price table says this, and so does Discovery Center's older 1,000-block metric ("each additional 3 pages"). A 10-page file is then **4 documents**.
+> - The gap grows with length. Before you estimate long files, get SAP to confirm the rule; the contract wording is in the SAP BTP Service Description Guide.
+
+**Blocks and tiers**
+
+- 1 block = 100 documents. Blocks are priced per month.
+- The month's total picks the tier, and **every** block is charged at that tier's rate.
+
+| Blocks per month | SAP BTPEA, EUR per block | Pay-as-you-go, EUR per block |
+|---|---|---|
+| 1–300 | 20.00 | 26.00 |
+| 301–600 | 17.00 | 22.10 |
+| 601 and more | 14.00 | 18.20 |
+
+- SAP's examples: 7 blocks × EUR 20 = EUR 140; 310 × EUR 17 = EUR 5,270; 610 × EUR 14 = EUR 8,540.
+- Prices as shown on 9 Dec 2026. SAP Help gives the SAP BTPEA column, and Discovery Center shows the same; the pay-as-you-go column is from Discovery Center.
+- Pay-as-you-go costs 30% more at every tier.
+
+**Where SAP's page leaves gaps**
+
+- **Block 601.** The top tier reads "More than 601 blocks", which leaves 601 itself out. Discovery Center's price data ends the tiers at 300 and 600, so 601 blocks already get EUR 14.
+- **Part blocks.** The page doesn't say how 150 documents are billed. The code below rounds up to 2 blocks; that is an assumption.
+
+```python
+import math
+
+def metered_documents(pages: int, rule: str = "as_written") -> int:
+    """Documents SAP meters for one file of `pages` pages (3 pages per document)."""
+    if rule == "as_written":   # "each additional page ... charged as an additional document"
+        return max(1, pages - 2)
+    if rule == "per_3_pages":  # "1 document = 3 pages"
+        return math.ceil(pages / 3)
+    raise ValueError(f"unknown rule: {rule!r}")
+
+TIERS = [(300, 20.00), (600, 17.00), (math.inf, 14.00)]  # (up to blocks, EUR per block per month), 9 Dec 2026
+
+def base_price(blocks: int) -> float:
+    """Monthly price of the base edition's document blocks: every block at its tier's rate."""
+    return blocks * next(rate for upto, rate in TIERS if blocks <= upto)
+
+for blocks in (7, 310, 610):                      # SAP's three examples
+    print(f"{blocks} blocks: EUR {base_price(blocks):,.2f}")
+
+docs = 5_000 * metered_documents(6)               # 5,000 six-page contracts a month
+blocks = math.ceil(docs / 100)                    # part blocks rounded up: an assumption
+print(docs, "documents,", blocks, "blocks:", f"EUR {base_price(blocks):,.2f}")
+docs = 5_000 * metered_documents(6, "per_3_pages")
+blocks = math.ceil(docs / 100)
+print(docs, "documents,", blocks, "blocks:", f"EUR {base_price(blocks):,.2f}")
+```
+
+```text
+7 blocks: EUR 140.00
+310 blocks: EUR 5,270.00
+610 blocks: EUR 8,540.00
+20000 documents, 200 blocks: EUR 4,000.00
+10000 documents, 100 blocks: EUR 2,000.00
+```
+
+✅ *Verified: run with Python 3.13; SAP's three examples come out as on its page (details at the end).*
+
+> [!IMPORTANT]
+> **🏭 In production**
+> - **Count pages, not files.** Take a real month of documents and look at their page counts. Files over 3 pages count more than once.
+> - **Watch the tier boundaries.** Every block takes one rate, so 301 blocks (EUR 5,117) cost less than 300 (EUR 6,000), and 601 (EUR 8,414) less than 600 (EUR 10,200).
+> - **Send only the pages you need.** If the data always sits on known pages and the rest is terms and conditions, sending just those pages cuts the count.
+> - **Price for the customer's commercial model.** Pay-as-you-go and SAP BTPEA rates differ.
+>
+> *Added by Claude*
+
+## 2.7 Added by Claude, not from the sources
 
 - **Quote checklist** (the 🏭 box in 2.3): the plan has more than one metric, so a "price per document" alone understates premium.
 - **SKUs are the shared language with purchasing.** SAP's price lists and order documents name a service by its SKU (material number), not by either plan name. Give both the plan name and the SKU when you talk to procurement.
 - **Pilot on the free plan, not on production.** Upgrades can't be undone, and the free plan already has generative AI and instant learning. Try features there before you update a productive instance.
 
-## 2.7 Interview corner
+## 2.8 Interview corner
 
 **What interviewers listen for:** you map the product names to the cockpit names without hesitating, you know premium has three metrics, and you send people to Discovery Center for prices.
 
@@ -279,6 +376,15 @@ False
 
 </details>
 
+<details class="qa"><summary>11. A customer will send 5,000 six-page contracts a month on the base edition. What will the document blocks cost?</summary>
+
+- Read as written, each file is 4 documents: 20,000 documents, 200 blocks, EUR 4,000 a month at the SAP BTPEA rate
+- Read as "1 document = 3 pages", each file is 2 documents: 100 blocks, EUR 2,000
+- The page rule doubles or halves the estimate, so get SAP to confirm it first
+- *Stronger answer:* add the compute hours, use the rate for the customer's commercial model, and check whether only some pages need extracting
+
+</details>
+
 > [!TIP]
 > **🧩 Design question**
 > A customer will process 20,000 invoices a month with 15 reviewers, and is choosing between the premium and the embedded edition. Which numbers do you collect, where do you price them, and how do you present the comparison?
@@ -301,6 +407,8 @@ False
 
 Upgrades, one way only: `free` → base, premium or embedded · base → premium or embedded · premium → embedded
 
+Base document blocks: a document is at most 3 pages · 1 block = 100 documents · EUR per block per month 20 (1–300), 17 (301–600), 14 (601 and more); pay-as-you-go 26, 22.10, 18.20 (9 Dec 2026) · the month's total picks one rate for every block.
+
 Metrics by UI: base → basic UI and REST · premium → document blocks for both UIs, requests and users for the workspace · embedded → requests and users for the workspace. Estimate with SAP's Service Estimator and AI Estimator.
 
 ## Recap
@@ -311,6 +419,7 @@ Metrics by UI: base → basic UI and REST · premium → document blocks for bot
 - Prices are in Discovery Center; contract terms are in the Service Description Guide and the AI Services List.
 - Free and trial give the full basic UI, generative AI included, for 50 pages per tenant in a rolling 30 days. The paid base edition has no generative AI or instant learning.
 - Upgrades go one way, by updating the service instance.
+- Base edition documents are at most 3 pages each, billed in blocks of 100. The month's total picks one rate for every block. SAP's wording on longer files reads two ways.
 
 ## Practice
 
@@ -318,6 +427,7 @@ Metrics by UI: base → basic UI and REST · premium → document blocks for bot
 2. Add a function `plans_with(metric)` that lists the plans metered by a given metric. Try `"users"`.
 3. Open the Discovery Center page for SAP Document AI and note today's price for one premium metric.
 4. Use `can_upgrade` to list every plan you can reach from `free`.
+5. Use `base_price` for 290 and 310 blocks. Which costs less, and why?
 
 ## How this chapter was checked
 
@@ -329,8 +439,13 @@ Metrics by UI: base → basic UI and REST · premium → document blocks for bot
 - **Source read in full (9 Dec 2026):** SAP Help, *Metering and Pricing* (DX004): which metric belongs to which plan and UI, and the two estimators. Used in 2.2 and 2.3.
 - **Run:** `can_upgrade` in 2.5, Python 3.13: `True`, then `False`, as shown. `can_upgrade("embedded_edition", "premium_edition")` also gave `False`.
 - **Review (9 Dec 2026), at your request:** every SKU re-checked against the two diagrams, the limits against DX003, and both snippets run again. Fixed: the recap's "50 pages a month" now says per tenant in a rolling 30 days, as SAP does; a second point added to interview answer 9 (from 2.2).
+- **Source read in full (9 Dec 2026):** SAP Help, *Blocks of 100 Documents for Base Edition* (DX005): the page rule, block size, tiers and three examples. Used in 2.6.1.
+- **Also checked (9 Dec 2026):** SAP Discovery Center's plan page for SAP Document AI, read in a headless browser together with its price data.
+  - Its SAP BTPEA rates match SAP Help. It gave the tier bounds (300 and 600) and the pay-as-you-go rates.
+  - "Each additional 3 pages" comes from its older *Documents in 1,000 Blocks* metric. Its current *Blocks of 100 Documents* metric points to the Service Description Guide, which was not read.
+- **Run:** the 2.6.1 snippet, Python 3.13. Output as shown. Edge checks: 300 blocks gave EUR 6,000 and 301 gave EUR 5,117; 1 to 3 pages gave 1 document under both rules; an unknown rule raised `ValueError`.
 - **Not run:** nothing in this chapter calls SAP.
-- **Not from SAP's pages:** the 🏭 box in 2.3 and section 2.6 (Added by Claude).
+- **Not from SAP's pages:** the 🏭 boxes in 2.3 and 2.6.1, and section 2.7 (Added by Claude).
 
 ## Sources and further reading
 
@@ -342,6 +457,7 @@ Metrics by UI: base → basic UI and REST · premium → document blocks for bot
 - SAP, *SAP AI Services List* (search page): https://www.sap.com/about/agreements/policies/cloud-service-specifications.html?search=ai%20services&sort=latest_desc
 - SAP Help, *Service Plans*: https://help.sap.com/docs/document-ai/sap-document-ai/service-plans (DX003)
 - SAP Help, *Metering and Pricing*: https://help.sap.com/docs/document-ai/sap-document-ai/metering-and-pricing (DX004)
+- SAP Help, *Blocks of 100 Documents for Base Edition (Basic UI and REST APIs)*: https://help.sap.com/docs/document-ai/sap-document-ai/blocks-of-100-documents-for-base-edition (DX005)
 - SAP Discovery Center, *Service Estimator*: https://discovery-center.cloud.sap/estimator/
 - SAP Discovery Center, *AI Estimator*: https://discovery-center.cloud.sap/ai-estimator-v1
 - SAP Help, *Updating Service Instances* (Cloud Foundry): https://help.sap.com/docs/service-manager/sap-service-manager/updating-service-instances?version=Cloud
