@@ -2,7 +2,9 @@
 
 *Learn the fundamentals of SAP AI Core and create your Hello, World! AI scenario.*
 
-> **How this chapter is laid out:** shared steps first (31.1–31.3), then one part per tool, each with all of that tool's steps in order: 31.5 SAP AI Launchpad, 31.6 Python: SAP AI Core SDK, 31.7 Postman. Follow the part for your tool. Steps that are the same for every tool but come midway are in 31.4; each tool part tells you when to do them.
+<!-- Postman part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
+
+> **How this chapter is laid out:** shared steps first (31.1–31.3), then one part per tool, each with all of that tool's steps in order: 31.5 SAP AI Launchpad, 31.6 Python: SAP AI Core SDK. Follow the part for your tool. Steps that are the same for every tool but come midway are in 31.4; each tool part tells you when to do them. The tutorial's Postman part is left out at your request.
 
 ## You will learn
 
@@ -18,7 +20,7 @@ If you are an SAP Developer or SAP employee, please refer to the following links
 [How to create a BTP Account (internal)](https://me.sap.com/notes/3493139)
 [SAP AI Core](https://help.sap.com/docs/sap-ai-core?version=INTERNAL&locale=en-US&state=PRODUCTION)
 If you are an external developer or a customer or a partner kindly refer to this [tutorial](https://developers.sap.com/tutorials/btp-cockpit-entitlements.html)
-- Have Postman, Python (AI Libraries) or SAP AI Launchpad set up. You can set any of these up using [this tutorial](https://developers.sap.com/tutorials/ai-core-setup.html/#)
+- Have Python (AI Libraries) or SAP AI Launchpad set up. You can set any of these up using [this tutorial](https://developers.sap.com/tutorials/ai-core-setup.html/#)
 
 ## Intro
 
@@ -588,125 +590,5 @@ for log in response.data.result:
 >Note  Although the configuration binds using the ID, not the version of the executable, checking the version is a quick way to check if the most recent version is synced or not.
 
 ---
-
-## 31.7 Postman
-
-### 31.7.1 Onboard GitHub to SAP AI Core
-
-![image](images/ai-core-helloworld/img2/postman/git.png)
-
-Use the following information as reference:
-
-1. **URL**: Paste the URL of your GitHub repository and add the suffix `/aicore-pipelines`.
-
-2. **Username**: Your GitHub username.
-
-3. **Password**: Paste your GitHub **Personal Access Token**, generated in the previous step.
-
-You will see your GitHub onboarding completed in a few seconds. In the next steps you will learn how to enable auto syncing of workflows from GitHub.
-
-![image](images/ai-core-helloworld/img/finish_onboard.png)
-
-> **CAUTION** These onboarding steps only store credentials to access the specified SAP AI Core instance within your GitHub account. Therefore, this **Completed** status does not guarantee that your SAP AI Core is able to access a given file, in your GitHub repository. If you need to debug this, follow the steps of application creation and debugging.
-
-### 31.7.2 Create an application to sync workflows with SAP AI Core
-
-![image](images/ai-core-helloworld/img2/postman/app.png)
-
-Use the following information for reference:
-
-1. **Application Name**: An identifier of your choice. `learning-scenarios-app` is used as an example of best practice in this tutorial because it is a descriptive name.
-
-2. **Repository URL**: Your GitHub account URL and repository suffix. This helps you select the credentials to access the repository.
-
-3. **Path**: The folder in your GitHub where your workflow is located. For this tutorial it is `LearningScenarios`.
-
-4. **Revision**: The is the unique ID of your GitHub commit. Set this to `HEAD` to have it automatically refer to the latest commit.
-
-> **IMPORTANT** Not all the files from your GitHub repository will be synced. Only the files present in the path mentioned in **Path in Repository** will be searched for YAML files and synced with SAP AI Core, excluding subfolders. This means that to sync different folders and subfolders of your GitHub in your production system, you are required to create multiple applications. Your path entry should have the format: `path/to/folder`.
-
-### 31.7.3 Check for errors
-
-![image](images/ai-core-helloworld/img2/postman/status.png)
-
-> **Note:** The application automatically actively syncs with your GitHub repository at intervals of ~3 minutes.
-
-If there are any errors in the syntax of your executable then this application status will report `message` with the error in the code output.
-
-Most common errors likely to occur are:
-
-| Message | Meaning |
-| --- | --- |
-| Unable to resolve ... to a commit SHA | This means the value of **Revision** used while creating application is unreachable.
-| repository not found | Your GitHub Repository linked with your application is not found.
-
-Please refer the [Troubleshooting guide](https://help.sap.com/docs/AI_CORE/2d6c5984063c40a59eda62f4a9135bee/7f1e35be58fb4f909e43d44d994ab77d.html?locale=en-US) if encounter them.
-
-### 31.7.4 Check your scenario
-
-Click **Collections** > **Get list of scenarios** and **Send**.
-
-![image](images/ai-core-helloworld/img2/postman/scenario.png)
-
-> **CAUTION** You are required to specify the value of key `AI-Resource-Group` in the **HEADER** when using any of the endpoints or  folders containing `lm`, otherwise, you can use `default` for this tutorial. Where a header is not specified, the header `default` is assumed, however you can override ´this by adding `AI-Resource-Group` to the header value.
->
-> ![image](images/ai-core-helloworld/img2/postman/lm.png)
-
-List the executables in that scenario ID by clicking **Get list of executables**, specifying your scenario ID and pressing **Send**.
-
-![image](images/ai-core-helloworld/img2/postman/exec.png)
-
-### 31.7.5 Run executable
-
-To create a configuration, select the workflow for execution.
-
-![image](images/ai-core-helloworld/img2/postman/config.png)
-
- The response contains an `id` field. This is your configuration ID, you need to copy this ID.
-
-> **CAUTION** When using the original API collection (downloaded from SAP API Business Hub) you might find that ` "value": "...schema...` is entered automatically. For example:
->
-> ![image](images/ai-core-helloworld/img2/postman/error.png)
->
-> If this is the case, the value needs to be changed manually by the user. For this specific case, you should enter your `executableID` as determined in the previous step. If this occurs outside of this tutorial, or for other endpoints that you do not know the value for, you should refer to the API specification for SAP AI Core in the [SAP AI Business Hub](https://api.sap.com/api/AI_CORE_API/resource)
-
-To start the execution, click through **executions** > **POST Trigger execution**, and paste your configuration ID into the body. Click send, and as before,  copy the `id` returned in the response. This is your execution ID.
-
-![image](images/ai-core-helloworld/img2/postman/exec1.png)
-
-To query the status using the execution, click **executions** > **Get information about a specific execution**. Copy the execution ID into the **Params**, and click **Send**.  As executables take time to run, click on the **Send** button again to see the latest information. Thirty second intervals are recommended, until the `status: COMPLETED` response is received.
-
-![image](images/ai-core-helloworld/img2/postman/exec2.png)
-
-Click **Get logs of specific execution**, copy the execution ID into the **Params** and click **Send**. Observe the output `Hello from SAP AI Core`.
-
-![image](images/ai-core-helloworld/img2/postman/exec3.png)
-
-> #### Why not directly create an execution ?
-> An execution is just an instance of the configuration running. The configuration is set of binding information between your workflow and datasets. In this tutorial you are just using the workflow information in the configuration.
-
-### 31.7.6 Update your workflow
-
-Same for every tool: do **31.4.1 Update your workflow** in 31.4 above, then continue with the next step.
-
-### 31.7.7 Create new execution
-
-Check your executable within the scenario. You should observe the version `2.0`. If not wait for at least 3 minutes for SAP AI Core to sync it.
-
-![image](images/ai-core-helloworld/img2/postman/vupdate.png)
-
-Start a new execution. Use the same configuration ID used before.
-
-![image](images/ai-core-helloworld/img2/postman/exec4.png)
-
-Query status of this new execution ID. Wait for it to complete.
-
-Get the log of your new execution. You will observe the message that you updated in your workflow.
-
-![image](images/ai-core-helloworld/img2/postman/final.png)
-
-!![image]
-
->Note  Although the configuration binds using the ID, not the version of the executable, checking the version is a quick way to check if the most recent version is synced or not.
 
 Previous: [Tutorial: Add Prior Labs TabPFN-3.5 Plus on SAP AI Core to your AI Agent](tutorial-ai-core-prior-labs-langgraph.md) · Next: [Tutorial: Build a House Price Predictor with SAP AI Core](tutorial-ai-core-code.md)

@@ -2,15 +2,16 @@
 
 *In this tutorial, you will learn how to use SAP RPT-1 — SAP's Relational Pretrained Transformer — to run regression and classification predictions on structured business data*
 
-> **How this chapter is laid out:** shared steps first (28.1–28.3), then one part per tool, each with all of that tool's steps in order: 28.4 SAP AI Launchpad, 28.5 Python SDK, 28.6 JavaScript SDK, 28.7 Bruno. Follow the part for your tool.
+<!-- JavaScript SDK and Bruno parts removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
+
+> **How this chapter is laid out:** shared steps first (28.1–28.3), then one part per tool, each with all of that tool's steps in order: 28.4 SAP AI Launchpad, 28.5 Python SDK. Follow the part for your tool. The tutorial's JavaScript SDK and Bruno parts are left out at your request.
 
 ## You Will Learn
 
 - What SAP RPT-1 is, how it works, and when to use it
-- How to deploy SAP RPT-1 using SAP AI Launchpad, Python SDK, and Bruno
+- How to deploy SAP RPT-1 using SAP AI Launchpad and the Python SDK
 - How to prepare your dataset and run regression and classification predictions simultaneously in a single API call
 - How to run predictions programmatically using the Python SDK (`sap-ai-sdk-gen`)
-- How to authenticate, build the request payload, and call the RPT-1 predict endpoint using Bruno REST API
 
 ## Prerequisites
 
@@ -32,11 +33,7 @@
 7. **AI Launchpad Setup Guide**
    Step-by-step guide to set up AI Launchpad:
    [AI Launchpad Tutorial](https://developers.sap.com/tutorials/ai-launchpad-provisioning.html)
-8. **Bruno API Client**
-   Download Bruno from [usebruno.com/downloads](https://www.usebruno.com/downloads)
-9. **SAP RPT-1 Sample Collection**
-   Clone the official SAP RPT-1 Bruno collection from [https://github.com/SAP-samples/aicore-genai-samples/tree/main/genai-sample-apps](https://github.com/SAP-samples/aicore-genai-samples/tree/main/genai-sample-apps/sap-rpt-tutorials)
-10. **Get Service Key**
+8. **Get Service Key**
   To obtain your service key:
     - Navigate to your BTP subaccount overview page.
     - Navigate to your BTP service instance page and Click on the SAP AI Core instance to view the service key details.
@@ -89,7 +86,7 @@ SAP RPT-1 is available in three variants:
 - Classification supports up to 256 classes (`sap-rpt-1-small`) or 1023 classes (`sap-rpt-1-large`)
 - Does not produce natural language explanations — pair with an LLM via Orchestration if narrative output is needed
 
-By the end of this tutorial, you will have run your first regression and classification predictions using all four access methods: **SAP AI Launchpad**, **Python SDK**, **Javascript SDK** and **Bruno (REST API)**. 
+By the end of this tutorial, you will have run your first regression and classification predictions using both access methods: **SAP AI Launchpad** and the **Python SDK**. 
 
 > ⚠️ **Beta notice:** The `@sap-ai-sdk/rpt` package is experimental and subject to change. Do not use in production.
 
@@ -135,18 +132,17 @@ TXN C18O8PW7      Small Business   Education   Europe           GBP         1276
 
 ## 28.2 Companion Notebooks
 
-This tutorial is accompanied by two Jupyter notebooks that provide a complete, executable version of all prediction steps covered in the Python SDK and JavaScript SDK sections. Download them from the tutorial's GitHub repository before starting the hands-on sections.
+This tutorial is accompanied by a Jupyter notebook that provides a complete, executable version of all prediction steps covered in the Python SDK section. Download it from the tutorial's GitHub repository before starting the hands-on sections.
 
 | Notebook | SDK | Runtime | Download |
 |---|---|---|---|
 | `rpt1_python_sdk.ipynb` | Python (`sap-ai-sdk-gen`) | Jupyter  | [Download from GitHub](#) |
-| `rpt1_javascript_sdk.ipynb` | JavaScript (`@sap-ai-sdk/rpt`) | Deno Jupyter Kernel | [Download from GitHub](#) |
 
-> **Note:** Replace the `#` placeholders above with the actual GitHub repository links once the notebooks are published. Each notebook follows the same step sequence as the corresponding section in this tutorial — credentials setup, dataset loading, context/prediction row split, model call, result parsing, and CSV export.
+> **Note:** Replace the `#` placeholder above with the actual GitHub repository link once the notebook is published. The notebook follows the same step sequence as the Python SDK section in this tutorial — credentials setup, dataset loading, context/prediction row split, model call, result parsing, and CSV export.
 
 ## 28.3 Prepare the Parquet File
 
-This step is run **once** before using any of the prediction methods. The same `payment_transactions.parquet` file is shared across Python SDK (advanced), JavaScript SDK, and Bruno — no need to create it separately for each method.
+This step is run **once**, before you call the `/predict_parquet` endpoint. The Python SDK steps in 28.5 read the Excel file directly and do not need it.
 
 Run the following Python script from your project folder:
 
@@ -168,7 +164,7 @@ print("Parquet file generated successfully!")
 
 **Requirements:** `pip install pandas pyarrow openpyxl`
 
-> **Why Parquet?** Parquet preserves column data types natively and is significantly more compact than CSV for large datasets. It is the required format for the `/predict_parquet` endpoint used by the JavaScript SDK and Bruno.
+> **Why Parquet?** Parquet preserves column data types natively and is significantly more compact than CSV for large datasets. It is the required format for the `/predict_parquet` endpoint.
 
 > **Row ordering rule:** Context rows must appear **before** `[PREDICT]` rows. The script validates this and warns if the ordering is incorrect.
 
@@ -193,7 +189,7 @@ Search for `sap-rpt-1` in the Model Library. You will see the commercial variant
 
 Select the variant you want to deploy.
 
-> **Already have a running deployment?** Skip Steps 3 and 4. Copy the existing Deployment ID from SAP AI Launchpad (Deployments tab, status must be Running) and use it directly in the Python SDK, JavaScript SDK, and Bruno sections.
+> **Already have a running deployment?** Skip Steps 3 and 4. Copy the existing Deployment ID from SAP AI Launchpad (Deployments tab, status must be Running) and use it directly in the Python SDK section.
 
 **Step 3: Deploy the Model.**
 
@@ -207,7 +203,7 @@ Monitor the **Deployment Status** page — wait until the status changes to **Ru
 
 **Step 4: Copy the Deployment ID.**
 
-Once the deployment status shows **Running**, open the deployment details and copy the **Deployment ID** (a string such as `da6094b22ee53449`). Keep this value — you will need it in the Python SDK and Bruno sections.
+Once the deployment status shows **Running**, open the deployment details and copy the **Deployment ID** (a string such as `da6094b22ee53449`). Keep this value — you will need it in the Python SDK section.
 
 ![img](images/ai-core-genaihub-sap-rpt-model-usage/img/deployment_url.png)
 
@@ -220,7 +216,7 @@ With the deployment running and credentials configured, you are now ready to sen
 
 SAP AI Launchpad does not currently provide a direct UI for sending RPT-1 predict payloads.
 
-For production prediction calls, use the **Python SDK**, **Javascript SDK** or **Bruno** methods described in the tabs below.
+For production prediction calls, use the **Python SDK** method described in 28.5.
 
 ---
 
@@ -478,671 +474,7 @@ Ensure your RPT-1 deployment status is **Running** in AI Launchpad before execut
 
 ---
 
-## 28.6 JavaScript SDK
-
-### 28.6.1 Deploy SAP RPT-1
-
-You can create a configuration and deployment programmatically using `@sap-ai-sdk/ai-api`.
-
-> **Already have a running deployment?** Skip Steps 3 and 4. Add the existing Deployment ID directly into the `AICORE_SERVICE_KEY` JSON in your `.env` file as `"deploymentId": "<YOUR_DEPLOYMENT_ID>"` and proceed to the Run Predictions section.
-
-**Step 1: Install dependencies.**
-
-```bash
-npm install @sap-ai-sdk/rpt @sap-ai-sdk/ai-api dotenv xlsx
-```
-
-**Step 2: Load credentials from the `.env` file.**
-
-Create a `.env` file in your project folder with the full `creds.json` content as `AICORE_SERVICE_KEY`:
-
-```
-AICORE_SERVICE_KEY={"serviceurls":{"AI_API_URL":<AI_API_URL>},"clientid":<CLIENT_ID>,"clientsecret":<CLIENT_SECRET>,"url":"<AUTH_URL>","resourcegroup":<RESOURCE_GROUP>,"deploymentId":<DEPLOYMENT_ID>}
-```
-
-> **Note:** Leave `deploymentId` empty for now — it will be filled in after Step 4. Generate the single-line value in the terminal:
-
-```typescript
-import dotenv from 'npm:dotenv';
-dotenv.config();
-
-const serviceKey     = JSON.parse(process.env.AICORE_SERVICE_KEY!);
-const RESOURCE_GROUP = serviceKey.resourcegroup;
-
-console.log('Credentials loaded');
-console.log('AI API URL     :', serviceKey.serviceurls.AI_API_URL);
-console.log('Resource Group :', RESOURCE_GROUP);
-```
-
-> ⚠️ **Beta notice:** The `@sap-ai-sdk/rpt` package is experimental and subject to change. Do not use in production.
-
-**Step 3: Create a configuration for RPT-1.**
-
-```typescript
-import { ConfigurationApi } from 'npm:@sap-ai-sdk/ai-api';
-
-async function createRptConfiguration() {
-  try {
-    const response = await ConfigurationApi
-      .configurationCreate(
-        {
-          name        : 'sap-rpt-1-small',
-          executableId: 'aicore-sap',
-          scenarioId  : 'foundation-models'
-        },
-        { 'AI-Resource-Group': RESOURCE_GROUP }
-      ).execute();
-    return response;
-  } catch (error: any) {
-    console.error('Configuration creation failed:', error.stack);
-  }
-}
-
-const configuration = await createRptConfiguration();
-console.log(configuration?.message);
-console.log('Configuration ID:', configuration?.id);
-```
-
-> **Note:** `executableId: 'aicore-sap'` is the fixed value for SAP-hosted models. `scenarioId: 'foundation-models'` is the fixed scenario for foundation models on SAP AI Core. To use the large model, change the `name` to `sap-rpt-1-large`.
-
-**Step 4: Create the deployment and wait until Running.**
-
-```typescript
-import { DeploymentApi } from 'npm:@sap-ai-sdk/ai-api';
-import type { AiDeploymentCreationResponse } from 'npm:@sap-ai-sdk/ai-api';
-
-async function createRptDeployment() {
-  const configurationId = configuration!.id;
-  try {
-    const response = await DeploymentApi
-      .deploymentCreate(
-        { configurationId },
-        { 'AI-Resource-Group': RESOURCE_GROUP }
-      ).execute();
-    return response;
-  } catch (error: any) {
-    console.error('Deployment creation failed:', error.stack);
-  }
-}
-
-const deployment = await createRptDeployment();
-console.log(deployment?.message);
-console.log('Deployment ID:', deployment?.id);
-```
-
-> **Important:** A new deployment takes a few minutes to become ready. Monitor the deployment status in SAP AI Launchpad under **Deployments** and wait until the status shows **Running** before running prediction steps.
-> Once Running, copy the Deployment ID and update your `.env` file — add `"deploymentId": "<COPIED_ID>"` inside the `AICORE_SERVICE_KEY` JSON value.
-
-### 28.6.2 Run Predictions Using SAP RPT-1
-
-With the deployment running and credentials configured, you are now ready to send prediction requests.
-
-> ⚠️ **Beta notice:** The `@sap-ai-sdk/rpt` package is experimental and subject to change. Do not use in production environments.
-
-**Step 1: Load credentials from the `.env` file.**
-
-```javascript
-import dotenv from 'npm:dotenv';
-dotenv.config();
-
-const serviceKey     = JSON.parse(process.env.AICORE_SERVICE_KEY!);
-const RESOURCE_GROUP = serviceKey.resourcegroup;
-const DEPLOYMENT_ID  = serviceKey.deploymentId;
-
-console.log('✅ Credentials loaded');
-console.log('Resource Group :', RESOURCE_GROUP);
-console.log('Deployment ID  :', DEPLOYMENT_ID);
-```
-
-**Step 2: Initialise the RPT client.**
-
-```javascript
-import { RptClient } from 'npm:@sap-ai-sdk/rpt';
-
-const client = new RptClient({
-  modelName    : 'sap-rpt-1-small',
-  resourceGroup: RESOURCE_GROUP
-});
-
-console.log('✅ RPT client initialised');
-```
-
-**Step 3: Load the dataset from the local Excel file.**
-
-```javascript
-import * as XLSX from 'npm:xlsx';
-
-// Configuration — mirrors the Python notebook constants exactly
-const INDEX_COLUMN  = 'Transaction ID';
-const TARGET_REG    = 'Days Late';     
-const TARGET_CLS    = 'Risk Score';    
-const PREDICT_TOKEN = '[PREDICT]';
-
-// Load the Excel file
-const fileBuffer = await Deno.readFile('payment-delay-data.xlsx');
-const workbook   = XLSX.read(fileBuffer, { type: 'buffer' });
-
-// Read the first sheet as an array of row objects
-const sheetName = workbook.SheetNames[0];
-const worksheet = workbook.Sheets[sheetName];
-const allRows   = XLSX.utils.sheet_to_json<Record<string, string>>(worksheet, {
-  raw: false,   
-  defval: ''    
-});
-
-console.log(`✅ Dataset loaded from sheet: "${sheetName}"`);
-console.log(`   Total rows   : ${allRows.length}`);
-console.log(`   Columns      : ${Object.keys(allRows[0]).join(', ')}`);
-console.log('\nSample row (first record):');
-console.log(JSON.stringify(allRows[0], null, 2));
-```
-
-**Step 4: Separate context rows from prediction rows.**
-
-```javascript
-// Context rows: both targets have known (non-PREDICT, non-empty) values
-const contextRows = allRows.filter(row =>
-  row[TARGET_REG] !== PREDICT_TOKEN && row[TARGET_REG] !== '' &&
-  row[TARGET_CLS] !== PREDICT_TOKEN && row[TARGET_CLS] !== ''
-);
-
-// Prediction rows: either target contains [PREDICT]
-const predictRows = allRows.filter(row =>
-  row[TARGET_REG] === PREDICT_TOKEN ||
-  row[TARGET_CLS] === PREDICT_TOKEN
-);
-
-console.log(`✅ Row split complete:`);
-console.log(`   Context rows  (model learns from these) : ${contextRows.length}`);
-console.log(`   Prediction rows (model fills these in)  : ${predictRows.length}`);
-
-// Preview a prediction row
-console.log('\nSample prediction row:');
-console.log(JSON.stringify(predictRows[0], null, 2));
-
-// Concatenate Context rows FIRST, prediction rows SECOND — required ordering
-const rows = [...contextRows, ...predictRows];
-
-console.log(`✅ Combined rows array built:`);
-console.log(`   Total rows  : ${rows.length}`);
-console.log(`   First row   : context (${rows[0][INDEX_COLUMN]})`);
-console.log(`   Last row    : prediction (${rows[rows.length - 1][INDEX_COLUMN]})`);
-```
-
-**Step 5: Call RPT-1 using `predictWithoutSchema()` — core method.**
-
-Both `Days Late` (regression) and `Risk Score` (classification) are predicted in a single API call 
-
-```javascript
-console.log(`Sending ${predictRows.length} prediction rows with ${contextRows.length} context rows...`);
-console.log('Calling RPT-1 model...');
-
-const response = await client.predictWithoutSchema({
-  prediction_config: {
-    target_columns: [
-      {
-        name: TARGET_REG,
-        task_type: 'regression',
-        prediction_placeholder: PREDICT_TOKEN
-      },
-      {
-        name: TARGET_CLS,
-        task_type: 'classification',
-        prediction_placeholder: PREDICT_TOKEN
-      }
-    ]
-  },
-  index_column: INDEX_COLUMN,
-  rows
-});
-
-console.log(`\n✅ Predictions received: ${response.predictions.length}`);
-console.log('Metadata:', JSON.stringify(response.metadata, null, 2));
-```
-
-**Step 6: Parse and display the results.**
-
-```javascript
-// Parse predictions into a flat results array
-const results = response.predictions.map(pred => ({
-  [INDEX_COLUMN]           : pred[INDEX_COLUMN],
-  'Predicted Days Late'    : pred[TARGET_REG]?.[0]?.prediction ?? null,
-  'Predicted Risk Score'   : pred[TARGET_CLS]?.[0]?.prediction ?? null,
-  'Risk Score Confidence'  : pred[TARGET_CLS]?.[0]?.confidence != null
-    ? Number(pred[TARGET_CLS][0].confidence).toFixed(4)
-    : null
-}));
-
-// Display as a table in the notebook
-console.log('\n=== RPT-1 Prediction Results ===\n');
-console.table(results);
-
-// Also print a text table for easy reading
-console.log('\nDetailed output:');
-results.forEach(r => {
-  console.log(
-    `${r[INDEX_COLUMN].padEnd(20)} | ` +
-    `Days Late: ${String(r['Predicted Days Late']).padEnd(10)} | ` +
-    `Risk Score: ${String(r['Predicted Risk Score']).padEnd(10)} | ` +
-    `Confidence: ${r['Risk Score Confidence']}`
-  );
-});
-```
-
-> **Reading the response:**
-> - **Regression** (`Days Late`) — `.prediction` returns the numeric value directly. No confidence score for regression.
-> - **Classification** (`Risk Score`) — `.prediction` returns the category label. `.confidence` is a score between 0 and 1.
-
-**Step 7: Export results to CSV.**
-
-```javascript
-// Export results to CSV using the xlsx package's CSV utilities
-const exportSheet = XLSX.utils.json_to_sheet(results);
-const csvOutput   = XLSX.utils.sheet_to_csv(exportSheet);
-
-await Deno.writeTextFile('rpt1_predictions.csv', csvOutput);
-
-console.log(`✅ Results exported to rpt1_predictions.csv (${results.length} rows)`);
-console.log('\nCSV preview (first 5 lines):');
-console.log(csvOutput.split('\n').slice(0, 6).join('\n'));
-```
-
----
-
-**Advanced — `predictWithSchema()`: explicit column schema**
-
-Use when column types are known. Declaring schema `as const` enables TypeScript type inference and IDE autocompletion via `PredictionData<typeof schema>`.
-
-```javascript
-import type { PredictionData } from 'npm:@sap-ai-sdk/rpt';
-
-// Define the explicit schema for the payment transactions dataset
-// Use 'as const' to enable TypeScript type inference for PredictionData<typeof schema>
-const schema = [
-  { name: 'Transaction ID',      dtype: 'string'  },
-  { name: 'Customer ID',         dtype: 'string'  },  // identifier — keep as string
-  { name: 'Customer Type',       dtype: 'string'  },
-  { name: 'Industry',            dtype: 'string'  },
-  { name: 'Region',              dtype: 'string'  },
-  { name: 'Currency',            dtype: 'string'  },
-  { name: 'Invoice Amount',      dtype: 'numeric' },
-  { name: 'Due Days',            dtype: 'numeric' },
-  { name: 'Credit Limit',        dtype: 'numeric' },
-  { name: 'Outstanding',         dtype: 'numeric' },
-  { name: 'Credit Usage',        dtype: 'numeric' },
-  { name: 'Relationship Years',  dtype: 'numeric' },
-  { name: 'Previous Delays',     dtype: 'numeric' },
-  { name: 'Avg Days Late',       dtype: 'numeric' },
-  { name: 'Payment Method',      dtype: 'string'  },
-  { name: 'Economic Indicator',  dtype: 'numeric' },
-  { name: 'Quarter',             dtype: 'string'  },
-  { name: 'Contact Attempts',    dtype: 'numeric' },
-  { name: 'Has Dispute',         dtype: 'string'  },
-  { name: 'Dispute Amount',      dtype: 'numeric' },
-  { name: 'Days Late',           dtype: 'string'  },  // target — string to preserve [PREDICT]
-  { name: 'Risk Score',          dtype: 'string'  }   // target — string to preserve [PREDICT]
-] as const;
-
-// Typed prediction data — TypeScript infers valid column names from schema
-const predictionData: PredictionData<typeof schema> = {
-  prediction_config: {
-    target_columns: [
-      {
-        name: TARGET_REG,
-        task_type: 'regression',
-        prediction_placeholder: PREDICT_TOKEN
-      },
-      {
-        name: TARGET_CLS,
-        task_type: 'classification',
-        prediction_placeholder: PREDICT_TOKEN
-      }
-    ]
-  },
-  index_column: INDEX_COLUMN,
-  rows   // same combined rows array from Step 5
-};
-
-console.log('Calling RPT-1 with explicit schema...');
-
-const schemaResponse = await client.predictWithSchema(schema, predictionData);
-
-console.log(`\n✅ Predictions received (with schema): ${schemaResponse.predictions.length}`);
-
-// Parse and display results
-const schemaResults = schemaResponse.predictions.map(pred => ({
-  [INDEX_COLUMN]           : pred[INDEX_COLUMN],
-  'Predicted Days Late'    : pred[TARGET_REG]?.[0]?.prediction ?? null,
-  'Predicted Risk Score'   : pred[TARGET_CLS]?.[0]?.prediction ?? null,
-  'Risk Score Confidence'  : pred[TARGET_CLS]?.[0]?.confidence != null
-    ? Number(pred[TARGET_CLS][0].confidence).toFixed(4)
-    : null
-}));
-
-console.log('\n=== Results (predictWithSchema) ===\n');
-console.table(schemaResults);
-```
-
----
-
-**Advanced — `predictParquet()`: file-based prediction**
-
-Uses the shared `payment_transactions.parquet` from the **Prepare the Parquet File** step — no re-creation needed.
-
-```javascript
-// Read payment_transactions.parquet — created once by the Python SDK notebook.
-const parquetPath = 'payment_transactions.parquet';
-
-// Verify the file exists before sending
-try {
-  const fileStat = await Deno.stat(parquetPath);
-  console.log(`Found ${parquetPath} (${fileStat.size} bytes) — ready to send.`);
-} catch {
-  throw new Error(
-    `${parquetPath} not found. Run the Python SDK notebook parquet export cell first.`
-  );
-}
-
-const parquetBuffer = await Deno.readFile(parquetPath);
-const parquetBlob   = new Blob([parquetBuffer], {
-  type: 'application/vnd.apache.parquet'
-});
-
-console.log(`Sending ${parquetPath} (${parquetBuffer.byteLength} bytes) to RPT-1...`);
-
-const parquetResponse = await client.predictParquet({
-  file: parquetBlob,
-  prediction_config: {
-    target_columns: [
-      { name: TARGET_REG, task_type: 'regression',     prediction_placeholder: PREDICT_TOKEN },
-      { name: TARGET_CLS, task_type: 'classification', prediction_placeholder: PREDICT_TOKEN }
-    ]
-  },
-  index_column: INDEX_COLUMN
-  // parse_data_types defaults to true — RPT-1 infers numeric/date types from string values
-});
-
-console.log(`\n✅ Parquet predictions received: ${parquetResponse.predictions.length}`);
-console.log('Metadata:', JSON.stringify(parquetResponse.metadata, null, 2));
-
-const parquetResults = parquetResponse.predictions.map(pred => ({
-  [INDEX_COLUMN]          : pred[INDEX_COLUMN],
-  'Predicted Days Late'   : pred[TARGET_REG]?.[0]?.prediction ?? null,
-  'Predicted Risk Score'  : pred[TARGET_CLS]?.[0]?.prediction ?? null,
-  'Risk Score Confidence' : pred[TARGET_CLS]?.[0]?.confidence != null
-    ? Number(pred[TARGET_CLS][0].confidence).toFixed(4)
-    : null
-}));
-
-console.log('\n=== Results (predictParquet) ===\n');
-console.table(parquetResults);
-```
-
-**Important Note**
-
-Ensure your RPT-1 deployment status is **Running** in AI Launchpad before running any prediction steps.
-
----
-
-## 28.7 Bruno
-
-### 28.7.1 Deploy SAP RPT-1
-
-This tutorial provides a purpose-built Bruno collection scoped entirely to the payment transaction use case — with the correct endpoint, dataset, and prediction configuration pre-filled. Download it and follow the steps below.
-
-**Step 1: Download Bruno and the tutorial collection.**
-
-1. Download and install Bruno from [usebruno.com/downloads](https://www.usebruno.com/downloads)
-2. Download the tutorial Bruno collection from github link: ([SAP RPT-1 — Payment Transactions](GITHUB REPOSITORY TO BE PROVIDED ))
-3. Extract the zip file to a local folder of your choice
-4. In Bruno, click **Open Collection** and navigate to the extracted `SAP RPT-1 — Payment Transactions/` folder to load the collection
-
-The collection contains four requests at the root level, executed in this sequence:
-
-| Seq | Request | Purpose |
-|---|---|---|
-| 1 | `get_token` | Fetch OAuth token — auto-saves to `bearerToken` |
-| 2 | `create_configuration` | Create RPT-1 model configuration — auto-saves `configurationId` |
-| 3 | `create_deployment` | Deploy the model — auto-saves `deploymentId` |
-| 4 | `predict_parquet` | Send parquet file and receive predictions |
-
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/br_collc.png)
-
-The collection contains the following structure:
-
-```
-SAP RPT-1 — Payment Transactions/
-├── bruno.json                               ← Collection metadata
-├── get_token.bru                            ← Step 1: Fetch OAuth token
-├── create_configuration.bru                 ← Step 2: Create RPT-1 configuration
-├── create_deployment.bru                    ← Step 3: Create deployment
-├── predict_parquet.bru                      ← Step 4: Run predictions
-├── environments/
-│   └── sap-rpt-1-payment-transactions.json ← Environment variables template
-└── data/
-    ├── generate_parquet.py                  ← Run once to create the parquet file
-    └── payment_transactions.parquet         ← Dataset (generate before first run)
-```
-
-> **Note:** All `.bru` request files are placed at the collection root level. Bruno requires request files to be either at the root or inside a folder that contains a `folder.bru` descriptor file. Placing them at the root is the simplest approach and ensures all requests are visible immediately when you open the collection.
-
-**Step 2: Configure the environment variables.**
-
-In Bruno, click **No Environment** in the top right and select **Configure**.
-
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/bruno_no_env.png)
-
-Select **sap-rpt-1-payment-transactions** from the environment list. Fill in the following values — all sourced from your `creds.json` service key file and SAP AI Launchpad:
-
-| Variable | Source | Example value |
-|---|---|---|
-| `baseUrl` | `serviceurls.AI_API_URL` from `creds.json` | `https://api.ai.prod.eu-central-1.aws.ml.hana.ondemand.com` |
-| `authUrl` | `url` from `creds.json` + `/oauth/token` | `https://<subdomain>.authentication.eu10.hana.ondemand.com/oauth/token` |
-| `clientId` | `clientid` from `creds.json` | `sb-abc123...` |
-| `clientSecret` | `clientsecret` from `creds.json` | *(paste value — stored as secret)* |
-| `resourceGroup` | Your AI Core resource group | `default` |
-| `configurationId` | Auto-filled after running `create_configuration` | *(auto-filled by post-response script)* |
-| `deploymentId` | Auto-filled after running `create_deployment` | *(auto-filled by post-response script)* |
-
-> **Important:** `baseUrl` and `authUrl` must be updated from their placeholder values before running any request. `baseUrl` is the raw AI API URL — do **not** append `/v2` here; the request files handle the path themselves. `authUrl` must end with `/oauth/token`.
-
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/bruno_env_vars.png)
-
-Click **Save** and select the environment from the **No Environment** dropdown.
-
-**Step 3: Generate an OAuth token.**
-
-Open the **get_token** request from the collection root and click **Send**.
-
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/bruno_get_token.png)
-
-This sends a `POST` request to your `authUrl` with `grant_type=client_credentials`. A post-response script automatically writes the returned `access_token` into the `bearerToken` environment variable — no manual copy-paste required.
-
-> **Note:** If you receive a `401 Unauthorized` error at any later step, re-run the **get_token** request to refresh the token. Tokens expire after a fixed period.
-
-**Step 4: Create the RPT-1 configuration.**
-
-Open the **create_configuration** request and click **Send**.
-
-This sends a `POST` to `{{baseUrl}}/v2/lm/configurations` with the following body:
-
-```json
-{
-  "name": "sap-rpt-1-small",
-  "executableId": "aicore-sap",
-  "scenarioId": "foundation-models",
-  "versionId": "0.0.1",
-  "parameterBindings": [
-    { "key": "modelName",    "value": "sap-rpt-1-small" },
-    { "key": "modelVersion", "value": "latest" }
-  ],
-  "inputArtifactBindings": []
-}
-```
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/br_config.png)
-
-The post-response script automatically saves the returned `id` into the `configurationId`.
-
-> **Note:** To use the large model instead, change `modelName` value to `sap-rpt-1-large` before sending. `executableId: aicore-sap` is the fixed value for SAP-hosted models — refer to SAP Note 3437766 for verification.
-
-**Step 5: Create the deployment.**
-
-Open the **create_deployment** request and click **Send**.
-
-This sends a `POST` to `{{baseUrl}}/v2/lm/deployments` with the body:
-
-```json
-{
-  "configurationId": "{{configurationId}}"
-}
-```
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/br_deploy.png)
-
-The `configurationId` from the previous step to be filled here. The post-response script saves the returned deployment `id` into the `deploymentId` environment variable.
-
-> **Important:** A new deployment takes a few minutes to become ready. Monitor the status in SAP AI Launchpad under **Deployments** and wait until the status shows **Running** before proceeding to the predict step.
-
-### 28.7.2 Run Predictions Using SAP RPT-1
-
-With the deployment running and credentials configured, you are now ready to send prediction requests.
-
-The SAP RPT-1 Bruno collection supports two predict request types. This tutorial uses the **predict-parquet** approach — the recommended method for file-based datasets — which sends your data as a Parquet file via `multipart/form-data` alongside a JSON prediction configuration.
-
-> **Why Parquet?** Parquet is a columnar file format optimised for structured data workloads. It preserves column data types natively, is significantly smaller than CSV for large datasets, and is the format expected by the `/predict-parquet` endpoint in the SAP RPT-1 Bruno collection.
-
----
-
-**Step 1: Open the predict-parquet request in the Bruno collection.**
-
-In Bruno, navigate to the **sap-rpt-1** folder inside the imported collection. Open the request named **predict parquet**.
-
-This is a `POST` request to:
-
-```
-{{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict-parquet
-```
-
-**Headers (pre-configured in the collection):**
-
-| Header | Value |
-|---|---|
-| `Authorization` | `Bearer {{bearerToken}}` |
-| `AI-Resource-Group` | `{{resource_group}}` |
-
-> **Note:** Do **not** set `Content-Type` manually for this request. Bruno sets it automatically to `multipart/form-data` with the correct boundary when a file is attached.
-
----
-
-**Step 2: Configure the multipart/form-data body.**
-
-The `/predict-parquet` endpoint expects a `multipart/form-data` body with exactly two parts:
-
-| Part name | Type | Value |
-|---|---|---|
-| `file` | File | Your `payment_transactions.parquet` file |
-| `body` | Text (JSON) | The prediction configuration JSON |
-
-In Bruno, expand the **Body** tab and select **Multipart Form**.
-
-**Part 1 — attach the Parquet file:**
-- Field name: `file`
-- Type: `File`
-- Click **Select File** and choose your `payment_transactions.parquet`
-
-**Part 2 — add the prediction configuration:**
-- Field name: `body`
-- Type: `Text`
-- Paste the following JSON:
-
-```json
-meta {
-  name: predict_parquet
-  type: http
-  seq: 2
-}
-
-post {
-  url: {{baseUrl}}/v2/inference/deployments/{{deploymentId}}/predict_parquet
-  body: multipartForm
-  auth: none
-}
-
-headers {
-  Authorization: Bearer {{bearerToken}}
-  AI-Resource-Group: {{resourceGroup}}
-}
-
-body:multipart-form {
-  prediction_config: {"target_columns": [{"name": "Days Late","prediction_placeholder": "[PREDICT]","task_type": "regression"},{"name": "Risk Score","prediction_placeholder": "[PREDICT]","task_type": "classification"}]}
-  index_column: Transaction ID
-  parse_data_types: false
-  file: @file(./data/payment_transactions.parquet)
-}
-```
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/br_parquet_body.png)
-
-> **Payload rules:**
-> - Context rows (rows with known values) must appear **before** prediction rows (rows with `[PREDICT]`) in the Parquet file — the same row ordering rule as the JSON predict endpoint
-> - `task_type` accepts only `"regression"` or `"classification"`
-> - The `index_column` value (`Transaction ID`) must exist as a column in your Parquet file
-
-**Step 3: Run the request and read the response.**
-
-Click **Send** in Bruno. A successful `200 OK` response returns predictions in this format:
-
-```json
-{
-  "id": "199297b3-373f-4af7-8b8a-47b3b8f38108",
-  "metadata": {
-    "num_columns": 22,
-    "num_predictions": 62,
-    "num_query_rows": 31,
-    "num_rows": 500
-  },
-  "predictions": [
-    {
-      "Days Late": [
-        {
-          "confidence": null,
-          "confidence_interval": [
-            2.04,
-            39.0
-          ],
-          "prediction": 20.202856063842773
-        }
-      ],
-      "Risk Score": [
-        {
-          "confidence": 0.72,
-          "confidence_interval": null,
-          "prediction": "High"
-        }
-      ],
-      "Transaction ID": "TXN AZT67X0T"
-    }
-  "status": {
-    "code": 0,
-    "message": "ok"
-  }
-}
-```
-
-Follow the screenshot attached for reference.
-
-![img](images/ai-core-genaihub-sap-rpt-model-usage/img/bruno_parquet_result.png)
-
-> **Reading the response:**
-> - Only rows that had `[PREDICT]` in at least one target column appear in `predictions`
-> - **Regression** (`Days Late`) — `predictions[i]["Days Late"][0].prediction` returns the numeric value directly. No confidence score is returned for regression targets.
-> - **Classification** (`Risk Score`) — `predictions[i]["Risk Score"][0].prediction` returns the category label. `predictions[i]["Risk Score"][0].confidence` returns a score between 0 and 1 — higher means more certain.
-
-**Important Note**
-
-Ensure your RPT-1 deployment status is **Running** in AI Launchpad before sending the predict request. If you receive a `401 Unauthorized` error, re-run the **get_token** request to refresh your token before retrying.
-
----
-
-## 28.8 Context Row Best Practices
+## 28.6 Context Row Best Practices
 
 Regardless of which access method you use, the quality of your context rows directly affects prediction accuracy.
 
@@ -1154,7 +486,7 @@ Regardless of which access method you use, the quality of your context rows dire
 | Use recency-biased sampling for drifting data | If your data changes over time, weight sampling toward recent records |
 | Use descriptive column names | The model reads column names as semantic signals — `PAYMENT_RISK_LABEL` gives more signal than `COL_7` |
 
-## 28.9 Troubleshooting
+## 28.7 Troubleshooting
 
 | Error | Likely Cause | Fix |
 |---|---|---|
@@ -1164,25 +496,22 @@ Regardless of which access method you use, the quality of your context rows dire
 | All rows returning the same prediction | All context rows belong to one class | Ensure context rows contain examples of all possible target categories |
 | Regression predictions returning `None` | Unparseable value from model | Wrap parsing in `try/except`; check that context rows contain numeric values in the regression target column |
 
-## 28.10 Summary
+## 28.8 Summary
 
-You have now covered all four ways to work with SAP RPT-1, from the point-and-click AI Launchpad for deployment management, to the Python SDK,JavaScript SDK and Bruno REST API for full programmatic control.
+You have now covered both ways to work with SAP RPT-1: the point-and-click AI Launchpad for deployment management, and the Python SDK for full programmatic control.
 
 | What You Did | Method |
 |---|---|
 | Deployed the model and obtained a Deployment ID | SAP AI Launchpad |
-| Created configuration and deployment programmatically | Python SDK / JavaScript SDK / Bruno |
+| Created configuration and deployment programmatically | Python SDK |
 | Prepared shared Parquet file from Excel — used by all methods | Python (`pandas` + `pyarrow`) |
 | Loaded Excel and ran regression + classification in one API call | Python SDK (`sap-ai-sdk-gen`) |
-| Ran `predictWithoutSchema()`, `predictWithSchema()`, and `predictParquet()` | JavaScript SDK (`@sap-ai-sdk/rpt`, Deno) |
-| Fetched an OAuth token, built the multipart payload, and called the predict endpoint | Bruno REST API |
 
 **Useful references:**
 
 - [SAP RPT-1 Product Page](https://www.sap.com/products/artificial-intelligence/sap-rpt.html)
 - [SAP Help Portal — SAP RPT-1](https://help.sap.com/docs/sap-ai-core/generative-ai/sap-rpt-1)
 - [SAP Community — Step-by-Step Getting Started Guide](https://community.sap.com/t5/artificial-intelligence-blogs-posts/sap-rpt-1-a-step-by-step-guide-on-getting-started/ba-p/14290171)
-- [SAP Cloud SDK for AI — JavaScript RPT Documentation](https://sap.github.io/ai-sdk/docs/js/rpt)
 - [SAP-samples/sap-rpt-samples on GitHub](https://github.com/SAP-samples/sap-rpt-samples)
 - [SAP Community — Building a Hello World with AI Core](https://community.sap.com/t5/artificial-intelligence-blogs-posts/building-an-sap-rpt-1-quot-hello-world-quot-with-ai-core/ba-p/14292100)
 

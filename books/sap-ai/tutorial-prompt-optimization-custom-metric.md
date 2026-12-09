@@ -2,7 +2,9 @@
 
 *Use SAP AI Core Prompt Optimization to automatically rewrite a weak base prompt into a strict tool-calling prompt — this time creating your own custom `tool-call-accuracy` evaluation metric from code, running the full optimization pipeline, and comparing the result against the built-in `JSON_Match` metric.*
 
-> **How this chapter is laid out:** shared steps first (27.1), then one part per tool, each with all of that tool's steps in order: 27.2 Python SDK, 27.3 Bruno. Follow the part for your tool.
+<!-- Bruno part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
+
+> **How this chapter is laid out:** shared steps first (27.1), then 27.2 Python SDK with all its steps in order. The tutorial's Bruno part is left out at your request.
 
 ## Prerequisites
 
@@ -11,7 +13,6 @@
 - The models `gpt-4o:2024-08-06` and `gemini-2.5-pro:001` are available in your AI Core tenant (check **Generative AI Hub → Models**).
 - You have a **running orchestration deployment** in your tenant (required only for the live comparison in Step 9).
 - You have the BFCL v3 dataset file `BFCL_v3_parallel_multiple_10tools.json` in your working directory. This is a subset of the [Berkeley Function-Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) v3 benchmark.
-- (Optional) You have [Bruno](https://www.usebruno.com/) installed if you want to follow the REST API option blocks instead of the Python SDK.
 
 ## You will learn
 
@@ -66,9 +67,6 @@ A few SAP AI Core terms used throughout:
 |  **Golden record**          | One row of the evaluation dataset: an input question plus the *correct* expected output.
 |  **Evaluation metric**      | A registered scoring definition — built-in (like `JSON_Match`) or custom (like `tool-call-accuracy`) — that the optimizer uses to compare candidate prompts.
 |  **LLM-as-a-judge**         | An evaluation technique where another LLM reads a candidate output and scores it against a rubric, instead of relying on exact string matching.
-
-> All REST calls in the **Bruno** option blocks assume you have already set the collection variables `baseUrl` (your `AI_API_URL`, ending in `/v2`), `token` (a valid OAuth bearer token), and `resourceGroup` (your AI Core resource group). Send these headers on every request unless noted:
-> `Authorization: Bearer {{token}}`, `AI-Resource-Group: {{resourceGroup}}`, and `Content-Type: application/json`.
 
 ---
 
@@ -269,7 +267,7 @@ The Pydantic models give the prompt template a strict, typed shape (a list of `{
 
 The optimizer doesn't understand BFCL's native structure — it expects each example as a **golden record**: `{"fields": {"question": ...}, "answer": "<JSON object string>"}`. This step is the translation layer. Several helper functions handle it: a robust reader (BFCL v3 ships as concatenated JSON objects with no separators), a tool-schema normalizer (BFCL's `float`/`dict`/`any` → OpenAI's `number`/`object`/`string`), a deduplicator for same-named tools with different schemas, and a golden-record builder.
 
-This step is **local data processing** — there is no REST call, so both option blocks below run the same Python; Bruno users still need these files produced before the upload step.
+This step is **local data processing** — there is no REST call.
 
 ```python
 def read_bfcl_file(file_path: Path) -> list:
@@ -721,246 +719,7 @@ For the Tokyo question, the base prompt apologizes that it has no real-time weat
 
 ---
 
-## 27.3 Bruno
-
-### 27.3.1 Set up your environment and connect to AI Core
-
-Create a `.env` file in your working directory with the credentials from your AI Core service key:
-
-```env
-AICORE_CLIENT_ID=<your client id>
-AICORE_CLIENT_SECRET=<your client secret>
-AICORE_AUTH_URL=<your auth url>
-AICORE_BASE_URL=<your base url>
-AICORE_RESOURCE_GROUP=<your resource group>
-```
-
-The `url` in the service key maps to `AICORE_AUTH_URL`, and `serviceurls.AI_API_URL` maps to `AICORE_BASE_URL`. No S3 or AWS credentials are needed — all files are uploaded directly to AI Core's built-in dataset storage.
-
-- Follow the steps in the [Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to set up your Bruno environment, refer to the step **Set Up Your Environment and Configure Access** and proceed until generating the token.
-- Ensure the following Bruno variables are configured:
-  - `base_url` — your AI Core base URL (e.g., `https://<your-tenant>.ai.ml.hana.ondemand.com/v2`)
-  - `access_token` — Bearer token obtained after authentication
-  - `resource_group` — the resource group you are working in
-  - `orchestration_url` — the deployment URL of your **running Orchestration Service deployment** (used later for Response Formatting and the inference comparison, e.g. `https://<your-tenant>.ai.ml.hana.ondemand.com/v2/inference/deployments/<deployment_id>`)
-
-### 27.3.2 Verify and create the custom evaluation metric
-
-The built-in `JSON_Match` metric does a rigid structural comparison between the model's JSON and the golden answer. It catches gross formatting errors, but it can't tell "the model called the *wrong* tool" apart from "the model got the right tool but phrased an argument slightly differently." A **custom LLM-as-a-judge metric** solves this: a second LLM reads the candidate output alongside the golden answer and scores it against criteria you define.
-
-This tutorial uses `metric=custom`, referencing a metric named `tool-call-accuracy:1.0.0` in the `genai-optimizations` scenario. First **verify** whether it already exists, then **create** it if it doesn't.
-
-List the existing metrics to check whether `tool-call-accuracy` already exists:
-
-```
-GET {{ai_api_url}}/v2/lm/evaluationMetrics
-```
-
-Scan the `resources` array for a `name` of `tool-call-accuracy` and note its `id`. If it isn't there, create it:
-![img](images/prompt-optimization-custom-metric/img/metric_created_br.png)
-```
-POST {{ai_api_url}}/v2/lm/evaluationMetrics
-
-{
-  "scenario": "genai-optimizations",
-  "name": "tool-call-accuracy",
-  "version": "1.0.0",
-  "description": "Measures how accurately the model identifies and structures the correct tool calls",
-  "evaluationMethod": "llm-as-a-judge",
-  "metricType": "optimization",
-  "usageType": ["optimization"],
-  "includeProperties": ["prompt", "reference"],
-  "spec": {
-    "promptType": "structured",
-    "configuration": {
-      "modelConfiguration": { "name": "gemini-2.5-pro", "version": "001" },
-      "promptConfiguration": {
-        "definition": "Measures how well the model output matches the expected tool call JSON structure",
-        "evaluationTask": "Rate how accurately the response identifies and structures the correct tool calls compared to the reference",
-        "ratingRubric": [
-          { "rating": 5, "rule": "Valid JSON object with all correct tool names and arguments exactly matching the reference" },
-          { "rating": 3, "rule": "Correct tool names but some arguments missing or slightly incorrect" },
-          { "rating": 1, "rule": "Not valid JSON or completely wrong tool names and arguments" }
-        ],
-        "criteria": "Evaluate based on correct tool name identification, argument extraction accuracy, and valid JSON structure",
-        "evaluationSteps": [
-          "Check if the response is a valid JSON object",
-          "Verify the top-level keys match the expected tool names from the reference",
-          "Check each tool's arguments match the expected values",
-          "Rate based on overall accuracy of tool call extraction"
-        ],
-        "examples": [
-          {
-            "prompt": "What is the weather in Tokyo for the next 3 days in celsius?",
-            "groundingInput": "",
-            "groundingOutput": "",
-            "response": "{\"weather_forecast\": {\"location\": [\"Tokyo\"], \"days\": [3], \"units\": [\"celsius\"]}}",
-            "reference": "{\"weather_forecast\": {\"location\": [\"Tokyo\"], \"days\": [3], \"units\": [\"celsius\"]}}",
-            "rating": 5,
-            "explanation": "Perfectly valid JSON with correct tool name and all arguments matching the reference"
-          }
-        ]
-      }
-    }
-  }
-}
-```
-
-A `201` returns the new metric `id` — save it as `CUSTOM_METRIC_ID`. A `409` means it already exists; re-run the `GET` above to fetch the existing `id`.
-
-### 27.3.3 Configure the optimization parameters
-
-Define every constant the run needs. Note the difference between the **reference model** (`gpt-4o:2024-08-06`, a teacher the optimizer compares against) and the **target model** (`gemini-2.5-pro:001`, the model the final prompt is actually tuned for). The **train/test split** (25 train, 15 test) mirrors traditional ML: train samples refine candidate prompts, held-out test samples score them so the reported score reflects generalization, not memorization.
-
-There is nothing to send in this step — it only defines constants used to build later requests. In Bruno, record these as collection variables so the subsequent requests can reference them:
-
-```
-scenario            = genai-optimizations
-promptName          = bfcl-tool-base
-promptVersion       = 0.0.1
-referenceModel      = gpt-4o:2024-08-06
-targetModels        = gemini-2.5-pro:001
-targetPromptMapping = gemini-2.5-pro:001=bfcl-tool-optimized-custom:0.0.1
-customMetricId      = <paste the id returned in the previous step>
-trainDataset        = bfcl_train.json
-testDataset         = bfcl_test.json
-```
-
-### 27.3.4 Load and normalize the BFCL v3 dataset
-
-The optimizer doesn't understand BFCL's native structure — it expects each example as a **golden record**: `{"fields": {"question": ...}, "answer": "<JSON object string>"}`. This step is the translation layer. Several helper functions handle it: a robust reader (BFCL v3 ships as concatenated JSON objects with no separators), a tool-schema normalizer (BFCL's `float`/`dict`/`any` → OpenAI's `number`/`object`/`string`), a deduplicator for same-named tools with different schemas, and a golden-record builder.
-
-This step is **local data processing** — there is no REST call, so both option blocks below run the same Python; Bruno users still need these files produced before the upload step.
-
-The dataset loading, normalization, and JSON-schema building are handled entirely in the Python notebook. For Bruno, you only need the locally prepared dataset files (`bfcl_train.json`, `bfcl_test.json`, `bfcl_tools.json`, `bfcl_prompt_template.json`) ready for upload.
-
-Run the Python notebook up to the "Local files written." output before proceeding with Bruno API calls. The `bfcl_tools.json` file also serves as the source for the `tools` array and `response_format` schema used in the final comparison step.
-
-### 27.3.5 Upload the dataset files and register the artifact
-
-Serialize the four prepared objects (`bfcl_train.json`, `bfcl_test.json`, `bfcl_tools.json`, `bfcl_prompt_template.json`) to local files, upload each to the shared remote folder `default/datasets/bfcl-optimizer/`, then register that folder as a single **dataset artifact** under the `genai-optimizations` scenario. The optimizer reads all files from this artifact folder.
-
-Upload each file with a **PUT** to the dataset-file endpoint. The remote path (`default/datasets/bfcl-optimizer/<filename>`) must be URL-encoded so its slashes survive as a single path segment — for example `default%2Fdatasets%2Fbfcl-optimizer%2Fbfcl_train.json`:
-
-```
-PUT {{ai_api_url}}/v2/lm/dataset/files/default%2Fdatasets%2Fbfcl-optimizer%2Fbfcl_train.json?overwrite=true
-
-<raw contents of bfcl_train.json>
-```
-
-Repeat for `bfcl_test.json`, `bfcl_tools.json`, and `bfcl_prompt_template.json`, changing only the encoded filename at the end of the path. Then register the folder as a dataset artifact:
-
-```
-POST {{ai_api_url}}/v2/lm/artifacts
-
-{
-  "name": "bfcl-optimizer-data",
-  "kind": "dataset",
-  "url": "ai://default/datasets/bfcl-optimizer",
-  "scenario": "genai-optimizations",
-  "description": "BFCL train/test goldens, tools, and prompt template"
-}
-```
-
-Save the returned `id` as `artifactId` — it's bound as the configuration input in Step 7. 
-
-### 27.3.6 Register the base prompt template
-
-Push the deliberately minimal base prompt (system `"You are a helpful assistant."`, user `{{?question}}`) to the Prompt Registry. Starting from a weak, generic prompt gives the optimizer maximum room to add structure — JSON-only instructions, tool schemas, reasoning steps — and makes the improvement in Step 9 obvious. `{{?question}}` is a placeholder that gets replaced by the actual user question at inference time.
-
-```
-POST {{ai_api_url}}/v2/lm/promptTemplates
-
-{
-  "name": "bfcl-tool-base",
-  "version": "0.0.1",
-  "scenario": "genai-optimizations",
-  "spec": {
-    "template": [
-      { "role": "system", "content": "You are a helpful assistant." },
-      { "role": "user", "content": "{{?question}}" }
-    ]
-  }
-}
-```
-![img](images/prompt-optimization-custom-metric/img/image_prompt_br.png)
-A `2xx` registers the prompt; a `409` means it already exists and can be reused as-is.
-
-### 27.3.7 Configure, trigger, and monitor the optimization run
-
-This is the heart of the pipeline. Build a **configuration** from the parameters (base prompt reference, models, dataset filenames, and — crucially — the `customMetricId`), create an **execution** from it, then poll until the execution reaches a terminal state.
-
-The metric parameters are **mutually exclusive**: supply exactly one of `customMetricId`, `optimizationMetric`, or field-evaluation metrics. Because `metric == "custom"` here, you pass `customMetricId`.
-
-Create the configuration. The metric block is mutually exclusive — include `customMetricId` **or** `optimizationMetric`, not both:
-
-```
-POST {{ai_api_url}}/v2/lm/configurations
-
-{
-  "name": "bfcl-tool-config-custom",
-  "scenarioId": "genai-optimizations",
-  "executableId": "genai-optimizations",
-  "parameterBindings": [
-    { "key": "basePrompt",             "value": "genai-optimizations/bfcl-tool-base:0.0.1" },
-    { "key": "baseModel",              "value": "gpt-4o:2024-08-06" },
-    { "key": "targetModels",           "value": "gemini-2.5-pro:001" },
-    { "key": "targetPromptMapping",    "value": "gemini-2.5-pro:001=bfcl-tool-optimized-custom:0.0.1" },
-    { "key": "trainDataset",           "value": "bfcl_train.json" },
-    { "key": "testDataset",            "value": "bfcl_test.json" },
-    { "key": "maximize",               "value": "true" },
-    { "key": "correctnessCutoff",      "value": "none" },
-    { "key": "includeFewShotExamples", "value": "false" },
-    { "key": "promptTemplateScope",    "value": "tenant" },
-    { "key": "prototypeMode",          "value": "false" },
-    { "key": "modelParams",            "value": "none" },
-    { "key": "customMetricId",         "value": "{{customMetricId}}" }
-  ],
-  "inputArtifactBindings": [
-    { "key": "prompt-data", "artifactId": "{{artifactId}}" }
-  ]
-}
-```
-
-Save the returned `id` as `configurationId`, then trigger an execution:
-
-![img](images/prompt-optimization-custom-metric/img/image_br_config.png)
-```
-POST {{ai_api_url}}/v2/lm/executions
-
-{ "configurationId": "{{configurationId}}" }
-```
-
-Save the returned execution `id` as `executionId` and poll it until the `status` is `COMPLETED` (or a failure state):
-![img](images/prompt-optimization-custom-metric/img/image_br_exec.png)
-```
-GET {{ai_api_url}}/v2/lm/executions/{{executionId}}
-```
-![img](images/prompt-optimization-custom-metric/img/image_br_monitor.png)
-
-### 27.3.8 Retrieve the optimized prompt
-
-The Prompt Registry has no "get by name" shortcut here, so first **list every prompt template** to find the `id` matching your `targetPromptMapping` output name (`bfcl-tool-optimized-custom:0.0.1`), then **fetch that ID** to see its full content. The optimized prompt will be dramatically more detailed than the two-line base — expect a structured-output parser role, strict JSON constraints (no markdown, no backticks), full tool schemas across all functions with per-field normalization rules, a conflict-resolution policy, and internal reasoning steps.
-
-List all templates and find the `id` for `bfcl-tool-optimized-custom` version `0.0.1`:
-
-```
-GET {{ai_api_url}}/v2/lm/promptTemplates
-```
-
-Then fetch that specific template by its `id`:
-
-```
-GET {{ai_api_url}}//v2/lm/promptTemplates/<optimized_id>
-```
-
-The response's `spec.template` contains the full optimized `system` and `user` messages.
-
-![img](images/prompt-optimization-custom-metric/img/image_br_.png)
-
----
-
-## 27.4 Compare the custom metric against `JSON_Match`
+## 27.3 Compare the custom metric against `JSON_Match`
 
 Because this tutorial creates its *own* metric, it's worth asking: does `tool-call-accuracy` (LLM-as-a-judge) actually change what the optimizer produces versus the built-in `JSON_Match`? Optimizing the same base prompt and dataset separately under each metric reveals a consistent difference.
 
@@ -972,7 +731,7 @@ Neither is strictly better in the abstract — it depends on your downstream sys
 
 To try `JSON_Match` yourself, re-run Step 7 with the metric parameter swapped — pass `optimizationMetric = JSON_Match` instead of `customMetricId`, and point `targetPromptMapping` at a new output name so the two optimized prompts don't overwrite each other.
 
-## 27.5 Test yourself
+## 27.4 Test yourself
 
 In the v1 orchestration `/completion` request, where do the prompt template messages live?
 

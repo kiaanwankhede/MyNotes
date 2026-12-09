@@ -2,7 +2,9 @@
 
 *Build portable AI code with Docker and use it with SAP AI Core.*
 
-> **How this chapter is laid out:** shared steps first (32.1–32.8), then one part per tool, each with all of that tool's steps in order: 32.10 SAP AI Launchpad, 32.11 Python: SAP AI Core SDK, 32.12 Postman. Follow the part for your tool. Steps that are the same for every tool but come midway are in 32.9; each tool part tells you when to do them.
+<!-- Postman part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
+
+> **How this chapter is laid out:** shared steps first (32.1–32.8), then one part per tool, each with all of that tool's steps in order: 32.10 SAP AI Launchpad, 32.11 Python: SAP AI Core SDK. Follow the part for your tool. Steps that are the same for every tool but come midway are in 32.9; each tool part tells you when to do them. The tutorial's Postman part is left out at your request.
 
 ## Prerequisites
 
@@ -561,153 +563,7 @@ Check the status of your execution. When the status turns to **COMPLETED**, you 
 
 ---
 
-## 32.12 Postman
-
-### 32.12.1 Store your Docker credentials in SAP AI Core as a Docker registry secret
-
-This step is required once. Storing Docker credentials enables SAP AI Core to pull (download) your Docker images from a **private** Docker repository. Use of a private Docker image prevents others from seeing your content.
-
-> **WARNING** SAP AI Core does not verify your docker credentials, please ensure that you are storing the correct credentials.
-
-**BODY**
-
-Click on POST Create a secret. Paste and edit the snippet into the body of the request, using the information below as a guide.
-
-```JSON
-{
-    "data": {
-        ".dockerconfigjson": "{\"auths\":{\"YOUR_DOCKER_REGISTRY_URL\":{\"username\":\"YOUR_DOCKER_USERNAME\",\"password\":\"YOUR_DOCKER_ACCESS_TOKEN\"}}}"
-    },
-    "name": "credstutorialrepo"
-}
-```
-
-![image](images/ai-core-code/img/postman/docker.png)
-
-1. **Name**: Enter `credstutorialrepo`. This is becomes an identifier for your Docker credentials within SAP AI Core. This value is your docker registry secret.
-2. **URL**: If you have used your organization's Docker registry then use its URL, otherwise, enter `https://index.docker.io`.
-3. **Username**: Your Docker username.
-4. **Access Token**: The access token generated previously, in the Docker account settings.
-
-> **TIP** You can store multiple Docker credentials in SAP AI Core.
-
-### 32.12.2 Check the sync status of your workflow
-
-Click **Collections** > GET Returns the `ArgoCD` application status.
-
-![image](images/ai-core-code/img/postman/status.png)
-
-**Response**
-
-```JSON
-...
-{
-    "kind": "WorkflowTemplate",
-    "message": "workflowtemplate.argoproj.io/code-pipeline configured",
-    "name": "code-pipeline",
-    "status": "Synced"
-},
-...
-```
-
-List all available scenarios by clicking **Collections** > **Scenarios** > GET get list of scenarios.
-
-![image](images/ai-core-code/img/postman/listscenarios.png)
-
-**Response**
-
-```JSON
-{
-    "createdAt": "2022-04-15T04:30:52+00:00",
-    "description": "Tutorial to add custom code to SAP AI Core",
-    "id": "learning-code",
-    "modifiedAt": "2022-04-15T04:30:52+00:00",
-    "name": "Code (Tutorial)"
-},
-```
-
-> #### How is a different Scenario created even when the application is syncing the your GitHub folder?
-> The application's only task is to sync and look for syntax errors in YAML files. By modifying annotations (`scenarios.ai.sap.com/id`, `scenarios.ai.sap.com/name` and `scenarios.ai.sap.com/description`) within the YAML you create new scenario.
-
-### 32.12.3 Run your AI workflow
-
-Create a configuration with the **BODY**:
-
-```JSON
-{
-    "executableId": "code-pipeline",
-    "name": "code-workflow-1",
-    "scenarioId": "learning-code"
-}
-```
-
-**Example Response**
-
-```JSON
-{
-    "id": "abe8e956-945e-46ca-9b90-9b9e5f41867a",
-    "message": "Configuration created"
-}
-```
-
->Note The configuration ID differs every time you create one, and for all users.
-
-Use your own configuration ID to start an execution with the **BODY**:
-
-```JSON
-{
-    "configurationId": "8430138e-da18-475f-8fa9-26feddb3d7e6"
-}
-```
-
-**Example Response**
-
-```JSON
-{
-    "id": "e9d69a2f9c525325",
-    "message": "Execution scheduled",
-    "status": "UNKNOWN",
-    "targetStatus": "COMPLETED"
-}
-```
-
->Note The configuration ID differs every time you create one, and for all users.
-
-Use your execution ID to get information on the status of your execution.
-
-![image](images/ai-core-code/img/postman/dead.png)
-
-The execution will go from **UNKNOWN** to **RUNNING** then to the **DEAD** state. Resolving this is covered in next step.
-
-### 32.12.4 Look for error logs in execution
-
-Use your execution ID to get the logs from SAP AI Core. You should see a stack trace of errors.
-
-> **WARNING**: You are required to use the `start` parameter when getting logs from an execution older than an hour.
-
-![image](images/ai-core-code/img/postman/log.png)
-
-We can see that `scikit-learn` was unable to create directory for caching. Let's resolve this in the next step.
-
-### 32.12.5 Fix and update code
-
-Same for every tool: do **32.9.1 Fix and update code** in 32.9 above, then continue with the next step.
-
-### 32.12.6 Update your AI workflow
-
-Same for every tool: do **32.9.2 Update your AI workflow** in 32.9 above, then continue with the next step.
-
-### 32.12.7 Create execution
-
-On Postman, list the executables in the same way as before, for the scenario `learning-code`. You should see that the version has updated to `2.0`. If not please wait for ~ 3 minutes and list the executables again.
-
-Create a new execution, using the procedure and configuration ID from the previous steps.
-
-Check the status of your execution. When the status turns to **COMPLETED**, you will see the output of the `print` statement from your code. You may need to check the **Logs** to see this.
-
----
-
-## 32.13 Scheduling Execution (optional)
+## 32.12 Scheduling Execution (optional)
 
 AI core Also provides the functionality to auto schedule Executions based on Time. 
 

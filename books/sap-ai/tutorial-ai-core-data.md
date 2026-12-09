@@ -2,7 +2,9 @@
 
 *Build data pipelines and reuse code to train and generate models on different datasets.*
 
-> **How this chapter is laid out:** shared steps first (33.1–33.9), then one part per tool, each with all of that tool's steps in order: 33.11 SAP AI Launchpad, 33.12 Python: SAP AI Core SDK, 33.13 Postman. Follow the part for your tool. Steps that are the same for every tool but come midway are in 33.10; each tool part tells you when to do them.
+<!-- Postman part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
+
+> **How this chapter is laid out:** shared steps first (33.1–33.9), then one part per tool, each with all of that tool's steps in order: 33.11 SAP AI Launchpad, 33.12 Python: SAP AI Core SDK. Follow the part for your tool. Steps that are the same for every tool but come midway are in 33.10; each tool part tells you when to do them. The tutorial's Postman part is left out at your request.
 
 ## Prerequisites
 
@@ -25,7 +27,7 @@ If you are an external developer or a customer or a partner kindly refer to this
 
 By the end of the tutorial you will have two models trained on two different datasets of house price data. It is possible to change the names of components and file paths mentioned in this tutorial, without breaking the functionality, unless stated explicitly.
 
->**IMPORTANT** Before you start this tutorial with SAP AI Launchpad, it is recommended that you set up at least one other tool, either Postman or Python (SAP AI Core SDK) because some steps of this tutorial cannot be performed with SAP AI Launchpad.
+>**IMPORTANT** Before you start this tutorial with SAP AI Launchpad, it is recommended that you also set up Python (SAP AI Core SDK), because some steps of this tutorial cannot be performed with SAP AI Launchpad.
 
 >  **Please Note : In order to execute this tutorial you have  to upgrade to Standard Plan from Free Tier of AI Core.**
  
@@ -930,296 +932,7 @@ Generating and associating metrics (model quality) will covered in a separate tu
 
 ---
 
-## 33.13 Postman
-
-### 33.13.1 Observe your scenario and placeholder
-
-List the executables for the scenario ID `learning-datalines`. This is the scenario ID that you specified in the workflow.
-
-**RESPONSE**
-
-```
-{
-    "count": 1,
-    "resources": [
-        {
-            "createdAt": "2022-04-17T13:09:00+00:00",
-            "deployable": false,
-            "description": "Train with live data",
-            "id": "data-pipeline",
-            "inputArtifacts": [
-                {
-                    "name": "housedataset"
-                }
-            ],
-            "modifiedAt": "2022-04-17T13:09:00+00:00",
-            "name": "training",
-            "outputArtifacts": [],
-            "parameters": [
-                {
-                    "name": "DT_MAX_DEPTH",
-                    "type": "string"
-                }
-            ],
-            "scenarioId": "learning-datalines",
-            "versionId": "1.0"
-        }
-    ]
-}
-```
-
-Observe the value of the `name` variable in both `inputArtifacts` and `parameters`. These represent the placeholder names which were specified earlier in the process. You are required use these names later when creating your **configuration**.
-
-### 33.13.2 Store an object store secret in SAP AI Core
-
-An object store secret is required to store credentials to access your AWS S3 buckets, and limit access to a particular directory.
-
-Create an object store secret by clicking **POST Create a secret** and using the header and body below.
-
-![image](images/ai-core-data/img/postman/s3.png)
-
-**HEADER**
-
-> **CAUTION** IF the following Header is not specified, this secret is restricted to the `default` resource group.
-
-| Key | Value |
-| --- | --- |
-| `AI-Resource-Group` | `default` |
-
-**BODY**
-
-```JSON
-{
-    "name": "mys3",
-    "data": {
-        "AWS_ACCESS_KEY_ID": "<YOUR_AWS_ID>",
-        "AWS_SECRET_ACCESS_KEY": "<YOUR_AWS_KEY>"
-    },
-    "type": "S3",
-    "bucket": "<YOUR_BUCKET_NAME>",
-    "endpoint": "s3-eu-central-1.amazonaws.com",
-    "region": "eu-central-1",
-    "pathPrefix": "example-dataset/house-price-toy"
-}
-```
-
-**RESPONSE**
-```
-{
-    "message": "secret has been created"
-}
-```
-
-- The Resource Group must be `default`
-- The `Name` field is your choice of identifier for your secret within SAP AI Core. 
-- Entries to the other fields are found in your AWS account.
-**Endpoint**
-- This is where you specify the host for your S3 service.
-- Use the endpoint URL associated with your AWS S3 bucket’s region.
-- Example for the EU Central region:**s3-eu-central-1.amazonaws.com**
-- If you are using the standard AWS global endpoint, you can use: **s3.amazonaws.com**
-
-**Note:** This value corresponds to the host element in the credentials you receive when creating the S3 Object Store in BTP. AWS may provide multiple URLs, endpoints, and URIs, so ensure you enter the one specific to your bucket’s region or your S3 service host.
-has context menu
-
-> #### Why not put a complete path to train.csv as `pathPrefix`?
-> You might have noticed that previously you uploaded data to `example-dataset/house-price-toy/data/jan/train.csv` but here in object store secret the `pathPrefix` is you set the value `example-dataset/house-price-toy`. This is because the use of `pathPrefix` is to restrict access to particular directory of your cloud storage.
->
->Why define a complete path instead of using the `pathPrefix`? Using a root path only would mean that all files and subdirectories in the path would be copied from your AWS S3 to SAP AI Core. This might not be useful where you have multiple datasets only one of them is in use. Extending the `pathPrefix` to a complete path allows the user to specify specific artifacts.
-
-With your object store secret created, you can now reference any sub-folders to `pathPrefix` containing artifacts such as datasets or models.
-
-> **INFORMATION** You may create any number of object store secrets each with unique `name`. They can point to the same or different object stores.
-
-### 33.13.3 Create artifact to specify folder of dataset
-
-Create an artifact for the `train.csv` file that we uploaded to the `jan` folder, by clicking **POST Register artifact** and using the body underneath.
-
-![image](images/ai-core-data/img/postman/artifact.png)
-
-**BODY**
-
-```JSON
-{
-    "kind": "dataset",
-    "name": "House Price Dataset 101",
-    "scenarioId": "learning-datalines",
-    "url": "ai://mys3/data/jan",
-    "labels": [
-        {
-            "key": "ext.ai.sap.com/month",
-            "value": "Jan"
-        }
-    ],
-    "description": "Prices in the month of Jan"
-}
-```
-
-The `id` returned in the response is the unique identifier of your artifact - not its name.
-
-Create another artifact in the same way, for the `feb` folder. Refer to the snippet below for guidance on the changes required.
-
-```JSON
-{
-    "kind": "dataset",
-    "name": "House Price Dataset 201",
-    "scenarioId": "learning-datalines",
-    "url": "ai://mys3/data/feb",
-    "labels": [
-        {
-            "key": "ext.ai.sap.com/month",
-            "value": "Feb"
-        }
-    ],
-    "description": "Prices in the month of Feb"
-}
-```
-
-You have learnt to add data artifacts, allowing you to ingest more data over time.
-
-**Important points to notice**
-
-1. Notice the `url` used in above snippet is `ai://mys3/data/jan`, here `mys3` is the object store secret name that you created previously. Hence the path translates as `ai://<PATH_PREFIX_OF_mys3>/data/jan` which is the directory that your dataset file is located in.
-2. The `url` points to a directory, not a file, which gives you advantage that you can store multiple files in an AWS S3 directory and register the directory containing all files as a single artifact.
-3. All the files present in the path referenced by artifact will be copied from your S3 storage to your SAP AI Core instance during training or inferencing. This includes subfolders, apart from where `Kind = MODEL`.
-
-### 33.13.4 Locate artifacts
-
-Get a list of your artifacts by clicking **GET Get list of artifacts**.
-
-![image](images/ai-core-data/img/postman/locate-artifact.png)
-
-> **INFORMATION** Artifacts appear in the `default` resource group and the **Datasets** menu, because you had registered artifacts with `resource_group = default` and `Kind = Dataset` in Step 9.
-
-Copy the artifact ID of the January dataset. You will use this value in the placeholders of your workflows to create your execution. The **ID** of artifacts allows SAP AI Core to ingest data into workflows.
-
-### 33.13.5 Use artifacts with workflows using a configuration
-
-Use the artifact ID of the `jan` dataset and the placeholder names to create a configuration, based on the code snippet. The key value pair for `DT_MAX_DEPTH` allows you to use the configuration to pass values to placeholders of the hyper-parameters that your prepared earlier in your workflows. In this case, type `"3"`.
-
-**BODY**
-
-```JSON
-{
-    "name": "House Price January 1",
-    "scenarioId": "learning-datalines",
-    "executableId": "data-pipeline",
-    "inputArtifactBindings": [
-        {
-            "key": "housedataset",
-            "artifactId": "<YOUR_JAN_ARTIFACT_ID>"
-        }
-    ],
-    "parameterBindings": [
-        {
-            "key": "DT_MAX_DEPTH",
-            "value": "3"
-        }
-    ]
-}
-```
-
-**Important points**
-
-1. You bind the artifact in the section `inputArtifactBindings`, where `key` denotes the placeholder name from your workflow and `artifactId` is the unique ID of the artifact that you registered. In later steps, you will bind the `feb` dataset's artifact ID, to learn how the same workflow can be used with multiple datasets.
-
-2. You provide the value to hyper-parameters using the section `parameterBindings`, where the `key` denotes the placeholder and the value is the string. Your code converts this value to an integer type before utilizing it.
-
-This is how you bind values to placeholders to your workflows.
-
-### 33.13.6 Run you workflow using execution
-
-Use the configuration ID from previous step to create and launch a new execution.
-
-Query the execution logs. The logs will show that the data from AWS S3 has been incorporated into SAP AI Core.
-
-![image](images/ai-core-data/img/postman/s3-download.png)
-
-Until now you have ingested data and specified variables in SAP AI Core. To save your model to use later, you need to extract the model to cloud storage. We will complete this in the next step.
-
-### 33.13.7 Set model pipeline in workflow
-
-Same for every tool: do **33.10.1 Set model pipeline in workflow** in 33.10 above, then continue with the next step.
-
-### 33.13.8 Description of changes
-
-Same for every tool: do **33.10.2 Description of changes** in 33.10 above, then continue with the next step.
-
-### 33.13.9 Create required object store secret `default` for model
-
-It is compulsory to create a object store secret named `default` within your resource group, for your executable to **generate models and store them in AWS S3**. After execution the model will be saved to `PATH_PREFIX_of_default/<execution_id>/housepricemodel` in your AWS S3. The `housepricemodel` is mentioned in the workflow in the previous step.
-
-> **TIP** You can create multiple object store secrets with different `name` keys within the same resource group. You can also patch to modify the values of an existing object store secret.
-
-**HEADER**
-
-> **CAUTION** IF the following Header is not specified, this secret is restricted to the `default` resource group.
-
-| Key | Value |
-| --- | --- |
-| `AI-Resource-Group` | `default` |
-
-Paste and edit the following snippet:
-
-```JSON[2]
-{
-    "name": "default",
-    "data": {
-        "AWS_ACCESS_KEY_ID": "<YOUR_AWS_ID>",
-        "AWS_SECRET_ACCESS_KEY": "<YOUR_AWS_KEY>"
-    },
-    "type": "S3",
-    "bucket": "<YOUR_BUCKET_NAME>",
-    "endpoint": "s3-eu-central-1.amazonaws.com",
-    "region": "eu-central-1",
-    "pathPrefix": "example-dataset/house-price-toy/model"
-}
-```
-The value of the `name` key must be `default`. This should not be confused with the resource group name, which is also `default`. These are unrelated.
-
-### 33.13.10 Create another configuration with new data
-
-This time, train the model with the `feb` dataset and with a different hyper-parameter value.
-
-Paste and edit the snippet below. You should locate your `feb` dataset artifact ID by listing all artifacts and then using the relevant ID.
-
-**BODY**
-
-```JSON
-{
-    "name": "House Price Feburary 1",
-    "scenarioId": "learning-datalines",
-    "executableId": "data-pipeline",
-    "inputArtifactBindings": [
-        {
-            "key": "housedataset",
-            "artifactId": "<YOUR_FEB_ARTIFACT_ID>"
-        }
-    ],
-    "parameterBindings": [
-        {
-            "key": "DT_MAX_DEPTH",
-            "value": "5"
-        }
-    ]
-}
-```
-
-### 33.13.11 Create another execution
-
-Use your new configuration to create an execution.
-
-List the execution status.
-
-![image](images/ai-core-data/img/postman/model.png)
-
-When your execution shows status **COMPLETED**, you will see that a new model artifact called `housepricemodel` has been generated. Note that the `outputArtifacts` are automatically registered and copied to AWS S3. Note that your artifact is of the kind **model** and that its **ID** is its only unique identifier - not its name.
-
-Generating and associating metrics (model quality) will covered in a separate tutorial.
-
----
-
-## 33.14 Schedule your execution (Optional)
+## 33.13 Schedule your execution (Optional)
 
 Go to executions and click on *Schedule*.
 
@@ -1249,7 +962,7 @@ Now go to **Schedules** to see your schedules.
 
 ![image](images/ai-core-data/img/ail/sch7.png)
 
-## 33.15 Locate your model in AWS S3
+## 33.14 Locate your model in AWS S3
 
 List your new files by pasting and editing the following snippet in your terminal.
 

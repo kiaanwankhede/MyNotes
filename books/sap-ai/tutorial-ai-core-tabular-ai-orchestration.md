@@ -1,8 +1,10 @@
 # Tutorial: Tabular AI Orchestration in SAP AI Core
 
-*This tutorial demonstrates how to use **Tabular AI** in SAP AI Core to predict missing values in tabular data, using your own dataset as retrieval context. The process deploys the `tabular-orchestration` scenario, registers a data destination and a tabular artifact against a dataset stored in SAP HANA Data Lake (HDL), creates a scenario configuration that binds the two, and then runs predictions where selected cells are marked with a `[PREDICT]` placeholder. Instead of sending the whole dataset with every call, Tabular AI retrieves comparable rows from the registered dataset at inference time — and the tutorial walks through each **context selection strategy** (`random`, `heuristic`, `auto`, `none`) so you can see how retrieval quality changes both the predicted values and their confidence scores. The full flow is executed twice: once with the Python and once with a Bruno collection.*
+*This tutorial demonstrates how to use **Tabular AI** in SAP AI Core to predict missing values in tabular data, using your own dataset as retrieval context. The process deploys the `tabular-orchestration` scenario, registers a data destination and a tabular artifact against a dataset stored in SAP HANA Data Lake (HDL), creates a scenario configuration that binds the two, and then runs predictions where selected cells are marked with a `[PREDICT]` placeholder. Instead of sending the whole dataset with every call, Tabular AI retrieves comparable rows from the registered dataset at inference time — and the tutorial walks through each **context selection strategy** (`random`, `heuristic`, `auto`, `none`) so you can see how retrieval quality changes both the predicted values and their confidence scores. The full flow is run with Python.*
 
-> **How this chapter is laid out:** shared steps first (29.1–29.4), then one part per tool, each with all of that tool's steps in order: 29.5 Python, 29.6 Bruno. Follow the part for your tool.
+<!-- Bruno part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
+
+> **How this chapter is laid out:** shared steps first (29.1–29.3), then 29.4 Python with all its steps in order, and the summary in 29.5. The tutorial's Bruno part is left out at your request.
 
 ## You will learn
 
@@ -55,19 +57,7 @@ Before starting this tutorial, ensure that you:
 - The service retrieves context rows from the registered dataset according to the chosen strategy, sends them along with the query rows to the tabular model, and returns predictions with confidence scores and metadata describing how much context was used.
 - Running the same query rows under different strategies shows the effect of retrieval quality: weak retrieval tends to produce the dataset's most common value with low confidence, while targeted retrieval produces more differentiated predictions.
 
-## 29.3 Bruno Collection Reference
-
-For hands-on execution, use the accompanying Bruno collection `TabularAI`. It runs the entire pipeline top to bottom — bearer token, AI Core scenario and deployment, the three Context Registry registrations, and one prediction request per context selection strategy.
-
-💡 Run the requests **in the numbered order** — later requests depend on values written by earlier ones (`bearer_token`, `deployment_id`, and the registered `-dd` / `-ta` / `-scm` objects). Configure the environment before executing.
-
-**To use the collection:**
-- Install [Bruno](https://www.usebruno.com). Bruno collection is available [here](https://github.com/SAP-samples/aicore-genai-samples/tree/main/genai-sample-apps/tabular-ai-orchestration) and open the bruno collection folder via **Open Collection**.
-- Select the environment for your landscape in the top-right dropdown.
-- Fill in `clientid`, `clientsecret`, `auth_url`, `ai_api_url` from your AI Core service key, and set `test_prefix` to something unique to you — every object you create is named with that prefix, so it will not collide with other users' objects.
-- Run `GET Bearer Token` first, then work down the numbered folders.
-
-## 29.4 Subject Pattern Configuration in HANA Data Lake
+## 29.3 Subject Pattern Configuration in HANA Data Lake
 
 If the resource group certificate is not yet registered in the HANA Data Lake Files instance, configure the subject patterns before registering the Tabular Artifact.
 
@@ -86,9 +76,9 @@ If the resource group certificate is not yet registered in the HANA Data Lake Fi
 
 ---
 
-## 29.5 Python
+## 29.4 Python
 
-### 29.5.1 Environment Variables Setup
+### 29.4.1 Environment Variables Setup
 
 - Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the `.ipynb` extension (e.g., `Tabular_AI_Predictions_With_Context_Registry.ipynb`).
 - Create a **`.env`** file in the root directory of your project.
@@ -209,7 +199,7 @@ def show(obj, limit=4000):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/25.png)
 
-### 29.5.2 Create a Configuration and Virtual Deployment
+### 29.4.2 Create a Configuration and Virtual Deployment
 
 Look up the scenario, create a configuration for it, then create a virtual deployment and wait for it to run:
 
@@ -299,7 +289,7 @@ print("Deployment URL:", DEPLOYMENT_URL)
 
 A `404` on the scenario means Tabular AI is not available in this landscape — stop here, because nothing downstream will work.
 
-### 29.5.3 Register the Data Destination
+### 29.4.3 Register the Data Destination
 
 The data destination tells the Context Registry where your dataset lives:
 
@@ -373,7 +363,7 @@ if status not in (200, 201, 202, 204, 409):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/16.png)
 
-### 29.5.4 Register the Tabular Artifact
+### 29.4.4 Register the Tabular Artifact
 
 The artifact points at the specific file within the destination and declares its schema:
 
@@ -437,7 +427,7 @@ if status != 200:
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/17.png)
 
-### 29.5.5 Register the Scenario Configuration
+### 29.4.5 Register the Scenario Configuration
 
 The scenario configuration is the named object that prediction requests reference:
 
@@ -467,7 +457,7 @@ if status not in (200, 201, 202, 204, 409):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/18.png)
 
-### 29.5.6 Run Predictions
+### 29.4.6 Run Predictions
 
 Send a small table with the cells to predict marked `[PREDICT]`, and declare those columns in `targetColumns`:
 
@@ -554,7 +544,7 @@ summarize(result)
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/20.png)
 
-### 29.5.7 Compare Context Selection Strategies
+### 29.4.7 Compare Context Selection Strategies
 
 Only `contextSelectionConfig` changes between runs, so sweep it:
 
@@ -666,562 +656,7 @@ What to look for: retrieval-aware strategies should produce more differentiated 
 
 ---
 
-## 29.6 Bruno
-
-### 29.6.1 Environment Variables Setup
-
-Open the `TabularAI` collection in Bruno and select your environment. The environment holds:
-
-| Variable | Source |
-|---|---|
-| `clientid` | AI Core service key |
-| `clientsecret` | AI Core service key (stored as a secret, so it is not shipped with the collection) |
-| `auth_url` | service key `url` |
-| `ai_api_url` | service key `serviceurls.AI_API_URL` |
-| `test_prefix` | your unique prefix for object names |
-| `bearer_token` | written automatically by `GET Bearer Token` |
-| `deployment_id` | written automatically by `POST Create Virtual Deployment` |
-
-Run **`GET Bearer Token`** first:
-
-```bash
-POST {{auth_url}}/oauth/token?grant_type=client_credentials
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/Access_token.png)
-
-Use Basic auth with `clientid` / `clientsecret`. Its post-response script writes `bearer_token` into the environment. Tokens expire after a few hours — rerun this request whenever other requests start returning `401`.
-
-💡 Do not add an `Authorization` header manually anywhere in the collection. Set the request's **Auth** tab to Bearer with `{{bearer_token}}` and let Bruno build the header; adding both produces a malformed value and an authentication-format error.
-
-### 29.6.2 Create a Configuration and Virtual Deployment
-
-Run the requests in the **`1. AI Core`** folder in order.
-
-**1. GET Scenario - tabular-orchestration** — expect `200`. A `404` means Tabular AI is not available in this landscape, so stop here.
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_scenario.png)
-
-**2. GET Executables - tabular-orchestration** — expect `200` with the executable list.
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_executables.png)
-
-**3. POST Create Configuration** — expect `201`. Copy the returned `id`.
-
-![img](images/ai-core-tabular-ai-orchestration/img/create_configuration.png)
-
-**4. POST Create Virtual Deployment** — expect `201`. Its post-response script writes `deployment_id` into the environment.
-
-**Body (JSON):**
-
-```json
-{
-  "configurationId": "<id from step 3>"
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/Create_Virtual_deployment.png)
-
-**5. GET Virtual Deployment status** — poll until the status is `RUNNING`.
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_virtual_deployment_status.png)
-
-💡 The collection ships with a hardcoded `configurationId` and a leftover `deployment_id` from whoever exported it. Replace the `configurationId` with the one you created in step 3, and let step 4 overwrite `deployment_id`. Predictions against a deployment that is not yet `RUNNING` will fail.
-
-### 29.6.3 Register the Data Destination
-
-Run **`2. Context Registry (Pre-step)` → `1. Register Data Destination`**, then **`1b. Get Data Destination status`** and wait until it reports a ready state.
-
-**URL:**
-
-```bash
-PUT {{ai_api_url}}/v2/admin/tcr/dataDestinations/{{test_prefix}}-platform-test-dd
-```
-
-**Headers:**
-
-```
-Authorization: Bearer {{bearer_token}}
-Content-Type: application/json
-AI-Resource-Group: default
-x-aicore-service-plan: sap-internal
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/register_data_destination.png)
-
-Read the destination back to check its status:
-
-```bash
-GET {{ai_api_url}}/v2/admin/tcr/dataDestinations/{{test_prefix}}-platform-test-dd
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_data_destination.png)
-
-💡 A `RBAC: access denied` here means your credentials or resource group lack Context Registry permissions — check the `AI-Resource-Group` and `x-aicore-service-plan` headers against a working request before assuming the URL is wrong.
-
-### 29.6.4 Register the Tabular Artifact
-
-Run **`2. Register Tabular Artifact`**, then **`2b. Get Tabular Artifact status`** until it reports registered.
-
-**URL:**
-
-```bash
-PUT {{ai_api_url}}/v2/admin/tcr/tabularArtifacts/{{test_prefix}}-platform-test-ta
-```
-
-**Body (JSON):**
-
-```json
-{
-  "dataDestinationName": "{{test_prefix}}-platform-test-dd",
-  "type": "CSV",
-  "path": "/github-pipeline/used-cars-1m.csv",
-  "csnMetadata": {
-    "entityName": "CarEntity",
-    "selectedColumns": [
-      "idx",
-      "Car Brand",
-      "Model",
-      "Price",
-      "Model Year",
-      "Location",
-      "Fuel",
-      "Driven (Kms)",
-      "Gear",
-      "Ownership",
-      "EMI (monthly)"
-    ],
-    "definition": {
-      "definitionType": "DOCUMENT",
-      "document": {
-        "definitions": {
-          "CarEntity": {
-            "kind": "entity",
-            "elements": {
-              "idx": { "type": "cds.Integer" },
-              "Car Brand": { "type": "cds.String" },
-              "Model": { "type": "cds.String" },
-              "Price": { "type": "cds.Integer" },
-              "Model Year": { "type": "cds.Integer" },
-              "Location": { "type": "cds.String" },
-              "Fuel": { "type": "cds.String" },
-              "Driven (Kms)": { "type": "cds.Integer" },
-              "Gear": { "type": "cds.String" },
-              "Ownership": { "type": "cds.Integer" },
-              "EMI (monthly)": { "type": "cds.Integer" }
-            }
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/register_tabular_artifact.png)
-
-Check the registration status:
-
-```bash
-GET {{ai_api_url}}/v2/admin/tcr/tabularArtifacts/{{test_prefix}}-platform-test-ta
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_tabular_artifact_status.png)
-
-Two errors are common at this step, and they mean different things:
-
-```json
-{
-  "error": {
-    "code": "401",
-    "message": "Access denied to file path '...' in HDL for tabular artifact '...'. The subject pattern for resource group (Subject DN: ...) may not be registered in HDL."
-  }
-}
-```
-
-Your resource group's certificate is not authorized in the HDL instance. This cannot be fixed from the collection — send the full `Subject DN` from the error, your resource group name, the file path, and the `requestId` to whoever administers that HDL instance so they can register the subject pattern.
-
-```json
-{
-  "error": {
-    "code": "400",
-    "message": "File path '/used-cars/used-cars-1m.csv' does not exist in HDL for tabular artifact '...'"
-  }
-}
-```
-
-Access works, but the file is not at that path — correct `path` and re-register. If the artifact name already exists from the failed attempt, delete it first using the request in the `Others` folder.
-
-### 29.6.5 Register the Scenario Configuration
-
-Run **`3. Register Scenario Configurations`**, then **`3b. Get Scenario Configuration status`** until it is ready.
-
-**URL:**
-
-```bash
-PUT {{ai_api_url}}/v2/admin/tcr/scenarioConfigurations/{{test_prefix}}-platform-test-scm
-```
-
-A successful create returns the object name:
-
-```json
-{
-  "name": "canary-eu10-2607a-platform-test-scm"
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/register_sceanrio_configurations.png)
-
-Check the status:
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_scenario_configuration_status.png)
-
-💡 This name must match the `scenarioConfigName` used by the prediction requests, which is built from `{{test_prefix}}`. If you change `test_prefix` between registration and prediction, the prediction will fail to find the configuration.
-
-### 29.6.6 Run Predictions
-
-Run **`3. Tabular Orchestration` → `1. Get predictions`**.
-
-**URL:**
-
-```bash
-POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
-```
-
-**Body (JSON):**
-
-```json
-{
-  "modelName": "{{modelName}}",
-  "scenarioConfigName": "{{test_prefix}}-platform-test-scm",
-  "contextSelectionConfig": {
-    "strategy": "random"
-  },
-  "predictionConfig": {
-    "targetColumns": [
-      {
-        "name": "Location",
-        "predictionPlaceholder": "[PREDICT]",
-        "taskType": "classification"
-      }
-    ]
-  },
-  "columns": {
-    "Car Brand":  ["Hyundai", "Maruti", "Tata"],
-    "Model":      ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
-    "Price":      ["330399", "350199", "229199"],
-    "Model Year": ["2016", "2011", "2011"],
-    "Location":   ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
-    "Fuel":       ["Petrol", "Petrol", "Petrol"]
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_predictions.png)
-
-`modelName` comes from the folder-level variable — change it there (right-click the folder → **Settings** → **Vars**) to try a different tabular model, for example a smaller `sap-rpt` variant.
-
-### 29.6.7 Compare Context Selection Strategies
-
-The numbered requests in **`3. Tabular Orchestration`** each set a different `contextSelectionConfig`. They all use the same URL — only the body changes:
-
-```bash
-POST {{ai_api_url}}/v2/inference/deployments/{{deployment_id}}/predict
-```
-
-#### 1. Random strategy, extra placeholder in an undeclared column
-
-`Fuel` contains a `[PREDICT]` but is not listed in `targetColumns`, so it is returned untouched.
-
-```json
-{
-  "modelName": "{{modelName}}",
-  "scenarioConfigName": "{{test_prefix}}-platform-test-scm",
-  "contextSelectionConfig": {
-    "strategy": "random"
-  },
-  "predictionConfig": {
-    "targetColumns": [
-      {
-        "name": "Location",
-        "predictionPlaceholder": "[PREDICT]",
-        "taskType": "classification"
-      }
-    ]
-  },
-  "columns": {
-    "Car Brand":  ["Hyundai", "Maruti", "Tata"],
-    "Model":      ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
-    "Price":      [330399, 350199, 229199],
-    "Model Year": ["2016", "2011", "2011"],
-    "Location":   ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
-    "Fuel":       ["[PREDICT]", "Petrol", "Petrol"]
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/get_predictions.png)
-
-#### 2. Random strategy with a small context (`numRows: 100`)
-
-```json
-{
-  "modelName": "{{modelName}}",
-  "scenarioConfigName": "{{test_prefix}}-platform-test-scm",
-  "contextSelectionConfig": {
-    "strategy": "random",
-    "numRows": 100
-  },
-  "predictionConfig": {
-    "targetColumns": [
-      {
-        "name": "Location",
-        "predictionPlaceholder": "[PREDICT]",
-        "taskType": "classification"
-      }
-    ]
-  },
-  "columns": {
-    "Car Brand":  ["Hyundai", "Maruti", "Tata"],
-    "Model":      ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
-    "Price":      ["330399", "350199", "229199"],
-    "Model Year": ["2016", "2011", "2011"],
-    "Location":   ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
-    "Fuel":       ["Petrol", "Petrol", "Petrol"]
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/2.png)
-
-#### 3. Random strategy with a row count above the model limit (`numRows: 100000`)
-
-```json
-{
-  "modelName": "{{modelName}}",
-  "scenarioConfigName": "{{test_prefix}}-platform-test-scm",
-  "contextSelectionConfig": {
-    "strategy": "random",
-    "numRows": 100000
-  },
-  "predictionConfig": {
-    "targetColumns": [
-      {
-        "name": "Location",
-        "predictionPlaceholder": "[PREDICT]",
-        "taskType": "classification"
-      }
-    ]
-  },
-  "columns": {
-    "Car Brand":  ["Hyundai", "Maruti", "Tata"],
-    "Model":      ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
-    "Price":      ["330399", "350199", "229199"],
-    "Model Year": ["2016", "2011", "2011"],
-    "Location":   ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
-    "Fuel":       ["Petrol", "Petrol", "Petrol"]
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/3.png)
-
-#### 4. Top-K candidate values per cell (`topK: 3`)
-
-`topK` is a *prediction* option, not a context strategy — it returns the three most likely values for each cell instead of one.
-
-```json
-{
-  "modelName": "{{modelName}}",
-  "scenarioConfigName": "{{test_prefix}}-platform-test-scm",
-  "predictionConfig": {
-    "targetColumns": [
-      {
-        "name": "Location",
-        "predictionPlaceholder": "[PREDICT]",
-        "taskType": "classification",
-        "topK": 3
-      }
-    ]
-  },
-  "columns": {
-    "Car Brand":  ["Hyundai", "Maruti", "Tata"],
-    "Model":      ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
-    "Price":      ["330399", "350199", "229199"],
-    "Model Year": ["2016", "2011", "2011"],
-    "Location":   ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
-    "Fuel":       ["Petrol", "Petrol", "Petrol"]
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/4.png)
-
-#### 5. Random strategy, all context columns known
-
-```json
-{
-  "modelName": "{{modelName}}",
-  "scenarioConfigName": "{{test_prefix}}-platform-test-scm",
-  "contextSelectionConfig": {
-    "strategy": "random"
-  },
-  "predictionConfig": {
-    "targetColumns": [
-      {
-        "name": "Location",
-        "predictionPlaceholder": "[PREDICT]",
-        "taskType": "classification"
-      }
-    ]
-  },
-  "columns": {
-    "Car Brand":  ["Hyundai", "Maruti", "Tata"],
-    "Model":      ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
-    "Price":      ["330399", "350199", "229199"],
-    "Model Year": ["2016", "2011", "2011"],
-    "Location":   ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
-    "Fuel":       ["Petrol", "Petrol", "Petrol"]
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/5.png)
-
-#### 6. Heuristic strategy (requires `indexColumn`)
-
-```json
-{
-  "modelName": "{{modelName}}",
-  "scenarioConfigName": "{{test_prefix}}-platform-test-scm",
-  "contextSelectionConfig": {
-    "strategy": "heuristic",
-    "indexColumn": "idx"
-  },
-  "predictionConfig": {
-    "targetColumns": [
-      {
-        "name": "Location",
-        "predictionPlaceholder": "[PREDICT]",
-        "taskType": "classification"
-      }
-    ]
-  },
-  "columns": {
-    "Car Brand":  ["Hyundai", "Maruti", "Tata"],
-    "Model":      ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
-    "Price":      ["330399", "350199", "229199"],
-    "Model Year": ["2016", "2011", "2011"],
-    "Location":   ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
-    "Fuel":       ["Petrol", "Petrol", "Petrol"]
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/6.png)
-
-⚠️ `indexColumn` belongs inside `contextSelectionConfig`. Omitting it returns `Value error, 'indexColumn' is required when strategy is 'heuristic'`, and placing it under `predictionConfig` returns `Extra inputs are not permitted`.
-
-#### 7. Auto strategy
-
-```json
-{
-  "modelName": "{{modelName}}",
-  "scenarioConfigName": "{{test_prefix}}-platform-test-scm",
-  "contextSelectionConfig": {
-    "strategy": "auto"
-  },
-  "predictionConfig": {
-    "targetColumns": [
-      {
-        "name": "Location",
-        "predictionPlaceholder": "[PREDICT]",
-        "taskType": "classification"
-      }
-    ]
-  },
-  "columns": {
-    "Car Brand":  ["Hyundai", "Maruti", "Tata"],
-    "Model":      ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
-    "Price":      ["330399", "350199", "229199"],
-    "Model Year": ["2016", "2011", "2011"],
-    "Location":   ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
-    "Fuel":       ["Petrol", "Petrol", "Petrol"]
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/7.png)
-
-#### 8. No retrieval, with context rows supplied inline
-
-The last two rows have a known `Location` and act as the context; the first three are the query rows.
-
-```json
-{
-  "modelName": "{{modelName}}",
-  "scenarioConfigName": "{{test_prefix}}-platform-test-scm",
-  "contextSelectionConfig": {
-    "strategy": "none"
-  },
-  "predictionConfig": {
-    "targetColumns": [
-      {
-        "name": "Location",
-        "predictionPlaceholder": "[PREDICT]",
-        "taskType": "classification"
-      }
-    ]
-  },
-  "columns": {
-    "Car Brand":  ["Hyundai", "Maruti", "Tata", "Hyundai", "Maruti"],
-    "Model":      ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI", "EonERA", "Wagon R 1.0LXI"],
-    "Price":      ["330399", "350199", "229199", "330399", "350199"],
-    "Model Year": ["2016", "2011", "2011", "2016", "2011"],
-    "Location":   ["[PREDICT]", "[PREDICT]", "[PREDICT]", "Hyderabad", "Hyderabad"],
-    "Fuel":       ["Petrol", "Petrol", "Petrol", "Petrol", "Petrol"]
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/8.png)
-
-#### 9. No retrieval, without context rows — expected to fail
-
-```json
-{
-  "modelName": "{{modelName}}",
-  "scenarioConfigName": "{{test_prefix}}-platform-test-scm",
-  "contextSelectionConfig": {
-    "strategy": "none"
-  },
-  "predictionConfig": {
-    "targetColumns": [
-      {
-        "name": "Location",
-        "predictionPlaceholder": "[PREDICT]",
-        "taskType": "classification"
-      }
-    ]
-  },
-  "columns": {
-    "Car Brand":  ["Hyundai", "Maruti", "Tata"],
-    "Model":      ["EonERA", "Wagon R 1.0LXI", "Alto K10LXI"],
-    "Price":      ["330399", "350199", "229199"],
-    "Model Year": ["2016", "2011", "2011"],
-    "Location":   ["[PREDICT]", "[PREDICT]", "[PREDICT]"],
-    "Fuel":       ["Petrol", "Petrol", "Petrol"]
-  }
-}
-```
-
-![img](images/ai-core-tabular-ai-orchestration/img/9.png)
-
-⚠️ `strategy: "none"` disables retrieval, but the tabular model still requires at least two context rows. Without them the request fails with `Not enough context rows provided. Minimum is 2.` — this is expected behaviour, not a defect.
-
----
-
-## 29.7 Summary
+## 29.5 Summary
 
 In this tutorial, you ran the complete Tabular AI flow in SAP AI Core and compared its context selection strategies:
 
