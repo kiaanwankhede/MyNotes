@@ -64,6 +64,15 @@ flowchart TD
 - SKUs as shown on SAP's diagrams on 9 Dec 2026.
 - What counts as a document, a compute hour, a request or a user is defined on SAP's *Metering and Pricing* pages.
 
+**Which UI each metric belongs to** (SAP's *Metering and Pricing* page)
+
+- SAP's metering details cover only the three paid plans: base, premium and embedded.
+- **Base edition:** blocks of 100 documents and compute hours, both for the basic UI and REST APIs.
+- **Premium edition:**
+  - blocks of 100 documents, documented once for the basic UI and REST APIs and once for the workspace and OData V4 APIs
+  - requests and users, for the workspace and OData V4 APIs
+- **Embedded edition:** requests and users, for the workspace and OData V4 APIs, charged in AI units.
+
 ```python
 PLANS = {  # Discovery Center name: (BTP cockpit name, {metric: SKU})
     "Free":             ("free",             {"blocks of 100 documents": "8011066"}),
@@ -99,6 +108,7 @@ print(metering("Premium Edition"))
   - *SAP Document AI*: the service and its plans.
   - *SAP Document AI, Embedded Edition*: the AI feature.
   - *SAP Document AI Workspace*: the AI feature.
+- **Estimates:** SAP's *Service Estimator* and *AI Estimator*, both in SAP Discovery Center.
 - **Contract terms** (supplemental terms and conditions):
   - the *SAP Business Technology Platform Service Description Guide*, sections **SAP DOCUMENT AI** and **SAP DOCUMENT AI, PREMIUM EDITION**
   - the *SAP AI Services List*, for the Document AI workspace
@@ -235,9 +245,17 @@ False
 
 </details>
 
+<details class="qa"><summary>7. A premium customer uses both the basic UI and the workspace. Which metrics apply?</summary>
+
+- Blocks of 100 documents, which SAP documents separately for each of the two UIs
+- Requests and users, counted for the workspace and OData V4 APIs
+- *Stronger answer:* read both document-block pages before you estimate, then run the numbers through SAP's Service Estimator
+
+</details>
+
 ### 🔴 Senior
 
-<details class="qa"><summary>7. A base-edition customer wants the workspace. How does their billing change?</summary>
+<details class="qa"><summary>8. A base-edition customer wants the workspace. How does their billing change?</summary>
 
 - The workspace needs premium or embedded (chapter 1)
 - Premium bills blocks of 100 documents, requests and users. Embedded bills requests and users in AI units
@@ -245,14 +263,14 @@ False
 
 </details>
 
-<details class="qa"><summary>8. Finance sees SKU 8011284 on the bill. What is it?</summary>
+<details class="qa"><summary>9. Finance sees SKU 8011284 on the bill. What is it?</summary>
 
 - Compute hours for the base edition (`blocks_of_100`)
 - *Stronger answer:* look up what counts as a compute hour on SAP's Metering and Pricing pages, then check which apps drive it
 
 </details>
 
-<details class="qa"><summary>9. After a pilot on the embedded edition, the customer wants to step back to premium. Can they?</summary>
+<details class="qa"><summary>10. After a pilot on the embedded edition, the customer wants to step back to premium. Can they?</summary>
 
 - No. Upgrades go one way, and the earlier plan can't be restored
 - So decide the edition before go-live: compare real volumes (2.2) and what each plan includes (2.4)
@@ -282,6 +300,8 @@ False
 
 Upgrades, one way only: `free` → base, premium or embedded · base → premium or embedded · premium → embedded
 
+Metrics by UI: base → basic UI and REST · premium → document blocks for both UIs, requests and users for the workspace · embedded → requests and users for the workspace. Estimate with SAP's Service Estimator and AI Estimator.
+
 ## Recap
 
 - Each plan has a Discovery Center name and a BTP cockpit name.
@@ -305,6 +325,7 @@ Upgrades, one way only: `free` → base, premium or embedded · base → premium
   - The plan names, metrics and SKUs in 2.1, 2.2 and the cheat sheet are copied from the diagrams.
 - **Run:** the `metering` lookup in 2.2, Python 3.13. The output is as shown; `metering("premium")` raised `ValueError: unknown plan: 'premium'`.
 - **Source read in full (9 Dec 2026):** SAP Help, *Service Plans* (DX003): the plan list, its five-row table and the upgrade note. Used in 2.1 (the trial row), 2.4 and 2.5.
+- **Source read in full (9 Dec 2026):** SAP Help, *Metering and Pricing* (DX004): which metric belongs to which plan and UI, and the two estimators. Used in 2.2 and 2.3.
 - **Run:** `can_upgrade` in 2.5, Python 3.13: `True`, then `False`, as shown. `can_upgrade("embedded_edition", "premium_edition")` also gave `False`.
 - **Not run:** nothing in this chapter calls SAP.
 - **Not from SAP's pages:** the 🏭 box in 2.3 and section 2.6 (Added by Claude).
@@ -318,6 +339,9 @@ Upgrades, one way only: `free` → base, premium or embedded · base → premium
 - SAP, *SAP Business Technology Platform Service Description Guide* (search page): https://www.sap.com/about/trust-center/agreements/cloud/cloud-services.html?sort=latest_desc&search=SAP%20Business%20Technology%20Platform%20Service%20Description%20Guide&tag=language:english
 - SAP, *SAP AI Services List* (search page): https://www.sap.com/about/agreements/policies/cloud-service-specifications.html?search=ai%20services&sort=latest_desc
 - SAP Help, *Service Plans*: https://help.sap.com/docs/document-ai/sap-document-ai/service-plans (DX003)
+- SAP Help, *Metering and Pricing*: https://help.sap.com/docs/document-ai/sap-document-ai/metering-and-pricing (DX004)
+- SAP Discovery Center, *Service Estimator*: https://discovery-center.cloud.sap/estimator/
+- SAP Discovery Center, *AI Estimator*: https://discovery-center.cloud.sap/ai-estimator-v1
 - SAP Help, *Updating Service Instances* (Cloud Foundry): https://help.sap.com/docs/service-manager/sap-service-manager/updating-service-instances?version=Cloud
 - SAP Help, *Updating Service Instances* (Kyma): https://help.sap.com/docs/btp/sap-business-technology-platform/updating-service-instances-dbf7960f2b9d44c0a5b29b398d9f6dd5?version=Cloud
 - SAP Help, *Configure Assignments and Quotas from Your Global Account*: https://help.sap.com/docs/btp/sap-business-technology-platform/configure-entitlements-and-quotas-for-subaccounts?version=Cloud#configure-assignments-and-quotas-from-your-global-account
