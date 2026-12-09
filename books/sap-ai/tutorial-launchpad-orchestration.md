@@ -13,6 +13,17 @@ flowchart LR
     IF --> M["Model call<br/>(required)"] --> OF["Output filtering"] --> OT["Output translation"]
 ```
 
+The same sequence as a list:
+
+1. **Grounding** (optional): fetches passages from your documents and adds them to the prompt
+2. **Templating** (required): fills the variables into the prompt template
+3. **Input translation** (optional): translates the prompt into the target language
+4. **Data masking** (optional): replaces personal data with placeholders
+5. **Input filtering** (optional): blocks harmful input before the model sees it
+6. **Model call** (required): sends the prompt to the chosen model
+7. **Output filtering** (optional): blocks a harmful answer
+8. **Output translation** (optional): translates the answer into the language you chose
+
 - With pseudonymisation, the masking module also puts the real values back into the answer ([chapter 2.7](responsible-ai-ethics-governance.md)).
 - Open it under **Generative AI Hub → Orchestration**, then **Create**. The editor has three panels:
   - **Modules** (left): the modules in this configuration, with an **Advanced** switch for the optional ones
