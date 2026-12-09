@@ -111,8 +111,6 @@ for text, meta in cur.fetchall():
 
 ```python
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_classic.chains import create_retrieval_chain
-from langchain_classic.chains.combine_documents import create_stuff_documents_chain
 from gen_ai_hub.proxy.core.proxy_clients import get_proxy_client
 from gen_ai_hub.proxy.langchain.openai import ChatOpenAI
 
@@ -121,21 +119,73 @@ llm = ChatOpenAI(proxy_model_name="gpt-5.4",        # the course's model; pick o
 prompt = ChatPromptTemplate.from_template(
     "Answer only from the context. If the answer is not there, say you don't know.\n\n"
     "<context>\n{context}\n</context>\n\nQuestion: {input}")
+retriever = db.as_retriever()                        # the 4 nearest chunks by default
 
-rag = create_retrieval_chain(db.as_retriever(), create_stuff_documents_chain(llm, prompt))
-out = rag.invoke({"input": "What is the maximum allowed expense for ambulance?"})
-print(out["answer"])        # course run: road ambulance up to ₹1,000 per hospitalisation
-print(len(out["context"]), "chunks used")
+def ask(question: str):
+    docs = retriever.invoke(question)                                           # 1. retrieve
+    context = "\n\n".join(d.page_content for d in docs)
+    reply = llm.invoke(prompt.invoke({"context": context, "input": question}))  # 2. generate
+    return reply.content, docs
+
+answer, docs = ask("What is the maximum allowed expense for ambulance?")
+print(answer)        # course run: road ambulance up to ₹1,000 per hospitalisation
+print(len(docs), "chunks used")
 ```
 
-✅ *Verified: the same chain ran with in-memory stand-ins for HANA, the embeddings and the model (details at the end).*
+✅ *Verified: ran with in-memory stand-ins for HANA, the embeddings and the model, on LangChain 1.5.3 and on the versions `sap-ai-sdk-gen` 7.5.0 installs (details at the end).*
 
-- **What happens:** the retriever embeds the question and takes the nearest chunks from HANA. `create_stuff_documents_chain` puts them into `{context}`, and the model answers.
-- `out["context"]` holds the chunks used. Show them next to the answer, so a person can check it.
-- **Ask a question that isn't in the PDF.** Without the policy, the course's model said it had no access to the company's documents. With the chain, it answered from the policy, down to a 14-item list of claim documents.
-- **Older code uses `RetrievalQA`.** It's deprecated. In LangChain 1.x, `create_retrieval_chain` lives in the `langchain_classic` package.
+- **What happens:** step 1, the retriever embeds the question and takes the nearest chunks from HANA. Step 2 puts them into `{context}`, and the model answers.
+  - LangChain's docs call this **2-step RAG**: retrieval always runs first, then one model call.
+- `docs` holds the chunks used. Show them next to the answer, so a person can check it.
+- **Ask a question that isn't in the PDF.** Without the policy, the course's model said it had no access to the company's documents. With retrieval, it answered from the policy, down to a 14-item list of claim documents.
+- **No chain class needed in LangChain 1.x.**
+  - The ready-made chains are legacy: `create_retrieval_chain`, `create_stuff_documents_chain`, `RetrievalQA` and `LLMChain`. Since LangChain 1.0 they live in the separate `langchain-classic` package (LangChain's v1 migration guide).
+  - The course notebook uses them (screenshot below). They still run, because `sap-ai-sdk-gen` 7.5.0 installs `langchain-classic` itself. New code doesn't need them.
+  - Not legacy: Runnables. `prompt | llm`, `.invoke()` and retrievers belong to `langchain-core`, and LangChain's current docs still use them.
+  - Old code next to its v1 form: [LangChain 2.11](../langchain/02-langchain-family-and-harness-engineering.md).
+
+The course's version, for reading its notebook (same result, in `out["answer"]` and `out["context"]`):
+
+```python
+from langchain_classic.chains import create_retrieval_chain
+from langchain_classic.chains.combine_documents import create_stuff_documents_chain
+
+rag = create_retrieval_chain(retriever, create_stuff_documents_chain(llm, prompt))
+out = rag.invoke({"input": "What is the maximum allowed expense for ambulance?"})
+```
+
+**Or let the model decide when to search (agentic RAG)**
+
+```python
+from langchain.agents import create_agent
+from langchain.tools import tool
+
+@tool
+def search_policy(query: str) -> str:
+    """Search the insurance policy. Use it for any question about cover, limits or claims."""
+    return "\n\n".join(d.page_content for d in db.similarity_search(query, k=4))
+
+agent = create_agent(llm, tools=[search_policy],
+                     system_prompt="Answer only from search_policy results. If they don't hold the answer, say you don't know.")
+result = agent.invoke({"messages": [{"role": "user", "content": "What is the maximum allowed expense for ambulance?"}]})
+print(result["messages"][-1].content)
+```
+
+- The model calls `search_policy` only when a question needs the policy, and can search again with a better query.
+- The tool's docstring tells the model when to use it, so write it for the model.
+- A retrieval tool that also returns sources for citations: [LangChain 16.1](../langchain/16-tutorials-knowledge-base-sql-and-voice.md).
+
+| | 2-step RAG (first code) | Agentic RAG |
+|---|---|---|
+| Retrieval | Every question, before the model | Only when the model calls the tool |
+| Model calls | One | Two or more |
+| Latency and cost | Predictable | Vary |
+| Pick it for | Policy and FAQ bots | Assistants with several tools or sources |
+
+- From LangChain's *Retrieval* page, which also names a **hybrid**: either shape plus checks, such as grading the retrieved chunks before answering.
 - **Shortcut:** `init_llm("gpt-4o", max_tokens=300)` from `gen_ai_hub.proxy.langchain.init_models` builds the chat model for you. Its default `max_tokens` is 256, too short for long answers.
 - **Why a chain (trainer):** LangChain splits the pipeline into components (prompt, model, output parser, retriever), much like the orchestration's modules. The chat model stays vendor-specific; to switch vendor you swap that one component and the rest of the chain stays.
+  - In LangChain 1.x the components stay. Only the wiring changed: a few lines of Python (2-step) or an agent, not a chain class.
 - **Course aside (Lecture 17):** LangChain's main open-source rival is LlamaIndex, strongest at RAG; LangChain is strongest at multi-agent work (trainer). For tracing, LangSmith is LangChain's commercial platform; Langfuse is an open-source alternative.
 
 **As in class (Lecture 17)**
@@ -339,8 +389,16 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 <details class="qa"><summary>Why does the RAG answer differ from the plain chat answer to the same question?</summary>
 
 - Plain chat answers from training data, which doesn't contain the company's policy.
-- The chain puts the policy's matching chunks into the prompt and tells the model to answer only from them.
+- The code puts the policy's matching chunks into the prompt and tells the model to answer only from them.
 - **Stronger answer:** show the chunks used with the answer, and say "I don't know" when none match.
+
+</details>
+
+<details class="qa"><summary>Do you still need create_retrieval_chain for RAG in LangChain?</summary>
+
+- No. Since LangChain 1.0 it is legacy, in the `langchain-classic` package, with `RetrievalQA` and `LLMChain`.
+- Write the two steps yourself (retrieve, then one model call), or give an agent a search tool (agentic RAG).
+- **Stronger answer:** pick 2-step for predictable cost and latency, agentic when the model must decide what and how often to search. Old code keeps running on `langchain-classic` until you migrate it.
 
 </details>
 
@@ -366,6 +424,11 @@ SAP Help lists these orchestration modules. Each module's output is the next one
   - the LangChain imports fail without the Amazon parts (`botocore`) and work with `[all]`
   - `HanaDB` has `add_documents`, `as_retriever` and `delete(ids, filter)`; `init_llm` defaults to 256 tokens
 - **Run:** the split, store and retrieval chain, with in-memory stand-ins for HANA, the embeddings and the model. It returned an answer and the chunks used.
+- **Updated on 9 Dec 2026, at your request:** 7.4 now uses LangChain 1.x without the legacy chains.
+  - Read that day: LangChain's *v1 migration guide* (legacy chains moved to `langchain-classic`) and its *Retrieval* page (2-step, agentic and hybrid RAG).
+  - Run with in-memory stand-ins for HANA, the embeddings and the model: the 2-step code, the course's classic chain, and the agent with `search_policy`. All three answered from the stand-in chunk.
+  - Versions: `langchain` 1.5.3 with `langchain-classic` 1.1.0, and what `sap-ai-sdk-gen[all]` 7.5.0 installs (`langchain` 1.4.10, `langchain-classic` 1.0.8).
+  - Checked: the SDK's `ChatOpenAI` is a LangChain chat model with tool support, so `create_agent` accepts it. Not run against AI Core.
 - **Not run:** anything against HANA Cloud, AI Core or AI Launchpad.
 - **Lecture 15 recording (BT192):** captions 1:48 to 2:10 read in full: the Joule Studio link (7.1) and documents vs data products (7.7). The no-code grounding demo did not happen that day: AI Launchpad returned errors.
   - **Review (8 Dec 2026), at your request:** re-read in full; the trainer's chunk-size rule added to 7.3.
@@ -392,6 +455,8 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 - Mentors Pool course, Lecture 17 recording (BT194)
 - SAP Help, *Service Plans* (SAP AI Core): https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans
 - SAP, *SAP AI Core trial*: https://www.sap.com/products/artificial-intelligence/core-ai-trial.html
+- LangChain, *LangChain v1 migration guide*: https://docs.langchain.com/oss/python/migrate/langchain-v1
+- LangChain, *Retrieval* (RAG architectures): https://docs.langchain.com/oss/python/langchain/retrieval
 - SAP Help, *Roles and Authorizations* (SAP AI Launchpad): https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/roles-and-authorizations
 - SAP Help, *Grounding Management*: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/grounding-management
 - SAP Help, *Build Your Orchestration Workflow*: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/build-your-orchestration-workflow

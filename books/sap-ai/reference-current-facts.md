@@ -42,6 +42,7 @@
 | Change | Effect | Checked | Chapter |
 |---|---|---|---|
 | SAP Cloud SDK for AI (Python) | `sap-ai-sdk-gen` 7.4.1 installed; Responses API since 6.10.0; Gemini needs the `[google]` extra; its LangChain classes need `[all]` | 21 Nov 2026 | [5.2](tutorial-genai-hub-python.md), [5.3](tutorial-genai-hub-python.md) |
+| LangChain chains | `create_retrieval_chain`, `RetrievalQA` and `LLMChain` are legacy, in `langchain-classic` since LangChain 1.0; `sap-ai-sdk-gen` 7.5.0 pins `langchain` ~1.4 and `langchain-classic` ~1.0 | 9 Dec 2026 | [7.4](tutorial-rag-grounding-genai-hub.md) |
 
 ## How this page was built
 

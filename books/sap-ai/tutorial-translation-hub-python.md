@@ -34,6 +34,31 @@ sequenceDiagram
     T-->>C: translated file (base64)
 ```
 
+**The same flow, in words**
+
+1. **Get a token.** Your code sends its client ID and secret to the authorization server (`POST /oauth/token`) and gets an access token back (6.2).
+2. **Short text or a small file:** send it, with the token, to `POST /api/v1/translation`. The translation comes back in the same reply (6.3, 6.4).
+3. **Long file:** send it to `POST /api/v1/translation/jobs` instead. The reply holds only a job ID, with status `PENDING` (6.5).
+4. **Wait:** ask for the job's status (`GET /api/v1/translation/jobs/{id}`) every few seconds, until it says `DONE` or `ERROR`.
+5. **Download:** when it says `DONE`, fetch `GET /api/v1/translation/jobs/{id}/result`. The file arrives base64-encoded: decode it, store it, then delete the job.
+
+**How machine translation works**
+
+- **Machine translation (MT)** is software that translates text automatically (SAP Help, *Key Terms*). Translation Hub has two engines for it, SAP MT and LLM. Which one to pick: 6.3.
+- **SAP MT is a neural machine translation engine.** It learns from *parallel data*: the same text in two languages, side by side (SAP Help, *Types of Training Data*).
+  - SAP's own data: its translated technical documentation, UI texts, and support and training documents, in 40 languages. The translations were checked by SAP-certified language experts.
+  - Topped up with public parallel data, such as EU legal and health texts, news, subtitles and Wikipedia sentence pairs.
+  - So it knows SAP terms: it has seen how SAP's experts translated them.
+- **The LLM engine** uses a general large language model. SAP says it rests on the same technology as neural MT, but was trained on huge amounts of general text and code, not built for translation (SAP Help, *Getting the Best Quality from the Machine Translation Engine*).
+  - It covers more languages than SAP MT.
+  - It can hallucinate, and its quality drops for languages with little training text, so those need a closer review.
+- **Inside a neural MT model** *(added by Claude; SAP doesn't publish its engine's design)*:
+  - The sentence is cut into tokens (words and word pieces), and each token becomes a vector of numbers.
+  - An **encoder** reads the whole source sentence at once, so each word's vector carries its context: *plant* next to *production* means a factory.
+  - A **decoder** writes the translation one token at a time. At each step it looks back at the source sentence (*attention*) and at what it has written so far.
+  - This encoder-decoder design, the Transformer, was published in 2017 for machine translation. Today's LLMs are built from the same blocks.
+- **SAP's rule:** review AI translation before people rely on it. For end-user documentation, plan a post-editing step.
+
 > [!NOTE]
 > **Try it for free**
 > - SAP Help describes testing the API with a **BTP free tier** account on SAP Business Accelerator Hub.
@@ -275,6 +300,9 @@ if info["status"] == "DONE":
   - 6 frames at 1080p: 2:21:30, 2:26:30, 2:33:25 and 2:34:40 (6.1), 2:53:45 (6.3) and 2:36:02 (6.6). Pixelated: the company name and avatars.
   - Not shown: the `.env` and key file, which held the client secret.
   - Read on 6 Dec 2026: SAP Help, *Translation Providers and Supported Languages* (the two engines) and *Key Terms* (SAP MT and LLM translation).
+- **Added on 9 Dec 2026, at your request:** the flow in 6.1 written out in words, and *How machine translation works* (6.1).
+  - Read in full that day: SAP Help, *Key Terms*, *Types of Training Data (Neural Machine Translation Engines)* and *Getting the Best Quality from the Machine Translation Engine*.
+  - The encoder-decoder bullets are general knowledge, labelled *added by Claude*; the 2017 date is from the Transformer paper.
 
 ## Sources
 
@@ -286,5 +314,8 @@ if info["status"] == "DONE":
 - Mentors Pool course, Lecture 17 recording (BT194)
 - SAP Help, *Translation Providers and Supported Languages*: https://help.sap.com/docs/translation-hub/sap-translation-hub/supported-languages
 - SAP Help, *Key Terms* (SAP Translation Hub): https://help.sap.com/docs/translation-hub/sap-translation-hub/glossary-concepts
+- SAP Help, *Types of Training Data (Neural Machine Translation Engines)*: https://help.sap.com/docs/translation-hub/sap-translation-hub/types-of-training-data
+- SAP Help, *Getting the Best Quality from the Machine Translation Engine*: https://help.sap.com/docs/translation-hub/sap-translation-hub/getting-best-quality-from-machine-translation-engine
+- Vaswani et al., *Attention Is All You Need* (2017), the Transformer paper: https://arxiv.org/abs/1706.03762
 
 Previous: [Hands-on: Call LLMs through the generative AI hub from Python](tutorial-genai-hub-python.md) · Next: [Hands-on: RAG and document grounding with the generative AI hub](tutorial-rag-grounding-genai-hub.md)
