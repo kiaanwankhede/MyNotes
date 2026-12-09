@@ -2,7 +2,7 @@
 
 *Consume generative AI models through the orchestration service V2, add data masking, translation and content filtering, and ground the answers in your own documents: in SAP AI Launchpad and in Python.*
 
-> **How this chapter is laid out:** 12.1 explains orchestration and its modules. 12.2 to 12.4 are the SAP AI Launchpad steps: consume a model, add the optional modules, then grounding. 12.5 is the Python code as one table, module by module, and 12.6 is one script with every module. 12.7 lists the API steps SAP shows only with Bruno.
+> **How this chapter is laid out:** 12.1 explains orchestration and its modules. 12.2 to 12.4 are the SAP AI Launchpad steps: consume a model, add the optional modules, then grounding. 12.5 is the Python code as one table, module by module, and 12.6 is one script with every module.
 
 ## You will learn
 
@@ -883,7 +883,7 @@ secret = {&quot;name&quot;: &quot;&lt;secret name&gt;&quot;, &quot;data&quot;: d
                      {&quot;key&quot;: &quot;ext.ai.sap.com/documentRepositoryType&quot;, &quot;value&quot;: &quot;S3&quot;}]}
 requests.post(f&quot;{ai_core_client.base_url}/admin/secrets&quot;,
               headers=proxy_client.request_header, json=secret)</code></pre></td>
-<td><ul><li>Once only. Stores the credentials of the document repository: Amazon S3 here, or Microsoft SharePoint (SFTP also works).</li><li>Skip it if you send your own chunks through the Vector API (12.7).</li><li>Values are base64-encoded, as in SAP's examples: <code>Tm9BdXRoZW50aWNhdGlvbg==</code> is <code>NoAuthentication</code>.</li><li>SharePoint needs <code>clientId</code>, <code>clientSecret</code>, <code>tokenServiceURL</code>, <code>user</code>, <code>password</code>, and the Microsoft Graph <code>url</code> and <code>scope</code>.</li><li>SAP's code uses <code>AI_API_URL</code> and <code>headers</code> without defining them. <code>ai_core_client.base_url</code> already ends in <code>/v2</code>, and <code>request_header</code> carries the token and the resource group (Added by Claude, checked in SDK 7.5.0).</li></ul></td>
+<td><ul><li>Once only. Stores the credentials of the document repository: Amazon S3 here, or Microsoft SharePoint (SFTP also works).</li><li>Skip it if you send your own chunks through the Vector API instead.</li><li>Values are base64-encoded, as in SAP's examples: <code>Tm9BdXRoZW50aWNhdGlvbg==</code> is <code>NoAuthentication</code>.</li><li>SharePoint needs <code>clientId</code>, <code>clientSecret</code>, <code>tokenServiceURL</code>, <code>user</code>, <code>password</code>, and the Microsoft Graph <code>url</code> and <code>scope</code>.</li><li>SAP's code uses <code>AI_API_URL</code> and <code>headers</code> without defining them. <code>ai_core_client.base_url</code> already ends in <code>/v2</code>, and <code>request_header</code> carries the token and the resource group (Added by Claude, checked in SDK 7.5.0).</li></ul></td>
 </tr>
 <tr>
 <td><b>10. Grounding set-up 3: pipeline</b></td>
@@ -1069,19 +1069,7 @@ print(result.final_result.choices[0].message.content)
 > - `OrchestrationService(proxy_client)` passes the client as `api_url`, the first argument. Pass `proxy_client=` by name.
 > - `ai_core_client`, `credCF`, `AI_API_URL` and `headers` are used but never defined. The script gets all of them from `get_proxy_client()`.
 
-## 12.7 Steps SAP shows only with Bruno
-
-SAP's grounding tutorial has four more steps in its Bruno part only. What each does:
-
-- **Data ingestion of chunks via the Vector API.** Instead of a pipeline, send your own chunks.
-  - Create a collection; its metadata is an optional list of key-value pairs. The only embedding model supported then was `text-embedding-ada-002-v2`.
-  - Create documents in it: chunks with metadata. Check the collection's creation status, the collection and its documents to confirm.
-- **Get the data repository ID.** It identifies the knowledge base created by the Pipeline API or the Vector API, and retrieval and orchestration need it (12.5, row 11).
-- **Retrieval search without orchestration.** Send a query and data repository IDs, with no model call, and read the chunks returned. Useful for debugging retrieval quality before plugging it into orchestration.
-- **Get or create the orchestration deployment.** Before inference, make sure a deployment with scenario `orchestration` is `RUNNING` (12.5, row 2).
-- *Added by Claude:* the Python SDK has clients for the first three: `VectorAPIClient` (`create_collection`, `create_documents`, `get_collection_creation_status`) and `RetrievalAPIClient` (`get_data_repositories`, `search`), checked in sap-ai-sdk-gen 7.5.0. Not run against SAP.
-
-## 12.8 Conclusion
+## 12.7 Conclusion
 
 Once the orchestration completes, you can observe that the output is now more refined, with sensitive information masked and inappropriate content filtered. This demonstrates the power of modules like data masking and content filtering to enhance privacy and ensure response quality.  
 
@@ -1096,7 +1084,9 @@ Adding Grounding significantly enhances the model's ability to provide Accurate 
 - **Merged on 9 Dec 2026, at your request,** from three SAP tutorials (AC005, AC007, AC009), which were chapters 12, 13 and 14.
   - Their SAP AI Launchpad steps are kept word for word. Only section numbers, references between the three tutorials, a "Step 5" reference and one wrong link label (translation) were changed.
   - One *You will learn* and one *Prerequisites* list are kept. The three lists were the same.
-- **Left out at your request:** the JavaScript SDK and Bruno parts of all three. The four Bruno-only grounding steps are summarised in 12.7.
+- **Left out at your request:** the JavaScript SDK and Bruno parts of all three.
+  - That includes four grounding steps SAP shows only with Bruno. Two are in the Python table anyway: the data repository ID (12.5, row 11) and the orchestration deployment (12.5, row 2).
+  - The other two are not in this chapter: sending your own chunks through the Vector API, and retrieval search without orchestration.
 - **Python, at your request:** SAP's step-by-step Python parts are replaced by the table (12.5) and one script (12.6). The code is SAP's, with the three fixes in the warning in 12.6.
 - **Run:** sap-ai-sdk-gen 7.5.0 (with sap-ai-sdk-core 3.5.0) installed in a throwaway folder, Python 3.13.
   - Every class and argument in 12.5 and 12.6 was checked against the installed SDK.
