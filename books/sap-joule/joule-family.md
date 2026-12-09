@@ -502,6 +502,7 @@ advanced: 1,500 AI units = EUR 10,500 per month
   - **Review (8 Dec 2026), at your request:** the whole recording re-read against this chapter. Added the trainer's answers on SAP Build products next to Joule Work (2.2), what an agent does itself, and app changes (2.3). The Discovery Center frame is already at 1,300 wide.
 - **Screenshot (29 Nov 2026):** the Discovery Center frame at 14:12 of the Lecture 9 recording (2.5).
 - **Lecture 10 Part A recording (Lecture 10 batch):** read in full (42 minutes; the hands-on exercise that followed was not recorded). Source of 2.2a.
+  - **Review (8 Dec 2026), at your request:** re-read in full against 2.2a; nothing was missing. The 9 frames are already 1,300 wide.
   - **Screenshots and click steps (29 Nov 2026):** 9 frames at 1080p, cropped to the shared screen without the participants' gallery: 22:52, 23:56, 24:54, 28:00, 28:32, 29:05, 29:28, 33:24 and 33:53 (2.2a).
   - Pixelated: the avatar, the global account name and subdomain, company-named subaccounts, subaccount IDs, and people's names and emails.
   - The four types were shown on SAP Help's *Joule Capabilities* page; its text is not copied here.

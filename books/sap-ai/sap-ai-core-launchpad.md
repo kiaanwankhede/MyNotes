@@ -8,6 +8,7 @@
 - **SAP AI Core** is the **runtime**: the place in BTP where AI models run, with the CPU, GPU and memory they need.
   - It existed before generative AI, for **classic machine learning**: you bring data and code, train a model, deploy and use it. (SAP's earlier AI brand was SAP Leonardo.)
 - **The generative AI hub** is an **extension inside AI Core** that gives you ready-made LLMs from SAP and its partners. You don't train them; you call them.
+  - Not to be confused with **SAP AI Agent Hub**, the governance view of running agents in SAP LeanIX ([chapter 1](sap-ai-landscape.md)). Two hubs, two jobs: one serves models, the other watches agents (trainer, Lecture 12).
   - Only on AI Core's **extended** plan, not on standard (see [chapter 5.1](tutorial-genai-hub-python.md)).
 - **Two ways to use what runs there:**
   - **SAP AI Launchpad:** the no-code web UI (chat, prompt tools, model library, administration).
@@ -39,6 +40,8 @@ flowchart TB
 
 - **AI Core is not Joule Studio.** Joule Studio agents pick their models from SAP's own list; your AI Core instance is not connected to them. (SAP may use AI Core behind the scenes, but as a customer you don't link the two.)
 - **The idea in one line:** AI Core with the generative AI hub is SAP's **model aggregator**, like OpenRouter outside SAP: one account, many vendors' models, under SAP's enterprise terms.
+  - So every feature you see here, variables, assistant examples, filters, is something the underlying model supports. SAP exposes it; it does not add model features of its own (trainer).
+- **When you use this instead of Joule (trainer):** standard business scenarios go through Joule's assistants and agents, extended in Joule Studio. Prompts, orchestration and the SDK are for your own AI app or service, say a CAP app with a model as its brain, where you set every rule yourself.
 
 > [!TIP]
 > **Subscription or instance?**
@@ -165,6 +168,7 @@ flowchart TB
 - **Reasoning models** think in steps before answering (you can watch this in some chat apps). They solve hard multi-step problems better but **use more tokens**, so they cost more.
   - Use them for complex or high-stakes tasks. For a canned reply to a store review, a small non-reasoning model is enough.
 - **Embedding models** don't return text: they return vectors. They power RAG and document grounding ([chapter 8](tutorial-rag-grounding-genai-hub.md)).
+  - A knowledge graph does not replace them (trainer): embeddings give similarity search over text, a graph gives relationships between objects. Serious RAG uses both.
 - **Leaderboard tab:** SAP scores models on its own benchmarks, for example how often a model refuses biased or discriminatory requests. Useful when, say, an HR app must never discriminate. For general rankings, see public sites such as llm-stats.com ([LLM chapter 3.11](../llm/llm-prompt-to-answer.md)).
   - In class the columns included **AIRBench Refusal Rate** and **AIRBench Discrimination/Bias Refusal Rate**. The same Catalog, Leaderboard and Chart views come up when you pick a model in Chat (3.6).
 
@@ -193,6 +197,7 @@ flowchart TB
 ![Chat after the switch: the line "Model updated from Claude 4.5 Haiku to Gemini 2.5 Flash Lite", the question "tell me about your capabilities and identify yourself" and the answer "I am a large language model, trained by Google."](images/launchpad-chat-switch-model.png)
 
 - A **Message Size** counter under the box shows how much the chat sends, against a limit of 5 MB.
+- **Use Chat to tune agent instructions (trainer):** pick the same model your Joule Studio agent uses and iterate the wording here. It answers in seconds, where a Joule Studio test deploys the whole project. Prompt Management itself is not linked to agents; only document grounding is.
 
 ## 3.7 Prompt editor: system, user and assistant
 
@@ -211,8 +216,10 @@ flowchart TB
 | **User** | The end user | The actual question |
 | **Assistant** | You, as an example | A sample answer: one example is **one-shot**, several are **few-shot** ([LLM chapter 5.2](../llm/prompt-engineering.md)) |
 
+- **Three layers of instruction (trainer):** the vendor's own rules baked into the model, which jailbreakers try to break; then your system prompt; then the user. Each outranks the one below, so a user cannot talk the bot out of its system prompt ([LLM chapter 5.4](../llm/prompt-engineering.md)).
 - **Scope is a guardrail.** In class, "You are a tour guide" still answered a tax question. Adding "answer only tourism and travel questions; for anything else, say it's outside your scope" made it refuse.
   - **Counter-example:** the Joule on api.sap.com happily listed tourist spots in India. That is a chatbot without enough guardrails.
+  - **A guardrail covers what authorization can't (trainer):** a leave bot may hold update rights on your own leave balance and must still only debit it, never credit it. That rule lives in the system prompt; who may see whose data stays with Cloud Identity Services and the backend roles.
 
 ![Prompt Editor message blocks: a System block "you are a tour guide and you answer questions about tourism and travel and for any other non-related topics you respond that you…" and a User block "tell me about indian taxation"; the Response panel still shows the tax answer from before the scope rule](images/launchpad-prompt-system-user.png)
 
@@ -521,6 +528,7 @@ Quota Management   = rate limit per scope + model, approved, enforced
 - **Not run:** no AI Launchpad or AI Core tenant in this workspace; the UI steps follow the class demo and SAP Help.
 - **Lecture 14 recording (28 Nov 2026):** added the business-user bullet in 3.4 and the module order and advice in 3.11. The full walkthrough is chapter 4.
 - **Lecture 15 recording (29 Nov 2026, BT192):** the course's view on declarative templates, shown next to SAP Help's in 3.8.
+- **Review (8 Dec 2026), at your request:** the Lecture 13 captions re-read in full against this chapter. Added the trainer's answers: SAP exposes model features rather than adding them, and when to use this instead of Joule (3.1); embeddings next to a knowledge graph (3.5); Chat as the faster place to tune agent instructions (3.6); the three layers of instruction and the leave-bot guardrail (3.7). The 20 frames are already 1,300 wide except the BTP picture, a deliberate composite crop; none recaptured.
 
 ## Sources and further reading
 
@@ -536,5 +544,6 @@ Quota Management   = rate limit per scope + model, approved, enforced
 - SAP Note 3437766 (models, token rates, rate limits, retirement dates)
 - SAP Help, Create a Prompt Template (Declarative): https://help.sap.com/docs/sap-ai-core/generative-ai/create-prompt-template-declarative
 - SAP Learning, AIG02 *Solving Your Business Problems Using Prompts and LLMs in SAP Generative AI Hub*, exercises and solutions (course version 11), from the course Drive (BT085). Summarised in my own words; nothing reproduced.
+- SAP Community, *SAP AI Core Architecture and objects for beginners* (Aug 2022; from the course Drive's link list, BT060). Pre-dates the generative AI hub, but still the clearest walk through scenarios, executables, artifacts and configurations (3.3, chapter 5.3): https://community.sap.com/t5/technology-blog-posts-by-sap/sap-ai-core-architecture-and-objects-for-beginners/ba-p/13543949
 
 Previous: [Responsible AI: SAP's ethics policy, the EU AI Act and the AI Terms](responsible-ai-ethics-governance.md) · Next: [Hands-on: Build an orchestration pipeline in SAP AI Launchpad](tutorial-launchpad-orchestration.md)

@@ -16,6 +16,7 @@ flowchart LR
 
 - **SAP Document AI** reads business documents (invoices, purchase orders, quality certificates and more) and returns structured data.
 - Its REST API was called *Document Information Extraction*. The Python library still uses that path: `document-information-extraction/v1/`.
+  - The old service ran on SAP's own OCR models; Document AI replaced it with an LLM-based one (trainer). Translation Hub kept both engines side by side ([chapter 7.3](tutorial-translation-hub-python.md)).
 - SAP's product page lists **35+ file formats** and **100+ languages**, a foundation model trained on business documents (**SAP-DOC-1**), and *instant learning* from user corrections.
 - It's also built into SAP products: Ariba Central Invoice Management, sales-order automation in S/4HANA Cloud, quality certificates and SAP Concur receipts.
 - **Pricing (SAP, 21 Nov 2026):** the premium edition is sold in blocks of 100 documents, through Pay-As-You-Go or a BTP Enterprise Agreement. Plans are listed in Discovery Center.
@@ -177,7 +178,7 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 
 - **Throughput:** one call per document, each polling until done. For volume, run documents in parallel and respect the service's limits.
 - **Language and country:** the result reports both (`languageCodes`, `country`). Tax fields differ by country, for example the GST lines in the course invoice.
-- **Containers:** the course folder also has a Dockerfile, which wasn't readable in Drive's preview.
+- **Containers:** the course folder's Dockerfile is five lines: start from `python:3.12-slim`, copy the folder into `/app`, `pip install .` (the dependencies from `pyproject.toml`), and run `python document_ai.py`. Pass the `.env` values as container environment variables at run time instead of copying the file into the image.
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -209,7 +210,8 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 
 - **Course files read in full on 21 Nov 2026:** `README.md`, `document_ai.py`, `utils.py`, `result.json`.
   - `result.json` comes from a real bill and contains a person's name, address and tax IDs. Only its structure is used here; all values shown are made up.
-- **Not read:** `Dockerfile` and `pyproject.toml` (Drive shows no preview). **Never opened:** `.env`.
+- **Not read:** `pyproject.toml` (Drive shows no preview). **Never opened:** `.env`.
+- **Read on 9 Dec 2026, at your request:** the `Dockerfile` (5 lines), summarised in 6.7.
 - **Library checked on 21 Nov 2026:** `sap-business-document-processing` 0.4.1 installed in a throwaway folder.
   - Checked: the `DoxApiClient` parameters, the default path `document-information-extraction/v1/`, `get_capabilities`, and `CONTENT_TYPE_PDF`.
   - Nothing called SAP.
@@ -217,6 +219,7 @@ print(to_points({"x": 0.64, "y": 0.12, "w": 0.12, "h": 0.01}, 595, 842))   # A4 
 - **Not run:** the extraction itself (needs a Document AI instance) and the PDF overlay.
 - **SAP's product page read on 21 Nov 2026** (main sections). The two free-tier tutorial addresses returned 404.
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 2:03 to 2:21 read in full: Document AI explained and the postponed demo (6.1). No frames.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the classic-to-LLM note (6.1).
 
 ## Sources
 

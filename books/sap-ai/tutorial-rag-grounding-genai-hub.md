@@ -12,6 +12,8 @@
 | **SAP Cloud SDK for AI** | The code route into the hub | Call models from Python, with LangChain |
 | **SAP HANA Cloud vector engine** | Stores embeddings and finds the nearest ones | Keep your document chunks for retrieval |
 
+- **Why HANA and not a vector database (trainer):** Pinecone, FAISS and Chroma are purpose-built vector stores. HANA is multi-model: the same database holds your tables, the vectors and a knowledge graph, and its vector engine offers cosine similarity and L2 distance functions.
+
 ```mermaid
 flowchart TB
     subgraph A["Route A: code (this notebook)"]
@@ -89,6 +91,7 @@ db.add_documents(chunks)
 ```
 
 - **Chunks:** 500 tokens with a 25-token overlap, so a sentence cut at a border appears in both chunks. (The notebook's comment says 200; its code uses 500.)
+- **How big a chunk? (trainer):** no bigger than the embedding model's input limit, and no bigger than the answer needs. One question about a maternity cap needs one page of a 30-page policy, not the whole file.
 - **Each chunk keeps its metadata**, such as the source file and page, so an answer can cite where it came from.
 - **The table:** HanaDB creates one row per chunk with three columns: the text (`VEC_TEXT`), the metadata as JSON (`VEC_META`) and the vector (`VEC_VECTOR`). The course looks at them with SQL:
 
@@ -132,6 +135,7 @@ print(len(out["context"]), "chunks used")
 - **Ask a question that isn't in the PDF.** Without the policy, the course's model said it had no access to the company's documents. With the chain, it answered from the policy, down to a 14-item list of claim documents.
 - **Older code uses `RetrievalQA`.** It's deprecated. In LangChain 1.x, `create_retrieval_chain` lives in the `langchain_classic` package.
 - **Shortcut:** `init_llm("gpt-4o", max_tokens=300)` from `gen_ai_hub.proxy.langchain.init_models` builds the chat model for you. Its default `max_tokens` is 256, too short for long answers.
+- **Why a chain (trainer):** LangChain splits the pipeline into components (prompt, model, output parser, retriever), much like the orchestration's modules. The chat model stays vendor-specific; to switch vendor you swap that one component and the rest of the chain stays.
 - **Course aside (Lecture 17):** LangChain's main open-source rival is LlamaIndex, strongest at RAG; LangChain is strongest at multi-agent work (trainer). For tracing, LangSmith is LangChain's commercial platform; Langfuse is an open-source alternative.
 
 **As in class (Lecture 17)**
@@ -157,6 +161,7 @@ print(len(out["context"]), "chunks used")
 **What you need first (SAP Help, *Grounding Management*):**
 
 - A **resource group** with the **document grounding label** switched on.
+  - It is one of the key-value parameters set when the resource group is created, like a destination's additional properties (trainer).
 - A **generic secret** for AI data management with the grounding label, pointing at your document store.
 - A role that allows it:
 
@@ -209,6 +214,7 @@ The demo that failed in Lecture 15 ran this time, on a repository built before c
    - Listing the bucket with the write key gave *access denied*. After `aws configure` with the read key, `aws s3 ls` listed the four documents.
    - The class switched keys by re-running `aws configure` on one profile; the named profiles above avoid that.
 4. **Generic secret with the read key** (*SAP AI Core Administration → Generic Secrets*). After saving, its values show blank; that's by design.
+   - The form has more fields than the key file (URL, authentication type, access key ID, bucket, host, region). Map them one by one from the read key; the trainer pointed to a blog with a screenshot of the mapping.
 5. **Grounding Management → Create** opens *Create Data Repository*: the embedding model (here *Text Embedding 3 Large*), the **Document Store Type** and the secret.
    - The class tenant offered five types: MSSharePoint, S3, SFTP, WorkZone and SDM (SAP Document Management).
 
@@ -249,6 +255,8 @@ User:   user query: {{?grounding_input_variable_1}}
 - **A new version of a document:** upload it under the same file name, so it replaces the old one.
   - Under a new name, both versions are retrieved, and the model may say it can't be sure which is right.
 - **How many documents?** The trainer advised a small, focused set (he said 50 to 100); more gave poorer answers. SAP Help's limit is 8,000 per pipeline.
+- **Does the pipeline cost anything when nothing changes?** No. It re-indexes only when a document in the store changes; otherwise it just sits there (trainer).
+  - Documents that do change: travel, visa, tax and insurance policies, and the holiday calendar every year.
 
 **Stores and formats: the class and SAP Help differ**
 
@@ -297,6 +305,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 - **Cost:** the code route keeps a HANA Cloud instance running. That's fine if the client already runs HANA; for a few documents and few users, the grounding service's pay-per-use pricing costs less.
 - **Control:** the grounding service is a black box. SAP picks the chunking, the embedding model and the store; you get API endpoints for search.
   - In code you can tune every step: the retriever, the embedding model, re-ranking, or several retrieval rounds for one question.
+- **Images:** in code you pick the embedding model, and multimodal ones (the trainer named Google's) take images, audio and video; OpenAI's text embeddings don't. He believed the grounding service is text-only and would check; SAP Help lists JPEG and PNG among its formats (8.5).
 - **Fit:** most requests are simple "answer from these documents" cases (the trainer: 80 to 90%), which the service handles.
 - **Why RAG when models take a million tokens?** Sending a whole document with every API call costs far more than sending the matching chunks. Public chat apps may also keep what you paste.
 - **RAG and MCP do different jobs:** RAG adds context the model lacks, like an answer sheet; MCP gives it tools, like a calculator or a weather API.
@@ -359,11 +368,14 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 - **Run:** the split, store and retrieval chain, with in-memory stand-ins for HANA, the embeddings and the model. It returned an answer and the chunks used.
 - **Not run:** anything against HANA Cloud, AI Core or AI Launchpad.
 - **Lecture 15 recording (BT192):** captions 1:48 to 2:10 read in full: the Joule Studio link (8.1) and documents vs data products (8.7). The no-code grounding demo did not happen that day: AI Launchpad returned errors.
+  - **Review (8 Dec 2026), at your request:** re-read in full; the trainer's chunk-size rule added to 8.3.
 - **Lecture 16 recording (BT193):** captions 0:03 to 0:48 read in full (the whole recording was read to 3:05; 1:40 to 1:58 is a break). The demo ran this time (8.5).
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the trainer's notes on the resource-group parameter, the secret's field mapping and when the pipeline re-indexes (8.5). The 10 frames are already 1,300 wide.
   - 7 frames at 1080p: 6:10, 6:40, 10:10, 22:41, 24:58, 25:58 and 33:04 (8.5). Pixelated: the avatar, the tenant ID, pipeline and document IDs, account and subaccount names, an instance name and an email.
   - Not shown: the AWS CLI and generic-secret screens, which showed key values; those steps are written out instead.
   - Read on 6 Dec 2026: SAP Help, *Grounding* (stores, formats and limits, 8.5), and SAP's tutorial *Create an MCP Server for Enterprise AI Agents* (8.7).
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 0:00 to 1:35 read in full (the whole recording was read to 3:25; 1:35 to 1:48 is a break): the course notebook run against HANA Cloud (8.4) and the questions on code vs the grounding service (8.7).
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the trainer's notes on HANA versus vector databases (8.1), why a chain (8.4) and images in code versus the service (8.7). The 10 frames are already 1,300 wide.
   - 3 frames at 1080p: 43:20, 1:06:30 and 1:09:20 (8.4). Pixelated: the HANA instance name, instance ID and SQL endpoint, and the avatar.
   - Not shown: the cells and screens with the HANA user, password and host. A database password was reset and said aloud in class; it is not copied here.
   - Left out: a statement on Anthropic embedding models that couldn't be confirmed, and an unchecked price for HANA knowledge graphs.

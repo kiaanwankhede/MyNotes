@@ -47,6 +47,7 @@ flowchart LR
 - At **0.5**, the main topics stayed the same but the details changed.
 - At **1**, much more changed between runs.
 - Choose the value from the business case, then defend it ([LLM chapter 3.7](../llm/llm-prompt-to-answer.md)).
+- **The trainer's rules of thumb:** 0 for factual work and decisions, such as invoice or document analysis; 1 for conversation where the facts are grounded and only the wording should vary, as in an HR policy chat; 0.5 when unsure. For a travel itinerary the class argued both 0 and 0.5, and both held: a tour operator prints one brochure, a travel site wants variety.
 
 > [!TIP]
 > **💡 Added by Claude:** temperature 0 makes answers highly repeatable, not guaranteed identical. Model providers say small differences can remain even at 0. If you need the exact same output again, store it.
@@ -116,6 +117,7 @@ flowchart LR
 **Two views on whether you need the module:**
 
 - **The trainer:** current models follow instructions well. "Always respond in JSON" plus one example in the system prompt is usually enough; it even worked for YAML.
+  - AIG02's long rules, no extra text, no explanation, no formatting, date from older models that over-explained their JSON. With current models one example answer does the job (trainer).
 - **The module:** it enforces the schema on every call, which a prompt alone can't promise.
 
 ![Response format switched off: the system prompt says "You are a language translator. You always respond in json" with an example response, and the reply is still JSON](images/orch-json-in-prompt.png)
@@ -162,6 +164,7 @@ flowchart LR
 ![Data Masking switched on: a list of masked data types (Credit Card Numbers, Driver's Licenses, Email Addresses, Ethnicities or Races, Ethnicity, Gender) and an Apply to Grounding Input switch; the response is a Leave Request Summary that shows MASKED_PERSON for the employee](images/orch-data-masking.png)
 
 - Masking runs **before** the model call, so the model only sees placeholders.
+  - It is a service inside SAP's landscape, so the real values never travel to the model provider (trainer).
 - Tick the data types to hide. The trainer counted 30 to 40 types, from credit card numbers and passports to names and organisations.
 - **Apply to Grounding Input** also masks text that grounding adds ([chapter 8](tutorial-rag-grounding-genai-hub.md)).
 - Untick a type to let it through. The trainer unticked **Email Addresses** so the summary could show the contact email.
@@ -196,6 +199,7 @@ flowchart LR
 | A button such as **Select template** is missing | the screen is too narrow | collapse the side menu |
 | An earlier configuration is gone | **Save** overwrote it | save as a new version next time |
 | Runs feel slow | every module adds a service call | switch off what the use case doesn't need |
+| The answer says it cannot access your system | the pipeline talks to a model only; nothing connects it to S/4HANA (a learners' detour in class) | ask for general knowledge, add grounding ([chapter 8](tutorial-rag-grounding-genai-hub.md)), or use a Joule agent for live data |
 
 ## 🧪 Try it hands-on
 
@@ -204,6 +208,7 @@ The class worked through SAP's exercise file. In your own words, the two parts w
 1. **Analyse customer messages:**
    - The user message stays the same throughout: a long email asking for an urgent HVAC repair.
    - Grow the system prompt step by step: find the urgency, then the sentiment, then return both as JSON, then add categories.
+   - Only the system block changes between versions; the user block keeps the email. In class several learners pasted the new text into both blocks, or swapped them.
    - Save each step as a new version of the template, so you can go back.
 2. **Run it through orchestration:**
    - Create a configuration and select the saved template and its version.
@@ -283,6 +288,7 @@ SAP's own tutorials in this book go further: [Consumption of GenAI models Using 
 ## How this page was checked
 
 - **Course:** Lecture 14 recording read in full from its captions (3 h 10 min), including the Q&A. The demo steps are described in my words.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the trainer's temperature rules of thumb (4.2), why AIG02's JSON rules are so long (4.5), masking inside SAP's landscape (4.8), the no-system-access row (4.10) and the system-versus-user block mistake (Try it hands-on). The 12 frames are already 1,300 wide; none recaptured.
 - **Screenshots:** frames at 4:45, 16:05, 28:48, 29:18, 31:00, 31:40, 54:52, 56:05, 1:11:16, 1:13:22, 1:22:58 and 1:23:25.
   - Cropped to the AI Launchpad screen. The user avatar and a configuration name that carried the trainer's name are pixelated.
   - The translation screens only showed a loading spinner in the recording, so 4.6 has no screenshot.
@@ -300,6 +306,7 @@ SAP's own tutorials in this book go further: [Consumption of GenAI models Using 
 - SAP Help, *Structured Output*: https://help.sap.com/docs/sap-ai-core/generative-ai/structured-output
 - SAP Help, *Translation*: https://help.sap.com/docs/sap-ai-core/generative-ai/translation
 - SAP Help, *Build Your Orchestration Workflow* (SAP AI Launchpad): https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/build-your-orchestration-workflow
+- SAP CodeJam, *Prompt Engineering and the Orchestration Service of SAP AI Launchpad* (five no-code exercises on prompts, document grounding and an orchestration pipeline; Apache-2.0, archived 1 Jun 2026, so read-only and possibly dated; from the course Drive's link list, BT060): https://github.com/SAP-archive/codejam-ai-prompt-engineering-and-orchestration
 - SAP Learning, AIG02 *Solving Your Business Problems Using Prompts and LLMs in SAP Generative AI Hub*, exercises and solutions (course version 11), from the course Drive (BT085). Summarised in my own words; nothing reproduced.
 
 Previous: [SAP AI Core, the generative AI hub and SAP AI Launchpad](sap-ai-core-launchpad.md) · Next: [Hands-on: Call LLMs through the generative AI hub from Python](tutorial-genai-hub-python.md)

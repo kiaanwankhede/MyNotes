@@ -133,6 +133,7 @@ The lobby's **control tower** holds the admin settings Joule Studio uses.
 **Destinations: how skills reach systems**
 - You create destinations in the **BTP subaccount** (SAP BTP chapter 8). In the control tower you only **add** them, so Joule Studio can use them.
 - A skill never names a real destination. It uses a **destination variable**, and you pick the real destination when you test or deploy.
+  - **One variable per logical system (trainer):** the variable is a pointer such as "my S/4HANA", reused by every skill in the project. Which real system it means, development, quality or production, is decided at test and deploy time.
 - So the same project can point at a test system in one environment and production in another.
 
 ![Control Tower → Destinations (18): names such as northwind, S4HANA-Sales-Order-MCP and onpremdestination, each with type HTTP, its authentication type and the environments it is added to (All Environments or 3 Environments), plus the Add and Open in BTP Cockpit buttons](images/studio-destinations.png)
@@ -180,6 +181,8 @@ flowchart LR
 - Be precise and include the key words. SAP's example: *Get today's local weather forecast.*
 - **Keep names unique and readable** (the course). Two skills both called *get orders* collide; *get orders from Northwind data* does not.
   - Avoid technical names such as `Z_...`, and don't paste the name into the description. Name and description are the only prompt Joule gets, so use both.
+  - Both fields have a character limit, so in real projects you fight for every word (trainer). Input names and descriptions work the same way: they are what *resolving input slots* matches against, so describe the value and give an example.
+  - In a shared tenant, prefix the project and action-project names with your own. Skill, agent and input names are prompts, so keep them clean, with spaces and no prefix (trainer).
 - **Create → Joule Skill** asks for a name, an identifier and a description. The class skill: *Greeting User*, `greetingUser`, "Greet the user by their given name".
 
 ![The Create Joule Skill dialog: Name Greeting User, Identifier greetingUser, Description "Greet the user by their…", with Create and Cancel](images/studio-create-skill.png)
@@ -213,6 +216,7 @@ flowchart LR
 
 **Inputs, outputs and data types**
 - **Skill inputs are always text**, because they come from a chat. If an action field needs a number, use *Apply formula* and convert, for example with the string-to-number function.
+  - The input type cannot be changed; output types can, and an output's type must match the action's schema or nothing binds (trainer).
 - Mark an input **Required** and Joule asks the user for it when it is missing. In the course, "Get customer details" without an ID made Joule ask for the customer ID first.
 - Joule fills inputs from the conversation in a step the timeline calls **resolving input slots**. The input's name and description are what it matches against, so write them like a prompt, with an example.
 - **Optional inputs** can drive OData query options. For example, a "number of orders to return" input mapped to `$top` turns "show me the top five orders" into `$top=5`.
@@ -222,6 +226,7 @@ flowchart LR
 ![Configure Skill Outputs: Name, Identifier, Description, Type, Required and List; the Type list offers String, DateTime and the action project's schemas such as get_Categories_200_output_schema and get_Categories_4xx_error_schema (the project's name is pixelated)](images/studio-skill-outputs.png)
 
 - Add each call to the **success path** (the 2XX branch) of the previous call. The error branch (4XX) carries only the error payload.
+  - The trainer keeps one API call per skill and lets the agent chain them. Nested calls were where learners went wrong in class: a step on the 4XX branch, the two calls in the wrong order, the two destinations swapped in the test dialog.
 
 **A worked example: three skills on SuccessFactors users (as in class)**
 
@@ -401,6 +406,7 @@ An agent is not a flow. It is a set of prompts, models and tools.
 - The course tenant's default was **25**. Too low (5 or 10) fails requests with two or three tasks in them.
 - Too high lets a failing agent retry many times, and every step costs AI units. The course suggests 25 to 50 for most agents.
 - SAP Help's tip: a clearer prompt beats a higher step limit.
+- **Estimate it from the workflow (trainer):** count the calls in the core path and add planning and checks. The class agent fetched the orders once and then five customers, so six calls plus planning, well under 25. An agent never needs fewer steps than its workflow has calls, and the timeline is not a one-to-one count of them.
 - **Not temperature (trainer's answer to a class question):** temperature sets how creative the wording is, and SAP keeps it low for business use; the step limit sets how many plan-act-check loops the agent may run. Tune it from user feedback: if one agent keeps failing for people, look at how they ask and raise the limit.
 - On screen: total steps per run = thinking steps + setup steps + review steps, and the thinking-step slider runs from **5 to 100**. Leave **Pre-processing steps** on unless you write good tasks and plans yourself.
 
@@ -425,7 +431,8 @@ When the user asks for order information:
 ```
 
 - Name tools in double quotes exactly as they appear in the Tools list.
-- If writing is hard, describe the task to an AI assistant and ask it for a concise prompt (*meta-prompting*), then review it.
+- **Spell out the core path; leave the rest to the loop (trainer).** Say which skill runs first, which field from its result feeds the next skill, and which columns the answer shows. Letting the agent discover that chain works, but costs more tokens and varies from run to run. You cannot script every question users will ask, so design the core workflow and let the agent handle the rest agentically.
+- If writing is hard, describe the task to an AI assistant and ask it for a concise prompt (*meta-prompting*), then review it. Dictate the scenario aloud if you can; people give more detail speaking than typing (trainer).
 - Try two or three real requests with each model provider before choosing one; results differ.
   - The trainer's order of preference, from the class demos: Anthropic (forgiving of a loose design), then OpenAI, then Google.
 
@@ -450,6 +457,7 @@ When the user asks for order information:
 The Documents tool searches your documents through SAP AI Core's grounding pipeline ([SAP AI chapter 8.5](../sap-ai/tutorial-rag-grounding-genai-hub.md)). Set up three things, then attach it.
 
 1. **A destination to SAP AI Core**, in the Joule Studio subaccount (*Connectivity → Destinations*): HTTP, *OAuth2ClientCredentials*, with the AI Core key's AI API URL, client ID and secret, and `<url>/oauth/token` as the token URL.
+   - Why a destination: Joule Studio runs AI Core's data repository pipeline under the hood, and AI Core may sit in another subaccount (trainer).
    - Additional property: `sap-joule-studio-document-grounding-ai-core` = `true`.
 
 ![BTP cockpit, Destinations in the Joule Studio subaccount (its name pixelated): the destination ai-core with its URL, Client Secret (hidden), the Token Service URL (pixelated) and Token Service URL Type Dedicated; under Additional Properties, the key sap-joule-studio-document-grounding-ai-core with the value true](images/studio-grounding-destination-aicore.png)
@@ -484,6 +492,7 @@ grounded context. Tell that to the user.
 - **Advanced listed no resource groups.** The AI Core destination still held the secret of a deleted service key. With the new secret, the resource group and the pipeline appeared.
 - **Then every document analysis showed Error:** the pipeline status check failed, which the trainer put down to an SAP-side outage (HTTP 500).
   - With no document analysis to pick, the Documents tool couldn't be added, so the grounded agent wasn't finished.
+  - HTTP 500 means the server failed, not your setup (trainer). In a customer landscape you raise an SAP ticket; in a demo tenant you wait.
 
 ![Document Analyses (3): insurance (Advanced), tutorial (Simple) and test (Advanced), each for All Environments with status Error; Status details: Check AI Core connection: successful, Resource group grounding is provisioned, 1 Pipeline(s) found for resource group grounding, and the pipeline's status ERROR (pipeline IDs pixelated)](images/studio-document-analysis-status.png)
 
@@ -564,8 +573,11 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - Or one **MCP server** exposing the same five as tools, attached once. SAP Help covers *Add MCP Servers to Your Joule Agent*.
 - Both work. The course recommends MCP as the better practice for related API sets; skills came first in Joule Studio, MCP support later.
 - The difference shows on big APIs. Creating a SuccessFactors user as a skill took one input and one hand mapping per field (3.4). An MCP server hands the agent the tool's schema, and the agent fills the fields itself.
+- **A tool, in SAP terms (course deck):** to an agent, an MCP tool is what a BAPI or an OData service is to a program: a name, a plain-English description and typed inputs and outputs. The agent reads the description to decide when to call it. The basics of MCP and a first server are in the [MCP book](../mcp/01-why-mcp-exists.md).
 - **Hosting an MCP server (Lecture 17, trainer):** the classic route, your own server as a Cloud Foundry app behind a destination, is now obsolete.
+  - That was the course's original three-phase plan (its MCP deck): understand MCP, deploy your server to a BTP subaccount, then register its URL as a destination flagged for Joule Studio and add it as an agent tool. Phases 2 and 3 were never taught; the route below replaced them.
   - The new route is an **MCP Server** artifact in SAP Integration Suite that wraps an existing API ([SAP AI 8.7](../sap-ai/tutorial-rag-grounding-genai-hub.md)).
+- **Why not just Integration Suite? (trainer, to a class question):** Integration Suite supplies and governs the APIs; Joule Studio adds the reasoning about which to call and when. Classic made you re-wrap each API as an action; the new Studio consumes the API artifact directly.
 
 ## 3.7 Testing
 
@@ -574,6 +586,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 ![Test of test ai project: Environment "Private (…)" with the owner's email pixelated, and Continue](images/studio-test-environment.png)
 
 - It deploys a test package to that environment only. Your company's main Joule does not see it.
+  - **The whole project deploys on every test (trainer):** an unfinished agent with console errors blocks testing a skill in the same project, so finish or delete it first. After *Stop Testing*, wait until it has really stopped before you start again; clicking too fast confused the tenant in class.
 - A **Test** tab opens with a Joule chat on the left and the **timeline** on the right; **Stop Testing** ends it.
 
 ![Testing Greeting User: "greet me by my name" returns the card "Greeting User – Hello, … How are you?" and Joule's reply; the timeline shows Initialize, Welcome and Greeting User, and the details pane shows the skill's output (the name and the user ID are pixelated)](images/studio-test-skill.png)
@@ -582,9 +595,13 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - Shows each stage: intent resolution, **scenario selection** (the chosen task and the reasoning), the agent's plan, every tool call and its raw response.
 - It used to be called *debug*. There is no code to step through: you read the reasoning, then change descriptions, instructions or models.
 - Users have the same view as **request logs**, which they can send to the developer.
+- **Reading the timeline when a skill fails (trainer):** switch *Key steps* off, then walk down. Did *Scenario selection* pick your skill? What did *Resolving input slots* fill in? What did each step send, and what did the API call return? A 404 on the first call in class meant the two actions were in the wrong order, or the destinations swapped in the test dialog.
 - Above the timeline: a **Timeline** or **Chart** view, and switches such as **Key steps** and **AI Usage**.
 
 ![Testing the agent with "get order details": the timeline shows Scenario selection, Resolving input slots, Greet User And Get Order Details, Agent invoked, then Direct prompt, Decomposition and Agent planning; the details pane shows the task the agent took from its instructions](images/studio-test-agent.png)
+
+- **Plan a UAT (trainer):** while developing you phrase requests with the same words you put in the names and descriptions, so routing looks perfect. Four or five real users will phrase things differently; their failed requests tell you which names and descriptions to reword.
+- **Fixing routing after go-live (trainer, Lecture 17):** ask the user for a screenshot of how they phrased it, and add those phrasings to the agent's instructions (*if the user asks like this, do this*). A skill has only its name and description to tune; an agent also takes example requests.
 
 **Common results and fixes**
 
@@ -636,6 +653,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 ![The project Overview after deployment: 1.0.1 Deployed and Active, Deployed in Environments, and three artifacts: check leave balance and update leave balance (Joule Skills) and Leave Management Agent (Joule Agent); names pixelated](images/studio-deployed-active.png)
 
 3. Allow time: deploying to a shared environment in a production tenant can take **up to 30 minutes**.
+   - Standalone deploys are quicker; the shared environment already holds SAP's standard agents (trainer).
 4. Monitor or stop it under **Joule Shared Capabilities**.
 5. **Test where you deployed.**
    - **Standalone:** the environment's Joule tab → select the project → **Launch** opens the sandbox Joule. If a skill and an agent both match, Joule asks which to use; the fix is in 3.7.
@@ -657,6 +675,8 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 
 - **One Joule Studio, several environments.** For example, one shared with test users and one with all users. Each deploy picks that stage's destinations, such as a quality or a production S/4HANA.
 - **Separate subaccounts** mean separate Joule Studios: export the project and import it into the next one (below). Less common, because environments already separate the stages.
+  - The subaccount matters in two places only (trainer): it is where the Joule service runs, and where the destinations your skills use are created. Everything else is environments and versions.
+- **How a rollout runs (trainer, Lecture 16):** deploy to a standalone environment for a group of beta business users first. Their feedback (too keyword-driven, does the wrong thing) drives versions 1.1, 1.2 and so on; when they call it stable, deploy to the shared environment.
 - **Nothing enforces the order.** You can deploy a version to production without QA. Admins guard it, often through a ticket with test evidence, and developers usually can't deploy to production.
 - **SAP's standard agents and assistants need no deployment.** They appear when the licences, system prerequisites, AI units, Joule enablement and the user's roles are in place.
 
@@ -818,17 +838,23 @@ agent, 1 step: stopped: maximum number of thinking steps reached
   - Frames: 1:22:40, 1:23:15 and 1:52:45 (3.2); 1:26:25, 1:26:55, 1:29:28 and 1:30:15 (3.3); 1:53:25, 1:54:40, 1:56:58, 2:03:30 and 2:07:22 (3.4); 2:24:02, 2:26:42, 2:27:20, 2:33:46, 2:33:54, 2:34:30 and 2:37:50 (3.5); 2:12:20 (3.6); 1:58:48, 2:01:02 and 2:45:38 (3.7); 3:06:58 and 3:07:16 (3.8)
   - Details taken from the screen: the Response and Planning model labels, the 5 to 100 step range, the backup provider switch, the deploy rule for a project with an agent, and SAP Note 3522611 on the public environment. The note itself was not opened.
 - **Lecture 15 recording (BT192):** captions 0:00 to 3:10 read in full. Source of the standalone and shared Joule settings, the two kinds of access, release and deploy, the dev-test-production answers, the SuccessFactors action project and skills, and the Documents tool.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter; one line added, where the subaccount matters (3.8). The 17 frames are already 1,300 wide.
   - 18 frames at 1080p, cropped to the app screen: 12:08 and 17:45 (3.3); 1:18:30 and 1:25:50 (3.4); 1:01:50, 1:02:02, 1:05:28, 1:08:22, 1:11:10 and 1:12:10 (3.4a); 1:49:40 (3.5); 22:54, 24:04, 25:58, 27:18, 28:36, 36:08 and 44:50 (3.8).
   - Pixelated: avatars, learners' emails, and environment and project names that carry the trainer's name.
   - Not shown working in class: the update (PUT) call, which failed on its body, and testing the three SuccessFactors skills, which stopped on an SAP-side deployment error.
   - One sentence in 3.8 corrected: an agent project can't go to the *default* environment, but it did deploy to a standalone one.
 - **Lecture 16 recording (BT193):** captions 0:48 to 1:40 read in full: document grounding for Joule Studio and the agent that uses it (3.5).
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added why the AI Core destination exists and the HTTP 500 note (3.5), and the trainer's rollout practice (3.8). The frames are already 1,300 wide.
   - 5 frames at 1080p: 1:09:56, 1:10:24, 1:11:59, 1:17:27 and 1:21:22 (3.5). Pixelated: account and subaccount names, the token service URL, the bucket and username values, pipeline IDs and avatars.
   - Checked against SAP's tutorial *Use Joule Studio, Classic Edition with Document Grounding* (read 6 Dec 2026): the destinations and their property names match. The tutorial has no Simple/Advanced choice; the class tenant had one.
   - Not shown working in class: the grounded agent; every document analysis stayed in Error.
 - **Lecture 17 recording (BT194, 5 Dec 2026):** captions 3:00 to 3:25 read in full: MCP hosting (3.6) and a learner's skill that Joule didn't pick, then answered with a wrong number (3.7). No frames: the skill was on a learner's screen.
+- **Course Drive, *01-what-is-an-mcp-server.html* (BT061), read in full on 9 Dec 2026, at your request:** an 18-slide Phase 1 deck. Its MCP basics are already in the MCP book; used here only for the BAPI analogy and the three-phase plan (3.6). Its list of SAP-related MCP servers and its claim of an ABAP ADT MCP server in Q2 2026 were not used; the ADT server has its own tutorial in the SAP AI book.
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's way of fixing routing from user screenshots (3.7).
 - **Lecture 11 (Part A, 4 h; Part B, 7 min) and Lecture 12 (3 h 11) recordings:** read in full (Lecture 11–12 batch). Sources of the connection steps, 3.4a, inputs and outputs, instructions, tools and export.
   - **Review on 29 Nov 2026:** Lecture 11 Part A captions 1:39:21 to 1:41:49 read again; the naming advice added to 3.4.
+  - **Review (8 Dec 2026), at your request:** Lecture 12 re-read in full against this chapter and tutorials 5 to 10. Added the trainer's remarks: one destination variable per logical system (3.3), prefixes only on project names, fixed input types and one call per skill (3.4), dictated meta-prompting (3.5) and reading the timeline when a skill fails (3.7). The 6 class frames are already 1,300 wide; none recaptured.
+  - **Review (8 Dec 2026), at your request:** Lecture 11 Parts A and B re-read in full against this chapter and the Northwind sections of tutorials 5 to 8 and 10. Added the trainer's remarks: the character limit and input descriptions (3.4), estimating the step limit and spelling out the core path (3.5), Integration Suite versus Joule Studio (3.6), whole-project test deployment and planning a UAT (3.7). Part B added nothing. The 18 Northwind frames are already 1,300 wide; none recaptured.
 - **Read in full on 21 Nov 2026:** SAP Help, *Add a Tool*; SAP's six Joule Studio Classic tutorials (each has its own page, chapters 5 to 10).
 - **Read in full (SAP Help, Joule Studio, classic edition), on 20 Nov 2026:**
   - *What is Joule Studio, classic edition?*, *Initial Setup and Prerequisites*, *Create a Joule Skill*, *Create a Joule Agent*
@@ -850,6 +876,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - Mentors Pool course, Lecture 15 recording (BT192)
 - Mentors Pool course, Lecture 16 recording (BT193)
 - Mentors Pool course, Lecture 17 recording (BT194)
+- Mentors Pool course Drive, *What is an MCP Server?* deck (BT061): the BAPI analogy and the three-phase plan in 3.6
 - SAP Business Accelerator Hub (SuccessFactors › User Management): https://api.sap.com
 - SAP Help, *What is Joule Studio, classic edition?*: https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/what-is-joule-studio-classic-edition
 - SAP Help, *Initial Setup and Prerequisites*: https://help.sap.com/docs/joule-studio-classic/joule-studio-classic-edition/initial-setup-and-prerequisites
