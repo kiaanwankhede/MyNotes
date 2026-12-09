@@ -73,6 +73,10 @@ Select `default` from the **Resource Groups** Pane. Again this selection is upda
 
 ![image](images/ai-core-setup/img/ail/connection2.png)
 
+The screenshots above show the menu closed, and without **Generative AI Hub**. Here is the full left menu with every group open:
+
+![SAP AI Launchpad left menu, all groups open. The menu scrolls, so this joins two class screenshots (Lectures 13 and 15).](images/launchpad-left-menu.png)
+
 ### 8.2.4 Perform an action in SAP AI Core
 
 Click on **Scenarios** in the **ML Operations** app. The term Scenario refers to a use case. You may not have any scenario listed. You will learn how to add workflows (AI pipelines) to SAP AI Core in future tutorials, which can then be used to create scenarios.
