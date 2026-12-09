@@ -40,6 +40,7 @@
 - **The edition decides the way in.** The base edition gets only the basic UI and REST APIs.
 - **Only the embedded edition covers all three.** It is charged in AI units, SAP's shared currency for premium AI (see [SAP Joule 2.8](../sap-joule/joule-family.md)).
 - The premium edition gives both apps, but not the Joule route.
+- The free plan and the trial plan also give only the basic UI and REST APIs ([chapter 2.4](service-plans-and-metering.md)).
 - Each plan's BTP cockpit name, and what it is billed on: [chapter 2](service-plans-and-metering.md).
 
 ```python
