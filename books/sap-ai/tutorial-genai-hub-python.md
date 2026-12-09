@@ -222,7 +222,7 @@ print(r.output_parsed.name)
 ```
 
 - You get a validated Python object instead of text to parse. Use it to turn a ticket or an email into fields you can post to S/4HANA.
-- **Why it matters (trainer):** a model returns text, which is why AI Launchpad and Joule Studio inputs are always strings. `response_format` is the code form of the orchestration's Response Format module ([chapter 4.5](tutorial-launchpad-orchestration.md)).
+- **Why it matters (trainer):** a model returns text, which is why AI Launchpad and Joule Studio inputs are always strings. `response_format` is the code form of the orchestration's Response Format module ([chapter 4.2](tutorial-launchpad-orchestration.md)).
 - **Types are enforced.** In class (Lecture 16), a `price: int` field came back as the number `500`, not the text `"500"`.
 - More on schemas: [Pydantic: validating LLM output](../pydantic/05-validating-llm-output.md).
 

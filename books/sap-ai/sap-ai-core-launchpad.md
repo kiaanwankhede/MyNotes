@@ -121,7 +121,7 @@ flowchart TB
 | MLOps engineer | Trains, deploys and monitors classic ML models | **ML Operations** |
 
 - All of them work through the same **workspace**, which is why the connection comes first.
-- **Business users run what others build.** A saved orchestration configuration asks only for its input variables, so a business user fills them in and clicks **Run** ([chapter 4.4](tutorial-launchpad-orchestration.md)).
+- **Business users run what others build.** A saved orchestration configuration asks only for its input variables, so a business user fills them in and clicks **Run** ([chapter 4.2](tutorial-launchpad-orchestration.md)).
 - **How it fits together**, redrawn from the SAP Help overview the trainer showed: every tool group reaches AI Core through a workspace.
 
 ```mermaid
@@ -357,7 +357,7 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 - **Why a prompt alone isn't enough:** a prompt can say "don't repeat personal data", but by then the data has already reached the model. An input filter or masking step removes it **before** the call.
 - The modules and the no-code setup are in [chapter 8.6](tutorial-rag-grounding-genai-hub.md); [chapter 4](tutorial-launchpad-orchestration.md) builds one in AI Launchpad, with screenshots from the class.
 - **SAP fixes the order:** grounding, templating, input translation, data masking, input filtering, the model call, output filtering, output translation. You switch modules on and set them up; you can't reorder them.
-- **What the course recommends:** keep filtering and masking on; a response format and translation are often optional with current models ([chapter 4.9](tutorial-launchpad-orchestration.md)).
+- **What the course recommends:** keep filtering and masking on; a response format and translation are often optional with current models ([chapter 4.2](tutorial-launchpad-orchestration.md)).
 
 ## 3.12 What it costs and who pays
 
