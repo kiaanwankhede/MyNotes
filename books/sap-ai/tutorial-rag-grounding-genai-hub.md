@@ -428,7 +428,9 @@ SAP Help lists these orchestration modules. Each module's output is the next one
   - Read that day: LangChain's *v1 migration guide* (legacy chains moved to `langchain-classic`) and its *Retrieval* page (2-step, agentic and hybrid RAG).
   - Run with in-memory stand-ins for HANA, the embeddings and the model: the 2-step code, the course's classic chain, and the agent with `search_policy`. All three answered from the stand-in chunk.
   - Versions: `langchain` 1.5.3 with `langchain-classic` 1.1.0, and what `sap-ai-sdk-gen[all]` 7.5.0 installs (`langchain` 1.4.10, `langchain-classic` 1.0.8).
-  - Checked: the SDK's `ChatOpenAI` is a LangChain chat model with tool support, so `create_agent` accepts it. Not run against AI Core.
+  - Checked: the SDK's `ChatOpenAI` is a LangChain chat model with tool support, so `create_agent` accepts it.
+  - Installed together with no conflicts: `sap-ai-sdk-gen[all]` 7.5.0, `langchain-hana` 1.2.0 and `hdbcli` 2.30.32. `HanaDB` is a LangChain vector store with `as_retriever` and `similarity_search`, the two calls 7.4 makes.
+  - **Not run against HANA Cloud or AI Core**: no credentials here. The course notebook ran the same retriever and model calls against both in class (Lecture 17).
 - **Not run:** anything against HANA Cloud, AI Core or AI Launchpad.
 - **Lecture 15 recording (BT192):** captions 1:48 to 2:10 read in full: the Joule Studio link (7.1) and documents vs data products (7.7). The no-code grounding demo did not happen that day: AI Launchpad returned errors.
   - **Review (8 Dec 2026), at your request:** re-read in full; the trainer's chunk-size rule added to 7.3.
