@@ -45,8 +45,7 @@ Click a module in the **Modules** list to open its settings in the middle panel.
 |---|---|---|---|
 | **Model configuration** (required) | picks the model, its version and its parameters | always |<br>• Click the module: the middle panel shows the current model; change it from the same model library as chat, with Catalog, Leaderboard and filters ([chapter 3.5](sap-ai-core-launchpad.md)). The version is *latest* unless you pin one. No model deployment is needed: the one orchestration deployment serves every model on its allow list ([chapter 10](tutorial-ai-core-genaihub-provisioning.md))<br>• **Max tokens** caps one call: the context window must hold input, reasoning and answer together, and you pay per token<br>• **Temperature:** 0 for facts and decisions such as invoice analysis, 1 for grounded conversation where only the wording should vary, 0.5 when unsure (trainer). The slider stops at 1; many APIs accept 2<br>• Parameters depend on the model: a newer OpenAI model showed only *max completion tokens*<br>• Read the note under the model: it can carry its own content filters on top of yours |
 | **Prompt template** (required) | the prompt editor of [chapter 3.7](sap-ai-core-launchpad.md): system, user and assistant messages plus variables | always |<br>• `{{?days}}` becomes an input field in the test run panel; a default fills it when nobody does<br>• **Run** shows the response and the prompt and response token counts<br>• Or select a saved template and version from the prompt registry ([chapter 11](tutorial-ai-core-genaihub-prompt-registry.md)) |
-| **Save and version** | stores the configuration for the whole tenant, under a name and a scenario | always, before you share it |<br>• **Save** under the same name **overwrites**; in class the version stayed at 0.0.1. Choose the new-version option in the Save menu to keep the old one<br>• **Form \| JSON** shows the same configuration both ways; the **⋯** menu downloads or uploads it as a JSON file, which also moves it to another AI Launchpad<br>• Business users only fill in the variables and click Run ([chapter 3.4](sap-ai-core-launchpad.md))<br>• Code reuses it two ways: send the downloaded JSON as the `config` of an orchestration completion call, or send a `config_ref` with the scenario, name and version (or the id) instead of the whole configuration. *Added by Claude from the SDK's orchestration V2 reference; the trainer only said a later lecture covers it* |
-| **Response format** | enforces a JSON schema on every reply | another program reads the reply |<br>• You give `name`, `strict` and `schema`; the type `json_schema` is filled in<br>• Start from SAP's example in 4.3.2 and change one field at a time: hand-made schemas failed in class with "JSON schema is not one of config values", a 400 error and "the model only accepts text as response format"<br>• Not every model supports it; SAP Help points to each provider's documentation<br>• Trainer: current models follow "Always respond in JSON" plus one example; AIG02's long rules date from older models that over-explained<br>• The module guarantees the shape; a prompt can't. Validate in code either way ([Pydantic, chapter 5](../pydantic/05-validating-llm-output.md)) |
+| **Response format** | enforces a JSON schema on every reply | another program reads the reply |<br>• You give `name`, `strict` and `schema`; the type `json_schema` is filled in<br>• Start from SAP's example in 4.4.2 and change one field at a time: hand-made schemas failed in class with "JSON schema is not one of config values", a 400 error and "the model only accepts text as response format"<br>• Not every model supports it; SAP Help points to each provider's documentation<br>• Trainer: current models follow "Always respond in JSON" plus one example; AIG02's long rules date from older models that over-explained<br>• The module guarantees the shape; a prompt can't. Validate in code either way ([Pydantic, chapter 5](../pydantic/05-validating-llm-output.md)) |
 | **Input and output translation** | SAP Document Translation ([chapter 7](tutorial-translation-hub-python.md)) translates the prompt before the model and the answer after it | a small or open-source model handles few languages well |<br>• Usually skip both: current models answer in the user's language<br>• To fix the answer's language, say so in the prompt: "Always reply in German."<br>• 🔒 Input translation runs **before** masking and output translation **after** unmasking, so the translation service sees real values |
 | **Input and output filtering** | checks the request before the model call and the answer after it | anyone can type into the app |<br>• **Azure Content Safety:** hate, self-harm, sexual, violence, each with a highest-severity slider; "Allow Safe" is strictest; JSON levels 0, 2, 4, 6 ([chapter 2.7](responsible-ai-ethics-governance.md))<br>• **Llama Guard 3:** 14 on/off categories<br>• **Prompt Shield** (input) catches prompt injection; **Protected Material Code** (output) catches code copied from GitHub<br>• A blocked input returns "400 - Filtering Module - Input Filter" and the model never sees it<br>• Keep both on even though models refuse on their own: users plead or trick a model, and the filters run outside it |
 | **Data masking** | replaces personal data with placeholders before the model call | personal or confidential data can appear |<br>• Runs inside SAP's landscape, so real values never reach the model provider (trainer)<br>• 30 to 40 data types; untick what the answer needs, as with Email Addresses in class<br>• **Anonymise** when nobody may ever trace back (`MASKED_PERSON` stays in the answer); **pseudonymise** when the answer needs the real value back, as with an order ID in a translated complaint; AIG02 pseudonymises so repeat problems still link to the same tenant<br>• In JSON: `"method": "pseudonymization"` with entities such as `profile-email`, `profile-person`, `profile-phone`<br>• **Apply to Grounding Input** masks grounded text too ([chapter 8](tutorial-rag-grounding-genai-hub.md))<br>• Not here: geo-blocking by country needs an external service in your app |
@@ -55,9 +54,21 @@ Click a module in the **Modules** list to open its settings in the middle panel.
 > [!TIP]
 > **💡 Added by Claude:** temperature 0 makes answers highly repeatable, not guaranteed identical. Model providers say small differences can remain even at 0. If you need the exact same output again, store it.
 
-## 4.3 Two details worth keeping
+## 4.3 Save, version and reuse a configuration
 
-### 4.3.1 The temperature experiment
+- **Save** asks for a name and a scenario. The configuration is stored for the whole tenant.
+  - The AIG02 exercises save it under the template's name, in the `orchestration` scenario only.
+- ⚠️ Saving again under the same name **overwrites** it. In class the version stayed at 0.0.1.
+  - Prompt templates are different: you give each save its own version ([chapter 3.8](sap-ai-core-launchpad.md)).
+  - To keep the old configuration, choose the new-version option in the **Save** menu. The class configuration then became 0.0.2.
+- **Form | JSON** switches the same configuration between the form and its JSON. The **⋯** menu downloads it as a JSON file and uploads one, which is also how you move it to another AI Launchpad.
+- A saved configuration is ready for others:
+  - business users only fill in its variables and click **Run** ([chapter 3.4](sap-ai-core-launchpad.md))
+  - code reuses it two ways: send the downloaded JSON as the `config` of an orchestration completion call, or send a `config_ref` with the scenario, name and version (or the id) in place of the whole configuration. *Added by Claude from the SDK's orchestration V2 reference; the trainer only said a later lecture covers it.*
+
+## 4.4 Two details worth keeping
+
+### 4.4.1 The temperature experiment
 
 Run one factual prompt at 0, 0.5 and 1, twice each. The class asked about the finance closing process in S/4HANA and special period 13.
 
@@ -66,7 +77,7 @@ Run one factual prompt at 0, 0.5 and 1, twice each. The class asked about the fi
 - At **1**, much more changed between runs.
 - Choose the value from the business case, then defend it ([LLM chapter 3.7](../llm/llm-prompt-to-answer.md)). For a travel itinerary the class argued both 0 and 0.5, and both held: a tour operator prints one brochure, a travel site wants variety.
 
-### 4.3.2 A JSON schema that works
+### 4.4.2 A JSON schema that works
 
 SAP Help's example for the Response Format module. In the form you fill in the part inside `json_schema`:
 
@@ -93,15 +104,15 @@ SAP Help's example for the Response Format module. In the form you fill in the p
 
 With the system message "You are a language translator." and the user message "Whats 'Apple' in German?", the reply was `{"language": "German", "translation": "Apfel"}`. With the module off and "You always respond in json" plus one example in the system prompt, the reply was still JSON.
 
-## 4.4 When it fails
+## 4.5 When it fails
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Menus greyed out | no resource group selected | pick the workspace and the resource group ([chapter 3.3](sap-ai-core-launchpad.md)) |
-| Errors after adding a response format | schema in the wrong shape, or the model doesn't support it | start from SAP's example (4.3.2); try another model |
+| Errors after adding a response format | schema in the wrong shape, or the model doesn't support it | start from SAP's example (4.4.2); try another model |
 | "400 - Filtering Module - Input Filter" | the input filter blocked the request | working as intended; check the category before loosening a threshold |
 | A button such as **Select template** is missing | the screen is too narrow | collapse the side menu |
-| An earlier configuration is gone | **Save** overwrote it | save as a new version next time |
+| An earlier configuration is gone | **Save** overwrote it | save as a new version next time (4.3) |
 | Runs feel slow | every module adds a service call | switch off what the use case doesn't need |
 | The answer says it cannot access your system | the pipeline talks to a model only; nothing connects it to S/4HANA (a learners' detour in class) | ask for general knowledge, add grounding ([chapter 8](tutorial-rag-grounding-genai-hub.md)), or use a Joule agent for live data |
 
@@ -192,8 +203,8 @@ SAP's own tutorials in this book go further: [Consumption of GenAI models Using 
 ## How this page was checked
 
 - **Course:** Lecture 14 recording read in full from its captions (3 h 10 min), including the Q&A. The demo steps are described in my words.
-  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the trainer's temperature rules of thumb, why AIG02's JSON rules are so long, masking inside SAP's landscape, the no-system-access row (4.4) and the system-versus-user block mistake (Try it hands-on).
-  - **Rewrite (9 Dec 2026), at your request:** the former sections 4.2 to 4.9, one per module, became the one table in 4.2 plus the two details in 4.3. Nothing from the class was dropped except eleven screenshots. Added to the table from SAP's pages: how the model is chosen and that one orchestration deployment serves every model; and that code can reuse a saved configuration by sending its JSON or a `config_ref` (SAP Cloud SDK for AI, Python, *orchestration V2* models reference).
+  - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the trainer's temperature rules of thumb, why AIG02's JSON rules are so long, masking inside SAP's landscape, the no-system-access row (4.5) and the system-versus-user block mistake (Try it hands-on).
+  - **Rewrite (9 Dec 2026), at your request:** the former sections 4.2 to 4.9, one per module, became the one table in 4.2, the save-and-version notes in 4.3 and the two details in 4.4. Nothing from the class was dropped except eleven screenshots. Added to the table from SAP's pages: how the model is chosen and that one orchestration deployment serves every model; and that code can reuse a saved configuration by sending its JSON or a `config_ref` (SAP Cloud SDK for AI, Python, *orchestration V2* models reference).
 - **Screenshots:** one frame at 4:45, cropped to the AI Launchpad screen, with the user avatar pixelated. The other eleven frames came out with the rewrite.
 - **Web-checked on 28 Nov 2026 against SAP Help:**
   - *Orchestration Workflow V2*: the module order, the two required modules, and the sample filter and masking settings

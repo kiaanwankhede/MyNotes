@@ -121,7 +121,7 @@ flowchart TB
 | MLOps engineer | Trains, deploys and monitors classic ML models | **ML Operations** |
 
 - All of them work through the same **workspace**, which is why the connection comes first.
-- **Business users run what others build.** A saved orchestration configuration asks only for its input variables, so a business user fills them in and clicks **Run** ([chapter 4.2](tutorial-launchpad-orchestration.md)).
+- **Business users run what others build.** A saved orchestration configuration asks only for its input variables, so a business user fills them in and clicks **Run** ([chapter 4.3](tutorial-launchpad-orchestration.md)).
 - **How it fits together**, redrawn from the SAP Help overview the trainer showed: every tool group reaches AI Core through a workspace.
 
 ```mermaid
