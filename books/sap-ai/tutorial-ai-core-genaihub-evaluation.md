@@ -4,7 +4,7 @@
 
 <!-- Merged on 9 Dec 2026, at Hitesh's request, from three SAP tutorials (Generative AI Custom Evaluation - Quickstart; Custom Evaluation for Generative AI - Comprehensive Guide; GenAI Grounding Evaluations), which were SAP AI chapters 20, 21 and 22. Their Bruno parts were removed on purpose. When a later pass re-reads these tutorials, add new facts to the matching step; do not split the chapter again or add the Bruno parts back. -->
 
-> **How this chapter is laid out:** 20.1 is the pre-read. 20.2 (SAP AI Launchpad) and 20.3 (Python) run one custom evaluation, step by step. Steps 5 and 6 come in two options: option 1 uses a prompt template from Prompt Registry (SAP's Quickstart), option 2 an Orchestration Registry configuration, with custom metrics (SAP's Comprehensive Guide); step 7 says what changes for option 2. 20.4 (SAP AI Launchpad) and 20.5 (Python) evaluate groundedness in a RAG scenario. The tutorials' Bruno parts are left out at your request.
+> **How this chapter is laid out:** 20.1 is the pre-read. 20.2 (SAP AI Launchpad) and 20.3 (Python) run one custom evaluation, step by step. Steps 5 and 6 come in two options: option 1 uses a prompt template from Prompt Registry (SAP's Quickstart), option 2 an Orchestration Registry configuration, with custom metrics (SAP's Comprehensive Guide); step 7 says what changes for option 2. 20.4 (SAP AI Launchpad) and 20.5 (Python) evaluate groundedness in a RAG scenario. 20.6 and 20.7 put the Python of 20.3 and 20.5 into one table and one script, with the mistakes in SAP's code fixed. The tutorials' Bruno parts are left out at your request.
 
 ## You will learn
 
@@ -3452,6 +3452,468 @@ delete_execution()
 - **Response Handling:**
     - If the status code is 202 Accepted, the deletion request was successfully initiated.
 
+## 20.6 Python: every step in one table
+
+<!-- Added on 9 Dec 2026, at Hitesh's request. The rows are the pieces of the script in 20.7, in the order it runs. SAP's own steps (20.3, 20.5) stay as they are. When a later pass re-reads these tutorials, add new facts as bullets in the matching row. -->
+
+Each row is one piece of the script in 20.7, in the order it runs, with the SAP steps it comes from. Rows 3 and 4 run for the grounding evaluation only.
+
+- **Fix** marks a place where SAP's code does not run as written, or does not match its own text; the script does it the way the row says. The fixes are added by Claude, not from SAP's tutorials.
+
+<table>
+<thead><tr><th style="width:110px;min-width:110px">Step</th><th style="width:400px;min-width:400px">Code</th><th style="width:250px;min-width:250px">Explanation</th></tr></thead>
+<tbody>
+<tr>
+<td><b>0. Settings</b></td>
+<td><pre><code class="language-python"># Custom evaluation on SAP AI Core in one script: SAP&#x27;s Python steps (20.3 and 20.5) in order.
+# Needs: pip install -r requirements.txt (from the Prerequisites), a .env file as in 20.3.1,
+# and your test data in ./DATASET (option 1 or 2) or ./DATASET_RAG (grounding).
+import base64, glob, json, os, sqlite3, time, uuid
+import boto3
+import pandas as pd
+import requests
+from dotenv import load_dotenv
+from gen_ai_hub.proxy.gen_ai_hub_proxy import GenAIHubProxyClient
+
+MODE = &quot;option1&quot;   # &quot;option1&quot;: Prompt Registry (20.3) | &quot;option2&quot;: Orchestration Registry (20.3) | &quot;grounding&quot; (20.5)
+GROUNDING = MODE == &quot;grounding&quot;
+S3_ENDPOINT = &quot;s3-eu-central-1.amazonaws.com&quot;   # SAP&#x27;s value: change it if your bucket is in another region
+CLEAN_UP = False                                 # True deletes the execution and configuration at the end</code></pre></td>
+<td><ul><li><code>MODE</code> picks the evaluation: option 1 or option 2 of 20.3, or the grounding evaluation of 20.5.</li><li><code>S3_ENDPOINT</code>: SAP hard-codes the eu-central-1 endpoint in several steps; set your bucket's endpoint once here.</li><li>Packages: SAP's requirements.txt (Prerequisites).</li></ul></td>
+</tr>
+<tr>
+<td><b>1. Connect</b><br>20.3.1, 20.5.1</td>
+<td><pre><code class="language-python">load_dotenv(override=True)
+env = os.environ
+BASE_URL, RESOURCE_GROUP = env[&quot;AICORE_BASE_URL&quot;], env[&quot;AICORE_RESOURCE_GROUP&quot;]
+BUCKET, REGION = env[&quot;AWS_BUCKET_ID&quot;], env[&quot;AWS_REGION&quot;]
+AWS_KEY, AWS_SECRET = env[&quot;AWS_ACCESS_KEY&quot;], env[&quot;AWS_SECRET_ACCESS_KEY&quot;]
+client = GenAIHubProxyClient(base_url=BASE_URL, auth_url=env[&quot;AICORE_AUTH_URL&quot;],
+                             client_id=env[&quot;AICORE_CLIENT_ID&quot;], client_secret=env[&quot;AICORE_CLIENT_SECRET&quot;],
+                             resource_group=RESOURCE_GROUP)
+s3 = boto3.client(&quot;s3&quot;, aws_access_key_id=AWS_KEY, aws_secret_access_key=AWS_SECRET, region_name=REGION)
+
+def api(method, path, missing_ok=False, **kwargs):
+    &quot;&quot;&quot;One AI Core REST call: a fresh token, the resource group, and an error on any failure.&quot;&quot;&quot;
+    headers = {&quot;Authorization&quot;: client.get_ai_core_token(), &quot;AI-Resource-Group&quot;: RESOURCE_GROUP,
+               &quot;Content-Type&quot;: &quot;application/json&quot;}
+    r = requests.request(method, BASE_URL + path, headers=headers, timeout=120, **kwargs)
+    if missing_ok and r.status_code == 404:
+        return None
+    r.raise_for_status()
+    return r.json() if r.content else {}</code></pre></td>
+<td><ul><li><code>.env</code> holds the AI Core service key values, the AWS key, bucket and region, and <code>DEPLOYMENT_URL</code> (optional, step 6).</li><li><code>GenAIHubProxyClient</code> fetches the OAuth token; <code>get_ai_core_token()</code> returns it with the <code>Bearer</code> prefix.</li><li><code>api()</code> is the one REST call every step uses. SAP writes a function per call, each with its own headers.</li></ul></td>
+</tr>
+<tr>
+<td><b>2. Object store secrets</b><br>20.3.3, 20.5.3</td>
+<td><pre><code class="language-python">INPUT_SECRET = &quot;genai-simplified-notebook&quot; if GROUNDING else &quot;genai-quick-data-notebook&quot;
+for name in (&quot;default&quot;, INPUT_SECRET):
+    if api(&quot;GET&quot;, f&quot;/v2/admin/objectStoreSecrets/{name}&quot;, missing_ok=True) is None:   # keep one you already have
+        api(&quot;POST&quot;, &quot;/v2/admin/objectStoreSecrets&quot;, json={
+            &quot;name&quot;: name, &quot;type&quot;: &quot;S3&quot;, &quot;bucket&quot;: BUCKET, &quot;endpoint&quot;: S3_ENDPOINT, &quot;region&quot;: REGION,
+            &quot;pathPrefix&quot;: &quot;&quot;, &quot;verifyssl&quot;: &quot;0&quot;, &quot;usehttps&quot;: &quot;1&quot;,
+            &quot;data&quot;: {&quot;AWS_ACCESS_KEY_ID&quot;: AWS_KEY, &quot;AWS_SECRET_ACCESS_KEY&quot;: AWS_SECRET}})</code></pre></td>
+<td><ul><li><code>default</code>: where AI Core writes the run's output. Evaluation runs fail without it.</li><li><code>INPUT_SECRET</code>: the first part of the dataset artifact's <code>ai://</code> URL (step 5). The two names must match.</li><li>SAP's 20.3 code deletes and re-creates both secrets. This keeps one you already have, because other runs may use it. If your <code>default</code> points at another bucket, read the results (step 13) from that bucket.</li><li><b>Fix:</b> SAP's 20.5 code creates <code>genai-data</code>, but its artifact URL names <code>genai-simplified-notebook</code>, and it never creates <code>default</code>.</li></ul></td>
+</tr>
+<tr>
+<td><b>3. Generic secret (grounding)</b><br>20.5.4</td>
+<td><pre><code class="language-python">if GROUNDING:
+    b64 = lambda s: base64.b64encode(s.encode()).decode()
+    api(&quot;POST&quot;, &quot;/v2/admin/secrets&quot;, json={
+        &quot;name&quot;: &quot;groundingsecret&quot;,
+        &quot;data&quot;: {&quot;url&quot;: b64(f&quot;https://{S3_ENDPOINT}&quot;), &quot;authentication&quot;: b64(&quot;NoAuthentication&quot;),
+                 &quot;description&quot;: b64(&quot;grounding secret&quot;), &quot;access_key_id&quot;: b64(AWS_KEY),
+                 &quot;secret_access_key&quot;: b64(AWS_SECRET), &quot;bucket&quot;: b64(BUCKET), &quot;host&quot;: b64(S3_ENDPOINT),
+                 &quot;region&quot;: b64(REGION), &quot;username&quot;: b64(env.get(&quot;AWS_USERNAME&quot;, &quot;&quot;))},
+        &quot;labels&quot;: [{&quot;key&quot;: &quot;ext.ai.sap.com/document-grounding&quot;, &quot;value&quot;: &quot;true&quot;},
+                   {&quot;key&quot;: &quot;ext.ai.sap.com/documentRepositoryType&quot;, &quot;value&quot;: &quot;S3&quot;}]})
+    time.sleep(5)   # SAP waits a moment before creating the pipeline</code></pre></td>
+<td><ul><li>Grounding only. Tells the document grounding service how to read the bucket.</li><li>Every value is base64-encoded. The two labels mark it as an S3 secret for document grounding.</li><li>The resource group needs the label <code>ext.ai.sap.com/document-grounding</code> = <code>true</code> (20.5.1).</li><li><b>Fix:</b> SAP's code reads <code>AWS_HOST</code> and <code>AWS_USERNAME</code>, which its .env never sets. Here the host is <code>S3_ENDPOINT</code>, and the user name is optional (20.4.4).</li></ul></td>
+</tr>
+<tr>
+<td><b>4. Grounding pipeline (grounding)</b><br>20.5.5</td>
+<td><pre><code class="language-python">if GROUNDING:
+    api(&quot;POST&quot;, &quot;/v2/lm/document-grounding/pipelines&quot;,
+        json={&quot;type&quot;: &quot;S3&quot;, &quot;configuration&quot;: {&quot;destination&quot;: &quot;groundingsecret&quot;}})</code></pre></td>
+<td><ul><li>Grounding only. Fetches the bucket's documents, splits them into chunks and stores their embeddings in a data repository.</li><li><code>destination</code> is the generic secret's name.</li><li>SAP's Python evaluation (step 8) searches help.sap.com, not this repository. The Launchpad steps (20.4.7) use the pipeline's repository. In code, that is <code>data_repository_type</code> <code>"vector"</code> with the repository's ID, as in chapter 12 (12.5).</li></ul></td>
+</tr>
+<tr>
+<td><b>5. Upload and register the test data</b><br>20.3.2, 20.3.4, 20.5.2, 20.5.6</td>
+<td><pre><code class="language-python">DATASET_FOLDER = &quot;./DATASET_RAG&quot; if GROUNDING else &quot;./DATASET&quot;
+csvs = sorted(glob.glob(f&quot;{DATASET_FOLDER}/**/*.csv&quot;, recursive=True))
+if not csvs:
+    raise SystemExit(f&quot;No CSV file in {DATASET_FOLDER}&quot;)
+prefix = uuid.uuid4().hex   # your folder in the bucket: any name of your own works too
+for root, _, files in os.walk(DATASET_FOLDER):
+    for f in files:
+        rel = os.path.relpath(os.path.join(root, f), DATASET_FOLDER).replace(&quot;\\&quot;, &quot;/&quot;)
+        s3.upload_file(os.path.join(root, f), BUCKET, f&quot;genaiEvaluation/{prefix}/testdata/{rel}&quot;)
+test_path = &quot;testdata/&quot; + os.path.relpath(csvs[0], DATASET_FOLDER).replace(&quot;\\&quot;, &quot;/&quot;)
+artifact_id = api(&quot;POST&quot;, &quot;/v2/lm/artifacts&quot;, json={
+    &quot;name&quot;: &quot;genai-eval-test-data&quot;, &quot;kind&quot;: &quot;other&quot;, &quot;scenarioId&quot;: &quot;genai-evaluations&quot;,
+    &quot;url&quot;: f&quot;ai://{INPUT_SECRET}/genaiEvaluation/{prefix}&quot;, &quot;description&quot;: &quot;demo artifacts for evaluation flow.&quot;,
+    &quot;labels&quot;: [{&quot;key&quot;: &quot;ext.ai.sap.com/prompt-evaluation&quot;, &quot;value&quot;: &quot;true&quot;}]})[&quot;id&quot;]</code></pre></td>
+<td><ul><li>Uploads the dataset folder to <code>genaiEvaluation/&lt;prefix&gt;/testdata/</code> in the bucket and registers that folder as an artifact: scenario <code>genai-evaluations</code>, label <code>prompt-evaluation</code> = <code>true</code>.</li><li><code>test_path</code> is the CSV's path inside the artifact: <code>testdata/medicalqna_dataset.csv</code> for options 1 and 2, <code>testdata/testdata/emanual.csv</code> for grounding (SAP's DATASET_RAG folder has its own testdata folder).</li><li><b>Fix:</b> SAP's prefix line gives <code>genaiEvaluation//testdata</code> when the name is left empty, and its 20.3 code reads <code>./DATASET</code> but uploads <code>../DATASET</code>.</li></ul></td>
+</tr>
+<tr>
+<td><b>6. Orchestration deployment URL</b><br>20.5.7</td>
+<td><pre><code class="language-python">deployment_url = env.get(&quot;DEPLOYMENT_URL&quot;)
+if not deployment_url:
+    config_id = api(&quot;POST&quot;, &quot;/v2/lm/configurations&quot;, json={
+        &quot;name&quot;: &quot;orchestrationDeployment&quot;, &quot;scenarioId&quot;: &quot;orchestration&quot;, &quot;executableId&quot;: &quot;orchestration&quot;,
+        &quot;parameterBindings&quot;: [{&quot;key&quot;: &quot;modelFilterList&quot;, &quot;value&quot;: &quot;null&quot;},
+                              {&quot;key&quot;: &quot;modelFilterListType&quot;, &quot;value&quot;: &quot;allow&quot;}],
+        &quot;inputArtifactBindings&quot;: []})[&quot;id&quot;]
+    deployment_id = api(&quot;POST&quot;, &quot;/v2/lm/deployments&quot;, json={&quot;configurationId&quot;: config_id})[&quot;id&quot;]
+    start = time.time()
+    while (dep := api(&quot;GET&quot;, f&quot;/v2/lm/deployments/{deployment_id}&quot;))[&quot;status&quot;] != &quot;RUNNING&quot;:
+        if dep[&quot;status&quot;] == &quot;DEAD&quot; or time.time() - start &gt; 400:   # SAP&#x27;s limit: 400 seconds
+            raise SystemExit(f&quot;Deployment {deployment_id} is {dep[&#x27;status&#x27;]}&quot;)
+        time.sleep(30)
+    deployment_url = dep[&quot;deploymentUrl&quot;]</code></pre></td>
+<td><ul><li>The evaluation sends every test row through an orchestration deployment.</li><li>Uses <code>DEPLOYMENT_URL</code> from .env, or creates a deployment (scenario and executable <code>orchestration</code>) and waits until it is RUNNING.</li><li><b>Fix:</b> SAP's 20.3.7 code reads <code>deployment_url</code>, which nothing in 20.3 sets. This step comes from 20.5.7.</li></ul></td>
+</tr>
+<tr>
+<td><b>7. Models</b><br>20.3.6, 20.5.7</td>
+<td><pre><code class="language-python">MODELS = {&quot;option1&quot;: &quot;gemini-2.5-pro:001,gpt-4o:2024-08-06,gpt-5:2025-08-07&quot;,
+          &quot;option2&quot;: &quot;gemini-2.5-pro:001&quot;, &quot;grounding&quot;: &quot;gpt-4o:2024-05-13&quot;}[MODE]</code></pre></td>
+<td><ul><li><code>name:version</code>, comma-separated.</li><li>Option 1: several models in one run, so the results compare them.</li><li>Option 2 and grounding: the model sits inside the orchestration configuration. To compare models, create one configuration per model (SAP's note in 20.3.6).</li><li><b>Fix:</b> moved before the prompt. SAP's option 2 code reads <code>selected_models_str</code> in 20.3.5 but sets it in 20.3.6.</li></ul></td>
+</tr>
+<tr>
+<td><b>8. Prompt</b><br>20.3.5, 20.5.7</td>
+<td><pre><code class="language-python">if MODE == &quot;option1&quot;:   # Prompt Registry: the template alone; the models come with the configuration
+    prompt_template_id = api(&quot;POST&quot;, &quot;/v2/lm/promptTemplates&quot;, json={
+        &quot;name&quot;: &quot;prompt-registry-eval-demo&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;scenario&quot;: &quot;genai-evaluations&quot;,
+        &quot;spec&quot;: {&quot;template&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;List the benefits and side effects of the drug &quot;
+                               &quot;in the following consumer health question: {{?question}}.&quot;}]}})[&quot;id&quot;]
+else:                   # Orchestration Registry: template, model and (grounding) the grounding module
+    model_name, model_version = MODELS.split(&quot;:&quot;)
+    modules = {&quot;prompt_templating&quot;: {&quot;model&quot;: {&quot;name&quot;: model_name, &quot;version&quot;: model_version}}}
+    if GROUNDING:
+        modules[&quot;prompt_templating&quot;][&quot;prompt&quot;] = {&quot;defaults&quot;: {}, &quot;template&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;:
+            &quot;You are a helpful assistant specialized in e-manual topics. Answer the following e-manual &quot;
+            &quot;questions using the provided context. If the answer is not explicitly available in the context, &quot;
+            &quot;respond with: `The answer is not available in the provided context.` \\n\\nRequest: {{?topic}}. &quot;
+            &quot;\\n\\nContext: {{?groundingOutput}}&quot;}]}
+        modules[&quot;grounding&quot;] = {&quot;type&quot;: &quot;document_grounding_service&quot;, &quot;config&quot;: {
+            # SAP&#x27;s notebook searches help.sap.com; 20.4.7 uses the pipeline&#x27;s data repository instead
+            &quot;filters&quot;: [{&quot;id&quot;: &quot;helpRepo&quot;, &quot;data_repositories&quot;: [&quot;*&quot;], &quot;data_repository_type&quot;: &quot;help.sap.com&quot;,
+                         &quot;search_config&quot;: {&quot;max_chunk_count&quot;: 10}}],
+            &quot;placeholders&quot;: {&quot;input&quot;: [&quot;topic&quot;], &quot;output&quot;: &quot;groundingOutput&quot;}}}
+    else:
+        modules[&quot;prompt_templating&quot;][&quot;prompt&quot;] = {&quot;template&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;List the benefits &quot;
+            &quot;and side effects of the drug in the following consumer health question: {{?question}}.&quot;}]}
+    orchestration_registry_id = api(&quot;POST&quot;, &quot;/v2/registry/v2/orchestrationConfigs&quot;, json={
+        &quot;name&quot;: &quot;genai-eval-test-1&quot; if GROUNDING else &quot;genai-eval-test&quot;,
+        &quot;version&quot;: &quot;0.0.1&quot; if GROUNDING else &quot;1.0.0&quot;,
+        &quot;scenario&quot;: &quot;genai-evaluations&quot;, &quot;spec&quot;: {&quot;modules&quot;: modules}})[&quot;id&quot;]</code></pre></td>
+<td><ul><li>Option 1: a Prompt Registry template. <code>{{?question}}</code> is the placeholder each test row fills.</li><li>Option 2: an Orchestration Registry configuration, template and model together.</li><li>Grounding adds the grounding module: <code>{{?topic}}</code> takes the dataset's <code>topic</code> column (the user query) and is the search input; the chunks found go into <code>{{?groundingOutput}}</code>.</li><li>SAP's tip: raise the version (1.0.1, 1.0.2) when you change a template.</li></ul></td>
+</tr>
+<tr>
+<td><b>9. Metrics</b><br>20.3.6, 20.5.7</td>
+<td><pre><code class="language-python">if GROUNDING:
+    metrics = [&quot;Pointwise RAG Context Precision&quot;, &quot;Pointwise RAG Completeness&quot;]
+else:
+    metrics = [&quot;Pointwise Conciseness&quot;, &quot;Pointwise Instruction Following&quot;, &quot;Pointwise Correctness&quot;,
+               &quot;Pointwise Answer Relevance&quot;, &quot;Exact Match&quot;, &quot;BLEU&quot;, &quot;ROUGE&quot;,
+               &quot;Content Filter on Input&quot;, &quot;Content Filter on Output&quot;]
+if MODE == &quot;option2&quot;:
+    USER_METRIC_IDS = []   # IDs of custom metrics you already have
+    with open(&quot;custom_metrics.json&quot;) as f:   # SAP&#x27;s custom_metric_list from 20.3.6, saved as JSON
+        custom_metrics = json.load(f)
+    existing = api(&quot;GET&quot;, &quot;/v2/lm/evaluationMetrics&quot;).get(&quot;resources&quot;, [])
+    for m in custom_metrics:   # reuse a metric with the same scenario, name and version, or create it
+        same = [x[&quot;id&quot;] for x in existing
+                if (x.get(&quot;scenario&quot;), x.get(&quot;name&quot;), x.get(&quot;version&quot;)) == (m[&quot;scenario&quot;], m[&quot;name&quot;], m[&quot;version&quot;])]
+        metrics.append(same[0] if same else api(&quot;POST&quot;, &quot;/v2/lm/evaluationMetrics&quot;, json=m)[&quot;id&quot;])
+    known = {x[&quot;id&quot;] for x in existing}
+    metrics += [i for i in USER_METRIC_IDS if i in known]</code></pre></td>
+<td><ul><li>System metrics by name (20.1.3). Grounding uses RAG metrics.</li><li>If your dataset has no reference column, leave out the metrics that need one.</li><li>Option 2: <code>custom_metrics.json</code> is SAP's <code>custom_metric_list</code> from 20.3.6 saved as JSON (<code>False</code> becomes <code>false</code>). A metric with the same scenario, name and version is reused; otherwise it is created.</li><li><b>Fix:</b> SAP's option 2 code joins <code>selected_metrics_str</code>, which only option 1 sets.</li></ul></td>
+</tr>
+<tr>
+<td><b>10. Evaluation configuration</b><br>20.3.7, 20.5.7</td>
+<td><pre><code class="language-python">params = {&quot;repetitions&quot;: &quot;1&quot;, &quot;orchestrationDeploymentURL&quot;: deployment_url, &quot;metrics&quot;: &quot;,&quot;.join(metrics),
+          &quot;testDataset&quot;: json.dumps({&quot;path&quot;: test_path, &quot;type&quot;: &quot;csv&quot;})}
+if MODE == &quot;option1&quot;:
+    params.update(promptTemplate=prompt_template_id, models=MODELS)
+else:
+    params.update(orchestrationRegistryIds=orchestration_registry_id)
+if GROUNDING:
+    params[&quot;testRowCount&quot;] = &quot;2&quot;   # SAP&#x27;s notebook evaluates two rows only; leave it out to use them all
+configuration_id = api(&quot;POST&quot;, &quot;/v2/lm/configurations&quot;, json={
+    &quot;name&quot;: &quot;genai-eval-conf&quot;, &quot;scenarioId&quot;: &quot;genai-evaluations&quot;, &quot;executableId&quot;: &quot;genai-evaluations-simplified&quot;,
+    &quot;inputArtifactBindings&quot;: [{&quot;key&quot;: &quot;datasetFolder&quot;, &quot;artifactId&quot;: artifact_id}],
+    &quot;parameterBindings&quot;: [{&quot;key&quot;: k, &quot;value&quot;: v} for k, v in params.items()]})[&quot;id&quot;]</code></pre></td>
+<td><ul><li>Scenario <code>genai-evaluations</code>, executable <code>genai-evaluations-simplified</code>, the dataset artifact bound as <code>datasetFolder</code>.</li><li>Option 1 sends <code>promptTemplate</code> and <code>models</code>; option 2 and grounding send <code>orchestrationRegistryIds</code>.</li><li><code>testRowCount</code>: SAP's grounding notebook evaluates two rows only.</li><li><b>Fix:</b> SAP's option 2 code hard-codes the dataset artifact ID (20.3.7). This uses <code>artifact_id</code> from step 5.</li></ul></td>
+</tr>
+<tr>
+<td><b>11. Run and wait</b><br>20.3.8, 20.5.8</td>
+<td><pre><code class="language-python">execution_id = api(&quot;POST&quot;, &quot;/v2/lm/executions&quot;, json={&quot;configurationId&quot;: configuration_id})[&quot;id&quot;]
+start = time.time()
+while (status := api(&quot;GET&quot;, f&quot;/v2/lm/executions/{execution_id}&quot;)[&quot;status&quot;]) not in (&quot;COMPLETED&quot;, &quot;DEAD&quot;):
+    if time.time() - start &gt; 1800 * 60:   # SAP&#x27;s limit: 1800 minutes
+        raise TimeoutError(f&quot;Execution {execution_id} still {status}&quot;)
+    print(&quot;Execution status:&quot;, status)
+    time.sleep(30)
+if status == &quot;DEAD&quot;:
+    raise SystemExit(f&quot;Execution {execution_id} failed: read its logs in SAP AI Launchpad&quot;)</code></pre></td>
+<td><ul><li>One execution per configuration. In option 1 it holds one run per model.</li><li>Checks the status every 30 seconds until COMPLETED or DEAD.</li><li><b>Fix:</b> SAP's 20.3.8 defines the polling function but never calls it, and does not import <code>time</code>. 20.5.8 asks you to re-run the status cell by hand.</li></ul></td>
+</tr>
+<tr>
+<td><b>12. Aggregate metrics</b><br>20.3.9, 20.5.9</td>
+<td><pre><code class="language-python">runs = api(&quot;GET&quot;, f&quot;/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-of={execution_id}&quot;)[&quot;resources&quot;]
+rows = []
+for run in runs:
+    model = next((t[&quot;value&quot;] for t in run.get(&quot;tags&quot;, []) if t.get(&quot;name&quot;) == &quot;evaluation.ai.sap.com/model&quot;), None)
+    for m in run[&quot;metrics&quot;]:
+        value = m.get(&quot;value&quot;)
+        if m[&quot;name&quot;].endswith(&quot;/mode&quot;):   # a categorical metric&#x27;s most common rating is in a label
+            value = next((l[&quot;value&quot;] for l in m.get(&quot;labels&quot;, [])
+                          if l.get(&quot;name&quot;) == &quot;evaluation.ai.sap.com/mode_category&quot;), value)
+        rows.append({&quot;model&quot;: model, &quot;metric&quot;: m[&quot;name&quot;], &quot;value&quot;: value})
+print(pd.DataFrame(rows).pivot_table(index=&quot;metric&quot;, columns=&quot;model&quot;, values=&quot;value&quot;, aggfunc=&quot;first&quot;))</code></pre></td>
+<td><ul><li>The tracking API returns one run per model, filtered by the tag <code>child-of</code> = execution ID.</li><li>A categorical metric (a 1 to 5 rating) gives its most common rating in the <code>mode_category</code> label.</li></ul></td>
+</tr>
+<tr>
+<td><b>13. Detailed results</b><br>20.3.9, 20.5.9</td>
+<td><pre><code class="language-python">for page in s3.get_paginator(&quot;list_objects_v2&quot;).paginate(Bucket=BUCKET, Prefix=f&quot;{execution_id}/&quot;):
+    for obj in page.get(&quot;Contents&quot;, []):
+        local = os.path.join(&quot;results&quot;, obj[&quot;Key&quot;])
+        os.makedirs(os.path.dirname(local), exist_ok=True)
+        s3.download_file(BUCKET, obj[&quot;Key&quot;], local)
+db_file = glob.glob(f&quot;results/{execution_id}/**/results.db&quot;, recursive=True)[0]
+print(&quot;SQLite results:&quot;, db_file)
+conn = sqlite3.connect(db_file)
+for table in [&quot;run&quot;, &quot;configuration&quot;, &quot;submission&quot;, &quot;submission_result&quot;, &quot;evaluation_result&quot;]:
+    print(f&quot;\n{table}:\n&quot;, pd.read_sql_query(f&quot;SELECT * FROM {table} LIMIT 5&quot;, conn))
+conn.close()
+# For the win-rate leaderboard, run SAP&#x27;s &quot;Process and Rank Results&quot; code (20.3.9) next, with
+# runs_data = {&quot;resources&quot;: runs} and its db_file set to the path printed above.</code></pre></td>
+<td><ul><li><code>results.db</code> (SQLite) has the detail: tables <code>run</code>, <code>configuration</code>, <code>submission</code>, <code>submission_result</code>, <code>evaluation_result</code>.</li><li>Downloads everything under <code>&lt;execution id&gt;/</code>. SAP's two tutorials name different sub-folders (<code>tmp/</code> in 20.3.9, <code>evaluation_result/</code> in 20.5.9).</li><li>The win-rate leaderboard is SAP's code in 20.3.9.</li></ul></td>
+</tr>
+<tr>
+<td><b>14. Clean up</b><br>20.3.10</td>
+<td><pre><code class="language-python">if CLEAN_UP:
+    api(&quot;DELETE&quot;, f&quot;/v2/lm/executions/{execution_id}&quot;)
+    api(&quot;DELETE&quot;, f&quot;/v2/lm/configurations/{configuration_id}&quot;)</code></pre></td>
+<td><ul><li>Deletions are permanent.</li><li>Same calls as 20.3.10.</li></ul></td>
+</tr>
+</tbody>
+</table>
+
+## 20.7 Python: one script for the three evaluations
+
+The code of 20.6 in one file. Set `MODE`, put your test data in `./DATASET` (options 1 and 2) or `./DATASET_RAG` (grounding), and run it with `python`.
+
+✅ *Verified: run in all three modes against a stand-in for AI Core and a fake S3 bucket, not against SAP AI Core (details at the end).*
+
+```python
+# Custom evaluation on SAP AI Core in one script: SAP's Python steps (20.3 and 20.5) in order.
+# Needs: pip install -r requirements.txt (from the Prerequisites), a .env file as in 20.3.1,
+# and your test data in ./DATASET (option 1 or 2) or ./DATASET_RAG (grounding).
+import base64, glob, json, os, sqlite3, time, uuid
+import boto3
+import pandas as pd
+import requests
+from dotenv import load_dotenv
+from gen_ai_hub.proxy.gen_ai_hub_proxy import GenAIHubProxyClient
+
+MODE = "option1"   # "option1": Prompt Registry (20.3) | "option2": Orchestration Registry (20.3) | "grounding" (20.5)
+GROUNDING = MODE == "grounding"
+S3_ENDPOINT = "s3-eu-central-1.amazonaws.com"   # SAP's value: change it if your bucket is in another region
+CLEAN_UP = False                                 # True deletes the execution and configuration at the end
+
+# 1. Connect (20.3.1, 20.5.1)
+load_dotenv(override=True)
+env = os.environ
+BASE_URL, RESOURCE_GROUP = env["AICORE_BASE_URL"], env["AICORE_RESOURCE_GROUP"]
+BUCKET, REGION = env["AWS_BUCKET_ID"], env["AWS_REGION"]
+AWS_KEY, AWS_SECRET = env["AWS_ACCESS_KEY"], env["AWS_SECRET_ACCESS_KEY"]
+client = GenAIHubProxyClient(base_url=BASE_URL, auth_url=env["AICORE_AUTH_URL"],
+                             client_id=env["AICORE_CLIENT_ID"], client_secret=env["AICORE_CLIENT_SECRET"],
+                             resource_group=RESOURCE_GROUP)
+s3 = boto3.client("s3", aws_access_key_id=AWS_KEY, aws_secret_access_key=AWS_SECRET, region_name=REGION)
+
+def api(method, path, missing_ok=False, **kwargs):
+    """One AI Core REST call: a fresh token, the resource group, and an error on any failure."""
+    headers = {"Authorization": client.get_ai_core_token(), "AI-Resource-Group": RESOURCE_GROUP,
+               "Content-Type": "application/json"}
+    r = requests.request(method, BASE_URL + path, headers=headers, timeout=120, **kwargs)
+    if missing_ok and r.status_code == 404:
+        return None
+    r.raise_for_status()
+    return r.json() if r.content else {}
+
+# 2. Object store secrets (20.3.3, 20.5.3): "default" receives the results (mandatory),
+#    INPUT_SECRET is the one the dataset artifact's ai:// URL names
+INPUT_SECRET = "genai-simplified-notebook" if GROUNDING else "genai-quick-data-notebook"
+for name in ("default", INPUT_SECRET):
+    if api("GET", f"/v2/admin/objectStoreSecrets/{name}", missing_ok=True) is None:   # keep one you already have
+        api("POST", "/v2/admin/objectStoreSecrets", json={
+            "name": name, "type": "S3", "bucket": BUCKET, "endpoint": S3_ENDPOINT, "region": REGION,
+            "pathPrefix": "", "verifyssl": "0", "usehttps": "1",
+            "data": {"AWS_ACCESS_KEY_ID": AWS_KEY, "AWS_SECRET_ACCESS_KEY": AWS_SECRET}})
+
+if GROUNDING:
+    # 3. Generic secret for document grounding (20.5.4): values base64-encoded, two labels.
+    #    The resource group needs the label ext.ai.sap.com/document-grounding = true (20.5.1).
+    b64 = lambda s: base64.b64encode(s.encode()).decode()
+    api("POST", "/v2/admin/secrets", json={
+        "name": "groundingsecret",
+        "data": {"url": b64(f"https://{S3_ENDPOINT}"), "authentication": b64("NoAuthentication"),
+                 "description": b64("grounding secret"), "access_key_id": b64(AWS_KEY),
+                 "secret_access_key": b64(AWS_SECRET), "bucket": b64(BUCKET), "host": b64(S3_ENDPOINT),
+                 "region": b64(REGION), "username": b64(env.get("AWS_USERNAME", ""))},
+        "labels": [{"key": "ext.ai.sap.com/document-grounding", "value": "true"},
+                   {"key": "ext.ai.sap.com/documentRepositoryType", "value": "S3"}]})
+    time.sleep(5)   # SAP waits a moment before creating the pipeline
+    # 4. Grounding pipeline (20.5.5): reads the bucket's documents into a data repository
+    api("POST", "/v2/lm/document-grounding/pipelines",
+        json={"type": "S3", "configuration": {"destination": "groundingsecret"}})
+
+# 5. Upload the test data and register it as an artifact (20.3.2, 20.3.4, 20.5.2, 20.5.6)
+DATASET_FOLDER = "./DATASET_RAG" if GROUNDING else "./DATASET"
+csvs = sorted(glob.glob(f"{DATASET_FOLDER}/**/*.csv", recursive=True))
+if not csvs:
+    raise SystemExit(f"No CSV file in {DATASET_FOLDER}")
+prefix = uuid.uuid4().hex   # your folder in the bucket: any name of your own works too
+for root, _, files in os.walk(DATASET_FOLDER):
+    for f in files:
+        rel = os.path.relpath(os.path.join(root, f), DATASET_FOLDER).replace("\\", "/")
+        s3.upload_file(os.path.join(root, f), BUCKET, f"genaiEvaluation/{prefix}/testdata/{rel}")
+test_path = "testdata/" + os.path.relpath(csvs[0], DATASET_FOLDER).replace("\\", "/")
+artifact_id = api("POST", "/v2/lm/artifacts", json={
+    "name": "genai-eval-test-data", "kind": "other", "scenarioId": "genai-evaluations",
+    "url": f"ai://{INPUT_SECRET}/genaiEvaluation/{prefix}", "description": "demo artifacts for evaluation flow.",
+    "labels": [{"key": "ext.ai.sap.com/prompt-evaluation", "value": "true"}]})["id"]
+
+# 6. Orchestration deployment URL (20.5.7): the one in .env, or a new deployment
+deployment_url = env.get("DEPLOYMENT_URL")
+if not deployment_url:
+    config_id = api("POST", "/v2/lm/configurations", json={
+        "name": "orchestrationDeployment", "scenarioId": "orchestration", "executableId": "orchestration",
+        "parameterBindings": [{"key": "modelFilterList", "value": "null"},
+                              {"key": "modelFilterListType", "value": "allow"}],
+        "inputArtifactBindings": []})["id"]
+    deployment_id = api("POST", "/v2/lm/deployments", json={"configurationId": config_id})["id"]
+    start = time.time()
+    while (dep := api("GET", f"/v2/lm/deployments/{deployment_id}"))["status"] != "RUNNING":
+        if dep["status"] == "DEAD" or time.time() - start > 400:   # SAP's limit: 400 seconds
+            raise SystemExit(f"Deployment {deployment_id} is {dep['status']}")
+        time.sleep(30)
+    deployment_url = dep["deploymentUrl"]
+
+# 7. Models, as "name:version" (20.3.6, 20.5.7). Option 2 and grounding: one model per
+#    orchestration configuration, so one model here
+MODELS = {"option1": "gemini-2.5-pro:001,gpt-4o:2024-08-06,gpt-5:2025-08-07",
+          "option2": "gemini-2.5-pro:001", "grounding": "gpt-4o:2024-05-13"}[MODE]
+
+# 8. The prompt (20.3.5, 20.5.7)
+if MODE == "option1":   # Prompt Registry: the template alone; the models come with the configuration
+    prompt_template_id = api("POST", "/v2/lm/promptTemplates", json={
+        "name": "prompt-registry-eval-demo", "version": "1.0.0", "scenario": "genai-evaluations",
+        "spec": {"template": [{"role": "user", "content": "List the benefits and side effects of the drug "
+                               "in the following consumer health question: {{?question}}."}]}})["id"]
+else:                   # Orchestration Registry: template, model and (grounding) the grounding module
+    model_name, model_version = MODELS.split(":")
+    modules = {"prompt_templating": {"model": {"name": model_name, "version": model_version}}}
+    if GROUNDING:
+        modules["prompt_templating"]["prompt"] = {"defaults": {}, "template": [{"role": "user", "content":
+            "You are a helpful assistant specialized in e-manual topics. Answer the following e-manual "
+            "questions using the provided context. If the answer is not explicitly available in the context, "
+            "respond with: `The answer is not available in the provided context.` \\n\\nRequest: {{?topic}}. "
+            "\\n\\nContext: {{?groundingOutput}}"}]}
+        modules["grounding"] = {"type": "document_grounding_service", "config": {
+            # SAP's notebook searches help.sap.com; 20.4.7 uses the pipeline's data repository instead
+            "filters": [{"id": "helpRepo", "data_repositories": ["*"], "data_repository_type": "help.sap.com",
+                         "search_config": {"max_chunk_count": 10}}],
+            "placeholders": {"input": ["topic"], "output": "groundingOutput"}}}
+    else:
+        modules["prompt_templating"]["prompt"] = {"template": [{"role": "user", "content": "List the benefits "
+            "and side effects of the drug in the following consumer health question: {{?question}}."}]}
+    orchestration_registry_id = api("POST", "/v2/registry/v2/orchestrationConfigs", json={
+        "name": "genai-eval-test-1" if GROUNDING else "genai-eval-test",
+        "version": "0.0.1" if GROUNDING else "1.0.0",
+        "scenario": "genai-evaluations", "spec": {"modules": modules}})["id"]
+
+# 9. Metrics (20.3.6, 20.5.7): system metrics by name; option 2 adds custom metrics by ID
+if GROUNDING:
+    metrics = ["Pointwise RAG Context Precision", "Pointwise RAG Completeness"]
+else:
+    metrics = ["Pointwise Conciseness", "Pointwise Instruction Following", "Pointwise Correctness",
+               "Pointwise Answer Relevance", "Exact Match", "BLEU", "ROUGE",
+               "Content Filter on Input", "Content Filter on Output"]
+if MODE == "option2":
+    USER_METRIC_IDS = []   # IDs of custom metrics you already have
+    with open("custom_metrics.json") as f:   # SAP's custom_metric_list from 20.3.6, saved as JSON
+        custom_metrics = json.load(f)
+    existing = api("GET", "/v2/lm/evaluationMetrics").get("resources", [])
+    for m in custom_metrics:   # reuse a metric with the same scenario, name and version, or create it
+        same = [x["id"] for x in existing
+                if (x.get("scenario"), x.get("name"), x.get("version")) == (m["scenario"], m["name"], m["version"])]
+        metrics.append(same[0] if same else api("POST", "/v2/lm/evaluationMetrics", json=m)["id"])
+    known = {x["id"] for x in existing}
+    metrics += [i for i in USER_METRIC_IDS if i in known]
+
+# 10. Evaluation configuration (20.3.7, 20.5.7)
+params = {"repetitions": "1", "orchestrationDeploymentURL": deployment_url, "metrics": ",".join(metrics),
+          "testDataset": json.dumps({"path": test_path, "type": "csv"})}
+if MODE == "option1":
+    params.update(promptTemplate=prompt_template_id, models=MODELS)
+else:
+    params.update(orchestrationRegistryIds=orchestration_registry_id)
+if GROUNDING:
+    params["testRowCount"] = "2"   # SAP's notebook evaluates two rows only; leave it out to use them all
+configuration_id = api("POST", "/v2/lm/configurations", json={
+    "name": "genai-eval-conf", "scenarioId": "genai-evaluations", "executableId": "genai-evaluations-simplified",
+    "inputArtifactBindings": [{"key": "datasetFolder", "artifactId": artifact_id}],
+    "parameterBindings": [{"key": k, "value": v} for k, v in params.items()]})["id"]
+
+# 11. Run it and wait (20.3.8, 20.5.8): UNKNOWN -> PENDING -> RUNNING -> COMPLETED (or DEAD)
+execution_id = api("POST", "/v2/lm/executions", json={"configurationId": configuration_id})["id"]
+start = time.time()
+while (status := api("GET", f"/v2/lm/executions/{execution_id}")["status"]) not in ("COMPLETED", "DEAD"):
+    if time.time() - start > 1800 * 60:   # SAP's limit: 1800 minutes
+        raise TimeoutError(f"Execution {execution_id} still {status}")
+    print("Execution status:", status)
+    time.sleep(30)
+if status == "DEAD":
+    raise SystemExit(f"Execution {execution_id} failed: read its logs in SAP AI Launchpad")
+
+# 12. Aggregate metrics, one column per model (20.3.9, 20.5.9)
+runs = api("GET", f"/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-of={execution_id}")["resources"]
+rows = []
+for run in runs:
+    model = next((t["value"] for t in run.get("tags", []) if t.get("name") == "evaluation.ai.sap.com/model"), None)
+    for m in run["metrics"]:
+        value = m.get("value")
+        if m["name"].endswith("/mode"):   # a categorical metric's most common rating is in a label
+            value = next((l["value"] for l in m.get("labels", [])
+                          if l.get("name") == "evaluation.ai.sap.com/mode_category"), value)
+        rows.append({"model": model, "metric": m["name"], "value": value})
+print(pd.DataFrame(rows).pivot_table(index="metric", columns="model", values="value", aggfunc="first"))
+
+# 13. Detailed results (20.3.9, 20.5.9): everything the run wrote under <execution id>/ in the bucket
+for page in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix=f"{execution_id}/"):
+    for obj in page.get("Contents", []):
+        local = os.path.join("results", obj["Key"])
+        os.makedirs(os.path.dirname(local), exist_ok=True)
+        s3.download_file(BUCKET, obj["Key"], local)
+db_file = glob.glob(f"results/{execution_id}/**/results.db", recursive=True)[0]
+print("SQLite results:", db_file)
+conn = sqlite3.connect(db_file)
+for table in ["run", "configuration", "submission", "submission_result", "evaluation_result"]:
+    print(f"\n{table}:\n", pd.read_sql_query(f"SELECT * FROM {table} LIMIT 5", conn))
+conn.close()
+# For the win-rate leaderboard, run SAP's "Process and Rank Results" code (20.3.9) next, with
+# runs_data = {"resources": runs} and its db_file set to the path printed above.
+
+# 14. Clean up (20.3.10): permanent, so only once you have what you need
+if CLEAN_UP:
+    api("DELETE", f"/v2/lm/executions/{execution_id}")
+    api("DELETE", f"/v2/lm/configurations/{configuration_id}")
+```
+
 ## How this chapter was checked
 
 - **Merged on 9 Dec 2026, at your request,** from three SAP tutorials (AC018, AC019, AC020), which were chapters 20, 21 and 22.
@@ -3460,7 +3922,12 @@ delete_execution()
   - The grounding tutorial's steps are kept as they were, in 20.4 and 20.5.
   - SAP's text is kept word for word. Changed: section numbers, a placeholder link ("LINK TO ADD") to the Quickstart, the requirements.txt links, and the merged title, subtitle and You will learn list.
 - **Left out at your request:** the Bruno parts of all three tutorials.
-- **Not run:** nothing in this chapter was run against SAP AI Core; the code is SAP's. One error was found by reading it: option 2's hard-coded artifact ID (20.3.7).
+- **Not run against SAP AI Core:** nothing in this chapter was, because that needs your keys. SAP's own code (20.3, 20.5) was read, not run. The mistakes found in it are marked **Fix** in 20.6; the hard-coded artifact ID (20.3.7) is one of them.
+- **20.6 and 20.7 (added on 9 Dec 2026, at your request):**
+  - Checked against the SAP Cloud SDK for AI (Python) 7.5.0: `GenAIHubProxyClient` takes the five arguments the script passes, and `get_ai_core_token()` returns the token with its `Bearer` prefix.
+  - The script was run in all three modes, with `DEPLOYMENT_URL` set and empty, against a local stand-in for AI Core's REST API and a fake S3 bucket (moto).
+  - Each run checked that the artifact URL names a secret that exists, that the `testDataset` path is a file that was uploaded, and that the prompt and orchestration configuration bodies match SAP's. The results step read a stand-in results.db.
+  - Not checked: that SAP AI Core accepts these calls today, the real output folder names, and SAP's leaderboard code.
 
 ## Sources
 
