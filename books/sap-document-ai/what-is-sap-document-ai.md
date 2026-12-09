@@ -1,0 +1,253 @@
+# What SAP Document AI is: features, UIs and where it runs
+
+*A service that turns piles of business documents into structured data. This chapter covers what it does, the three ways to use it, and the rules SAP attaches to its results and to your data.*
+
+> [!NOTE]
+> **📍 At a glance**
+> - **You will learn:** what Document AI does, its three ways in (UIs and APIs) and which editions unlock them, its three features, why every result needs checking, and what data feedback collection shares with SAP.
+> - **You will build:** a small Python lookup that answers "which UI and API does my edition give me?"
+> - **Level:** 🟢 Basic. No Document AI knowledge needed.
+> - **Time:** 15 minutes.
+> - **Builds on:** SAP BTP [8.3](../sap-btp/btp-subaccount-walkthrough.md) (environments) and [8.11](../sap-btp/btp-subaccount-walkthrough.md) (multitenancy). For Python code against the service, see the hands-on in [SAP AI chapter 6](../sap-ai/tutorial-document-ai-python.md).
+
+**After this chapter you can**
+
+- Explain in two lines what SAP Document AI does.
+- Name its three ways in, and which editions give each one.
+- Say what extraction, enrichment and multitenancy mean here.
+- Explain why results must be checked, and what data feedback collection shares with SAP.
+
+## 1.1 What it does
+
+- **SAP Document AI** reads business documents and returns their data in structured form.
+- It is built for volume: large numbers of documents, with many kinds of content and structure.
+- You upload a file. It extracts data across sections and layouts, however the document is organised.
+- **Why companies use it** (SAP's list):
+  - more documents processed, with fewer errors and less difficulty
+  - stronger quality and compliance checks
+  - less time per document
+  - people freed for work that needs their expertise
+- Its REST API used to be called *Document Information Extraction*. The hands-on in [SAP AI 6.1](../sap-ai/tutorial-document-ai-python.md) shows where that old name still appears.
+
+## 1.2 Three ways in: UIs, APIs and editions
+
+| Way in | What it is | Editions (service plans) |
+|---|---|---|
+| **Basic UI and REST APIs** | The basic UI app, plus REST APIs for code | Base, embedded (charged in AI units), premium |
+| **Workspace and OData V4 APIs** | The workspace app, plus OData V4 APIs for code | Embedded (charged in AI units), premium |
+| **Joule Admin Center for Joule Work** | Document AI inside SAP-managed Joule | Embedded (charged in AI units) |
+
+- **The edition decides the way in.** The base edition gets only the basic UI and REST APIs.
+- **Only the embedded edition covers all three.** It is charged in AI units, SAP's shared currency for premium AI (see [SAP Joule 2.8](../sap-joule/joule-family.md)).
+- The premium edition gives both apps, but not the Joule route.
+
+```python
+WAYS_IN = {
+    "basic UI + REST APIs":            {"base", "embedded", "premium"},
+    "workspace + OData V4 APIs":       {"embedded", "premium"},
+    "Joule Admin Center (Joule Work)": {"embedded"},
+}
+
+def ways_in(plan: str) -> list[str]:
+    """Which UIs and APIs a Document AI edition gives you."""
+    return [way for way, plans in WAYS_IN.items() if plan in plans]
+
+for plan in ("base", "premium", "embedded"):
+    print(f"{plan:9} -> {ways_in(plan)}")
+```
+
+```text
+base      -> ['basic UI + REST APIs']
+premium   -> ['basic UI + REST APIs', 'workspace + OData V4 APIs']
+embedded  -> ['basic UI + REST APIs', 'workspace + OData V4 APIs', 'Joule Admin Center (Joule Work)']
+```
+
+✅ *Verified: run with Python 3.13; output as shown (details at the end).*
+
+## 1.3 The three features
+
+```mermaid
+flowchart TD
+    D["Business document"] --> X["Extraction<br/>values from every section"]
+    X --> E["Enrichment (optional)<br/>match to your records, get their IDs"]
+    E --> V{"Checked?"}
+    V -- "yes" --> S["Your system"]
+    V -- "no" --> P["A person corrects"]
+    P --> S
+```
+
+- **Automate information extraction.** Documents go in; extraction results come out, for data found across sections and layouts.
+- **Automate data enrichment.** The service matches a document to your own *enrichment data records*, using what it extracted.
+  - It returns the **ID of the matching records**.
+  - For example, the supplier named on an invoice can be matched to the supplier record you uploaded.
+- **Multitenancy support.** Use Document AI inside tenant-aware (multitenant) apps.
+  - Several consumers (tenants) share one compute unit.
+  - SAP has a separate guide, *Run SAP Document AI in a Multitenant Application*. What multitenancy means on BTP: [SAP BTP 8.11](../sap-btp/btp-subaccount-walkthrough.md).
+- SAP may keep improving these core features for the customer, including automation, transaction processing and machine learning.
+
+## 1.4 Always check the results
+
+> [!WARNING]
+> **SAP's own rule: validate before you use**
+> - Validate extracted data before you use it in critical applications.
+> - Results may not be error-free. This holds for standard and custom document types.
+> - It holds for every extraction method: SAP's machine learning models, generative AI and templates.
+
+- Quality depends on many factors. SAP collects them in its *Best Practices* pages.
+- In code, the usual checks are confidence thresholds and sums. Both are shown in Python in [SAP AI 6.5](../sap-ai/tutorial-document-ai-python.md).
+
+> [!IMPORTANT]
+> **🏭 In production**
+> - Treat an extraction as a proposal, not a posting. Put a review step between Document AI and any system that books money.
+> - Start strict: send everything below your confidence threshold, or failing a check, to a person. Loosen the threshold only for fields that people rarely correct.
+> - Keep the corrections. They show which fields and suppliers cause errors, and how much review you can safely drop.
+>
+> *Added by Claude*
+
+## 1.5 Data feedback collection
+
+- **An opt-in feature.** Switch it on to let SAP use your **confirmed** documents to improve Document AI.
+- **What SAP uses:** the identity and position of the document-specific fields, as a feedback signal.
+- **Why:** to keep retraining the machine learning models, so field predictions make fewer errors over time.
+- It is platform functionality, reused by other applications.
+- SAP may reject documents submitted for retraining.
+
+> [!CAUTION]
+> **🔒 Before you switch it on**
+> - It lets SAP use data from your confirmed documents to retrain its models. Decide this deliberately, not by default.
+> - SAP's rules are on its *Data Protection and Privacy* page and in its *Data Use: Frequently Asked Questions*.
+
+## 1.6 Where it runs
+
+- **Environments:** Cloud Foundry and Kyma, both on SAP BTP (see [SAP BTP 8.3](../sap-btp/btp-subaccount-walkthrough.md)).
+- **Regions:** SAP Discovery Center shows availability by region, infrastructure provider and release status.
+- **Set-up and limits:** SAP's *Initial Setup* and *Technical Constraints* pages.
+- **Trial:**
+  - A BTP trial account is free and open to everyone.
+  - It is for personal exploration, not for productive use or team development, and resources are restricted.
+  - Document AI runs on the trial in Cloud Foundry, under extra limits. SAP lists them on its *Free Tier Option and Trial Account Technical Constraints* page.
+
+## 1.7 Added by Claude, not from the sources
+
+- **The review step** (the 🏭 box in 1.4): SAP says "validate" but does not say how. A threshold, a few checks and a review queue are the usual way. SAP's basic UI works this way too: a user confirms a document before it counts as final.
+- **Decide on data feedback per document type, and write the decision down.** SAP's *Supported Document Types* pages add a hard rule here. Don't use data feedback collection or instant learning for documents that contain sensitive personal data (GDPR Article 9).
+
+## 1.8 Interview corner
+
+**What interviewers listen for:** you tie each way in to an edition, you keep extraction and enrichment apart, and you raise checking and data feedback without being asked.
+
+### 🟢 Basic
+
+<details class="qa"><summary>1. What is SAP Document AI?</summary>
+
+- A service on SAP BTP that extracts structured data from business documents, whatever their layout
+- Used through the basic UI with REST APIs, the workspace with OData V4 APIs, or Joule Work
+- *Stronger answer:* name its three features: extraction, enrichment and multitenancy
+
+</details>
+
+<details class="qa"><summary>2. What is the difference between extraction and enrichment?</summary>
+
+- Extraction reads values from the document
+- Enrichment uses those values to find matching records in your own data, and returns their IDs
+- *Stronger answer:* enrichment links the document to your master data, so the result can be posted against the right record
+
+</details>
+
+<details class="qa"><summary>3. Where does Document AI run?</summary>
+
+- On SAP BTP, in the Cloud Foundry and Kyma environments
+- *Stronger answer:* check its region and release status in SAP Discovery Center before you promise it to a customer
+
+</details>
+
+### 🟡 Intermediate
+
+<details class="qa"><summary>4. A customer on the base edition wants the workspace. What do you tell them?</summary>
+
+- The workspace and its OData V4 APIs need the embedded or premium edition
+- The base edition gives only the basic UI and the REST APIs
+- *Stronger answer:* if they also want Document AI inside Joule Work, only the embedded edition includes it, and it is charged in AI units
+
+</details>
+
+<details class="qa"><summary>5. Are generative AI results safer to use unchecked than machine learning results?</summary>
+
+- No. SAP says results from every method can be wrong: machine learning models, generative AI and templates
+- That holds for standard and custom documents alike
+- *Stronger answer:* design the review step first, then decide what can skip it
+
+</details>
+
+<details class="qa"><summary>6. What does data feedback collection share, and why?</summary>
+
+- It is opt-in. Confirmed documents are used to retrain SAP's models
+- SAP uses the identity and position of the fields as the signal, and may reject documents
+- *Stronger answer:* it is a data protection decision. Make it per document type, and never for documents that contain sensitive personal data
+
+</details>
+
+### 🔴 Senior
+
+<details class="qa"><summary>7. You build a BTP app that many customers use to process their invoices. Which Document AI properties matter?</summary>
+
+- Multitenancy: Document AI works in tenant-aware apps, with tenants sharing compute
+- The edition, for the UI and API your app needs
+- A review step, and one data-feedback decision for each customer
+- *Stronger answer:* confirm regional availability for each customer's region in Discovery Center before you commit
+
+</details>
+
+<details class="qa"><summary>8. The business wants invoices posted with no person involved. How do you answer?</summary>
+
+- SAP itself says to validate before critical use
+- Offer straight-through posting only when confidence is above a threshold and the checks pass. Everything else goes to review
+- *Stronger answer:* run a pilot, measure how often each field is corrected, then automate the fields that are rarely wrong
+
+</details>
+
+> [!TIP]
+> **🧩 Design question**
+> Design the intake of 5,000 supplier invoices a day into S/4HANA with Document AI. Which way in and edition would you pick? Where does the review step sit? What, if anything, goes back to SAP as feedback? How do you show the business the error rate?
+
+## Cheat sheet
+
+| Topic | Remember |
+|---|---|
+| Ways in | Basic UI + REST (base, embedded, premium) · workspace + OData V4 (embedded, premium) · Joule Admin Center for Joule Work (embedded) |
+| Features | Extraction · enrichment (returns record IDs) · multitenancy |
+| Results | Always validate: ML models, generative AI and templates can all be wrong |
+| Data feedback | Opt-in; field identity and position retrain SAP's models; SAP may reject documents |
+| Runs on | Cloud Foundry, Kyma; regions in SAP Discovery Center |
+| Trial | Personal exploration, not production; Cloud Foundry, with limits |
+
+## Recap
+
+- Document AI turns business documents into structured data, across layouts.
+- There are three ways in, and the edition decides which you get. Only the embedded edition gives all three.
+- Its features are extraction, enrichment (match to your records) and multitenancy.
+- Every result needs checking, whatever method produced it.
+- Data feedback collection is opt-in and sends a training signal to SAP. Decide it deliberately.
+
+## Practice
+
+1. From memory, list the three ways in and the editions for each. Check against 1.2.
+2. Change `ways_in` so it raises a `ValueError` for an edition name it does not know.
+3. Write the two sentences you would say to a customer who asks whether to switch on data feedback collection.
+4. Look up SAP Document AI in SAP Discovery Center and note which regions offer it.
+
+## How this chapter was checked
+
+- **Source read in full (9 Dec 2026):** SAP Help, *What Is SAP Document AI?* (DX001). The page builds itself with script, so it was read in a headless browser.
+- **Run:** the `ways_in` lookup in 1.2, Python 3.13. The output is as shown.
+- **Not run:** nothing in this chapter calls SAP.
+- **Cross-checked:** the AI units link against SAP Joule 2.8; the code checks against SAP AI 6.5.
+- **Not from DX001:** the 🏭 box in 1.4 and section 1.7 (Added by Claude). Two facts in 1.7 come from other SAP pages read on 9 Dec 2026: the GDPR Article 9 rule from *Supported Document Types (Basic UI and REST APIs)* (DX023), and the basic UI's confirm step from the tutorial *Use Machine Learning to Extract Information from Documents with the SAP Document AI Basic UI* (DX362).
+
+## Sources and further reading
+
+- SAP Help, *What Is SAP Document AI?*: https://help.sap.com/docs/document-ai/sap-document-ai/what-is-sap-document-ai (DX001)
+- SAP Help, *Supported Document Types (Basic UI and REST APIs)*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-document-types-base-edition-and-premium-edition (DX023, used in 1.7 only)
+- SAP Developer Center, *Use Machine Learning to Extract Information from Documents with the SAP Document AI Basic UI*: https://developers.sap.com/tutorials/cp-aibus-dox-ui.html (DX362, used in 1.7 only)
+- SAP Discovery Center, SAP Document AI (the link SAP gives on DX001): https://discovery-center.cloud.sap/protected/index.html#/serviceCatalog/sap-document-ai?tab=service_plan&region=all
+- SAP BTP trial: https://cockpit.hanatrial.ondemand.com/cockpit/#/home/trial

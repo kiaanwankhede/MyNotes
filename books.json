@@ -75,6 +75,13 @@
       "shelf": "SAP",
       "blurb": "Joule, Joule Studio, skills, agents, tutorials, integrations and practice.",
       "cards": "all"
+    },
+    {
+      "slug": "sap-document-ai",
+      "title": "SAP Document AI",
+      "shelf": "SAP",
+      "blurb": "Extract data from business documents with SAP Document AI: editions, concepts, the basic UI, schemas and templates, and calls from Python.",
+      "cards": "all"
     }
   ]
 }

@@ -209,6 +209,13 @@
     "Reference: Glossary",
     "Reference: Current facts to re-check"
    ]
+  },
+  "SAP Document AI": {
+   "folder": "books/sap-document-ai",
+   "sections": ["Overview"],
+   "chapters": [
+    "What SAP Document AI is: features, UIs and where it runs"
+   ]
   }
  }
 }
