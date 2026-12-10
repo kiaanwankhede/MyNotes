@@ -115,3 +115,47 @@
 - SAP's API policy prohibits two uses of SAP APIs, except through SAP-endorsed architectures and pathways:
   - connecting autonomous or generative AI systems that plan, select or execute sequences of API calls
   - scraping or large-scale extraction and replication of data
+
+## 2. Responsible AI
+
+### 2.1 The rules that bind you
+
+- Three rule sources bind you:
+  - the **EU AI Act** (law)
+  - **SAP's AI Ethics Policy** (SAP, and partners through certification)
+  - **SAP's AI Terms** (your contract)
+
+### 2.2 The EU AI Act in one table
+
+| Risk level | Examples | Rule |
+|---|---|---|
+| **Unacceptable** | Social scoring, manipulation, real-time facial recognition in public | **Banned** |
+| **High** | AI in **employment** (CV screening, ranking, evaluating staff), education, critical infrastructure, essential services, law enforcement, regulated products | Assessed before market and through the lifecycle; registered in an EU database |
+| **Limited** | Chatbots, generative content, deepfakes | Tell users it is AI; label generated content |
+| **Minimal** | Most other AI | Few obligations |
+
+- **For you:** anything touching HR is high-risk by law. Plan the review, the masking and the human decision from day one.
+
+### 2.3 Bias: where it comes from and what you do
+
+- Models learn from skewed real-world text.
+- **What you do:** mask what should not matter (names, gender, address, nationality, photos) before the model sees the text.
+- **Pseudonymisation** keeps a mapping on your side so the real values can be restored in the answer; **anonymisation** drops it for good.
+- In SAP you don't hand-write this: the orchestration service does it.
+
+### 2.4 Safeguards in SAP's AI stack
+
+- The orchestration service (generative AI hub, SAP AI Core) chains optional modules around the model call:
+  - **Templating:** Prompts with placeholders filled at run time
+  - **Data masking**
+  - **Grounding**
+  - **Input and output filtering**
+  - **Translation**
+
+### 2.5 SAP's AI Terms in five lines
+
+- **Output is yours.** AI "may result in incorrect, biased, unfair, or inaccurate Output"; the customer is solely responsible for using it and for decisions based on it. SAP's indemnity covers the technology, not the output.
+- **Agents are yours.** The customer answers for agents' actions and outcomes, for authorising their access, and for keeping human oversight and approval.
+- **Models can change.** SAP does not commit to specific models and may swap them; an AI feature can be removed with six months' notice.
+- **No training.** You may not use the AI or its output to train other models. SAP does not give customer data to third-party providers for training, and customers can opt out of SAP training its own models on their data.
+- **Use it as documented.** Follow the AI Code of Conduct and never bypass the protective measures.
