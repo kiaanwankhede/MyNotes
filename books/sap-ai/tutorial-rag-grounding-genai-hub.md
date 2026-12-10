@@ -379,9 +379,9 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
-- **Grounding through orchestration (7.6):** [Orchestration (V2): grounding](tutorial-ai-core-orchestration-consumption-v2.md) (12.3 to 12.5)
+- **Grounding through orchestration (7.6):** [Orchestration (V2): grounding](tutorial-ai-core-orchestration-consumption-v2.md) (11.3 to 11.5)
 - **Your own vector store in SAP HANA Cloud:** [RAG using generative-ai-hub-sdk and HANA vector search](tutorial-ai-core-genai-hana-vector.md)
-- **Check the answers stay grounded:** [GenAI Grounding Evaluations](tutorial-ai-core-genaihub-evaluation.md) (20.3, 20.4)
+- **Check the answers stay grounded:** [GenAI Grounding Evaluations](tutorial-ai-core-genaihub-evaluation.md) (19.3, 19.4)
 - **Grounding from ABAP:** [Custom ABAP AI Scenario including Grounding Capabilities](tutorial-abap-islm-orchestration-grounding-consumption.md)
 
 ## Check yourself
@@ -465,4 +465,4 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 - SAP Help, *Grounding* (SAP AI Core): https://help.sap.com/docs/sap-ai-core/generative-ai/grounding
 - SAP Developer Center, *Create an MCP Server for Enterprise AI Agents*: https://developers.sap.com/tutorials/integration-suite-mcp-server.html
 
-Previous: [Hands-on: Translate text and documents with SAP Translation Hub from Python](tutorial-translation-hub-python.md) · Next: [Tutorial: Set Up Tools to Connect With and Operate SAP AI Core](tutorial-ai-core-setup.md)
+Previous: [Hands-on: Translate text and documents with SAP Translation Hub from Python](tutorial-translation-hub-python.md) · Next: [Tutorial: Use Boosters for Use of SAP AI Core and SAP AI Launchpad](tutorial-ai-core-launchpad-provisioning.md)

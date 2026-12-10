@@ -118,7 +118,7 @@ for d in proxy_client.get_deployments():
 <li>Lists the deployments in your resource group. The course tenant showed GPT, Gemini, Claude and embedding models; yours will differ, so run this cell first.</li>
 <li>SAP keeps the list of models available in the generative AI hub in an SAP Note, linked from the SDK docs.</li>
 <li>A call by model name fails with a <code>ValueError</code> from <code>select_deployment</code> when no deployment of that model exists. The orchestration deployment does not count: it serves AI Launchpad's chat and orchestration only.</li>
-<li>No deployment? Create a configuration and a deployment in AI Launchpad (<a href="tutorial-ai-core-generative-ai.md">chapter 11.3</a>). In class the executable was <em>azure-openai</em> for GPT models; Claude comes through <em>aws-bedrock</em>, Gemini through <em>gcp-vertexai</em>. When it is <em>RUNNING</em>, run this cell again.</li>
+<li>No deployment? Create a configuration and a deployment in AI Launchpad (<a href="tutorial-ai-core-generative-ai.md">chapter 10.3</a>). In class the executable was <em>azure-openai</em> for GPT models; Claude comes through <em>aws-bedrock</em>, Gemini through <em>gcp-vertexai</em>. When it is <em>RUNNING</em>, run this cell again.</li>
 <li>The course's failing cell also used the legacy <code>completions.create(prompt=…)</code>, which continues a text and takes no messages. OpenAI, Anthropic and Google have deprecated it; use Chat Completions (next row).</li>
 </ul></td>
 </tr>
@@ -283,7 +283,7 @@ print(len(vector))          # 1536 in the course run</code></pre></td>
 
 - The **configuration ID of the saved version.** Each version has its own: in class, versions 0.0.1 and 0.0.2 of one configuration had different IDs.
 - The ID of a **running orchestration deployment** in the resource group set in `AICORE_RESOURCE_GROUP`.
-  - AI Launchpad creates one when you first build an orchestration. Otherwise create one for the scenario *orchestration*, as in [chapter 11.3](tutorial-ai-core-generative-ai.md) but with that scenario.
+  - AI Launchpad creates one when you first build an orchestration. Otherwise create one for the scenario *orchestration*, as in [chapter 10.3](tutorial-ai-core-generative-ai.md) but with that scenario.
   - An ID from another resource group gives *404 Not Found*.
 - `sap-ai-sdk-gen` **7.4.1 or later** (step 5).
 
@@ -337,8 +337,8 @@ print(result.final_result.choices[0].message.content)
 
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
-- **Set up the SDK and service key:** the keys in [Set Up Tools to Connect With SAP AI Core](tutorial-ai-core-setup.md) (8.1), then the Python SDK setup step in [Orchestration (V2): consume models, enhance responses and add grounding](tutorial-ai-core-orchestration-consumption-v2.md) (12.4, row 1)
-- **Orchestration from code:** [Orchestration (V2): consume models, enhance responses and add grounding](tutorial-ai-core-orchestration-consumption-v2.md): every module as a table (12.4), then one script (12.5)
+- **Set up the SDK and service key:** the keys in [chapter 3.2](sap-ai-core-launchpad.md), then the Python SDK setup step in [Orchestration (V2): consume models, enhance responses and add grounding](tutorial-ai-core-orchestration-consumption-v2.md) (11.4, row 1)
+- **Orchestration from code:** [Orchestration (V2): consume models, enhance responses and add grounding](tutorial-ai-core-orchestration-consumption-v2.md): every module as a table (11.4), then one script (11.5)
 - **Images in, text out:** [Multimodal Response Assistant Chatbot](tutorial-ai-core-genaihub-multimodal-usage.md)
 - **Many requests in one job:** [Batch Consumption](tutorial-ai-core-genaihub-batch-consumption.md)
 
@@ -394,7 +394,7 @@ print(result.final_result.choices[0].message.content)
 - **Lecture 15 recording (BT192):** captions 2:10 to 3:08 read in full: the service key, the IDE setup, creating deployments, model name vs deployment ID, Chat Completions vs Responses.
   - **Review (8 Dec 2026), at your request:** re-read in full against this page. Added the trainer's notes on `pyproject.toml` and Google Colab (5.2). The 10 frames are already 1,300 wide.
   - 10 frames at 1080p: 2:15:00 and 2:18:52 (5.2); 2:35:20, 2:37:08, 2:37:42, 2:39:35, 2:44:20, 2:45:05, 2:50:20 and 2:51:02 (5.3).
-  - **Cut (9 Dec 2026), at your request:** the Launchpad deployment walkthrough left 5.3, since [chapter 11.3](tutorial-ai-core-generative-ai.md) has it from SAP's tutorial. Its five frames (2:37:08 to 2:45:05) are no longer on this page.
+  - **Cut (9 Dec 2026), at your request:** the Launchpad deployment walkthrough left 5.3, since [chapter 10.3](tutorial-ai-core-generative-ai.md) has it from SAP's tutorial. Its five frames (2:37:08 to 2:45:05) are no longer on this page.
   - **Rewrite (9 Dec 2026), at your request:** the former 5.3 to 5.7, one section per call, became the one table in 5.3: code on the left, bullets on the right. Nothing from the class was dropped except the tool-calling sequence diagram, now a bullet, and the frames at 2:35:20 and 2:51:02. 5.8 to 5.10 became 5.4 to 5.6. **Keep it a table:** a later pass adds new facts as bullets in the matching row and does not expand it back into sections.
   - Pixelated: the avatar; the account, subaccount, instance and environment names; the instance ID; and deployment, configuration and response IDs.
   - Not checked in the SDK: that a call by model name picks any matching deployment without load balancing (the course's statement).

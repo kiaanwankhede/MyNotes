@@ -4,7 +4,7 @@
 
 <!-- Postman and curl parts removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's GPT-4o tutorial, do not add them back. -->
 
-> **How this chapter is laid out:** one part, 15.1 Python: generative AI hub SDK, with five examples in order: scene detection, object detection, graph analysis, math, and image to text. The tutorial's Postman and curl parts are left out at your request.
+> **How this chapter is laid out:** one part, 14.1 Python: generative AI hub SDK, with five examples in order: scene detection, object detection, graph analysis, math, and image to text. The tutorial's Postman and curl parts are left out at your request.
 
 ## You will learn
 
@@ -25,9 +25,9 @@ In this tutorial, we will demonstrate these capabilities with the help of GPT-4o
 
 ---
 
-## 15.1 Python: generative AI hub SDK
+## 14.1 Python: generative AI hub SDK
 
-### 15.1.1 Scene Detection
+### 14.1.1 Scene Detection
 
 In this step, we demonstrate how to use GPT-4o to describe a scene depicted in an image. By providing both text and an image URL as input, the model is able to generate a descriptive response that captures the key elements of the scene. This capability is particularly useful for applications like automated content tagging, visual storytelling, or enhancing user experience in multimedia platforms and more.
 
@@ -98,7 +98,7 @@ By following this example, you can easily integrate image-based inputs with the 
 
 For more information on the models refer to [Hello GPT-4o](https://openai.com/index/hello-gpt-4o/)
 
-### 15.1.2 Object Detection
+### 14.1.2 Object Detection
 
 This step focuses on identifying and labeling objects within an image. The multimodal input allows GPT-4o to analyze the visual data and generate a list of objects detected in the scene. Object detection is crucial for tasks such as inventory management, autonomous driving, and augmented reality applications and such.
 
@@ -169,7 +169,7 @@ By following this example, you can easily integrate image-based inputs with the 
 
 For more information on the models refer to [Hello GPT-4o](https://openai.com/index/hello-gpt-4o/)
 
-### 15.1.3 Graph Analysis
+### 14.1.3 Graph Analysis
 
 Here, the tutorial demonstrates how GPT-4o can be used to interpret and analyze data presented in graphical form. By combining text and image input, the model can extract meaningful insights from charts, graphs, and other visual data representations. This step is valuable for data analysis, reporting, and decision-making processes.
 
@@ -240,7 +240,7 @@ By following this example, you can easily integrate image-based inputs with the 
 
 For more information on the models refer to [Hello GPT-4o](https://openai.com/index/hello-gpt-4o/)
 
-### 15.1.4 Math
+### 14.1.4 Math
 
 In this step, we explore how GPT-4o handles mathematical problems that involve both textual descriptions and visual data. The model can solve equations, interpret mathematical expressions in images, and provide detailed explanations of its reasoning. This capability is useful in educational tools, scientific research, and engineering applications.
 
@@ -311,7 +311,7 @@ By following this example, you can easily integrate image-based inputs with the 
 
 For more information on the models refer to [Hello GPT-4o](https://openai.com/index/hello-gpt-4o/)
 
-### 15.1.5 Image to Text
+### 14.1.5 Image to Text
 
 The final step focuses on converting visual information into text. By providing an image as input, GPT-4o generates a textual description or transcription of the content. This step is particularly beneficial for accessibility tools, content creation, and archiving visual data.
 

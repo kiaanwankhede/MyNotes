@@ -18,7 +18,6 @@
 * [Hands-on: RAG and document grounding with the generative AI hub](tutorial-rag-grounding-genai-hub.md)
 
 ## AI Core Tutorials: Setup
-* [Tutorial: Set Up Tools to Connect With and Operate SAP AI Core](tutorial-ai-core-setup.md)
 * [Tutorial: Use Boosters for Use of SAP AI Core and SAP AI Launchpad](tutorial-ai-core-launchpad-provisioning.md)
 * [Tutorial: Set up Generative AI Hub in SAP AI Core](tutorial-ai-core-genaihub-provisioning.md)
 

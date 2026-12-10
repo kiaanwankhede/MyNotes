@@ -14,7 +14,7 @@
 
 ---
 
-## 39.1 Overview
+## 38.1 Overview
 In this tutorial, you prepare your **SAP S/4HANA** system to enable **Intelligent Scenario Lifecycle Management** (ISLM) for custom generative AI scenarios. You implement the required SAP Notes, configure the necessary business roles, and enable background processing. This establishes the foundation for integrating SAP AI Core in the next tutorials.
 
 The diagram illustrates how **Intelligent Scenario Lifecycle Management** is embedded in the overall architecture and how it connects to **SAP AI Core**. This tutorial focuses on the **SAP S/4HANA** components highlighted in the diagram.
@@ -26,7 +26,7 @@ The diagram illustrates how **Intelligent Scenario Lifecycle Management** is emb
 - Learn more about Intelligent Scenario Lifecycle Management (ISLM) on SAP Help Portal: [Intelligent Scenario Lifecycle Management](https://help.sap.com/docs/ABAP_PLATFORM_NEW/7989a582039547ae91d8f483e487058d/436151b128614f0e84024015136043d3.html?version=latest)
 - Explore additional resources in the SAP Community: [Intelligent Scenario Lifecycle Management for SAP S/4HANA](https://pages.community.sap.com/topics/intelligent-scenario-lifecycle-management-s4hana)
 
-## 39.2 Implement Required SAP Notes
+## 38.2 Implement Required SAP Notes
 In this step, you implement the required SAP Notes and Transport-Based Correction Instructions (TCIs) in your SAP S/4HANA system. SAP Notes contain correction instructions that adjust or enhance existing functionality in your system. During implementation, the system checks your release and identifies any prerequisite notes that must be processed first. This provides the technical foundation for custom generative AI scenarios with ISLM and enables integration with SAP AI Core.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **SNOTE** (Note Assistant).
@@ -76,7 +76,7 @@ In this step, you implement the required SAP Notes and Transport-Based Correctio
 
 10\. Congratulations! You have successfully implemented the required SAP Notes and TCIs.
 
-## 39.3 Activate Business Role for Intelligent Scenarios
+## 38.3 Activate Business Role for Intelligent Scenarios
 In this step, you activate and assign the required business role for Intelligent Scenario Lifecycle Management (ISLM) in your SAP S/4HANA system. You use the content activation task list to generate and activate the required business roles and SAP Fiori content. This enables access to the ISLM applications in the SAP Fiori launchpad.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **STC01** (Task Manager for Technical Configuration).
@@ -123,7 +123,7 @@ In this step, you activate and assign the required business role for Intelligent
 
 12\. Congratulations! You have successfully activated and assigned the required business role.
 
-## 39.4 Set Up bgRFC Queue
+## 38.4 Set Up bgRFC Queue
 In this step, you configure the bgRFC queue in your SAP S/4HANA system to enable asynchronous background processing. ISLM uses the bgRFC queue for operations such as activation and deployment of intelligent scenarios. It consists of a supervisor destination, an inbound destination, and a scheduler. Together, these components ensure reliable processing of asynchronous background tasks and the communication with SAP AI Core.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **SBGRFCCONF** (bgRFC Configuration).
@@ -166,7 +166,7 @@ The scheduler ensures that queued background tasks are processed automatically.
 
 12\. Congratulations! You have successfully configured the bgRFC queue for ISLM.
 
-## 39.5 Test yourself
+## 38.5 Test yourself
 Test your understanding of the concepts covered in this tutorial. Select the correct answer and choose **Check Answer**.
 
 ---

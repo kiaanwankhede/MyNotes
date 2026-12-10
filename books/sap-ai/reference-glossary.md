@@ -2,7 +2,7 @@
 
 *The acronyms and terms used in this book, in one line each, with the chapter that explains them.*
 
-## 48.1 Acronyms
+## 47.1 Acronyms
 
 | Term | Meaning | Chapter |
 |---|---|---|
@@ -11,7 +11,7 @@
 | **LLM** | Large language model | [LLM 3](../llm/llm-prompt-to-answer.md) |
 | **RAG** | Retrieval-augmented generation: look up documents, then let the model answer from them | [LLM 5](../llm/prompt-engineering.md), [SAP Joule 1](../sap-joule/joule-for-consultants.md) |
 
-## 48.2 Terms
+## 47.2 Terms
 
 | Term | Meaning | Chapter |
 |---|---|---|

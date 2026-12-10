@@ -2,7 +2,7 @@
 
 *Deploy AI models and set up serving pipelines to scale prediction server.*
 
-> **How this chapter is laid out:** shared steps first (32.1–32.4), then one part per tool, each with all of that tool's steps in order: 32.5 SAP AI Launchpad, 32.6 Python: SAP AI Core SDK. Follow the part for your tool.
+> **How this chapter is laid out:** shared steps first (31.1–31.4), then one part per tool, each with all of that tool's steps in order: 31.5 SAP AI Launchpad, 31.6 Python: SAP AI Core SDK. Follow the part for your tool.
 
 ## Prerequisites
 
@@ -30,7 +30,7 @@ The deployment server demonstrated in this tutorial can only be used in the back
 Please find downloadable sample notebooks for the tutorials : . Note that these tutorials are for demonstration purposes only and should not be used in production environments. To execute them properly, you'll need to set up your own S3 bucket or provision services from BTP, including an AI Core with a standard plan for narrow AI and an extended plan for Generative AI Hub. Ensure you input the service keys of these services into the relevant cells of the notebook. 
 [Link to notebook](https://github.com/SAP-samples/ai-core-samples/blob/main/02_ai_core/tutorials/01_create_your_first_machine_learning_project_using_sap_ai_core/01_05_make_predictions_for_house_prices_with_sap_ai_core/make-prediction.ipynb)
 
-## 32.1 Write code for serving engine
+## 31.1 Write code for serving engine
 
 Create a new directory in your local system named `hello-aicore-server`.
 
@@ -126,7 +126,7 @@ Flask==2.0.1
 gunicorn==20.1.0
 ```
 
-## 32.2 Bundle and publish code to cloud
+## 31.2 Bundle and publish code to cloud
 
 Create a file called `Dockerfile` in the folder `hello-aicore-server` with the following contents. The `Dockerfile` contains instructions to package your code files as a single Docker image.
 
@@ -169,7 +169,7 @@ Upload your Docker image to your Docker repository, by adapting the following co
 docker push docker.io/<YOUR_DOCKER_USERNAME>/house-server:01
 ```
 
-## 32.3 Set Compute Resources for Serving - Pre Read
+## 31.3 Set Compute Resources for Serving - Pre Read
 
 SAP AI Core allows you to configure compute resources for serving workloads using either an instance type or a resource plan. You must specify at least one of these options.
 
@@ -196,7 +196,7 @@ labels:
 
   - [SAP Note 3660109 – Available Instance Types](https://me.sap.com/notes/3660109)
 
-## 32.4 Create a serving executable
+## 31.4 Create a serving executable
 
 Create an executable (YAML file) named `house-price-server.yaml` in your GitHub repository. You may use the existing GitHub path which is already tracked synced to your application of SAP AI Core.
 
@@ -267,9 +267,9 @@ spec:
 
 ---
 
-## 32.5 SAP AI Launchpad
+## 31.5 SAP AI Launchpad
 
-### 32.5.1 Select a model to deploy using a configuration
+### 31.5.1 Select a model to deploy using a configuration
 
 Click **ML Operations > Configuration > Create**. Enter the following details and click **Next**.
 
@@ -289,7 +289,7 @@ Click **Review** > **Create**.
 
 >**IMPORTANT** An artifact is a reference to files stored in your cloud storage. A single artifact can refer to a location containing multiple files. For model artifacts, your artifact must not point to a directory which contains a subdirectory. For example, if your artifact points to `s3://my/storage/of/house/modelv2`, `modelv2` must not contain sub-directories.
 
-### 32.5.2 Start a deployment
+### 31.5.2 Start a deployment
 
 Click **Start Deployment** in the configuration details page.
 
@@ -307,7 +307,7 @@ On the **Logs** tab of your deployment, you will see the serving engine start.
 
 ![deploy log](images/ai-core-deploy/img/ail/deploy2.jpg)
 
-### 32.5.3 Make a prediction
+### 31.5.3 Make a prediction
 
 Copy your deployment URL.
 
@@ -351,7 +351,7 @@ POST `<DEPLOYMENT_URL>/v2/predict`
 
 The prediction value is expressed in hundreds of thousands of dollars ($100,000) for [this specific use case](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset).
 
-### 32.5.4 Switch the deployed model
+### 31.5.4 Switch the deployed model
 
 Switching between deployed models means that you can update the model used in your deployment server, without affecting the deployment URL.
 
@@ -379,7 +379,7 @@ The **Current Status** of your deployment changes to **Unknown** while your new 
 
 ![deployment update](images/ai-core-deploy/img/ail/dep_update3.jpg)
 
-### 32.5.5 Stop a deployment
+### 31.5.5 Stop a deployment
 
 A running deployment incurs cost because it is allocated cloud resources. Stopping the deployment frees up these resources and therefore there is no charge for a deployment of status **Stopped**.
 
@@ -391,9 +391,9 @@ On the deployment details page, click **Stop**.
 
 ---
 
-## 32.6 Python: SAP AI Core SDK
+## 31.6 Python: SAP AI Core SDK
 
-### 32.6.1 Select a model to deploy using a configuration
+### 31.6.1 Select a model to deploy using a configuration
 
 Paste and edit the code snippet. The key value pair for `housepricemodel` allows your to use the configuration to pass values to placeholders of artifacts that you prepared earlier in your workflows. You should locate your model artifact ID by listing all artifacts and using the relevant ID.
 
@@ -418,7 +418,7 @@ print(response.__dict__)
 
 >**IMPORTANT** An artifact is a reference to files stored in your cloud storage. A single artifact can refer to a location containing multiple files. For model artifacts, your artifact must not point to a directory which contains a subdirectory. For example, if your artifact points to `s3://my/storage/of/house/modelv2`, `modelv2` must not contain sub-directories.
 
-### 32.6.2 Start a deployment
+### 31.6.2 Start a deployment
 
 Paste and edit the snippet below. Your should use the configuration ID generated from previous step.
 
@@ -431,7 +431,7 @@ response = ai_core_client.deployment.create(
 print(response.__dict__)
 ```
 
-### 32.6.3 Make a prediction
+### 31.6.3 Make a prediction
 
 To query the deployment status, paste and edit the snippet below. You should use the deployment ID from the previous step.
 
@@ -481,7 +481,7 @@ print('Inference result:', response.json())
 
 The prediction value is expressed in hundreds of thousands of dollars ($100,000) for [this specific use case](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset).
 
-### 32.6.4 Switch the deployed model
+### 31.6.4 Switch the deployed model
 
 Switching between deployed models means that you can update the model used in your deployment server, without affecting the deployment URL.
 
@@ -519,7 +519,7 @@ The **Current Status** of your deployment changes to **Unknown** while your new 
 
 ![deployment update](images/ai-core-deploy/img/ail/dep_update3.jpg)
 
-### 32.6.5 Stop a deployment
+### 31.6.5 Stop a deployment
 
 A running deployment incurs cost because it is allocated cloud resources. Stopping the deployment frees up these resources and therefore there is no charge for a deployment of status **Stopped**.
 
@@ -540,7 +540,7 @@ print(response.__dict__)
 
 ---
 
-## 32.7 Check Running Resources (optional)
+## 31.7 Check Running Resources (optional)
 
 You can check the current running Pods Using in AI Launchpad, choosing the Deployment, and clicking on Scaling tab
 

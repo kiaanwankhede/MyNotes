@@ -62,17 +62,24 @@ flowchart TB
 
 **Steps (as in class):**
 
-1. **Create the key:** in the BTP cockpit, open the AI Core instance, create a service key and download it. The file is JSON.
-2. Open AI Launchpad → **Workspaces** → **Add**. Until you add and select a connection, **Workspaces** is the only app in the menu.
+1. **Get SAP AI Launchpad:** add **SAP AI Launchpad** to the **Entitlements** of your subaccount, subscribe to it in the BTP cockpit, and open it from the cockpit.
+2. **Get your SAP AI Core keys:** in the BTP cockpit, open the AI Core instance, create a service key and download it. The file is JSON.
+3. Click on the **Workspaces** app. Click **Add** to create connection to your SAP AI Core instance. Until you add and select a connection, **Workspaces** is the only app in the menu.
 
 ![AI Launchpad before a connection is selected: the menu shows only Workspaces; AI API Connections (1) with one card (its name pixelated) and an Add button](images/launchpad-workspaces-empty.png)
 
-3. Give the connection a name: lowercase letters, digits, hyphens or periods, starting and ending with a letter or digit.
-4. **Upload the service key file.** It fills in the AI API URL, auth URL, client ID and secret. (You can type them instead.) The connection type stays on **Secret**; **Certificate** is the other choice.
+4. Give the connection a name: lowercase letters, digits, hyphens or periods, starting and ending with a letter or digit.
+5. **Upload the service key file.** It fills in the AI API URL, auth URL, client ID and secret. (You can type them instead.) The connection type stays on **Secret**; **Certificate** is the other choice.
 
 ![The Create AI API Connection dialog: service key ai-core.json uploaded, connection type Secret or Certificate, and AI API URL, XSUAA URL (pixelated), Client ID and Client Secret filled in from the file, with Create and Cancel](images/launchpad-create-connection.png)
 
-5. **Create.** The generative AI hub, ML Operations and administration apps now appear.
+6. **Create.** The generative AI hub, ML Operations and administration apps now appear.
+
+> [!WARNING]
+> **⚠️ Apps missing from the menu?**
+> - Check in the BTP cockpit that your user has the AI Launchpad role collections.
+> - Role collections that come with a new release are not assigned to existing users automatically. An administrator has to assign them (SAP AI Launchpad release notes).
+> - Roles assigned and still nothing? Clear the browser cache and open AI Launchpad again.
 
 - **A workspace is one connection to one AI Core instance.**
   - One AI Launchpad can connect to several AI Core instances; each becomes its own workspace.
@@ -83,6 +90,8 @@ flowchart TB
 > - It holds a client ID and secret for the whole AI Core instance. Keep it out of chats, screenshots and Git, and rotate it if it leaks.
 > - Give users AI Launchpad roles; don't hand out the key.
 
+- **Stuck?** Look at SAP's [Troubleshooting Guide for SAP AI Core](https://help.sap.com/docs/AI_CORE/2d6c5984063c40a59eda62f4a9135bee/3da90ba77bcb401496028d8bd6e819dd.html?locale=en-US). If it doesn't help, raise a ticket.
+
 ## 3.3 Resource groups: sub-areas inside AI Core
 
 - **After you pick a workspace, pick a resource group.** Until you do, the generative AI hub and ML Operations stay greyed out.
@@ -90,9 +99,13 @@ flowchart TB
 **Steps (as in class):**
 
 1. **Workspaces** → click the connection card. Its details open: the tenant ID and the **Resource Groups** cards.
-2. Click a resource group card. The top bar now shows the connection and the group, for example `aicore-conn (grounding)`, and the menus are active.
+2. Select `default` from the **Resource Groups** Pane. Again this selection is updated in the header. With another group, such as `grounding`, the top bar shows `aicore-conn (grounding)`. Either way, the menus are now active.
 
 ![Workspaces with the connection aicore-conn selected: the tenant ID (pixelated) and two resource groups, default with Document Grounding Not Enabled and grounding with Enabled; in the menu, Generative AI Hub items such as Chat, Prompt Editor and Orchestration are still greyed out](images/launchpad-resource-groups.png)
+
+- With a group selected, every menu group opens. The full left menu:
+
+![SAP AI Launchpad left menu, all groups open. The menu scrolls, so this joins two class screenshots (Lectures 13 and 15).](images/launchpad-left-menu.png)
 
 - **A resource group** isolates deployments and settings inside one AI Core instance. Think of it as a sub-folder with its own models, features and limits.
   - Example from class: group `grounding` has **document grounding** switched on; group `default` doesn't. The tooltip says so when a feature is off.
@@ -494,7 +507,7 @@ Quota Management   = rate limit per scope + model, approved, enforced
 *Added by Claude: SAP's own tutorials in this book that let you try what this chapter teaches.*
 
 - **Get an environment:** [Setup SAP AI Core Basic Trial](tutorial-teched2026-aicore-basic-trial.md), or on your own account [Use Boosters for SAP AI Core and SAP AI Launchpad](tutorial-ai-core-launchpad-provisioning.md)
-- **Connect and switch on the hub (3.2, 3.3):** [Set Up Tools to Connect With SAP AI Core](tutorial-ai-core-setup.md), then [Set up Generative AI Hub in SAP AI Core](tutorial-ai-core-genaihub-provisioning.md) or [in SAP AI Launchpad](tutorial-ai-launchpad-provisioning.md)
+- **Connect and switch on the hub (3.2, 3.3):** the steps in 3.2 and 3.3, then [Set up Generative AI Hub in SAP AI Core](tutorial-ai-core-genaihub-provisioning.md) or [in SAP AI Launchpad](tutorial-ai-launchpad-provisioning.md)
 - **Model library, chat and prompt editor (3.5 to 3.7):** [Prompt LLMs in the generative AI hub in SAP AI Core & Launchpad](tutorial-ai-core-generative-ai.md)
 - **Prompt management (3.8):** [Leveraging Prompt Registry for Seamless Orchestration](tutorial-ai-core-genaihub-prompt-registry.md)
 - **Prompt optimisation (3.9):** [Prompt optimization](tutorial-ai-core-genaihub-prompt-optimization.md)
@@ -528,6 +541,7 @@ Quota Management   = rate limit per scope + model, approved, enforced
 - **Not run:** no AI Launchpad or AI Core tenant in this workspace; the UI steps follow the class demo and SAP Help.
 - **Lecture 14 recording (28 Nov 2026):** added the business-user bullet in 3.4 and the module order and advice in 3.11. The full walkthrough is chapter 4.
 - **Lecture 15 recording (29 Nov 2026, BT192):** the course's view on declarative templates, shown next to SAP Help's in 3.8.
+- **10 Dec 2026, at your request:** SAP's tutorial *Set Up Tools to Connect With and Operate SAP AI Core* (formerly chapter 8) was merged in and its chapter removed. Taken from it: getting AI Launchpad (3.2 step 1), its wording for steps 2 and 3 and for selecting `default` (3.3), the warning on missing apps, the troubleshooting line and the full left-menu screenshot. Left out at your choice: its example key, the Scenarios check (chapter 10), the Free Tier note, and connecting from Python or Postman.
 - **Review (8 Dec 2026), at your request:** the Lecture 13 captions re-read in full against this chapter. Added the trainer's answers: SAP exposes model features rather than adding them, and when to use this instead of Joule (3.1); embeddings next to a knowledge graph (3.5); Chat as the faster place to tune agent instructions (3.6); the three layers of instruction and the leave-bot guardrail (3.7). The 20 frames are already 1,300 wide except the BTP picture, a deliberate composite crop; none recaptured.
 
 ## Sources and further reading
@@ -536,6 +550,8 @@ Quota Management   = rate limit per scope + model, approved, enforced
 - Mentors Pool course, Lecture 14 recording (orchestration in AI Launchpad), master row BT186
 - Mentors Pool course, Lecture 15 recording (Joule Studio deployment, AI Core from code), master row BT192
 - SAP Help, Add Connection to SAP AI Core: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/add-connection-to-sap-ai-core
+- SAP Developer Center tutorial, Set Up Tools to Connect With and Operate SAP AI Core (CC BY 4.0; master row AC001): https://developers.sap.com/tutorials/ai-core-setup
+- SAP Help, Troubleshooting Guide for SAP AI Core: https://help.sap.com/docs/AI_CORE/2d6c5984063c40a59eda62f4a9135bee/3da90ba77bcb401496028d8bd6e819dd.html?locale=en-US
 - SAP Help, Set Resource Group: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad-user-guide/set-resource-group
 - SAP Help, Model Library: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/model-library
 - SAP Help, What's New for SAP AI Launchpad (prompt optimisation, prompt storage, service plans): https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/whats-new-for-sap-ai-launchpad

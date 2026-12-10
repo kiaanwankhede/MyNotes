@@ -32,7 +32,7 @@
 
 > SAP's pre-read is left out at your request.
 
-## 13.1 Create a Prompt Template (Declarative)
+## 12.1 Create a Prompt Template (Declarative)
 
 <details class="qa"><summary>AI Launchpad</summary>
 
@@ -75,7 +75,7 @@ spec:
 
 </details>
 
-## 13.2 Onboarding Github and Application on AI core
+## 12.2 Onboarding Github and Application on AI core
 
 <details class="qa"><summary>AI Launchpad</summary>
 
@@ -131,7 +131,7 @@ After synchronization, navigate to **ML Operations > Scenarios** in the **SAP AI
 
 </details>
 
-## 13.3 Verifying and Consuming the Prompt Template
+## 12.3 Verifying and Consuming the Prompt Template
 
 <details class="qa"><summary>AI Launchpad</summary>
 
@@ -171,7 +171,7 @@ Once the template is synced to the **AI Core Launchpad**, follow these steps to 
 
 </details>
 
-## 13.4 Prompt Templates for Different Use Cases and Reusability
+## 12.4 Prompt Templates for Different Use Cases and Reusability
 
 <details class="qa"><summary>AI Launchpad</summary>
 

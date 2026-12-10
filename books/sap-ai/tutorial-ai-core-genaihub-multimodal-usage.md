@@ -22,7 +22,7 @@
 
 > SAP's pre-read is left out at your request.
 
-## 14.1 Clone the GitHub Repository and Install Dependencies
+## 13.1 Clone the GitHub Repository and Install Dependencies
 
 Clone the project from the repository:
 
@@ -41,7 +41,7 @@ In **VS Code**, open the cloned folder and install dependencies:
 pip install -r requirements.txt
 ```
 
-## 14.2 Application Environment Setup
+## 13.2 Application Environment Setup
 
 ### Deployment Steps
 To deploy **Gemini 2.0 Flash**, follow the steps from the official SAP tutorial:
@@ -81,7 +81,7 @@ streamlit run main.py
 
 ![Image](images/ai-core-genaihub-multimodal-usage/img/image003.png)
 
-## 14.3 Video Input – Demo and Analysis
+## 13.3 Video Input – Demo and Analysis
 
 ### ➕ Upload Video
 - Choose a short video file in formats: **MP4 or MOV**
@@ -96,7 +96,7 @@ streamlit run main.py
 
 ---
 
-## 14.4 Audio Input – Demo and Analysis
+## 13.4 Audio Input – Demo and Analysis
 
 ### ➕ Upload or Record Audio
 - Use an audio file in formats: WAV or MP3, or record live.
@@ -111,7 +111,7 @@ streamlit run main.py
 
 ---
 
-## 14.5 Image Input – Demo and Analysis
+## 13.5 Image Input – Demo and Analysis
 
 Upload an image in formats like JPG or PNG for analysis.
 
@@ -128,7 +128,7 @@ Upload an image in formats like JPG or PNG for analysis.
 
 ---
 
-## 14.6 Summary & Use Cases
+## 13.6 Summary & Use Cases
 
 ### Summary
 The assistant delivers accurate, context-aware responses across media types. It’s an enterprise-ready, scalable solution leveraging SAP’s AI infrastructure.

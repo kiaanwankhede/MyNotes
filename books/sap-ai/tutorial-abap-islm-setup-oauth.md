@@ -18,7 +18,7 @@
 
 ---
 
-## 40.1 Overview
+## 39.1 Overview
 In this tutorial, you connect your **SAP S/4HANA** system to **SAP BTP** and enable **Intelligent Scenario Lifecycle Management** (ISLM) to communicate with **SAP AI Core**. You provision the required SAP BTP services, configure OAuth 2.0 authentication, and establish the communication from **SAP S/4HANA** to **SAP AI Core**. This enables ISLM to execute custom generative AI scenarios using **SAP AI Core**.
 
 For learning purposes, the required services are set up manually in this tutorial. You can also use the available boosters and only complete the additional steps described in this tutorial.
@@ -32,7 +32,7 @@ The diagram illustrates how ISLM is embedded in the overall architecture and how
 - Learn more about Intelligent Scenario Lifecycle Management (ISLM) on SAP Help Portal: [Intelligent Scenario Lifecycle Management](https://help.sap.com/docs/ABAP_PLATFORM_NEW/7989a582039547ae91d8f483e487058d/436151b128614f0e84024015136043d3.html?version=latest)
 - Explore additional resources in the SAP Community: [Intelligent Scenario Lifecycle Management for SAP S/4HANA](https://pages.community.sap.com/topics/intelligent-scenario-lifecycle-management-s4hana)
 
-## 40.2 Add Entitlements to the SAP BTP Subaccount
+## 39.2 Add Entitlements to the SAP BTP Subaccount
 In this step, you assign the required entitlements in your SAP BTP subaccount for SAP AI Core and SAP AI Launchpad.
 
 1\. Log on to your **SAP BTP subaccount** (or create a new one) and open **Entitlements**.
@@ -61,7 +61,7 @@ In this step, you assign the required entitlements in your SAP BTP subaccount fo
 
 7\. Congratulations! You have now successfully assigned the required entitlements.
 
-## 40.3 Create an SAP AI Core Service Instance
+## 39.3 Create an SAP AI Core Service Instance
 In this step, you create an SAP AI Core service instance and binding. The binding provides the credentials required to connect your SAP S/4HANA system.
 
 1\. Log on to your **SAP BTP subaccount** and open **Services** &gt; **Instances and Subscriptions**.
@@ -103,7 +103,7 @@ In this step, you create an SAP AI Core service instance and binding. The bindin
 
 10\. Congratulations! You have successfully created the SAP AI Core service instance and binding.
 
-## 40.4 Subscribe to SAP AI Launchpad
+## 39.4 Subscribe to SAP AI Launchpad
 In this step, you subscribe to SAP AI Launchpad and assign the required role collections to your user to access the application.
 
 1\. Log on to your **SAP BTP subaccount** and open **Services** &gt; **Instances and Subscriptions**.
@@ -147,7 +147,7 @@ In this step, you subscribe to SAP AI Launchpad and assign the required role col
 
 9\. Congratulations! You have now successfully subscribed to SAP AI Launchpad and assigned the required role collections.
 
-## 40.5 Verify SAP AI Launchpad Access
+## 39.5 Verify SAP AI Launchpad Access
 In this step, you verify that SAP AI Launchpad is correctly configured and connected to SAP AI Core. You create an AI API connection using the previously generated service binding and confirm that the setup is ready for use in ISLM scenarios.
 
 1\. Log on to your **SAP BTP subaccount** and open **Services** &gt; **Instances and Subscriptions**.
@@ -181,7 +181,7 @@ In this step, you verify that SAP AI Launchpad is correctly configured and conne
 
 7\. Congratulations! You have now successfully verified SAP AI Launchpad access and confirmed that the integration is ready for your ISLM scenarios.
 
-## 40.6 Import the Root CA Certificate into the Trust Store
+## 39.6 Import the Root CA Certificate into the Trust Store
 In this step, you import the Root CA certificate of SAP AI Core into the trust store of your SAP S/4HANA system. This ensures that secure HTTPS communication with SAP AI Core can be established.
 
 1\. From the **SAP AI Core** service binding, copy the `AI_API_URL`.
@@ -216,7 +216,7 @@ In this step, you import the Root CA certificate of SAP AI Core into the trust s
 
 11\. Congratulations! You have successfully imported the Root CA Certificate into the trust store.
 
-## 40.7 Create an OAuth 2.0 Client in SAP S/4HANA
+## 39.7 Create an OAuth 2.0 Client in SAP S/4HANA
 In this step, you create an OAuth 2.0 client in your SAP S/4HANA system. This client is used to authenticate requests from ISLM to SAP AI Core using the OAuth 2.0 client credentials flow.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **OA2C_CONFIG** (OAuth 2.0 Clients).
@@ -249,7 +249,7 @@ In this step, you create an OAuth 2.0 client in your SAP S/4HANA system. This cl
 
 6\. Congratulations! You have successfully created the OAuth 2.0 client for ISLM.
 
-## 40.8 Create an HTTP Destination to SAP AI Core
+## 39.8 Create an HTTP Destination to SAP AI Core
 In this step, you create an HTTP destination in your SAP S/4HANA system to enable communication with SAP AI Core. This destination is used by ISLM to call the SAP AI Core API.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **SM59** (Configuration of RFC Destinations).
@@ -293,7 +293,7 @@ In this step, you create an HTTP destination in your SAP S/4HANA system to enabl
 
 9\. Congratulations! You have successfully created the HTTP destination.
 
-## 40.9 Maintain the Usage Type for the Generative AI Scenario
+## 39.9 Maintain the Usage Type for the Generative AI Scenario
 In this step, you assign the HTTP destination to the generative AI usage type in ISLM. This enables ISLM to use the configured connection when executing generative AI scenarios.
 
 1\. Log on to your **SAP S/4HANA** system and open transaction **ISLM_REUSE_CFGV** (Maintain Intelligent Scenario Usage).
@@ -324,7 +324,7 @@ In this step, you assign the HTTP destination to the generative AI usage type in
 
 7\. Congratulations! You have successfully configured the usage type for the generative AI scenario.
 
-## 40.10 Test yourself
+## 39.10 Test yourself
 Test your understanding of the concepts covered in this tutorial. Select the correct answer and choose **Check Answer**.
 
 ---

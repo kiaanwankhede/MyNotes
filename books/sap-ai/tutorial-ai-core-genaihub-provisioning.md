@@ -19,7 +19,7 @@ If you are an external developer or a customer or a partner kindly refer to this
 
 > SAP's pre-read is left out at your request.
 
-## 10.1 Add SAP AI Core Entitlements to your subaccount
+## 9.1 Add SAP AI Core Entitlements to your subaccount
 
 Entitlements and quota are managed at the global account and directory levels, distributed to directories and subaccounts, and consumed by the subaccounts. See also [Entitlements and Quotas](https://help.sap.com/viewer/65de2977205c403bbc107264b8eccf4b/Cloud/en-US/00aa2c23479d42568b18882b1ca90d79.html).
 
@@ -50,7 +50,7 @@ Save your new entitlement.
 
 ![Save](images/ai-core-genaihub-provisioning/img/save_aicore_extended_entitlement.png)
 
-## 10.2 Run the booster for SAP AI Core
+## 9.2 Run the booster for SAP AI Core
 
 Choose `Boosters` from the navigation pane. Find and choose the booster for `SAP AI Core` from the selection. 
 
@@ -84,7 +84,7 @@ After the execution completes, follow the steps shown to navigate to your subacc
 
 ![booster execution success](images/ai-core-genaihub-provisioning/img/aicore_booster_successful_execution.png)
 
-## 10.3 View your instances and create your keys
+## 9.3 View your instances and create your keys
 
 In the subaccount section of SAP BTP Cockpit, choose `Services` from the left navigation menu and `Instances and subscriptions` from the page. 
 
@@ -105,7 +105,7 @@ Once your keys have been created, you can view or download them at any time by l
 
 ![Locate the keys in SAP AI Cockpit](images/ai-core-genaihub-provisioning/img/viewkeys.png)
 
-## 10.4 Get Started with Orchestration
+## 9.4 Get Started with Orchestration
 
 As part of the SAP AI Core onboarding process, an `orchestration deployment` is automatically created in the `default resource group`.
 

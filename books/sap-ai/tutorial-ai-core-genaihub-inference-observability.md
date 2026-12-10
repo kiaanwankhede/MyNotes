@@ -4,7 +4,7 @@
 
 <!-- Bruno steps removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
 
-> **How this chapter is laid out:** what must be in place (21.1) and cleanup (21.2). SAP does every hands-on step of this tutorial in Bruno: run an inference with observability turned on, retrieve inferences, add and retrieve feedback, and add labels. Those steps and SAP's pre-read are left out at your request.
+> **How this chapter is laid out:** what must be in place (20.1) and cleanup (20.2). SAP does every hands-on step of this tutorial in Bruno: run an inference with observability turned on, retrieve inferences, add and retrieve feedback, and add labels. Those steps and SAP's pre-read are left out at your request.
 
 ## You will learn
 
@@ -30,7 +30,7 @@
 
 <!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-## 21.1 Initial Setup Overview
+## 20.1 Initial Setup Overview
 
 Before working with inference observability, certain foundational components must be in place.
 
@@ -56,7 +56,7 @@ To store complete inference data (request, response, and feedback), an **Amazon 
 
 **Important:** Only **S3 object stores** are supported by inference observability
 
-## 21.2 Cleanup (Optional)
+## 20.2 Cleanup (Optional)
 
 Cleanup is performed using the delete inference API, where you can specify filters such as time range and labels.
 

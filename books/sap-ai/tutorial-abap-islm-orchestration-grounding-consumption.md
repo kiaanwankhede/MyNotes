@@ -16,7 +16,7 @@ You have successfully configured your system as described in [Set Up Your SAP S/
 
 > SAP's pre-read is left out at your request.
 
-## 44.1 Prepare the Execution Flow Template (optional)
+## 43.1 Prepare the Execution Flow Template (optional)
 
 Usage of SAP AI Core orchestration service requires the configuration of the orchestration service pipeline. In order to create a custom configuration, you may e.g. use the SAP AI Launchpad as explained in tutorial [Implement a Custom ABAP AI Scenario Consuming SAP AI Core Orchestration Service in Your SAP S/4HANA System](https://github.com/sap-tutorials/abap-core-development/blob/main/tutorials/abap-islm-orchestration-grounding-consumption/abap-islm-orchestration-service-consumption). The consumption of the orchestration service pipeline in ABAP requires an intelligent scenario (INTS) including an execution flow template in the enclosed intelligent model (INTM). 
 
@@ -26,7 +26,7 @@ You may use the above mentioned tutorial for obtaining your own `JSON` file, whi
 
 > **NOTE:** If you would like to dive deeper into SAP AI Core's orchestration service grounding module, please also check tutorial [Orchestration(V2) with Grounding Capabilities in SAP AI Core](https://github.com/sap-tutorials/abap-core-development/blob/main/tutorials/abap-islm-orchestration-grounding-consumption/ai-core-orchestration-grounding-v2).
 
-## 44.2 Create an Intelligent Scenario
+## 43.2 Create an Intelligent Scenario
 
 **Goal:** Create and publish the intelligent scenario, including the consumption of SAP AI Core's Orchestration Service modules.
 
@@ -88,7 +88,7 @@ You may use the above mentioned tutorial for obtaining your own `JSON` file, whi
 14. Confirm the intelligent scenario to be published
 ![Confirm to publish the intelligent scenario](images/abap-islm-orchestration-grounding-consumption/imgs/Create_INTS_15_Confirm_Package.png)
 
-## 44.3 Deploy and Activate the Intelligent Scenario
+## 43.3 Deploy and Activate the Intelligent Scenario
 
 **Goal:** Continue with the deployment and activation of the newly created intelligent scenario to enable interactions with the SAP AI Core orchestration service pipeline comprising the grounding capabilities as well as the LLM deployment.
 
@@ -121,7 +121,7 @@ You may use the above mentioned tutorial for obtaining your own `JSON` file, whi
 
 **Conclusion:** Well done! You are now ready to consume the intelligent scenario and interact with an LLM via SAP AI Core's Orchestration Service — let's do that in the next step!
 
-## 44.4 Consume the Intelligent Scenario in a Simple ABAP Class
+## 43.4 Consume the Intelligent Scenario in a Simple ABAP Class
 
 **Goal:** Now that you have successfully published and activated the intelligent scenario, it is time to consume it in your ABAP code. For clarity, this tutorial uses a simple ABAP class with console output, but you can of course apply more complex ABAP logic.
 
@@ -283,7 +283,7 @@ MASKED_PERSON is a career changer with basic computer literacy and customer serv
 
 **Conclusion:** Congratulations! You implemented an intelligent scenario using the SAP AI Core orchestration service including the grounding capabilities. You're now well equipped to build you own Custom ABAP GenAI scenario!
 
-## 44.5 Test yourself
+## 43.5 Test yourself
 
 ---
 
