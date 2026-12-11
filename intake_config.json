@@ -214,7 +214,8 @@
   "Notes": {
    "folder": "books/notes",
    "chapters": [
-    "SAP AI"
+    "SAP AI",
+    "SAP Joule"
    ]
   }
  }
