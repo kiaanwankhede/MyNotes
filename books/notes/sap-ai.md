@@ -20,6 +20,9 @@
   - The Discovery Center lists AI features per product, with a commercial type: **Base** (in the product licence) or **Premium** (AI units per request).
 - **SAP Road Map Explorer:** What is planned
 
+**Where SAP AI may run: Cloud first**
+- Joule assistants and agents are built for SAP's cloud ERP. S/4HANA Cloud Private Edition usually gets features first, as it has more customers; Public Edition follows.
+
 ### 1.3 Accelerated adoption
 
 - **RISE with SAP** (existing customers): SAP commits to activating three Joule Assistants in the first year.
@@ -97,25 +100,6 @@
 - What an agent can automate in S/4HANA (trainer): anything with an API. Every Fiori app has one, so configuration and master-data steps behind Fiori apps can be driven by agents.
 - To remove or monitor agents company-wide, SAP points to the governance layer: **SAP AI Agent Hub**.
 
-### 1.9 Where SAP AI may run, and SAP's API policy
-
-**Cloud first**
-- Joule assistants and agents are built for SAP's cloud ERP. S/4HANA Cloud Private Edition usually gets features first, as it has more customers; Public Edition follows.
-
-**Where your data goes when SAP AI calls a partner model**
-- Partner LLMs usually run on a hyperscaler, not in SAP's own data centres. The data does leave SAP's landscape.
-- SAP's enterprise contracts with model providers keep it in the region you chose.
-
-**SAP's commitments**
-- Customer data is not given to third-party model providers to train their models.
-- With a third-party hosted model, data is sent only for processing and is not stored by the provider.
-- Customers can opt out of SAP using their data to train SAP's own models.
-
-**SAP's API policy and outside AI tools**
-- SAP's API policy prohibits two uses of SAP APIs, except through SAP-endorsed architectures and pathways:
-  - connecting autonomous or generative AI systems that plan, select or execute sequences of API calls
-  - scraping or large-scale extraction and replication of data
-
 ## 2. Responsible AI
 
 ### 2.1 The rules that bind you
@@ -159,3 +143,18 @@
 - **Models can change.** SAP does not commit to specific models and may swap them; an AI feature can be removed with six months' notice.
 - **No training.** You may not use the AI or its output to train other models. SAP does not give customer data to third-party providers for training, and customers can opt out of SAP training its own models on their data.
 - **Use it as documented.** Follow the AI Code of Conduct and never bypass the protective measures.
+
+### 2.6 Where your data goes when SAP AI calls a partner model
+
+- Partner LLMs usually run on a hyperscaler, not in SAP's own data centres. The data does leave SAP's landscape.
+- SAP's enterprise contracts with model providers keep it in the region you chose.
+- **SAP's commitments:**
+  - Customer data is not given to third-party model providers to train their models.
+  - With a third-party hosted model, data is sent only for processing and is not stored by the provider.
+  - Customers can opt out of SAP using their data to train SAP's own models.
+
+### 2.7 SAP's API policy and outside AI tools
+
+- SAP's API policy prohibits two uses of SAP APIs, except through SAP-endorsed architectures and pathways:
+  - connecting autonomous or generative AI systems that plan, select or execute sequences of API calls
+  - scraping or large-scale extraction and replication of data
