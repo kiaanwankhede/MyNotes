@@ -341,6 +341,9 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 
 1. **Trigger:** switch off **Allow Joule to generate a response.**
    - *Allow skill to be started directly by a user* stays on, as in SAP's screenshot.
+
+![Trigger side panel: Allow Joule to generate a response switched off](../sap-joule/images/t25-26-process-skill7.png)
+
 2. **Add Input**
 
 ![Configure Skill Inputs: EmployeeID (required), Status and CommunityID, then Apply](../sap-joule/images/t23-09-inputs-configure.png)
@@ -419,6 +422,43 @@ A second action, `createBadge`, is added the same way, with its own destination 
 - **Map the output at End**
 
 ![End step: Employees mapped to list - results from the action's result](../sap-joule/images/t24-26-skill22.png)
+
+**Variation: run an automated process from a Joule skill**
+
+1. **Create a project for the process:** choose the **Automated Process** tile.
+
+![Create Project, Objective: the Automated Process tile selected, then Next](../sap-joule/images/t25-02-process-create2.png)
+
+![Create Project, Type: Process selected; Automation is the other choice](../sap-joule/images/t25-03-process-create3.png)
+
+![Create Project, Name: InitiateSecurityChecksViaEmail and its description, then Review](../sap-joule/images/t25-04-process-create4.png)
+
+2. **Build the process:** choose **Create** (the process option).
+3. Process inputs: **Add Input**
+
+![Configure Process Inputs: EmployeeID, FirstName, LastName and BadgeStatus, all String and required, then Apply](../sap-joule/images/t25-09-process-create9.png)
+
+4. Choose the **+** before *End*, then **Email**.
+
+![Choose what happens next in a process: Form, Approval, Email (marked), Notification, Decision and more](../sap-joule/images/t25-11-process-create11.png)
+
+5. **Open Mail Body Editor.**
+
+![Send Mail step: To (blurred), Subject Lost Badge, and Open Mail Body Editor; the body is still empty](../sap-joule/images/t25-12-process-create13.png)
+
+6. Write the mail text and insert the inputs from the list.
+
+![Edit Mail Body: Process Inputs under Value Binding, and the mail text with the four inputs inserted](../sap-joule/images/t25-13-process-create14b.png)
+
+7. **Release, deploy and publish the process:** release and deploy it as in 2.11, then **Publish to Library**.
+   - Without this step, Joule Studio cannot find the process. Release and deploy alone are not enough.
+
+![Lobby: the process project selected, Versions tab, and Publish to Library in the menu of version 1.0.0](../sap-joule/images/t25-18-process-publish1.png)
+
+8. **In the skill:** choose the **+** between *Trigger* and *End*, then **Run Process**.
+   - A skill cannot read a process's results, so there is nothing to return.
+
+![All four process inputs mapped to the matching skill inputs from Skill Content](../sap-joule/images/t25-35-process-skill15.png)
 
 ### 2.8 Building an agent
 
