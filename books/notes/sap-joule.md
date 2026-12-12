@@ -48,6 +48,7 @@ Inside Joule Work, three levels share the work.
 - **Skills** are the smallest unit: get, create, update or delete one business object.
   - Agents call skills as **tools**. They can also call MCP servers or other agents.
 - **What you can build yourself:** custom agents and custom skills, in Joule Studio. Assistants are SAP-delivered.
+- **SAP's standard agents and assistants need no deployment.** They appear when the licences, system prerequisites, AI units, Joule enablement and the user's roles are in place.
 
 ### 1.4 Why levels? Progressive disclosure
 
@@ -73,7 +74,6 @@ Inside Joule Work, three levels share the work.
 - You subscribe to it once; every SAP product's Joule icon and Joule Work then connect to the same instance.
 - **Two ways to connect a product:** with an SAP solution, or through SAP Build Work Zone.
 - **J4C needs its own subaccount.**
-- **Who may do what** stays with the backend: Joule acts as the signed-in user's proxy.
 
 **Example: Joule for SAP SuccessFactors**
 - **SAP-managed provisioning:** SAP does the technical setup and integrations for you.
@@ -96,9 +96,276 @@ Inside Joule Work, three levels share the work.
 - Assistants are not priced separately: you pay at the agent level. Extending an SAP agent with text instructions costs nothing extra.
 - **Joule for Developers:** a free offer at the time of writing. After it expires, access moves to AI units.
 
-## 2. Joule for Consultants
+## 2. Joule Studio Classic
 
-### 2.1 What Joule for Consultants is
+### 2.1 Classic and new Joule Studio
+
+| | Joule Studio Classic | New Joule Studio |
+|---|---|---|
+| **Where** | Inside SAP Build Process Automation, opened from the SAP Build lobby | The *Develop* area of Joule Work |
+| **How you build** | Low-code: you configure flows, prompts and settings by hand | Intent-based: describe the goal; it writes requirements, code and tests, then shows a preview |
+| **Code** | None you can see or change | Generated code you can read and edit; switch between design and code |
+
+- **Why it sits inside Process Automation:** that product already had a graph editor, destinations, environments and access control. Joule Studio reused them.
+- There is no Joule Studio in the BTP trial. SAP's Architecture Center lists an enterprise account (CPEA, BTPEA or subscription) as the first prerequisite.
+- **The new Joule Studio works differently:**
+  - No BTP role collections. Access comes from two groups in SAP Cloud Identity Services, `JouleStudioDeveloper` and `JouleStudioAdministrator`.
+  - Assign them separately in the non-productive and the productive tenant.
+  - Developers see only their own solutions; administrators see and deploy everything.
+
+### 2.2 Setting it up
+
+- **SAP Help requires:**
+  - SAP Build
+  - an active user (developer) licence
+  - A Joule licence: **Joule Base** (SKU 8019544) or **Joule Premium**
+  - **Google Chrome or Microsoft Edge.** Other browsers are not supported.
+- Joule for Consultants and Joule for Developers licences are separate.
+- **In the subaccount:** the class had five subscriptions: Joule (plan *foundation*) and, on plan *build-default*, SAP Build Process Automation, SAP Build Apps, SAP Build Work Zone (standard edition) and SAP Business Application Studio.
+
+**Opening it**
+1. In the BTP cockpit, open *Instances and Subscriptions* and launch SAP Build Process Automation. You land in the **SAP Build lobby**.
+2. Choose **Create**. The options depend on what the subaccount has; Joule Studio appears as *Joule agent and skill*.
+
+![The SAP Build lobby with the Create Project dialog: four objectives, Application, Automated Process, Joule Agent and Skill ("Use Joule Studio, classic edition to create and deploy Joule agents and skills with drag-and-drop simplicity") and Business Site; the project names behind it are pixelated](../sap-joule/images/studio-lobby-create-project.png)
+
+- The project page has three tabs: **Artifacts**, **Triggers** and **Dependencies**. **Create** adds a skill or an agent; **Test** and **Release** sit top right, and the **Design Console** at the bottom lists errors.
+
+![A new project, test ai project, in Joule Studio classic edition: Artifacts (0), Triggers (0) and Dependencies (0), the Create and Generate buttons, Test and Release top right, and the Design Console at the bottom](../sap-joule/images/studio-new-project.png)
+
+### 2.3 The control tower
+
+![The Control Tower in the SAP Build lobby: Tenant Configuration (Tenant Details, Auto Import and Deploy, Governance Rules, Governance Requests, Environments, Generative AI, AI Agent Builder Activation), Backend Configuration (Destinations, Mail Server, SAP Cloud ALM, External Authentication), Agent Configuration (Agents, Agent Groups, Agent Attributes, Mass Registrations, Agent Update, External IP Safelist) and Joule (Document Grounding, Orchestration, Joule Assistants)](../sap-joule/images/studio-control-tower.png)
+
+- Most tiles belong to SAP Build Process Automation. For Joule Studio the class used **Environments**, **Destinations** and **Joule Assistants**; **Generative AI** and **AI Agent Builder Activation**:
+
+**Two switches in the control tower**
+- **AI Agent Builder Activation** tile: switch it on before you deploy a project that contains a Joule agent.
+- **Generative AI** tile: switch it on to get vibe coding (building an agent by describing it to the Joule assistant).
+  - These features are deprecated from January 2027.
+
+**Environments**
+
+| Environment | Who sees it | Use it for |
+|---|---|---|
+| **Private** (the Architecture Center calls it standalone) | Created for each user; only that user unless they add others | Your sandbox: develop and test without affecting anyone |
+| **Shared** | Created by a `ProcessAutomationAdmin`; shared with `ProcessAutomationDeveloper` users | Line-of-business test or production; each can have its own destinations and permissions |
+| **Public** | Every user of the tenant | Older model. SAP Help still lists it; the course tenant warned that it is being deprecated |
+
+- An environment can be shared with at most **10 user groups** (execute or admin rights) or **5 users**, not a mix.
+- **In real projects (course):** developers test in their private environments. An admin creates the shared environment and decides who may deploy to it, because everything there is visible to everyone.
+
+**Standalone or shared: the environment's Joule setting**
+- Open an environment and its **Joule** tab. *Joule Digital Assistant* shows **Standalone**, the default.
+- **Standalone:** the custom skills and agents deployed there run only in a sandbox Joule, at the Joule URL plus `/standalone/<environment>`.
+  - Your normal Joule does not see them.
+- **Shared:** the gear icon opens *Joule Settings*. Switch on **Share Environment Capabilities** and apply.
+  - They then work in every Joule surface. SAP Build Work Zone, S/4HANA and the rest share one Joule core.
+- Only an administrator can switch it. Joining the shared Joule can take up to 30 minutes, because SAP's own skills and agents live there too.
+
+![An environment's Joule tab (environment name, author's email and project names pixelated): Joule Digital Assistant marked Standalone, with View Access and Launch; four deployed capabilities with their versions; and the Joule Settings dialog with the Share Environment Capabilities switch, off](../sap-joule/images/studio-env-joule-settings.png)
+
+### 2.4 Destinations: how skills reach systems
+
+- You create destinations in the **BTP subaccount** (SAP BTP chapter 8). In the control tower you only **add** them, so Joule Studio can use them.
+- A skill never names a real destination. It uses a **destination variable**, and you pick the real destination when you test or deploy.
+  - **One variable per logical system.**
+- So the same project can point at a test system in one environment and production in another.
+
+**Three steps before a skill can reach a system**
+1. Destination in the subaccount
+2. Add it in the control tower
+3. Create an action project (2.5)
+
+- Steps 1 and 2 are usually the admin team's job; the AI developer starts at step 3.
+- A system on premise also needs SAP Cloud Connector between BTP and the system.
+
+- **Which user the backend sees depends on the destination (course).** No authentication or a fixed technical user gives every Joule user the same access. OAuth that passes on the user's identity applies each user's own roles.
+- **Who may do what** stays with the backend: Joule acts as the signed-in user's proxy.
+
+### 2.5 Action projects: the API layer
+
+- **Create:** Lobby → Connectors → Actions → *Create* → choose the API source:
+  - an **OData destination**, to generate actions from the service
+  - SAP Business Accelerator Hub, for SAP's standard APIs (for example SuccessFactors or S/4HANA)
+  - others, such as CAP, ABAP, BAPI, Integration Suite, an uploaded specification, or from scratch
+- **Pick the operations.** From an OData destination the generator proposes every get, create, update and delete for every entity.
+- **Adjust** inputs and outputs: remove fields you do not need, and change types where needed, for example a badge ID to number.
+- **Test** each action against a real destination on the *Test* tab.
+- **Release, then publish.** The status moves from *editable* to *released* to *published*. Only published actions appear in Joule Studio's *Browse All Actions*.
+- One action project uses **one destination**. It can hold many actions for that system: business partners, invoices and sales orders can share one S/4HANA project.
+
+**SAP standard API: SuccessFactors User Management**
+
+Find the API and a working request body on SAP Business Accelerator Hub first, then build the actions.
+
+1. Open **api.sap.com** → SAP SuccessFactors → **User Management**. Its *User* entity has four operations: GET `/User` (all), POST `/User` (create), GET `/User('{userId}')` (one) and PUT `/User('{userId}')` (update).
+2. **Try Out** with the environment **Sandbox**.
+3. In the SAP Build lobby: **Connectors → Actions → Create** → *SAP Business Accelerator Hub* → SuccessFactors → **User Management**.
+4. **Test** each action on the *Test* tab with your destination.
+5. **Release**, then **Publish** the action project, so Joule Studio can find it.
+
+![SAP Business Accelerator Hub, SAP SuccessFactors Foundation Platform APIs › User Management: the API Reference tab with GET /User, POST /User, GET /User('{userId}') and PUT /User('{userId}'), plus User Permissions and Service Operations; the avatar is pixelated](../sap-joule/images/sf-api-hub-user-management.png)
+
+- GET reads, POST creates, PUT updates. Many SAP APIs leave out DELETE for critical data.
+- In a real project you agree the API and its body with the SuccessFactors or S/4HANA team. The AI assistant only speeds up the first try.
+
+### 2.6 Building a skill
+
+- Joule uses the **description** to decide when to run the skill. Write it in English, even for users in other languages; Joule translates in the background.
+- **Create → Joule Skill**
+
+![The Create Joule Skill dialog: Name Greeting User, Identifier greetingUser, Description "Greet the user by their…", with Create and Cancel](../sap-joule/images/studio-create-skill.png)
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Allow skill to be started directly by a user** | On | Off: only another skill or an agent can start it |
+| **Allow Joule to generate a response** | On | Off: you must add a *Send Message* step yourself |
+| **Inputs** | — | Name, description, *Required* (Joule asks the user if missing). User-started skills accept only string inputs |
+| **Outputs** | — | Mandatory when another skill calls this one; also needed when Joule generates the response |
+
+![The skill editor: Trigger "When a scenario is called", then End; on the right, the General tab with the identifier, the description and the two switches Allow Joule to generate a response and Allow skill to be started directly by a user, both on](../sap-joule/images/studio-skill-settings.png)
+
+![Choose what happens next: Run Process, Call Action, Run Automation, Send Response, Launch Joule Skill, Check Condition and Set Variables](../sap-joule/images/studio-step-picker.png)
+
+- **Send message:** a card with a title, text and variables, for example *Hello, {first name}. How are you?*
+  - **Data Mapping:** under *info → general* are the user's first name, last name, email, locale and user ID, written like `${info.general.firstName}`.
+
+![Edit User Interaction: Message Type Illustrated Message, Title Greeting User, Text "Hello, ${info.general.firstName}. How are you?", the Data Mapping list (context, info, general: First Name, Last Name, Email, Locale, User Id) and a preview card](../sap-joule/images/studio-send-message.png)
+
+- **Call action:** calls an API from an **action project**, which wraps an OData or REST API.
+  - The action asks for a destination variable. Set the skill's output type to the API's response schema, and map the results into it.
+  - The action has success and failure branches. Inside an agent you rarely need them, because the agent reads errors and reacts.
+- **No model setting on a skill.**
+
+**Inputs, outputs and data types**
+- **Skill inputs are always text**, because they come from a chat. If an action field needs a number, use *Apply formula* and convert, for example with the string-to-number function.
+  - The input type cannot be changed; output types can, and an output's type must match the action's schema.
+- Mark an input **Required** and Joule asks the user for it when it is missing.
+- **Outputs:** set the output's type to the action's success schema.
+- Add each call to the **success path** (the 2XX branch) of the previous call. The error branch (4XX) carries only the error payload.
+- **Limits for action tasks** (time and size): A large unfiltered result can hit these limits. Filter at the API, for example with `$top` and `$filter` on OData.
+
+### 2.7 Building an agent
+
+1. **Create → Joule Agent:** name, identifier and description. The hint asks you to describe what the agent can do, its goals and its tasks, with key words.
+
+![The Create Joule Agent dialog: Name, Identifier, a hint to describe the agent's capabilities, objectives and tasks with relevant key words, and Description; behind it, the project's two skills](../sap-joule/images/studio-create-agent.png)
+
+2. Fill the five tabs: **Expertise and Instructions**, **Model Settings**, **MCP Servers**, **Tools** and **Agent Output**.
+
+![The agent greet user and get order details agent, tab Expertise and Instructions: Expertise "You are an agent helpful for getting order details from northwind and you greet users"; the instructions being typed, "When asked to greet users, you can use this skill …"](../sap-joule/images/studio-agent-instructions.png)
+
+3. **Save**, then **Test**.
+
+**Model Settings**
+- In the class tenant the two fields were labelled **Response model** ("generating the final user-facing response") and **Planning model** ("planning and tool selection").
+
+![Model Settings: LLM Provider Google, Response model Gemini 2.5 Flash (the model used for generating the final user-facing response) and Planning model Gemini 2.5 Pro (the model used for planning and tool selection)](../sap-joule/images/studio-agent-models.png)
+
+- **Backup LLM provider:** a switch that fails over to another provider automatically when the main one is slow or unavailable.
+
+**Choosing the step limit**
+- Each plan, tool call and check is a step. When the limit is hit, the agent stops without an answer.
+- The course tenant's default was **25**. Too low (5 or 10) fails requests with two or three tasks in them.
+- Too high lets a failing agent retry many times, and every step costs AI units. The course suggests 25 to 50 for most agents.
+- **Estimate it from the workflow:** count the calls in the core path and add planning and checks. The class agent fetched the orders once and then five customers, so six calls plus planning, well under 25. An agent never needs fewer steps than its workflow has calls, and the timeline is not a one-to-one count of them.
+
+**Agent Output**
+- **For people:** Text, with *Allow Joule to interpret* on, so the reply reads naturally.
+- **For another agent:** JSON, Markdown or a Data Type, with interpretation off, so the structure survives.
+- Build **small agents for specific tasks**; they perform better than one large agent.
+
+![Agent Output: Output Format Text, and the switch Allow Joule to interpret the output of the agent, off ("If this option is disabled, Joule will show the output exactly as provided by the agent")](../sap-joule/images/studio-agent-output.png)
+
+**Tools you can attach**
+- **Calculator**, **Documents** (document grounding; needs a resource group from SAP AI Core), **Joule skill**, and **Joule agent**.
+- Only skills and agents in the **same project** can be attached; every project deploys as one unit. Classic has no extension of SAP's own agents.
+- An agent can call a subagent, but not the other way round: SAP does not allow cycles.
+- **Require user confirmation before running:** a setting on an attached skill.
+  - The agent shows what it is about to do and waits for *Yes, proceed* or *No, cancel*.
+  - Use it on every skill that creates, changes or deletes data. A *Prompt for Generated Response* sets what the confirmation shows.
+  - Add a **confirmation step** before any create, update or delete, so the user sees and approves the change.
+
+**Document grounding for the Documents tool**
+- **Documents** asks for a description and a **Document Analysis**.
+- The grounding behind it is built in SAP AI Core. Per the course, that is the only link between your AI Core and Joule Studio; the agent's models come from SAP, not from your AI Core.
+
+1. **A destination to SAP AI Core**, in the Joule Studio subaccount (*Connectivity → Destinations*): HTTP, *OAuth2ClientCredentials*, with the AI Core key's AI API URL, client ID and secret, and `<url>/oauth/token` as the token URL.
+   - Why a destination: Joule Studio runs AI Core's data repository pipeline under the hood, and AI Core may sit in another subaccount (trainer).
+2. **A destination to the object store**
+3. **Control Tower → Document Grounding → Add**
+   - **Simple** creates the resource group and the pipeline in SAP AI Core. Steps: General Information, AI Core Destination, Object Store Destination.
+   - **Advanced** uses a resource group and pipeline that already exist. Steps: General Information, AI Core Destination, Resource Group, Pipeline.
+4. **Agent → Tools → Add Tool → Documents:** a description and the document analysis. Grounding is set per agent; attach the tool to each agent that needs it.
+
+![Control Tower → Document Grounding, Add Document Analysis: the steps General Information, AI Core Destination and Object Store Destination; Name tutorial, Description "test documents from s3", and Type Simple ("automatically creates resource groups and pipelines in the AI Core instance") or Advanced ("allows you to select from pre-configured resource groups and pipelines")](../sap-joule/images/studio-document-analysis-add.png)
+
+![Add Tool → Documents on the agent sf agent: Description (required) and Document Analysis (required, Select an option), with "Document analyses are maintained in the control tower. Learn More"; the Add Tool menu offers Calculator, Documents, Joule Skill and Joule Agent](../sap-joule/images/studio-documents-tool.png)
+
+### 2.8 Skill or agent? Orchestration and MCP
+
+**Orchestration lives in the instructions**
+- Classic is no-code, so the instructions are your program. Write the order in plain words: *Always call "Greet User" before "Get Order Details"*.
+- **Agent to agent:** attach the other agent as a tool, and say in the instructions what it returns and what to do with it.
+- A well-named skill is often found even without instructions, especially by a strong model. Instructions make it predictable.
+
+**Many skills or one MCP server?**
+- Five related actions (get one order, get all, create, update, delete) can be five skills attached to one agent.
+- Or one **MCP server** exposing the same five as tools, attached once.
+- The course recommends MCP as the better practice for related API sets; skills came first in Joule Studio, MCP support later.
+- The difference shows on big APIs. Creating a SuccessFactors user as a skill took one input and one hand mapping per field (2.6). An MCP server hands the agent the tool's schema, and the agent fills the fields itself.
+
+### 2.9 Testing
+
+- **Test** asks for an environment (normally your private one) and a real destination for each destination variable.
+- It deploys a test package to that environment only. Your company's main Joule does not see it.
+- A **Test** tab opens with a Joule chat on the left and the **timeline** on the right.
+
+![Testing Greeting User: "greet me by my name" returns the card "Greeting User – Hello, … How are you?" and Joule's reply; the timeline shows Initialize, Welcome and Greeting User, and the details pane shows the skill's output (the name and the user ID are pixelated)](../sap-joule/images/studio-test-skill.png)
+
+![Testing the agent with "get order details": the timeline shows Scenario selection, Resolving input slots, Greet User And Get Order Details, Agent invoked, then Direct prompt, Decomposition and Agent planning; the details pane shows the task the agent took from its instructions](../sap-joule/images/studio-test-agent.png)
+
+- **Plan a UAT (trainer):** while developing you phrase requests with the same words you put in the names and descriptions, so routing looks perfect. Four or five real users will phrase things differently; their failed requests tell you which names and descriptions to reword.
+- **Fixing routing after go-live (trainer, Lecture 17):** ask the user for a screenshot of how they phrased it, and add those phrasings to the agent's instructions (*if the user asks like this, do this*). A skill has only its name and description to tune; an agent also takes example requests.
+
+### 2.10 Release and deploy
+
+1. **Release** a version of the project. Check first: a project without triggerable skills, or with blank input or output names, can be released but fails at deployment.
+
+![Release Project for a second release: Version with three choices, Contains only patches (selected), Contains minor changes and Contains significant changes which may impact dependent projects; Release Version 1.0.1 and Release Notes (the project name is pixelated)](../sap-joule/images/studio-release-version.png)
+
+- **Deploy appears only on a released version.** The list next to the project name switches between *Editable* and each version.
+
+2. **Deploy** it to an environment and pick the real destinations.
+   - **Private or standalone:** only you test it; not connected to production Joule. Others can use a standalone Joule too if you give them *View Access* (2.3).
+   - **Shared:** per SAP's Architecture Center, deploys to the unified Joule across SAP apps such as SAP Build Work Zone, S/4HANA and SuccessFactors. It appears next to SAP's own capabilities.
+- Each environment in the list shows its Joule type and the version deployed there. Where a version is already deployed, the buttons read **Upgrade** (install the new version over it) and **Undeploy** (remove the project).
+- **Then the destinations.** *Define Variables* asks, for each destination variable, **Set new value** (pick a destination) or **Use existing value**. This is where test and production differ: the same version, different destinations.
+
+![Define Variables while deploying: the variable Badge with Set new value and Destination northwind, and the variable S4H with Set new value and an empty Select a destination; Deploy and Cancel (the project name is pixelated)](../sap-joule/images/studio-deploy-destinations.png)
+
+- When it finishes, the project shows **Deployed** and **Active**, and *Deployed in → Environments* links to each environment.
+
+![The project Overview after deployment: 1.0.1 Deployed and Active, Deployed in Environments, and three artifacts: check leave balance and update leave balance (Joule Skills) and Leave Management Agent (Joule Agent); names pixelated](../sap-joule/images/studio-deployed-active.png)
+
+3. **Allow time:** deploying to a shared environment in a production tenant can take **up to 30 minutes**.
+4. Monitor or stop it under **Joule Shared Capabilities**.
+5. **Test where you deployed.**
+   - **Standalone:** the environment's Joule tab → select the project → **Launch** opens the sandbox Joule. If a skill and an agent both match, Joule asks which to use; the fix is in 2.6.
+   - **Shared:** any Joule surface, for example the Joule button on a SAP Build Work Zone site.
+
+### 2.11 Dev, test and production
+
+- **One Joule Studio, several environments.** For example, one shared with test users and one with all users. Each deploy picks that stage's destinations, such as a quality or a production S/4HANA.
+- **Separate subaccounts** mean separate Joule Studios: export the project and import it into the next one (below). Less common, because environments already separate the stages.
+- **Export and import:** a project can be exported as an `.mtar` file and imported in another lobby with *Import* (SAP's agent tutorial ships its skills this way).
+- **How a rollout runs:** deploy to a standalone environment for a group of beta business users first. Their feedback (too keyword-driven, does the wrong thing) drives versions 1.1, 1.2 and so on; when they call it stable, deploy to the shared environment.
+- **Nothing enforces the order.** You can deploy a version to production without QA. Admins guard it, often through a ticket with test evidence, and developers usually can't deploy to production.
+
+## 3. Joule for Consultants
+
+### 3.1 What Joule for Consultants is
 
 - **Joule for Consultants (J4C):** a conversational AI solution that accelerates SAP projects with expert guidance from SAP's exclusive, current knowledge base.
 - It is built for customers' internal IT teams and the consulting partners that support them.
@@ -106,7 +373,7 @@ Inside Joule Work, three levels share the work.
 - J4C first retrieves SAP documents, then generates from them, and cites them.
 - **Knowledge base:** 12+ TB of expert-curated SAP knowledge
 
-### 2.2 The console as shown in class
+### 3.2 The console as shown in class
 
 - **Expert Workspace:** create and manage AI experts. Each card shows a role, a custom instruction and a status (*Ready* or *Needs Attention*); **+ New Expert** adds one.
 
@@ -120,12 +387,12 @@ Inside Joule Work, three levels share the work.
 
 ![The Joule chat page of the console: "Let's make tomorrow easier.", the Message Joule… box, and the footer "Joule uses AI. Verify results."](../sap-joule/images/j4c-chat-start.png)
 
-### 2.3 Using it well
+### 3.3 Using it well
 
 - **Be specific, give context** (modules, scenario, industry), and **follow up** to drill down. J4C gives high-level insight first.
 - Use J4C before raising an SAP support ticket.
 
-### 2.4 Guardrails and limits
+### 3.4 Guardrails and limits
 
 - **SAP's responsible-AI principles:** human-first automation that supports employees rather than replacing them.
 - If it does not know, it should say so instead of inventing an answer.
@@ -133,7 +400,7 @@ Inside Joule Work, three levels share the work.
 - **Web search is an admin setting.** When it is off, J4C answers only from its curated sources.
 - **No model choice.** SAP does not publish which LLM runs underneath, and admins cannot change it.
 
-### 2.5 Pricing
+### 3.5 Pricing
 
 - SAP's AI comes in two tiers. **Base AI** is included in SAP cloud subscriptions at no extra cost. **Premium AI** needs AI units. J4C is premium AI.
 - **Joule for Consultants:** 35 AI units per user per month.
