@@ -6,7 +6,7 @@
      re-found after the page changes. If the text itself is rewritten it moves to "Needs attention".
    - "Marked only" shows just the highlighted lines and marked pictures (with their headings).
    - Highlights are kept on the device and synced through a private GitHub repo (file highlights.json).
-   - The line-count page's Done ticks are kept in the same file (key "done") and synced the same way. */
+   - The line-count page's Done ticks are kept in the same file (key "done") and synced the same way; so are its Skip ticks (key "skip"). */
 (function () {
   var CFG = { owner: 'kiaanwankhede', repo: 'MyNotes-highlights', path: 'highlights.json', site: 'MyNotes' };
   var API = 'https://api.github.com/repos/' + CFG.owner + '/' + CFG.repo + '/contents/' + CFG.path;
@@ -17,10 +17,10 @@
   var only = false, busy = false, again = false, timer = null, status = 'local', errMsg = '';
   var pageMode = false, focusId = null, fBook = '', fText = '';
   var pending = null, pendingImg = null, barMode = null, removeIds = [], barTouch = false, barTimer = null, selTimer = null;
-  var pub = {}, pubNotes = {}, pubDone = {}, pubAt = '';   // view-only copy published on the site, used only by a browser with no token (office laptop)
+  var pub = {}, pubNotes = {}, pubDone = {}, pubSkip = {}, pubAt = '';   // view-only copy published on the site, used only by a browser with no token (office laptop)
   try { only = localStorage.getItem(LS_ONLY) === '1'; } catch (e) {}
 
-  function loadStore() { try { var d = JSON.parse(localStorage.getItem(LS_DATA)); if (d && d.items) { if (!d.notes) d.notes = {}; if (!d.done) d.done = {}; return d; } } catch (e) {} return { items: {}, notes: {}, done: {} }; }
+  function loadStore() { try { var d = JSON.parse(localStorage.getItem(LS_DATA)); if (d && d.items) { if (!d.notes) d.notes = {}; if (!d.done) d.done = {}; if (!d.skip) d.skip = {}; return d; } } catch (e) {} return { items: {}, notes: {}, done: {}, skip: {} }; }
   function saveStore() { try { localStorage.setItem(LS_DATA, JSON.stringify(store)); } catch (e) {} }
   function token() { try { return localStorage.getItem(LS_TOK) || ''; } catch (e) { return ''; } }
   function pubToken() { try { return localStorage.getItem(LS_PTOK) || ''; } catch (e) { return ''; } }   // may start the publish workflow, nothing else
@@ -108,7 +108,7 @@
     if (token()) return;
     fetch('highlights-public.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d || !d.items || token()) return;
-      pub = d.items; pubNotes = d.notes || {}; pubDone = d.done || {}; pubAt = d.updated || '';
+      pub = d.items; pubNotes = d.notes || {}; pubDone = d.done || {}; pubSkip = d.skip || {}; pubAt = d.updated || '';
       if (window.linesRefresh) window.linesRefresh();
       if (pageMode) page(); else if (cur) render();
       setStatus(status);
@@ -421,19 +421,19 @@
   }
   function attempt(n) {
     return gh('GET').then(function (r) {
-      if (r.status === 404) return { items: {}, notes: {}, done: {}, sha: null };
+      if (r.status === 404) return { items: {}, notes: {}, done: {}, skip: {}, sha: null };
       if (r.status === 401 || r.status === 403) throw new Error('GitHub rejected the token (' + r.status + '). It needs Contents read and write on ' + CFG.repo + '.');
       if (!r.ok) throw new Error('GitHub error ' + r.status);
-      return r.json().then(function (j) { var d = {}; try { d = JSON.parse(b64d(j.content)); } catch (e) {} return { items: d.items || {}, notes: d.notes || {}, done: d.done || {}, sha: j.sha }; });
+      return r.json().then(function (j) { var d = {}; try { d = JSON.parse(b64d(j.content)); } catch (e) {} return { items: d.items || {}, notes: d.notes || {}, done: d.done || {}, skip: d.skip || {}, sha: j.sha }; });
     }).then(function (rem) {
-      var mi = merge(store.items, rem.items), mn = merge(store.notes, rem.notes), md = merge(store.done || {}, rem.done);
-      if (mi.local || mn.local || md.local) {
-        store.items = mi.items; store.notes = mn.items; store.done = md.items; saveStore();
+      var mi = merge(store.items, rem.items), mn = merge(store.notes, rem.notes), md = merge(store.done || {}, rem.done), ms = merge(store.skip || {}, rem.skip);
+      if (mi.local || mn.local || md.local || ms.local) {
+        store.items = mi.items; store.notes = mn.items; store.done = md.items; store.skip = ms.items; saveStore();
         if (mi.local || mn.local) { if (pageMode) page(); else render(); updateUi(); }
-        if (md.local && window.linesRefresh) window.linesRefresh();
+        if ((md.local || ms.local) && window.linesRefresh) window.linesRefresh();
       }
-      if (!mi.remote && !mn.remote && !md.remote && rem.sha) return;
-      var body = { message: 'Update highlights', content: b64e(JSON.stringify({ v: 1, items: mi.items, notes: mn.items, done: md.items })) };
+      if (!mi.remote && !mn.remote && !md.remote && !ms.remote && rem.sha) return;
+      var body = { message: 'Update highlights', content: b64e(JSON.stringify({ v: 1, items: mi.items, notes: mn.items, done: md.items, skip: ms.items })) };
       if (rem.sha) body.sha = rem.sha;
       return gh('PUT', body).then(function (r) {
         if (r.status === 409 || r.status === 422) { if (n < 2) return attempt(n + 1); throw new Error('Conflict, will retry'); }
@@ -555,7 +555,7 @@
     document.getElementById('hlptoken').value = ''; pubDue = 0; pubErr = ''; clearTimeout(pubTimer); pubShow();
   });
   document.getElementById('hlexp').addEventListener('click', function () {
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, items: store.items, notes: store.notes, done: store.done || {} }, null, 1)], { type: 'application/json' }));
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, items: store.items, notes: store.notes, done: store.done || {}, skip: store.skip || {} }, null, 1)], { type: 'application/json' }));
     a.download = 'notes-highlights.json'; document.body.appendChild(a); a.click(); a.remove();
   });
   document.getElementById('hlimp').addEventListener('change', function (e) {
@@ -563,8 +563,8 @@
     rd.onload = function () {
       try {
         var d = JSON.parse(rd.result);
-        var mi = merge(store.items, d.items || {}), mn = merge(store.notes, d.notes || {}), md = merge(store.done || {}, d.done || {});
-        store.items = mi.items; store.notes = mn.items; store.done = md.items; saveStore(); render(); updateUi(); schedule();
+        var mi = merge(store.items, d.items || {}), mn = merge(store.notes, d.notes || {}), md = merge(store.done || {}, d.done || {}), ms = merge(store.skip || {}, d.skip || {});
+        store.items = mi.items; store.notes = mn.items; store.done = md.items; store.skip = ms.items; saveStore(); render(); updateUi(); schedule();
         if (window.linesRefresh) window.linesRefresh();
       } catch (x) { alert('That file is not a highlights export.'); }
     }; rd.readAsText(f); e.target.value = '';
@@ -619,6 +619,13 @@
     return out;
   }
   function setDone(key, on) { store.done = store.done || {}; store.done[key] = { on: !!on, u: Date.now() }; saveStore(); schedule(); }
+  function skipMap() {   // chapters ticked Skip: left out of every count on the line-count page; same sources as doneMap
+    var out = {}, s = store.skip || {};
+    if (!token()) Object.keys(pubSkip).forEach(function (k) { if (pubSkip[k] && pubSkip[k].on) out[k] = pubSkip[k].u || 1; });
+    Object.keys(s).forEach(function (k) { if (s[k] && s[k].on) out[k] = s[k].u || 1; else delete out[k]; });
+    return out;
+  }
+  function setSkip(key, on) { store.skip = store.skip || {}; store.skip[key] = { on: !!on, u: Date.now() }; saveStore(); schedule(); }
   try {   // ticks saved by the first version of the page (this browser only) move into the synced store
     var oldDone = JSON.parse(localStorage.getItem('notes-done') || 'null');
     if (oldDone) {
@@ -628,7 +635,7 @@
     }
   } catch (e) {}
 
-  window.HL = { apply: apply, sync: sync, render: render, page: page, doneMap: doneMap, setDone: setDone };
+  window.HL = { apply: apply, sync: sync, render: render, page: page, doneMap: doneMap, setDone: setDone, skipMap: skipMap, setSkip: setSkip };
   setStatus(token() ? 'busy' : 'local');
   sync();
   loadPub();

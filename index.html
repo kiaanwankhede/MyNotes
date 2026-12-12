@@ -210,7 +210,7 @@ article td>ul{margin:.2em 0;padding-left:1.1em}
 .lines tr.tot td{background:var(--accent-soft);font-weight:700;border-top:2px solid var(--accent)}
 .lines th.ck,.lines td.ck{text-align:center;width:1%;padding-left:6px;padding-right:6px}
 .lines td.ck input{width:18px;height:18px;margin:0;vertical-align:middle;cursor:pointer;accent-color:var(--accent)}
-.lines tr.done td,.lines tr.done td a{color:var(--muted)}
+.lines tr.done td,.lines tr.done td a{color:var(--muted)}.lines tr.skipped td,.lines tr.skipped td a{color:var(--muted)}.lines tr.skipped td.chn a{text-decoration:line-through}
 .lines .dl{display:block;font-weight:400;font-size:.78em;color:var(--muted);white-space:nowrap}
 .lines .lnsum{font-size:.95rem}
 .ltabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:6px 0 16px}
@@ -376,10 +376,11 @@ function linesOf(md){ /* lines before the "How this chapter (or page) was checke
   return L.length; }
 function fmtN(n){ return n.toLocaleString('en-US'); }
 function chs(n){ return n+' chapter'+(n===1?'':'s'); }
-function doneLoad(){ return (window.HL&&HL.doneMap)?HL.doneMap():{}; }   /* ticks live with the highlights (highlights.js), synced through the private repo */
-window.linesRefresh=function(){ if(location.hash!=='#lines') return; var m=doneLoad(); document.querySelectorAll('.lines input[data-k]').forEach(function(x){ x.checked=!!m[x.getAttribute('data-k')]; }); linesTotals(); };
+function doneLoad(){ return (window.HL&&HL.doneMap)?HL.doneMap():{}; }
+function skipLoad(){ return (window.HL&&HL.skipMap)?HL.skipMap():{}; }   /* Skip ticks: synced like Done; a skipped chapter leaves every count */   /* ticks live with the highlights (highlights.js), synced through the private repo */
+window.linesRefresh=function(){ if(location.hash!=='#lines') return; var m=doneLoad(), s=skipLoad(); document.querySelectorAll('.lines input[data-k]').forEach(function(x){ x.checked=!!m[x.getAttribute('data-k')]; }); document.querySelectorAll('.lines input[data-sk]').forEach(function(x){ x.checked=!!s[x.getAttribute('data-sk')]; }); linesTotals(); };
 function linesPage(){
-  var rows='', all=0, allN=0, allC=0, done=doneLoad();
+  var rows='', all=0, allN=0, allC=0, done=doneLoad(), skip=skipLoad();
   shelfGroups().forEach(function(g,si){
     var sh=g.sh, bs=g.bs; if(!bs.length) return;
     var st=0, sn=0, stc=0;
@@ -387,22 +388,23 @@ function linesPage(){
       var bt=0, bn=0, bc=0, k=0;
       (b.chapters||[]).forEach(function(c){
         if(c.divider) return; k++;
-        var n=c.written?linesOf(c.md):0, wc=c.written?cdWrittenCount(c):0, key=hashFor(b.slug,c.id), on=c.written&&!!done[key];
-        rows+='<tr'+(c.written?' data-k="'+key+'" data-n="'+n+'" data-b="'+b.slug+'" data-s="'+si+'"':'')+(on?' class="done"':'')+'>'
+        var n=c.written?linesOf(c.md):0, wc=c.written?cdWrittenCount(c):0, key=hashFor(b.slug,c.id), sk=c.written&&!!skip[key], on=c.written&&!sk&&!!done[key];
+        rows+='<tr'+(c.written?' data-k="'+key+'" data-n="'+n+'" data-b="'+b.slug+'" data-s="'+si+'"':'')+(on?' class="done"':sk?' class="skipped"':'')+'>'
           +'<td class="ck">'+(c.written?'<input type="checkbox" data-k="'+key+'"'+(on?' checked':'')+' aria-label="Mark '+esc(c.title)+' as done">':'')+'</td>'
-          +'<td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td><a href="#'+key+'">'+k+'. '+esc(c.title)+'</a>'+(c.written?'':' <em>(not written yet)</em>')+'</td><td class="n">'+(c.written?fmtN(n):'—')+'</td><td class="n">'+(wc?fmtN(wc):'—')+'</td></tr>';
+          +'<td class="ck">'+(c.written?'<input type="checkbox" data-sk="'+key+'"'+(sk?' checked':'')+' aria-label="Skip '+esc(c.title)+'">':'')+'</td>'
+          +'<td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td class="chn"><a href="#'+key+'">'+k+'. '+esc(c.title)+'</a>'+(c.written?'':' <em>(not written yet)</em>')+'</td><td class="n">'+(c.written?fmtN(n):'—')+'</td><td class="n">'+(wc?fmtN(wc):'—')+'</td></tr>';
         if(c.written){ bt+=n; bn++; bc+=wc; }
       });
-      rows+='<tr class="sub" data-tb="'+b.slug+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td>Book total ('+chs(bn)+')</td><td class="n">'+fmtN(bt)+'<small class="dl"></small></td><td class="n">'+fmtN(bc)+'</td></tr>';
+      rows+='<tr class="sub" data-tb="'+b.slug+'"><td class="ck"></td><td class="ck"></td><td>'+esc(sh)+'</td><td>'+esc(b.title)+'</td><td>Book total (<span class="tc">'+chs(bn)+'</span>)</td><td class="n"><span class="tn">'+fmtN(bt)+'</span><small class="dl"></small></td><td class="n">'+fmtN(bc)+'</td></tr>';
       st+=bt; sn+=bn; stc+=bc;
     });
-    if(sh) rows+='<tr class="sec" data-ts="'+si+'"><td class="ck"></td><td>'+esc(sh)+'</td><td>All books</td><td>Section total ('+chs(sn)+')</td><td class="n">'+fmtN(st)+'<small class="dl"></small></td><td class="n">'+fmtN(stc)+'</td></tr>';
+    if(sh) rows+='<tr class="sec" data-ts="'+si+'"><td class="ck"></td><td class="ck"></td><td>'+esc(sh)+'</td><td>All books</td><td>Section total (<span class="tc">'+chs(sn)+'</span>)</td><td class="n"><span class="tn">'+fmtN(st)+'</span><small class="dl"></small></td><td class="n">'+fmtN(stc)+'</td></tr>';
     all+=st; allN+=sn; allC+=stc;
   });
-  rows+='<tr class="tot"><td class="ck"></td><td>All sections</td><td>All books</td><td>Grand total ('+chs(allN)+')</td><td class="n">'+fmtN(all)+'<small class="dl"></small></td><td class="n">'+fmtN(allC)+'</td></tr>';
-  return '<div class="lines"><h1>Chapters and line counts</h1>'+linesTabs()+'<div class="lpanel" data-panel="list"'+(linesTab()==='list'?'':' hidden')+'><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page. Tick a chapter when you finish it. Ticks sync across your devices with your highlights (\u2699 settings); without a sync token they stay in this browser. <b>Cards</b> is the number of written flashcards the chapter has (\ud83c\udccf in the chapter); the deck also holds the automatic ones from the interview corner and the glossary.</p>'
+  rows+='<tr class="tot"><td class="ck"></td><td class="ck"></td><td>All sections</td><td>All books</td><td>Grand total (<span class="tc">'+chs(allN)+'</span>)</td><td class="n"><span class="tn">'+fmtN(all)+'</span><small class="dl"></small></td><td class="n">'+fmtN(allC)+'</td></tr>';
+  return '<div class="lines"><h1>Chapters and line counts</h1>'+linesTabs()+'<div class="lpanel" data-panel="list"'+(linesTab()==='list'?'':' hidden')+'><p style="color:var(--muted)">Every chapter, with the number of lines in its Markdown file up to its “How this chapter was checked” section (blank lines included). Counted from the published files each time you open this page. Tick <b>Done</b> when you finish a chapter, or <b>Skip</b> for one you will not read: a skipped chapter leaves every total, and its lines show as skipped. Ticks sync across your devices with your highlights (\u2699 settings); without a sync token they stay in this browser. <b>Cards</b> is the number of written flashcards the chapter has (\ud83c\udccf in the chapter); the deck also holds the automatic ones from the interview corner and the glossary.</p>'
     +'<p class="lnsum" id="lnsum"></p>'
-    +'<div class="tbl"><table><thead><tr><th class="ck">Done</th><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th><th class="n">Cards</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
+    +'<div class="tbl"><table><thead><tr><th class="ck">Done</th><th class="ck">Skip</th><th>Section</th><th>Book</th><th>Chapter</th><th class="n">No. of lines</th><th class="n">Cards</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
     +'<div class="lpanel lstats" data-panel="stats" id="lnstats"'+(linesTab()==='stats'?'':' hidden')+'></div></div>';
 }
 function linesTab(){ try{ return localStorage.getItem('notes-lines-tab')==='stats'?'stats':'list'; }catch(e){ return 'list'; } }
@@ -418,13 +420,15 @@ function addDays(t,n){ var d=new Date(t); d.setDate(d.getDate()+n); return d.get
 function fmtDate(t){ return new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}); }
 function linesStats(){ /* the Stats tab: pace from the dates the chapters were ticked */
   var box=document.getElementById('lnstats'); if(!box) return;
-  var m=doneLoad(), now=Date.now(), today=dayStart(now), all=0, done=0, cn=0, dn=0, byDay={}, first=0;
+  var m=doneLoad(), now=Date.now(), today=dayStart(now), all=0, done=0, cn=0, dn=0, sn=0, sl=0, byDay={}, first=0;
   document.querySelectorAll('.lines tr[data-k]').forEach(function(tr){
-    var n=+tr.getAttribute('data-n'), k=tr.getAttribute('data-k'); all+=n; cn++;
-    if(!tr.querySelector('input').checked) return;
+    var n=+tr.getAttribute('data-n'), k=tr.getAttribute('data-k');
+    if(tr.querySelector('input[data-sk]').checked){ sn++; sl+=n; return; }
+    all+=n; cn++;
+    if(!tr.querySelector('input[data-k]').checked) return;
     var u=+m[k]; if(!(u>1e12)) u=now;
-    var d=dayStart(u), a=tr.children[3].querySelector('a'); done+=n; dn++; byDay[d]=byDay[d]||[0,0,[]]; byDay[d][0]++; byDay[d][1]+=n; if(!first||d<first) first=d;
-    byDay[d][2].push({t:u,k:k,n:n,b:tr.children[2].textContent,c:a?a.textContent:''});
+    var d=dayStart(u), a=tr.children[4].querySelector('a'); done+=n; dn++; byDay[d]=byDay[d]||[0,0,[]]; byDay[d][0]++; byDay[d][1]+=n; if(!first||d<first) first=d;
+    byDay[d][2].push({t:u,k:k,n:n,b:tr.children[3].textContent,c:a?a.textContent:''});
   });
   var left=all-done, days=first?Math.round((today-first)/86400000)+1:0, avg=days?done/days:0;
   function card(label,val,sub){ return '<div class="lcard"><span>'+label+'</span><b>'+val+'</b><small>'+sub+'</small></div>'; }
@@ -432,7 +436,7 @@ function linesStats(){ /* the Stats tab: pace from the dates the chapters were t
   var pace=(avg>0&&left>0)?plan(avg):null;
   var h='<div class="lcards">'
     +card('Done',fmtN(done)+' lines',(all?(100*done/all).toFixed(1):'0.0')+'% \u00b7 '+dn+' of '+chs(cn))
-    +card('Left',fmtN(left)+' lines',chs(cn-dn))
+    +card('Left',fmtN(left)+' lines',chs(cn-dn)+(sn?' \u00b7 '+fmtN(sl)+' lines in '+chs(sn)+' skipped':''))
     +card('Average per day',avg?fmtN(Math.round(avg))+' lines':'\u2014',first?'since '+fmtDate(first)+' ('+days+' day'+(days===1?'':'s')+')':'tick a chapter to start')
     +card('At this pace',left<=0?'Finished':pace?fmtN(pace.d)+' more day'+(pace.d===1?'':'s'):'\u2014',left<=0?'every chapter is ticked':pace?'finish on '+fmtDate(pace.date):'needs at least one tick')
     +'</div>';
@@ -449,26 +453,41 @@ function linesStats(){ /* the Stats tab: pace from the dates the chapters were t
   h+='<p class="note">A chapter counts on the day you tick it, so ticking chapters you read earlier puts them on today. The average is lines done \u00f7 days since your first tick, today included.</p>';
   box.innerHTML=h;
 }
-function linesTotals(){ /* done and left per book, per section and overall, from the ticked rows */
-  var bk={}, sc={}, all=0, done=0, cn=0, dn=0;
+function linesTotals(){ /* done, left and skipped per book, per section and overall, from the ticked rows; skipped chapters leave the totals */
+  var bk={}, sc={}, tot=[0,0,0,0,0], cn=0, dn=0;   /* per group: lines, done, skipped lines, chapters, skipped chapters */
   document.querySelectorAll('.lines tr[data-k]').forEach(function(tr){
-    var n=+tr.getAttribute('data-n'), b=tr.getAttribute('data-b'), s=tr.getAttribute('data-s'), on=tr.querySelector('input').checked;
-    tr.classList.toggle('done',on);
-    bk[b]=bk[b]||[0,0]; sc[s]=sc[s]||[0,0];
-    bk[b][0]+=n; sc[s][0]+=n; all+=n; cn++;
-    if(on){ bk[b][1]+=n; sc[s][1]+=n; done+=n; dn++; }
+    var n=+tr.getAttribute('data-n'), b=tr.getAttribute('data-b'), s=tr.getAttribute('data-s');
+    var sk=tr.querySelector('input[data-sk]').checked, on=!sk&&tr.querySelector('input[data-k]').checked;
+    tr.classList.toggle('done',on); tr.classList.toggle('skipped',sk);
+    [bk[b]=bk[b]||[0,0,0,0,0], sc[s]=sc[s]||[0,0,0,0,0], tot].forEach(function(g){
+      if(sk){ g[2]+=n; g[4]++; } else { g[0]+=n; g[3]++; if(on) g[1]+=n; }
+    });
+    if(!sk){ cn++; if(on) dn++; }
   });
-  function put(tr,v){ var d=tr&&tr.querySelector('.dl'); if(d) d.textContent=fmtN(v[1])+' done · '+fmtN(v[0]-v[1])+' left'; }
-  document.querySelectorAll('.lines tr[data-tb]').forEach(function(tr){ put(tr,bk[tr.getAttribute('data-tb')]||[0,0]); });
-  document.querySelectorAll('.lines tr[data-ts]').forEach(function(tr){ put(tr,sc[tr.getAttribute('data-ts')]||[0,0]); });
-  put(document.querySelector('.lines tr.tot'),[all,done]);
-  var p=document.getElementById('lnsum');
-  if(p) p.innerHTML='<b>Done: '+fmtN(done)+' of '+fmtN(all)+' lines ('+(all?(100*done/all).toFixed(1):'0.0')+'%)</b> · '+dn+' of '+chs(cn)+' · <b>Left: '+fmtN(all-done)+' lines</b>';
+  function put(tr,v){ if(!tr) return;
+    var d=tr.querySelector('.dl'), tn=tr.querySelector('.tn'), tc=tr.querySelector('.tc');
+    if(tn) tn.textContent=fmtN(v[0]); if(tc) tc.textContent=chs(v[3]);
+    if(d) d.textContent=fmtN(v[1])+' done · '+fmtN(v[0]-v[1])+' left'+(v[4]?' · '+fmtN(v[2])+' skipped':''); }
+  document.querySelectorAll('.lines tr[data-tb]').forEach(function(tr){ put(tr,bk[tr.getAttribute('data-tb')]||[0,0,0,0,0]); });
+  document.querySelectorAll('.lines tr[data-ts]').forEach(function(tr){ put(tr,sc[tr.getAttribute('data-ts')]||[0,0,0,0,0]); });
+  put(document.querySelector('.lines tr.tot'),tot);
+  var all=tot[0], done=tot[1], p=document.getElementById('lnsum');
+  if(p) p.innerHTML='<b>Done: '+fmtN(done)+' of '+fmtN(all)+' lines ('+(all?(100*done/all).toFixed(1):'0.0')+'%)</b> · '+dn+' of '+chs(cn)+' · <b>Left: '+fmtN(all-done)+' lines</b>'+(tot[4]?' · Skipped: '+fmtN(tot[2])+' lines ('+chs(tot[4])+')':'');
   linesStats();
 }
 document.addEventListener('change',function(e){
-  var x=e.target; if(!x||!x.matches||!x.matches('.lines input[data-k]')) return;
-  if(window.HL&&HL.setDone) HL.setDone(x.getAttribute('data-k'),x.checked); linesTotals();
+  var x=e.target; if(!x||!x.matches) return;
+  if(x.matches('.lines input[data-k]')){
+    var k=x.getAttribute('data-k'), s=document.querySelector('.lines input[data-sk="'+k+'"]');
+    if(window.HL&&HL.setDone) HL.setDone(k,x.checked);
+    if(x.checked&&s&&s.checked){ s.checked=false; if(window.HL&&HL.setSkip) HL.setSkip(k,false); }
+    linesTotals();
+  } else if(x.matches('.lines input[data-sk]')){
+    var k2=x.getAttribute('data-sk'), d=document.querySelector('.lines input[data-k="'+k2+'"]');
+    if(window.HL&&HL.setSkip) HL.setSkip(k2,x.checked);
+    if(x.checked&&d&&d.checked){ d.checked=false; if(window.HL&&HL.setDone) HL.setDone(k2,false); }
+    linesTotals();
+  }
 });
 function renderLeft(b){
   var h='<a href="#highlights" class="hlnav">★ My highlights</a><p class="nav-title">'+esc(b.title)+'</p>', cur=null, n=0;
