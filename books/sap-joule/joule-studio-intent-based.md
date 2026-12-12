@@ -138,6 +138,9 @@ flowchart LR
 
 - The commands for each phase on both paths are in [chapter 11, 11.2](tutorial-joule-studio-hr-assistant.md).
 - **SAP's phase names differ by page:** *Intent* or *Business Intent Analysis*, and *Solution* or *Code*. They are the same six steps.
+- **Another way to start:** on Joule Studio's *What do you want to create?* page, type the intent straight into the box at the bottom, choose *Quick Create* or *Ideate and Plan* in it, and send. No tile or dialog is needed ([chapter 20](tutorial-joule-studio-fi-collection-assistant.md)).
+
+![Joule Studio's What do you want to create? page: the tiles Agent, n8n Workflow, Data Product and Extension, and the box "Describe the solution you want to build with Joule Studio" with Quick Create marked; the user's name and initials are blurred](images/studio2-start-page-quick-create.png)
 
 ## 4.5 The intent phase: grounding your goal in SAP's context
 
@@ -159,6 +162,22 @@ flowchart LR
 - Asks clarifying questions, unless you chose Quick Create (4.4).
 - Calls its tools: mapping to the reference architecture, discovering APIs, finding MCP servers, and the fit-gap analysis.
 - Writes `intent.md`, shown as the *Intent Summary* and on the **Idea Board** (*Intent* tab).
+
+**Answering the clarifying questions** (SAP's example for an AR collection-email agent, [chapter 20](tutorial-joule-studio-fi-collection-assistant.md))
+
+| Joule asks | A good answer |
+|---|---|
+| Who are the primary users? | AR clerks and finance managers |
+| What pain points do they face today? | Manual drafting, an inconsistent escalation tone, inaccurate emails that hurt customer relationships |
+| What data should the agent use? | Outstanding invoice amounts and due dates, payment history, customer master data |
+| How should it handle escalation? | Pick the tone by days overdue or prior reminders (friendly → firm → legal); the clerk approves every draft before it is sent |
+| What is the system landscape? | SAP S/4HANA Cloud Public Edition |
+| What does success look like? | Lower DSO, less drafting time, a higher collection rate |
+
+- Even with Quick Create, Joule asks for at least one **measurable business goal**, often as options to pick from.
+- Answers that name the users, the data, a human approval step and a measurable goal become the PRD's guardrails and success metrics.
+
+![Joule asking for one measurable business goal to complete the intent analysis, with the options Reduce DSO (selected), Reduce manual email drafting time, Increase collection rate on overdue invoices and Other, then Submit Answer; the user's initials are blurred](images/studio2-clarifying-business-goal.png)
 
 - **Intent.** The left panel tracks *Solution Progress*: Intent Summary, Requirements, Specifications, Solution Artifacts. The chat on the right logs each step, such as *Activate Skill* and *Update solution metadata*.
 
@@ -230,6 +249,8 @@ GAP       Draft a status email to the customer
 - **Requirements.** The PRD opens in an editor with headings, lists and a code view, so you can change it before the next phase.
 
 ![Requirements: the Product Requirements Document (PRD) in an editor with a toolbar, the section Product Purpose & Value Proposition (its text pixelated), and the chat steps "Now let's write the tests" and "Now run the tests"](images/studio2-prd.png)
+
+![The PRD's Solution Architecture section: a Python A2A agent, two MCP tools wrapping S/4HANA dunning and payment advice APIs, the generative AI hub for the LLM, and read-only S/4HANA access; the user's initials are blurred](images/studio2-prd-solution-architecture.png)
 
 **The specification**
 - A blueprint for the build: architecture, required capabilities, integration points, expected behaviour and technical constraints (SAP Learning).
@@ -763,6 +784,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
   - **New:** 4.2 (web or CLI), *What each choice produces* (4.3), the Quick Create table (4.4), and new parts of 4.5 to 4.10, three interview questions, and the create and extend checklists.
   - **Sources of the new parts:** SAP Learning's seven *Introducing Joule Studio* lessons, read in full on 12 Dec 2026; and this book's chapters 11, 12, 23, 25, 28, 29, 32, 36 and 37, each built from SAP's tutorials.
   - **Your 37 highlights in this chapter** were kept word for word, moved only as whole sentences. One pointer inside a highlighted table row changed from 4.6 to 4.10.
+  - **Added on 12 Dec 2026, from chapters 19 and 20 (which you skip):** the PRD's *Solution Architecture* section (4.6), starting from the home input box (4.4), SAP's example answers to the clarifying questions (4.5), and three of chapter 20's screenshots, with the demo user's name and initials blurred.
   - **Not confirmed by any SAP source read:** whether hooks can be anything other than n8n, and whether a pre-hook can stop the agent. The text says so where it matters.
 - **Not checked:**
   - how SAP computes intent fit
@@ -784,7 +806,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - Mentors Pool course, Lecture 18 recording (BT195)
 - SAP Learning, *Introducing Joule Studio* (7 lessons): https://learning.sap.com/courses/introducing-joule-studio
   - *Introducing Joule Studio*, *Building Solutions with Joule Studio*, *Creating an AI Agent with Joule Studio*, *Understanding SAP-Delivered Agent Extensions*, *Extending a Standard Agent Using Joule Studio*, *Creating n8n Workflows in Joule Studio*, *What is the SAP Business AI Platform?*
-- This book: chapters [11](tutorial-joule-studio-hr-assistant.md), [12](tutorial-joule-studio-agent-extension.md), [23](tutorial-joule-studio-scm-equipment-assistant.md), [25](tutorial-joule-studio-bdc-agent-create.md), [28](notes-financial-closing-advisor-agent.md), [29](notes-joule-work-financial-close-intent.md), [32](notes-supplier-disruption-response-agent.md), [36](notes-create-agent-extension.md), [37](notes-invoice-exception-agent-n8n.md)
+- This book: chapters [11](tutorial-joule-studio-hr-assistant.md), [19](tutorial-joule-studio-cx-agent-create.md), [20](tutorial-joule-studio-fi-collection-assistant.md), [12](tutorial-joule-studio-agent-extension.md), [23](tutorial-joule-studio-scm-equipment-assistant.md), [25](tutorial-joule-studio-bdc-agent-create.md), [28](notes-financial-closing-advisor-agent.md), [29](notes-joule-work-financial-close-intent.md), [32](notes-supplier-disruption-response-agent.md), [36](notes-create-agent-extension.md), [37](notes-invoice-exception-agent-n8n.md)
 - Mentors Pool course Drive: *joule_python_libraries* (BT070), the source of the library list in 4.5a
 - PyPI, *deepagents*: https://pypi.org/project/deepagents/
 - The course's n8n repository (GitHub, link shared in the class chat): `package.json` and README
