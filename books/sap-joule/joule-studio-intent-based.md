@@ -113,6 +113,10 @@ From **Develop**, choose **+** and then a tile:
 
 ![Solution step, View mode, with Payment Reminder Sequence chosen: the n8n workflow on its canvas, from Daily Scheduler through Fetch Overdue Accounts, reminder tiers and Send Reminder Email to logging back to CAP, with Execute workflow marked](images/joule-studio-fi-collection-workbench/105-n8n-preview.png)
 
+**Data products** ([chapter 25](tutorial-joule-studio-bdc-agent-create.md))
+- Joule maps your request to a formation and the data products already there, then builds the new one directly: it **skips the requirements and specification** phases.
+- You get its data product definition, a data preview, and the option to publish it.
+
 ## 4.4 From intent to a running agent: six phases
 
 ```mermaid
@@ -176,6 +180,7 @@ flowchart LR
 - Asks clarifying questions, unless you chose Quick Create (4.4).
 - Calls its tools: mapping to the reference architecture, discovering APIs, finding MCP servers, and the fit-gap analysis.
 - Writes `intent.md`, shown as the *Intent Summary* and on the **Idea Board** (*Intent* tab).
+- Its *intent-analysis* skill produces the proposed solution you see on the Idea Board ([chapter 23](tutorial-joule-studio-scm-equipment-assistant.md)).
 
 **Answering the clarifying questions** (SAP's example for an AR collection-email agent, [chapter 20](tutorial-joule-studio-fi-collection-assistant.md))
 
@@ -201,6 +206,8 @@ flowchart LR
 - Its parts: intent, problem statement, goals and metrics, business context, business process, recommended solution, intent fit and the fit-gap.
 - What each part records, SAP's HR example and why the document matters: [chapter 11, Step 2](tutorial-joule-studio-hr-assistant.md).
 - **Review it before you go on.** Change it by asking in the chat; every later phase builds on it (4.11).
+
+![The Idea Board, Intent tab: intent, problem statement, goals and metrics, and the business context mapped to SAP's Acquire to Decommission end-to-end process; below, the recommended solution, a Python A2A agent with an intent fit of 92%; the user's initials are blurred](images/studio2-idea-board-business-context.png)
 
 - **The fit-gap table** in the intent has one row per business requirement. The columns: the standard asset found, its **API ORD ID**, an MCP server ORD ID and version, a webhook API ORD ID, and **Gap?** (yes or no).
   - The chat shows the discovery steps: *Discovering APIs in SAP Knowledge Graph*, then *Finding MCP Server*.
@@ -316,6 +323,50 @@ GAP       Draft a status email to the customer
 - **Tools are MCP servers,** generated around the APIs in the specification. Only APIs registered on your tenant should get a server folder.
 - **Mock data first.** Preview and tests run on mock data until the agent is connected to live systems ([chapter 28](notes-financial-closing-advisor-agent.md)). In the CLI, the `IBD_TESTING` variable in `asset.yaml` switches it on.
 - **Leave the generated skills alone.** The intent-based development (IBD) skills in the project control how the solution is deployed; don't edit them ([chapter 32](notes-supplier-disruption-response-agent.md)).
+
+![The Code tab: the project's file tree (assets, specification, intent.md, product-requirements-document.md, solution.yaml) and the PRD as Markdown, with its purpose, requirements as user stories with acceptance criteria, and solution architecture; on the right, Joule discovering the APIs in SAP Knowledge Graph and downloading their EDMX specifications; the user's initials are blurred](images/studio2-code-tab-prd-file-tree.png)
+
+### Design patterns from SAP's agent labs
+
+*What SAP's lab agents in chapters 26 to 35 have in common: check your own PRD and specification for these.*
+
+**When a process suits an agent** (SAP's four tests, [chapter 26](notes-balance-confirmation-agent.md))
+- It starts from a predictable event, such as a request arriving.
+- It needs live SAP data.
+- The checking logic is fixed rules, not judgement.
+- The output must be professional and traceable.
+
+**The LLM explains; an engine decides** ([26](notes-balance-confirmation-agent.md), [28](notes-financial-closing-advisor-agent.md), [30](notes-cable-roll-optimizer-agent.md))
+- Calculations and decisions stay in deterministic code: a reconciliation rule engine, a dependency engine, a cutting-stock optimiser. The LLM classifies, writes and explains.
+- The same input then gives the same answer every time, which you can audit.
+- **Name the objective exactly** in the intent ("minimise offcut", not "recommend"), so Joule builds an engine instead of letting the LLM choose.
+
+**Writes only after a person approves** ([27](notes-budget-variance-agent.md), [28](notes-financial-closing-advisor-agent.md), [30](notes-cable-roll-optimizer-agent.md))
+- Reading runs alone; any write (a revised budget, a stock transfer, a status update) waits for approval, through one write path.
+- **Hybrid automation** ([26](notes-balance-confirmation-agent.md)): exact matches run alone; a difference above a threshold, a dispute or an unsure classification goes to a person first.
+- Check that the approval gate survived into the PRD and the specification. If not, fix the intent and regenerate.
+
+**Guardrails to look for in the PRD** ([26](notes-balance-confirmation-agent.md), [27](notes-budget-variance-agent.md))
+- No change to financial data without approval; when unsure, a person decides.
+- If a system is unreachable, queue the work and tell the user; a template check before anything is sent.
+
+**One MCP server per API** ([26](notes-balance-confirmation-agent.md), [34](notes-ai-sales-assistant-agent.md))
+- Each server wraps one OData API as tools the LLM can call. With no ready-made server, Joule generates one from the API's specification (EDMX).
+- Keep each server read-only unless the PRD needs a write.
+
+**A strong intent names four things** ([27](notes-budget-variance-agent.md))
+- What the agent does, which data, which decisions it supports, and which guardrails it keeps.
+- The labs aim for an intent fit of 80 to 90% or more. Much lower usually means one of the four is missing: rewrite the intent rather than carry on.
+
+**Agent settings and tests** ([26](notes-balance-confirmation-agent.md), [30](notes-cable-roll-optimizer-agent.md), [33](notes-supplier-performance-assistant-agent.md), [34](notes-ai-sales-assistant-agent.md))
+- The agent's low-code view shows its LLM and settings: a circuit breaker, thread time-to-live, when to summarise, and a low creativity setting for repeatable advice.
+- *Evaluation → Generate scenarios* creates test scenarios from your intent.
+- Expect tests for content safety, prompt-injection resistance, each MCP server's tools and the full path; the intent's milestones become the test groups.
+- If a harmless input fails the injection test, narrow the agent's *Custom Injection Resistance Instructions* field.
+
+**When the build stalls or a write fails** ([26](notes-balance-confirmation-agent.md), [27](notes-budget-variance-agent.md), [30](notes-cable-roll-optimizer-agent.md))
+- Type `execute specification` or `Build the solution`; ask "What is the status?" and tell it to continue. **Test Solution** runs the tests again.
+- A failing write usually means the technical user lacks the S/4HANA authorisation, for example for a stock transfer. Limits such as the number of rolls per order sit in `solution.yaml`.
 
 ### The Python behind a generated agent: libraries and the typed-tool pattern
 
@@ -513,6 +564,10 @@ flowchart LR
   - The main reason customers will prefer the new Studio is **extensions**: Classic only lets you use a standard agent as it is or build your own from scratch; the new Studio lets you extend SAP's agent (4.10).
   - SAP had given no migration path from Classic to the new Studio, so companies already live on Classic will run both side by side; new adopters start on the new Studio.
   - **What to learn as a functional consultant:** *context engineering* (the prompt plus the documents, graphs and data you give the agent) and **testing**: probe the generated agent with the edge cases your domain experience knows, and make it correct itself.
+
+**n8n in Joule Studio** ([chapter 24](tutorial-joule-studio-n8n-workflow-create.md))
+- **Change a workflow by intent:** describe the change, for example "add an SAP Task Center node to send approvals to the manager", and Joule edits the workflow.
+- **SAP nodes on the canvas:** the *SAP Agent* node starts an AI agent from another solution; the *SAP Task Center* node adds a person's approval. Test with **Execute workflow**.
 
 ## 4.13 n8n in practice: a local lab with SAP AI Core
 
@@ -806,6 +861,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
   - **New:** 4.2 (web or CLI), *What each choice produces* (4.3), the Quick Create table (4.4), and new parts of 4.5 to 4.10, three interview questions, and the create and extend checklists.
   - **Sources of the new parts:** SAP Learning's seven *Introducing Joule Studio* lessons, read in full on 12 Dec 2026; and this book's chapters 11, 12, 23, 25, 28, 29, 32, 36 and 37, each built from SAP's tutorials.
   - **Your 37 highlights in this chapter** were kept word for word, moved only as whole sentences. One pointer inside a highlighted table row changed from 4.6 to 4.10.
+  - **Added on 12 Dec 2026, from chapters 23 to 27, 30 and 34 (which you skip):** *Design patterns from SAP's agent labs* (4.7), data products (4.3), the intent-analysis skill and the Idea Board screenshot (4.5), the Code-tab screenshot (4.7), and n8n by intent and SAP nodes (4.12); both screenshots with the initials blurred.
   - **Added on 12 Dec 2026, from chapter 22 (which you skip):** deploying by typing `deploy`, the build summary with test results, the *Logs* tab, and two of its screenshots (the agent URL blurred), in 4.8 and 4.9.
   - **Added on 12 Dec 2026, from chapter 21 (which you skip):** the corrected *Application* row and *One intent, several assets* in 4.3, with three of its screenshots (initials blurred in one).
   - **Added on 12 Dec 2026, from chapters 19 and 20 (which you skip):** the PRD's *Solution Architecture* section (4.6), starting from the home input box (4.4), SAP's example answers to the clarifying questions (4.5), and three of chapter 20's screenshots, with the demo user's name and initials blurred.
@@ -830,7 +886,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - Mentors Pool course, Lecture 18 recording (BT195)
 - SAP Learning, *Introducing Joule Studio* (7 lessons): https://learning.sap.com/courses/introducing-joule-studio
   - *Introducing Joule Studio*, *Building Solutions with Joule Studio*, *Creating an AI Agent with Joule Studio*, *Understanding SAP-Delivered Agent Extensions*, *Extending a Standard Agent Using Joule Studio*, *Creating n8n Workflows in Joule Studio*, *What is the SAP Business AI Platform?*
-- This book: chapters [11](tutorial-joule-studio-hr-assistant.md), [12](tutorial-joule-studio-agent-extension.md), [19](tutorial-joule-studio-cx-agent-create.md), [20](tutorial-joule-studio-fi-collection-assistant.md), [21](tutorial-joule-studio-fi-collection-workbench.md), [22](tutorial-joule-studio-spend-supplier-assistant.md), [23](tutorial-joule-studio-scm-equipment-assistant.md), [25](tutorial-joule-studio-bdc-agent-create.md), [28](notes-financial-closing-advisor-agent.md), [29](notes-joule-work-financial-close-intent.md), [32](notes-supplier-disruption-response-agent.md), [36](notes-create-agent-extension.md), [37](notes-invoice-exception-agent-n8n.md)
+- This book: chapters [11](tutorial-joule-studio-hr-assistant.md), [12](tutorial-joule-studio-agent-extension.md), [19](tutorial-joule-studio-cx-agent-create.md), [20](tutorial-joule-studio-fi-collection-assistant.md), [21](tutorial-joule-studio-fi-collection-workbench.md), [22](tutorial-joule-studio-spend-supplier-assistant.md), [23](tutorial-joule-studio-scm-equipment-assistant.md), [24](tutorial-joule-studio-n8n-workflow-create.md), [25](tutorial-joule-studio-bdc-agent-create.md), [26](notes-balance-confirmation-agent.md), [27](notes-budget-variance-agent.md), [28](notes-financial-closing-advisor-agent.md), [29](notes-joule-work-financial-close-intent.md), [30](notes-cable-roll-optimizer-agent.md), [32](notes-supplier-disruption-response-agent.md), [33](notes-supplier-performance-assistant-agent.md), [34](notes-ai-sales-assistant-agent.md), [36](notes-create-agent-extension.md), [37](notes-invoice-exception-agent-n8n.md)
 - Mentors Pool course Drive: *joule_python_libraries* (BT070), the source of the library list in 4.5a
 - PyPI, *deepagents*: https://pypi.org/project/deepagents/
 - The course's n8n repository (GitHub, link shared in the class chat): `package.json` and README
