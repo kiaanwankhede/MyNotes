@@ -463,16 +463,19 @@ A second action, `createBadge`, is added the same way, with its own destination 
 ### 2.8 Building an agent
 
 1. **Create → Joule Agent:** name, identifier and description. The hint asks you to describe what the agent can do, its goals and its tasks, with key words.
+   - The description matters, as for skills: Joule reads it to decide when to call this agent. Make it clear and business-oriented.
 
 ![The Create Joule Agent dialog: Name, Identifier, a hint to describe the agent's capabilities, objectives and tasks with relevant key words, and Description; behind it, the project's two skills](../sap-joule/images/studio-create-agent.png)
 
 2. Fill the five tabs: **Expertise and Instructions**, **Model Settings**, **MCP Servers**, **Tools** and **Agent Output**.
+   - First tab: **Expertise** (one line), **Instructions** (a long text) and **Additional Context**.
 
 ![The agent greet user and get order details agent, tab Expertise and Instructions: Expertise "You are an agent helpful for getting order details from northwind and you greet users"; the instructions being typed, "When asked to greet users, you can use this skill …"](../sap-joule/images/studio-agent-instructions.png)
 
 3. **Save**, then **Test**.
 
 **Model Settings**
+- **LLM provider**, a **base model** and an **advanced model** (OpenAI, GPT-4o mini and GPT-4o in SAP's screenshot).
 - In the class tenant the two fields were labelled **Response model** ("generating the final user-facing response") and **Planning model** ("planning and tool selection").
 
 ![Model Settings: LLM Provider Google, Response model Gemini 2.5 Flash (the model used for generating the final user-facing response) and Planning model Gemini 2.5 Pro (the model used for planning and tool selection)](../sap-joule/images/studio-agent-models.png)
@@ -480,6 +483,8 @@ A second action, `createBadge`, is added the same way, with its own destination 
 - **Backup LLM provider:** a switch that fails over to another provider automatically when the main one is slow or unavailable.
 
 **Choosing the step limit**
+- **Agent execution steps:** the maximum number of thinking steps, and pre- and post-processing steps.
+  - SAP's note: the pre- and post-processing steps make the agent break down the task, which improves planning and the answer.
 - Each plan, tool call and check is a step. When the limit is hit, the agent stops without an answer.
 - The course tenant's default was **25**. Too low (5 or 10) fails requests with two or three tasks in them.
 - Too high lets a failing agent retry many times, and every step costs AI units. The course suggests 25 to 50 for most agents.
@@ -494,6 +499,10 @@ A second action, `createBadge`, is added the same way, with its own destination 
 
 **Tools you can attach**
 - **Calculator**, **Documents** (document grounding; needs a resource group from SAP AI Core), **Joule skill**, and **Joule agent**.
+- **Add Tool → Joule Skill.**
+
+![Tools tab: the Add Tool menu with Calculator, Documents and Joule Skill (marked)](../sap-joule/images/t26-14-add-tool-joule-skill.png)
+
 - Only skills and agents in the **same project** can be attached; every project deploys as one unit. Classic has no extension of SAP's own agents.
 - An agent can call a subagent, but not the other way round: SAP does not allow cycles.
 - **Require user confirmation before running:** a setting on an attached skill.
@@ -539,6 +548,10 @@ A second action, `createBadge`, is added the same way, with its own destination 
 ![Testing Greeting User: "greet me by my name" returns the card "Greeting User – Hello, … How are you?" and Joule's reply; the timeline shows Initialize, Welcome and Greeting User, and the details pane shows the skill's output (the name and the user ID are pixelated)](../sap-joule/images/studio-test-skill.png)
 
 ![Testing the agent with "get order details": the timeline shows Scenario selection, Resolving input slots, Greet User And Get Order Details, Agent invoked, then Direct prompt, Decomposition and Agent planning; the details pane shows the task the agent took from its instructions](../sap-joule/images/studio-test-agent.png)
+
+- In the Timeline, expand the nodes. Click a skill name to see its inputs and outputs under *Details*.
+
+![Timeline: Agent > Agent Thinking and skill calls; GetMaterialStockLevels selected, with its input and output data](../sap-joule/images/t26-22-test-timeline-and-details.png)
 
 - **Plan a UAT (trainer):** while developing you phrase requests with the same words you put in the names and descriptions, so routing looks perfect. Four or five real users will phrase things differently; their failed requests tell you which names and descriptions to reword.
 - **Fixing routing after go-live (trainer, Lecture 17):** ask the user for a screenshot of how they phrased it, and add those phrasings to the agent's instructions (*if the user asks like this, do this*). A skill has only its name and description to tune; an agent also takes example requests.
