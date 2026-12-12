@@ -99,6 +99,20 @@ From **Develop**, choose **+** and then a tile:
 - **The agent is never n8n.** n8n is either the whole solution (the n8n tile) or a hook inside an extension.
 - **The tile names vary** between screens and tenants: *Agent Extension* or *Extension*; *Application* and *Data Product* appear on some. Pick by what you want to produce.
 
+**One intent, several assets** ([chapter 21](tutorial-joule-studio-fi-collection-workbench.md))
+- In SAP's FI collection workbench, one intent built a whole solution:
+  - a **CAP backend** (Node.js) with a **React UI**: the workbench, with an aging dashboard and a reminder log
+  - an **n8n workflow**: the scheduled, tiered payment-reminder sequence
+  - a **Python A2A agent**: drafts each collection email through the generative AI hub
+- **The CAP backend is the single connection to S/4HANA,** for both the UI and the agent.
+- **Test each asset on its own:** in the **Solution** step, pick it in the list at the top and use *View*. Preview the app, run the workflow with **Execute workflow**, and chat with the agent.
+
+![The PRD's Solution Architecture for the collections workbench: a CAP (Node.js) backend proxying S/4HANA Cloud Public Edition APIs, a React frontend (UI5 Web Components), an n8n workflow for the reminder sequence and a Python A2A agent for email drafting, with their integration points and deployment environments; the user's initials are blurred](images/studio2-solution-architecture-several-assets.png)
+
+![Solution step, View mode, with collections-workbench-cap chosen in the asset list: the generated Collections Workbench app with its Aging Dashboard and Reminder Activity tabs, listing SAP's sample customers](images/joule-studio-fi-collection-workbench/103-cap-preview.png)
+
+![Solution step, View mode, with Payment Reminder Sequence chosen: the n8n workflow on its canvas, from Daily Scheduler through Fetch Overdue Accounts, reminder tiers and Send Reminder Email to logging back to CAP, with Execute workflow marked](images/joule-studio-fi-collection-workbench/105-n8n-preview.png)
+
 ## 4.4 From intent to a running agent: six phases
 
 ```mermaid
@@ -784,6 +798,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
   - **New:** 4.2 (web or CLI), *What each choice produces* (4.3), the Quick Create table (4.4), and new parts of 4.5 to 4.10, three interview questions, and the create and extend checklists.
   - **Sources of the new parts:** SAP Learning's seven *Introducing Joule Studio* lessons, read in full on 12 Dec 2026; and this book's chapters 11, 12, 23, 25, 28, 29, 32, 36 and 37, each built from SAP's tutorials.
   - **Your 37 highlights in this chapter** were kept word for word, moved only as whole sentences. One pointer inside a highlighted table row changed from 4.6 to 4.10.
+  - **Added on 12 Dec 2026, from chapter 21 (which you skip):** the corrected *Application* row and *One intent, several assets* in 4.3, with three of its screenshots (initials blurred in one).
   - **Added on 12 Dec 2026, from chapters 19 and 20 (which you skip):** the PRD's *Solution Architecture* section (4.6), starting from the home input box (4.4), SAP's example answers to the clarifying questions (4.5), and three of chapter 20's screenshots, with the demo user's name and initials blurred.
   - **Not confirmed by any SAP source read:** whether hooks can be anything other than n8n, and whether a pre-hook can stop the agent. The text says so where it matters.
 - **Not checked:**
@@ -806,7 +821,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - Mentors Pool course, Lecture 18 recording (BT195)
 - SAP Learning, *Introducing Joule Studio* (7 lessons): https://learning.sap.com/courses/introducing-joule-studio
   - *Introducing Joule Studio*, *Building Solutions with Joule Studio*, *Creating an AI Agent with Joule Studio*, *Understanding SAP-Delivered Agent Extensions*, *Extending a Standard Agent Using Joule Studio*, *Creating n8n Workflows in Joule Studio*, *What is the SAP Business AI Platform?*
-- This book: chapters [11](tutorial-joule-studio-hr-assistant.md), [19](tutorial-joule-studio-cx-agent-create.md), [20](tutorial-joule-studio-fi-collection-assistant.md), [12](tutorial-joule-studio-agent-extension.md), [23](tutorial-joule-studio-scm-equipment-assistant.md), [25](tutorial-joule-studio-bdc-agent-create.md), [28](notes-financial-closing-advisor-agent.md), [29](notes-joule-work-financial-close-intent.md), [32](notes-supplier-disruption-response-agent.md), [36](notes-create-agent-extension.md), [37](notes-invoice-exception-agent-n8n.md)
+- This book: chapters [11](tutorial-joule-studio-hr-assistant.md), [12](tutorial-joule-studio-agent-extension.md), [19](tutorial-joule-studio-cx-agent-create.md), [20](tutorial-joule-studio-fi-collection-assistant.md), [21](tutorial-joule-studio-fi-collection-workbench.md), [23](tutorial-joule-studio-scm-equipment-assistant.md), [25](tutorial-joule-studio-bdc-agent-create.md), [28](notes-financial-closing-advisor-agent.md), [29](notes-joule-work-financial-close-intent.md), [32](notes-supplier-disruption-response-agent.md), [36](notes-create-agent-extension.md), [37](notes-invoice-exception-agent-n8n.md)
 - Mentors Pool course Drive: *joule_python_libraries* (BT070), the source of the library list in 4.5a
 - PyPI, *deepagents*: https://pypi.org/project/deepagents/
 - The course's n8n repository (GitHub, link shared in the class chat): `package.json` and README
