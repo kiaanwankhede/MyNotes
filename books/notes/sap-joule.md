@@ -156,21 +156,21 @@ Inside Joule Work, three levels share the work.
 - **In real projects (course):** developers test in their private environments. An admin creates the shared environment and decides who may deploy to it, because everything there is visible to everyone.
 
 **Standalone or shared: the environment's Joule setting**
-- Open an environment and its **Joule** tab. *Joule Digital Assistant* shows **Standalone**, the default.
+- *Joule Digital Assistant* shows **Standalone**, the default.
 - **Standalone:** the custom skills and agents deployed there run only in a sandbox Joule, at the Joule URL plus `/standalone/<environment>`.
   - Your normal Joule does not see them.
+  - Others can use a standalone Joule too if you give them *View Access*.
 - **Shared:** the gear icon opens *Joule Settings*. Switch on **Share Environment Capabilities** and apply.
-  - They then work in every Joule surface. SAP Build Work Zone, S/4HANA and the rest share one Joule core.
-- Only an administrator can switch it. Joining the shared Joule can take up to 30 minutes, because SAP's own skills and agents live there too.
+  - Per SAP's Architecture Center, deploys to the unified Joule across SAP apps such as SAP Build Work Zone, S/4HANA and SuccessFactors. It appears next to SAP's own capabilities.
+- Only an administrator can switch it.
 
 ![An environment's Joule tab (environment name, author's email and project names pixelated): Joule Digital Assistant marked Standalone, with View Access and Launch; four deployed capabilities with their versions; and the Joule Settings dialog with the Share Environment Capabilities switch, off](../sap-joule/images/studio-env-joule-settings.png)
 
 ### 2.4 Destinations: how skills reach systems
 
 - You create destinations in the **BTP subaccount** (SAP BTP chapter 8). In the control tower you only **add** them, so Joule Studio can use them.
-- A skill never names a real destination. It uses a **destination variable**, and you pick the real destination when you test or deploy.
+- A skill never names a real destination. It uses a **destination variable**, and you pick the real destination when you test or deploy (2.12).
   - **One variable per logical system.**
-- So the same project can point at a test system in one environment and production in another.
 
 **Three steps before a skill can reach a system**
 1. Destination in the subaccount (2.5)
@@ -514,13 +514,12 @@ A second action, `createBadge`, is added the same way, with its own destination 
 
 2. **Deploy** it to an environment and pick the real destinations.
    - Choose **Deploy**, select your environment, and choose **Deploy**.
-   - **Private or standalone:** only you test it; not connected to production Joule. Others can use a standalone Joule too if you give them *View Access* (2.3).
-   - **Shared:** per SAP's Architecture Center, deploys to the unified Joule across SAP apps such as SAP Build Work Zone, S/4HANA and SuccessFactors. It appears next to SAP's own capabilities.
+   - Standalone or shared: see 2.3.
 
 ![Released project: Deploy, then Choose an Environment with tutorial selected (Joule Digital Assistant: Standalone)](../sap-joule/images/t23-36-project-deploy-environment.png)
 
 - Each environment in the list shows its Joule type and the version deployed there. Where a version is already deployed, the buttons read **Upgrade** (install the new version over it) and **Undeploy** (remove the project).
-- **Then the destinations.** *Define Variables* asks, for each destination variable, **Set new value** (pick a destination) or **Use existing value**. This is where test and production differ: the same version, different destinations.
+- **Then the destinations.** *Define Variables* asks, for each destination variable, **Set new value** (pick a destination) or **Use existing value**.
 
 ![Define Variables while deploying: the variable Badge with Set new value and Destination northwind, and the variable S4H with Set new value and an empty Select a destination; Deploy and Cancel (the project name is pixelated)](../sap-joule/images/studio-deploy-destinations.png)
 
@@ -528,7 +527,7 @@ A second action, `createBadge`, is added the same way, with its own destination 
 
 ![The project Overview after deployment: 1.0.1 Deployed and Active, Deployed in Environments, and three artifacts: check leave balance and update leave balance (Joule Skills) and Leave Management Agent (Joule Agent); names pixelated](../sap-joule/images/studio-deployed-active.png)
 
-3. **Allow time:** deploying to a shared environment in a production tenant can take **up to 30 minutes**.
+3. **Allow time:** deploying to a shared environment in a production tenant can take **up to 30 minutes**, because SAP's own skills and agents live there too.
 4. Monitor or stop it under **Joule Shared Capabilities**.
 5. **Test where you deployed.**
    - **Standalone:** the environment's Joule tab → select the project → **Launch** opens the sandbox Joule. If a skill and an agent both match, Joule asks which to use; the fix is in 2.7.
