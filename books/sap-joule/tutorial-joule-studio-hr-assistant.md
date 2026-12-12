@@ -81,6 +81,42 @@ flowchart LR
 
     ![Idea Board in Ideate and Plan: intent, goals, the business process tree, and the recommended solution](images/t27-08-040iap-intent-ready.png)
 
+**What the intent document holds**
+
+- It is saved as `intent.md` in the solution's files, and the **Idea Board** (*Intent* tab) shows it. In SAP's HR run it has these parts:
+
+| Part | What it records | In SAP's HR run |
+|---|---|---|
+| **Intent** | The goal in one paragraph | An HR virtual assistant that answers employee questions, analyses workforce data, predicts attrition risks and recommends development, on simulated HCM data |
+| **Problem Statement** | The business problem, and who has it | Employees lack quick, accurate HR answers; HR teams lack visibility into workforce health, such as attrition risk |
+| **Goals and Metrics** | Numbered goals, each an outcome you can check | Employee Q&A answered; workforce analysed; attrition risk assessed; development recommendations generated; actionable insights delivered |
+| **Business Context** | Where the solution sits in SAP's end-to-end processes | Recruit to Retire, across workforce management, talent development and onboarding; simulated data in place of a live SuccessFactors connection |
+| **Business Process** (*View details*) | The process tree from SAP's Reference Business Architecture, down to process IDs | Recruit to Retire → Manage Workforce → *Manage employee information and reporting* (BPS-385), and four more processes such as *Onboard talent* (BPS-387) |
+| **Recommended Solution** | The solution type and an outline of how it is built | *AI Agent*: a pro-code Python agent (A2A) on SAP BTP, with SAP AI Core for the LLM, a simulated HCM dataset, OpenTelemetry and a test suite |
+| **Intent fit** | How closely the proposed solution corresponds to your requirement | 92% |
+| **Fit-gap** | One row per business requirement: the standard SAP asset found, its API or MCP server, and *Gap?* (4.3) | Not in SAP's HR screenshots; the course run showed it |
+
+- In *Ideate and Plan*, the chat also sums up `intent.md` as a capability table. SAP's run had five: HR Q&A, Workforce Analytics, Attrition Risk, Development Recommendations and Actionable Insights.
+- The parts come from SAP's screenshots of one run. Each run writes new text, so expect the same kind of content, not the same words.
+
+**Why it matters**
+
+- **It is the agreed goal before anything is built.**
+  - SAP: intent analysis gives "a clear understanding of the business objective before implementation begins".
+- **Every later phase builds on it.**
+  - The PRD captures the refined intent; the specification's first step reads `intent.md` together with the PRD before any code is generated (4.5).
+  - A wrong goal, user or gap here flows into the requirements, the code and the tests.
+- **It decides what is reused and what is built.**
+  - The fit-gap marks the needs that standard SAP content (APIs, MCP servers) already covers; only the gaps become new code.
+  - *Intent fit* sums this up.
+- **It ties the solution to SAP's architecture.**
+  - The tool maps the intent to SAP's Reference Business Architecture through SAP Knowledge Graph, SAP LeanIX and SAP Domain Models, and with SAP Signavio to your business process ([chapter 23](tutorial-joule-studio-scm-equipment-assistant.md)).
+  - So the design uses real SAP processes and APIs, and the agent has a clear place in an end-to-end process such as Recruit to Retire.
+- **It is the business user's checkpoint.**
+  - In the course's split, business users write the intent, then the PRD and the specification (4.4).
+  - Check the problem, the goals and the recommended solution on the Idea Board, and change them in the chat.
+  - Only then go on: **Create Requirement** on the recommended solution, or `Create requirements` in the chat.
+
 ### Step 3: Requirements
 
 **Quick Create path**
@@ -222,6 +258,13 @@ flowchart LR
 
 </details>
 
+<details class="qa"><summary>What does the intent document hold, and why review it before the PRD?</summary>
+
+- The goal, the problem, goals and metrics, the business context and process, the recommended solution, the fit-gap and the intent fit
+- The PRD, the specification and the code are built from it, so a wrong goal or gap here flows into everything after it
+
+</details>
+
 <details class="qa"><summary>Where do you see whether the generated agent passed its tests?</summary>
 
 - On the *Testing* tab: tests passed and failed, coverage and an overall score
@@ -235,12 +278,17 @@ flowchart LR
   - SAP's source now has two paths, *Quick Create* and *Ideate and Plan*; both are covered.
   - Every screenshot was checked for personal data. Blurred: a user's email address (two screenshots) and the deployed agent's endpoint address.
 - **Lecture 10 Part B recording:** the live build in the C_JSD practice system (0:39 to 1:00) followed the same phases.
+- **Intent document section added on 12 Dec 2026, at your request:**
+  - The parts and the HR examples are read from SAP's three intent screenshots on this page. SAP publishes no reference for the document's sections, so the list follows one run.
+  - SAP's text on the intent phase read again in this tutorial's source and in four other Joule Studio tutorials (FI collection workbench and assistant, CX agent, SCM equipment assistant); their wording on it is the same.
+  - SAP Learning, *What is Joule Studio?*, read in full for the significance of intent analysis. The fit-gap columns, the specification reading `intent.md` and the business-user split come from chapter 4 (course screens and recordings).
 - Not run by me: there is no Joule Studio access in this workspace.
 
 ## Sources
 
 - SAP Developer Center, *Use Joule Studio to Create an HR Onboarding Assistant*: https://developers.sap.com/tutorials/joule-studio-hr-onboarding-assistant.html
 - Tutorial source and screenshots: https://github.com/sap-tutorials/sap-build-process-automation (© SAP SE, licensed CC BY 4.0)
+- SAP Learning, *What is Joule Studio?* (Stay Certified, SAP Enterprise Architect), section *Intent Analysis*: https://learning.sap.com/courses/sap-enterprise-architects/what-is-joule-studio_ee5e701c-2345-44d4-bb3d-60ccdc1bc4a7
 - Mentors Pool course, Lecture 10 Part B recording (BT022)
 
 Previous: [Tutorial: Create a Joule agent in Joule Studio Classic](tutorial-joule-agent-create.md) · Next: [Tutorial: Extend SAP's AP Invoice Agent](tutorial-joule-studio-agent-extension.md)
