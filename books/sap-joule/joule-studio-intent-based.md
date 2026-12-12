@@ -224,6 +224,7 @@ GAP       Draft a status email to the customer
 **The PRD (requirements)**
 - It turns the intent into structured requirements for business stakeholders and developers: the business problem, target users, functional requirements and success criteria (SAP Learning).
 - In the generated PRD: elevator pitch, business need, expected value, objectives, metrics, and requirements in priority order.
+- The PRD's **Solution Architecture** section shows what will be built, before the specification is written ([chapter 19](tutorial-joule-studio-cx-agent-create.md)).
 - SAP calls reviewing the PRD required practice: business and developers confirm it before implementation, and it stays the reference point when requirements change.
 
 - **Requirements.** The PRD opens in an editor with headings, lists and a code view, so you can change it before the next phase.
