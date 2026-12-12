@@ -377,6 +377,11 @@ except ValidationError as e:
 | **Try** or **Preview** | A chat with the agent before deployment; ask "How can I test this agent?" for example prompts | Behaviour, on mock data |
 | **Traces** or **Tracing** | Each step as a span: which tool ran, with which inputs, and how long it took | Finding why a step is missing or wrong ([chapter 32](notes-supplier-disruption-response-agent.md)) |
 | `tests/` in the project | The generated tests (4.7) | Adding your own cases |
+
+- **The build summary:** after the build, Joule lists in the chat the files it created (data, engine, tools, `agent.py`, tests) and the test results, for example 50 of 50 passing with 87% code coverage, saved as `test_report.json` ([chapter 22](tutorial-joule-studio-spend-supplier-assistant.md)).
+- **Traces has a *Logs* tab** next to it, and each step's details show its input as JSON, such as the agent's name.
+
+![The Try tab of a generated agent: its answer above, the Traces panel below with the Traces and Logs tabs, Agent Run with a tool call and the step's input as JSON; on the right, Joule's build summary with the key files and the test results, 50/50 passing and 87% code coverage](images/joule-studio-spend-supplier-assistant/091-agent-response.png)
 - When tests fail, the tool changes the code and tests again until the tests pass, then stops for you to try the agent.
 - **Testing before you try it (as in class):** asked to *test the solution*, Joule first ran checks (structure tests 5 of 5 passed, the quota, the MCP translation files), deployed the agent, and then tested it.
 - **A good preview answer doesn't prove the live connection.** Preview uses mock data; test once more against the real system after deployment.
@@ -397,7 +402,10 @@ flowchart LR
 - Choose **Deploy** in the top bar, pick the environment, and **Deploy** again. SAP's tutorials deploy to *Development*.
 - The agent and its MCP servers go to SAP's managed runtime on the Business AI Platform. `specification/deploy_result.json` then holds the endpoint, the runtime ID and the time ([chapter 28](notes-financial-closing-advisor-agent.md)).
 - In the CLI, the coding agent runs `jl solution validate` and deploys in a minute or two.
+- **Or type `deploy` in the chat.** Joule then reports the result there: status, version, deployment time, the agent URL and example questions to ask the live agent ([chapter 22](tutorial-joule-studio-spend-supplier-assistant.md)).
 - **In SAP's labs you often can't deploy:** the lab user lacks the right, and a deployed extension would change the agent for everyone ([chapter 36](notes-create-agent-extension.md)).
+
+![The Deployment tab after a deployment: Deploy No. 1 to Development, Completed, with the agent still Building; on the right, Joule's summary, Deployment successful, with status, agent, version 1.0.0, deployment time and agent URL (blurred), and example questions for the live agent](images/studio2-deployment-chat-summary.png)
 
 **The runtime**
 - SAP: one managed environment runs agents, applications and workflows, with enterprise identity, security and compliance controls. Its diagram names **NVIDIA OpenShell** for secure isolation (SAP Learning).
@@ -798,6 +806,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
   - **New:** 4.2 (web or CLI), *What each choice produces* (4.3), the Quick Create table (4.4), and new parts of 4.5 to 4.10, three interview questions, and the create and extend checklists.
   - **Sources of the new parts:** SAP Learning's seven *Introducing Joule Studio* lessons, read in full on 12 Dec 2026; and this book's chapters 11, 12, 23, 25, 28, 29, 32, 36 and 37, each built from SAP's tutorials.
   - **Your 37 highlights in this chapter** were kept word for word, moved only as whole sentences. One pointer inside a highlighted table row changed from 4.6 to 4.10.
+  - **Added on 12 Dec 2026, from chapter 22 (which you skip):** deploying by typing `deploy`, the build summary with test results, the *Logs* tab, and two of its screenshots (the agent URL blurred), in 4.8 and 4.9.
   - **Added on 12 Dec 2026, from chapter 21 (which you skip):** the corrected *Application* row and *One intent, several assets* in 4.3, with three of its screenshots (initials blurred in one).
   - **Added on 12 Dec 2026, from chapters 19 and 20 (which you skip):** the PRD's *Solution Architecture* section (4.6), starting from the home input box (4.4), SAP's example answers to the clarifying questions (4.5), and three of chapter 20's screenshots, with the demo user's name and initials blurred.
   - **Not confirmed by any SAP source read:** whether hooks can be anything other than n8n, and whether a pre-hook can stop the agent. The text says so where it matters.
@@ -821,7 +830,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - Mentors Pool course, Lecture 18 recording (BT195)
 - SAP Learning, *Introducing Joule Studio* (7 lessons): https://learning.sap.com/courses/introducing-joule-studio
   - *Introducing Joule Studio*, *Building Solutions with Joule Studio*, *Creating an AI Agent with Joule Studio*, *Understanding SAP-Delivered Agent Extensions*, *Extending a Standard Agent Using Joule Studio*, *Creating n8n Workflows in Joule Studio*, *What is the SAP Business AI Platform?*
-- This book: chapters [11](tutorial-joule-studio-hr-assistant.md), [12](tutorial-joule-studio-agent-extension.md), [19](tutorial-joule-studio-cx-agent-create.md), [20](tutorial-joule-studio-fi-collection-assistant.md), [21](tutorial-joule-studio-fi-collection-workbench.md), [23](tutorial-joule-studio-scm-equipment-assistant.md), [25](tutorial-joule-studio-bdc-agent-create.md), [28](notes-financial-closing-advisor-agent.md), [29](notes-joule-work-financial-close-intent.md), [32](notes-supplier-disruption-response-agent.md), [36](notes-create-agent-extension.md), [37](notes-invoice-exception-agent-n8n.md)
+- This book: chapters [11](tutorial-joule-studio-hr-assistant.md), [12](tutorial-joule-studio-agent-extension.md), [19](tutorial-joule-studio-cx-agent-create.md), [20](tutorial-joule-studio-fi-collection-assistant.md), [21](tutorial-joule-studio-fi-collection-workbench.md), [22](tutorial-joule-studio-spend-supplier-assistant.md), [23](tutorial-joule-studio-scm-equipment-assistant.md), [25](tutorial-joule-studio-bdc-agent-create.md), [28](notes-financial-closing-advisor-agent.md), [29](notes-joule-work-financial-close-intent.md), [32](notes-supplier-disruption-response-agent.md), [36](notes-create-agent-extension.md), [37](notes-invoice-exception-agent-n8n.md)
 - Mentors Pool course Drive: *joule_python_libraries* (BT070), the source of the library list in 4.5a
 - PyPI, *deepagents*: https://pypi.org/project/deepagents/
 - The course's n8n repository (GitHub, link shared in the class chat): `package.json` and README
