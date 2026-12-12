@@ -597,9 +597,127 @@ A second action, `createBadge`, is added the same way, with its own destination 
 - **How a rollout runs:** deploy to a standalone environment for a group of beta business users first. Their feedback (too keyword-driven, does the wrong thing) drives versions 1.1, 1.2 and so on; when they call it stable, deploy to the shared environment.
 - **Nothing enforces the order.** You can deploy a version to production without QA. Admins guard it, often through a ticket with test evidence, and developers usually can't deploy to production.
 
-## 3. Joule for Consultants
+## 3. The new Joule Studio
 
-### 3.1 What Joule for Consultants is
+### 3.1 Intent-based development: the general path
+
+**Step 1: Get started**
+
+1. Open **Joule Work** and choose the **Develop** area.
+2. On the **Agent** tile, choose **Create**.
+
+![Joule Studio's Create a new solution page: Agent, n8n Workflow, Application and Extension tiles; Develop and Agent's Create marked](../sap-joule/images/t27-01-010bis-create-solution.png)
+
+3. **New Solution**
+   - **Name:** `HR Virtual Assistant`
+   - **Intent Statement**, SAP's text to paste
+
+![Create Agent dialog: New Solution, name, intent statement, Quick Create ticked, then Create](../sap-joule/images/t27-02-030-define-solution-details.png)
+
+**Step 2: Intent**
+
+- In this phase the tool works out your intent. *Intent fit* shows how well the proposed solution matches your goal.
+- Review the intent on the **Idea Board** (*Intent* tab). To change something, say so in the chat.
+
+![Idea Board, Intent phase: intent, problem statement, goals, business context, and the recommended solution with intent fit 92%](../sap-joule/images/t27-05-040-intent-ready.png)
+
+**What the intent document holds**
+
+| Part | What it records |
+|---|---|
+| **Intent** | The goal in one paragraph |
+| **Problem Statement** | |
+| **Goals and Metrics** | |
+| **Business Context** | Where the solution sits in SAP's end-to-end processes |
+| **Business Process** | |
+| **Recommended Solution** | |
+| **Intent fit** | |
+| **Fit-gap** | One row per business requirement: the standard SAP asset found, its API or MCP server, and *Gap?* |
+
+**Why it matters**
+
+- **It is the agreed goal before anything is built.**
+- **Every later phase builds on it.**
+- **It decides what is reused and what is built.**
+  - The fit-gap marks the needs that standard SAP content (APIs, MCP servers) already covers; only the gaps become new code.
+  - *Intent fit* sums this up.
+- **It ties the solution to SAP's architecture.**
+  - The tool maps the intent to SAP's Reference Business Architecture through SAP Knowledge Graph, SAP LeanIX and SAP Domain Models, and with SAP Signavio to your business process.
+- **It is the business user's checkpoint:** business users write the intent, then the PRD and the specification.
+
+**Step 3: Requirements**
+
+- The tool writes the **product requirements document** (PRD).
+
+![Idea Board at the Requirement phase; the chat reports product-requirements-document.md saved](../sap-joule/images/t27-09-060-create-prd.png)
+
+- The PRD is markdown. To change it, click the text in the view or edit the file in the **Code** tab.
+
+**Step 4: Specification**
+
+- While the solution is being built, open the **Code** tab: the `specification` folder and its sub-folders hold `specification.md` files.
+
+![The Specification view: the spec's steps (basic setup, data layer, tools, wiring, instrumentation, testing)](../sap-joule/images/t27-13-070-spec-ready.png)
+
+- The tool works through the tasks in the specification and ticks each one off as done.
+
+![Code tab: specification.md for hr-assistant-agent with its task list and file tree](../sap-joule/images/t27-14-070a-spec-implemented.png)
+
+**Step 5: Solution**
+
+- The tool sets up the agent, creates the data and tools, and writes the tests. Follow it on the right.
+
+![Solution phase: Test your Agent, and the chat's summary of the architecture, capabilities and test results](../sap-joule/images/t27-18-085-solution-ready.png)
+
+- Explore the generated code in the **Code** tab if you want to.
+- Open the **Try** tab and type in the box that says "Can I help with anything else?".
+  - The right-hand panel summarises what the agent can do; the **Traces** panel at the bottom shows how it handled each request.
+
+![Try Your Agent: the prompt box marked, with Traces below and the build summary on the right](../sap-joule/images/t27-20-085-solution-test.png)
+
+**Step 6: Testing**
+
+- Nothing to do: after the build, Joule Studio runs an automated test suite against the agent.
+- Open the **Testing** tab: total tests, passed and failed, code coverage, an overall score, and results per artifact.
+
+![Testing Overview: 58 tests, 58 passed, 0 failed, score 100%, and the hr-assistant-agent artifact at 100%](../sap-joule/images/t27-25-092-testing-overview.png)
+
+**Step 7: Deployment (optional)**
+
+1. Choose **Deploy** at the top right, then **Deploy** in *Deploy Solution*.
+
+![Deploy Solution: the Development environment (a sandbox for testing), then Deploy](../sap-joule/images/t27-26-08-deploy.png)
+
+2. Expand the deployment record and choose **Try now** to talk to the deployed agent over the **A2A** protocol.
+
+![Deployment running; Try now marked next to hr-assistant-agent (user email blurred)](../sap-joule/images/t27-28-10-try-now.png)
+
+3. Suggested prompts appear; try one of them.
+
+![The deployed agent's card: description, endpoint (blurred) and four suggested prompts](../sap-joule/images/t27-29-10-try-now-prompts.png)
+
+### 3.2 Quick Create or Ideate and Plan: the differences
+
+- **Quick Create:** the tool runs from intent to tested agent without stopping.
+- **Ideate and Plan:** it asks clarifying questions first and waits for your go-ahead at each phase.
+
+| Phase | Quick Create path | Ideate and Plan path |
+|---|---|---|
+| **Start** | Tick **Quick Create**, then choose **Create** | Leave **Quick Create** unticked, then choose **Create** |
+| **Intent** | The tool skips questions and calls its tools straight away: mapping to the reference architecture, discovering APIs and a fit-gap analysis. The intent document is written and the requirements phase starts by itself | The tool asks a few clarifying questions. A more complex scenario takes longer to generate |
+| **Requirements** | On its own, and moves on to the specification | When the tool asks, type `Create requirements` in the chat and send it |
+| **Specification** | The technical specification is generated next | When the tool asks, type `Create specification` and send it |
+| **Solution** | Wait until the implementation finishes successfully | Choose **Build** at the top right, or type `Build solution for this project` when the tool asks |
+
+![Quick Create chat: Called 4 tools (reference architecture mapping, API discovery, metadata update, fit-gap analysis)](../sap-joule/images/t27-04-040-intent-tools.png)
+
+![Clarifying question after three tool calls: who are the primary users of this HR virtual assistant?](../sap-joule/images/t27-06-041iap-clarifying-questions.png)
+
+![Chat after Build solution for this project: skills activated, files written, step 1 bootstrapping the agent](../sap-joule/images/t27-22-085iap-solution-creation.png)
+
+## 4. Joule for Consultants
+
+### 4.1 What Joule for Consultants is
 
 - **Joule for Consultants (J4C):** a conversational AI solution that accelerates SAP projects with expert guidance from SAP's exclusive, current knowledge base.
 - It is built for customers' internal IT teams and the consulting partners that support them.
@@ -607,7 +725,7 @@ A second action, `createBadge`, is added the same way, with its own destination 
 - J4C first retrieves SAP documents, then generates from them, and cites them.
 - **Knowledge base:** 12+ TB of expert-curated SAP knowledge
 
-### 3.2 The console as shown in class
+### 4.2 The console as shown in class
 
 - **Expert Workspace:** create and manage AI experts. Each card shows a role, a custom instruction and a status (*Ready* or *Needs Attention*); **+ New Expert** adds one.
 
@@ -621,12 +739,12 @@ A second action, `createBadge`, is added the same way, with its own destination 
 
 ![The Joule chat page of the console: "Let's make tomorrow easier.", the Message Joule… box, and the footer "Joule uses AI. Verify results."](../sap-joule/images/j4c-chat-start.png)
 
-### 3.3 Using it well
+### 4.3 Using it well
 
 - **Be specific, give context** (modules, scenario, industry), and **follow up** to drill down. J4C gives high-level insight first.
 - Use J4C before raising an SAP support ticket.
 
-### 3.4 Guardrails and limits
+### 4.4 Guardrails and limits
 
 - **SAP's responsible-AI principles:** human-first automation that supports employees rather than replacing them.
 - If it does not know, it should say so instead of inventing an answer.
@@ -634,7 +752,7 @@ A second action, `createBadge`, is added the same way, with its own destination 
 - **Web search is an admin setting.** When it is off, J4C answers only from its curated sources.
 - **No model choice.** SAP does not publish which LLM runs underneath, and admins cannot change it.
 
-### 3.5 Pricing
+### 4.5 Pricing
 
 - SAP's AI comes in two tiers. **Base AI** is included in SAP cloud subscriptions at no extra cost. **Premium AI** needs AI units. J4C is premium AI.
 - **Joule for Consultants:** 35 AI units per user per month.
