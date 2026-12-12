@@ -173,9 +173,9 @@ Inside Joule Work, three levels share the work.
 - So the same project can point at a test system in one environment and production in another.
 
 **Three steps before a skill can reach a system**
-1. Destination in the subaccount
-2. Add it in the control tower
-3. Create an action project (2.5)
+1. Destination in the subaccount (2.5)
+2. Add it in the control tower (2.5)
+3. Create an action project (2.6)
 
 - Steps 1 and 2 are usually the admin team's job; the AI developer starts at step 3.
 - A system on premise also needs SAP Cloud Connector between BTP and the system.
@@ -183,7 +183,51 @@ Inside Joule Work, three levels share the work.
 - **Which user the backend sees depends on the destination (course).** No authentication or a fixed technical user gives every Joule user the same access. OAuth that passes on the user's identity applies each user's own roles.
 - **Who may do what** stays with the backend: Joule acts as the signed-in user's proxy.
 
-### 2.5 Action projects: the API layer
+### 2.5 Set up environments and destinations for Joule skills
+
+**Create an environment for testing Joule skills**
+1. **SAP Build lobby** → **Control Tower, then the Environments tile**.
+2. In the *Create Environment* dialog: **Environment Name**, **Description**, then **Create**.
+
+![Create Environment dialog: name and identifier tutorial, colour Indigo, a description, and the Create button](../sap-joule/images/t21-02-environments-create.png)
+
+3. Open your new environment and choose its **Joule** tab.
+
+![The environment's Joule tab: Joule Digital Assistant (Standalone), a greyed Launch button, and No Data under Environment Capabilities](../sap-joule/images/t21-03-environments-joule.png)
+
+**Create the destinations**
+1. Open the **SAP BTP cockpit** for the subaccount where SAP Build runs, and go to **Connectivity → Destinations**.
+2. Choose **Create**, then **From Scratch**, then **Create**.
+
+![BTP cockpit: Connectivity > Destinations, and the Create New Destination dialog with From Scratch selected](../sap-joule/images/t21-04-destinations-s4hanamock-scratch.png)
+
+3. Under **Additional Properties**, choose **Add Property** three times and enter:
+
+| Key | Value |
+|---|---|
+| `sap.processautomation.enabled` | `true` |
+| `sap.applicationdevelopment.actions.enabled` | `true` |
+| `sap.build.usage` | `odata_gen` |
+
+![Create Destination form, numbered: name, URL, three Add Property rows with their values, then Create](../sap-joule/images/t21-05-destinations-s4hanamock-create.png)
+
+4. Choose **Create**, then **Check Connection**.
+
+**Link the destinations to your environment**
+1. In the **SAP Build lobby**, choose **Control Tower**, then **Destinations**.
+2. Choose **Add**.
+
+![Control Tower > Destinations: No results found, and the Add button](../sap-joule/images/t21-09-controltower-destinations.png)
+
+![Add Destination, step 1 Select Destination: Badge_Service selected; S4HANA_MOCK also listed; Next button](../sap-joule/images/t21-10-controltower-destinations-select.png)
+
+3. Choose **Specific Environments**, search for your environment and select it.
+
+![Add Destination, step 2 Associate Environments: Specific Environments, the search finds tutorial, and it is ticked](../sap-joule/images/t21-11-controltower-destinations-associate-environments.png)
+
+4. Search for **Public** and select it as well (see the note in 2.3), then choose **Add Destination**.
+
+### 2.6 Action projects: the API layer
 
 - **Create:** Lobby → Connectors → Actions → *Create* → choose the API source:
   - an **OData destination**, to generate actions from the service
@@ -210,7 +254,7 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 - GET reads, POST creates, PUT updates. Many SAP APIs leave out DELETE for critical data.
 - In a real project you agree the API and its body with the SuccessFactors or S/4HANA team. The AI assistant only speeds up the first try.
 
-### 2.6 Building a skill
+### 2.7 Building a skill
 
 - Joule uses the **description** to decide when to run the skill. Write it in English, even for users in other languages; Joule translates in the background.
 - **Create → Joule Skill**
@@ -246,7 +290,7 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 - Add each call to the **success path** (the 2XX branch) of the previous call. The error branch (4XX) carries only the error payload.
 - **Limits for action tasks** (time and size): A large unfiltered result can hit these limits. Filter at the API, for example with `$top` and `$filter` on OData.
 
-### 2.7 Building an agent
+### 2.8 Building an agent
 
 1. **Create → Joule Agent:** name, identifier and description. The hint asks you to describe what the agent can do, its goals and its tasks, with key words.
 
@@ -303,7 +347,7 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 
 ![Add Tool → Documents on the agent sf agent: Description (required) and Document Analysis (required, Select an option), with "Document analyses are maintained in the control tower. Learn More"; the Add Tool menu offers Calculator, Documents, Joule Skill and Joule Agent](../sap-joule/images/studio-documents-tool.png)
 
-### 2.8 Skill or agent? Orchestration and MCP
+### 2.9 Skill or agent? Orchestration and MCP
 
 **Orchestration lives in the instructions**
 - Classic is no-code, so the instructions are your program. Write the order in plain words: *Always call "Greet User" before "Get Order Details"*.
@@ -314,9 +358,9 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 - Five related actions (get one order, get all, create, update, delete) can be five skills attached to one agent.
 - Or one **MCP server** exposing the same five as tools, attached once.
 - The course recommends MCP as the better practice for related API sets; skills came first in Joule Studio, MCP support later.
-- The difference shows on big APIs. Creating a SuccessFactors user as a skill took one input and one hand mapping per field (2.6). An MCP server hands the agent the tool's schema, and the agent fills the fields itself.
+- The difference shows on big APIs. Creating a SuccessFactors user as a skill took one input and one hand mapping per field (2.7). An MCP server hands the agent the tool's schema, and the agent fills the fields itself.
 
-### 2.9 Testing
+### 2.10 Testing
 
 - **Test** asks for an environment (normally your private one) and a real destination for each destination variable.
 - It deploys a test package to that environment only. Your company's main Joule does not see it.
@@ -329,7 +373,7 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 - **Plan a UAT (trainer):** while developing you phrase requests with the same words you put in the names and descriptions, so routing looks perfect. Four or five real users will phrase things differently; their failed requests tell you which names and descriptions to reword.
 - **Fixing routing after go-live (trainer, Lecture 17):** ask the user for a screenshot of how they phrased it, and add those phrasings to the agent's instructions (*if the user asks like this, do this*). A skill has only its name and description to tune; an agent also takes example requests.
 
-### 2.10 Release and deploy
+### 2.11 Release and deploy
 
 1. **Release** a version of the project. Check first: a project without triggerable skills, or with blank input or output names, can be released but fails at deployment.
 
@@ -352,10 +396,10 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 3. **Allow time:** deploying to a shared environment in a production tenant can take **up to 30 minutes**.
 4. Monitor or stop it under **Joule Shared Capabilities**.
 5. **Test where you deployed.**
-   - **Standalone:** the environment's Joule tab → select the project → **Launch** opens the sandbox Joule. If a skill and an agent both match, Joule asks which to use; the fix is in 2.6.
+   - **Standalone:** the environment's Joule tab → select the project → **Launch** opens the sandbox Joule. If a skill and an agent both match, Joule asks which to use; the fix is in 2.7.
    - **Shared:** any Joule surface, for example the Joule button on a SAP Build Work Zone site.
 
-### 2.11 Dev, test and production
+### 2.12 Dev, test and production
 
 - **One Joule Studio, several environments.** For example, one shared with test users and one with all users. Each deploy picks that stage's destinations, such as a quality or a production S/4HANA.
 - **Separate subaccounts** mean separate Joule Studios: export the project and import it into the next one (below). Less common, because environments already separate the stages.
