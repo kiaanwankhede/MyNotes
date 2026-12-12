@@ -612,6 +612,12 @@ A second action, `createBadge`, is added the same way, with its own destination 
    - **Name:** `HR Virtual Assistant`
    - **Intent Statement**, SAP's text to paste
 
+     ```text
+     Create an AI agent that acts as an HR virtual assistant, answers employee HR questions,
+     analyzes workforce data, predicts attrition risks, and generates actionable insights and
+     development recommendations using simulated HCM data.
+     ```
+
 ![Create Agent dialog: New Solution, name, intent statement, Quick Create ticked, then Create](../sap-joule/images/t27-02-030-define-solution-details.png)
 
 **Step 2: Intent**
