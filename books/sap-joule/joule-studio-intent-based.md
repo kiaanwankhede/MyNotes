@@ -2,6 +2,21 @@
 
 *Describe a goal in plain words, and the new Joule Studio writes the intent, requirements, specification, code and tests for an agent. Here is each phase, and how to extend an agent SAP ships.*
 
+> [!NOTE]
+> **📍 At a glance**
+> - **You will learn:** where the new Joule Studio lives, the two ways to work in it, what each kind of solution produces, the six phases from intent to a deployed agent, and how to extend an agent SAP ships
+> - **You will build:** nothing here; chapters 11 and 12 and the tutorials after them are the hands-on part (see *Try it hands-on*)
+> - **Level:** intermediate · **Time:** 75 minutes
+> - **Builds on:** the Joule family (chapter 2) and Joule Studio Classic (chapter 3)
+
+**After this chapter you can**
+- say what an Agent, an Agent Extension, an n8n workflow and a data product each produce, and where they run
+- move a solution through intent, requirements, specification, solution, testing and deployment, and know what to check at each step
+- choose between Quick Create and the guided path
+- read a generated agent project: its files, its MCP servers, its tests and its model setting
+- test, trace, deploy and monitor an agent, and say who may deploy to production
+- extend an SAP agent with instructions, MCP tools or hooks, and pick the right one for a change
+
 ## 4.1 Where the new Joule Studio lives
 
 - It is not a separate service. It is the **Develop** area of **Joule Work** (chapter 2).
@@ -20,15 +35,37 @@
   - That is the course's description; SAP was still moving customers over in Nov 2026.
 - **It is still pre-release.** SAP's own tutorials say so: features, screens and terms may change. Date what you learn.
 - The **C_JSD** certification tests this new Studio, not the classic one.
+- SAP calls it its unified, AI-first development environment for agents, applications and workflows, grounded in your enterprise data, processes and architecture (SAP Learning).
+- **Who may do what:** access comes from two groups in SAP Cloud Identity Services, one for developers and one for administrators ([chapter 3, 3.2a](joule-studio-classic.md)).
 
-## 4.2 What you can create
+## 4.2 Two ways to work: the web workspace or the CLI
+
+- SAP: business users may use a guided, web-based experience; professional developers may use their preferred IDE or a command-line interface (SAP Learning).
+- Both work on the same project files, and **Git** links them: version control, code reviews and work across tools.
+
+| | Web workspace | Local CLI |
+|---|---|---|
+| **For** | Business users, analysts and developers | Developers and technical PMs |
+| **Where** | Joule Work → **Develop**, in the browser | VS Code on your laptop: the `jl` CLI plus a coding agent |
+| **Sign-in** | Your Joule Work user | A sign-in URL from your user icon → *Settings* → *Develop* → **CLI Authorization** |
+| **How you drive it** | The chat on the right, and buttons such as **Deploy** | Chat with the coding agent; `jl init`, `jl solution validate`, `jl a2a message` |
+| **Example** | Chapters 11 and 12, and most tutorials after them | [Chapter 32](notes-supplier-disruption-response-agent.md) |
+
+**The web workspace at a glance**
+- **Top bar:** the **Develop** and **Manage** tabs, **Deploy**, and **Actions** (GitHub sync).
+- **Left:** *Solution Progress* (Intent Summary, Requirements, Specifications, Solution Artifacts) and the *File tree*.
+- **Middle:** the current document or the **Idea Board**, switchable between *View*, *Design* and *Code*.
+- **Right:** the chat, which logs every step the tool takes.
+- **Later tabs:** *Try* or *Preview* to chat with the agent, *Testing*, and *Traces* or *Tracing* (4.8).
+
+## 4.3 What you can create, and what each produces
 
 From **Develop**, choose **+** and then a tile:
 
 | Tile | What it builds |
 |---|---|
 | **Agent** | A new agent, with its own tools, from your intent |
-| **Agent Extension** | Changes to an agent that SAP delivers, without touching SAP's code (4.6) |
+| **Agent Extension** | Changes to an agent that SAP delivers, without touching SAP's code (4.10) |
 | **n8n workflow** | A workflow graph; shown as "coming soon" in the course's practice system |
 
 **The create dialog**
@@ -48,7 +85,21 @@ From **Develop**, choose **+** and then a tile:
 
 ![The Create Agent dialog, empty: Solution New Solution, Name ("Agent name"), Intent Statement ("Please create an agent. The agent should…"), the Quick Create checkbox, and Create and Cancel; the left rail shows the Conversations, Spaces and Develop icons](images/studio2-create-agent.png)
 
-## 4.3 From intent to a running agent: six phases
+**What each choice produces**
+
+| You choose | Joule Studio generates | Where it runs | Worked example |
+|---|---|---|---|
+| **Agent** | A pro-code **Python agent** (`app/agent.py`) that speaks the **A2A** protocol, one **MCP server** per API it needs, and a test suite (4.7) | SAP's managed runtime (4.9) | [11](tutorial-joule-studio-hr-assistant.md), [28](notes-financial-closing-advisor-agent.md), [32](notes-supplier-disruption-response-agent.md) |
+| **Agent Extension** | An **extension** of an agent SAP delivers: `extension.yaml` with your instructions, MCP servers and hooks; each hook is an **n8n workflow** (4.10) | Inside SAP's agent, when users call it in Joule Work | [12](tutorial-joule-studio-agent-extension.md), [36](notes-create-agent-extension.md) |
+| **n8n Workflow** | An **n8n workflow** on Joule Studio's built-in canvas: a fixed graph of nodes (4.12) | SAP's managed runtime | [24](tutorial-joule-studio-n8n-workflow-create.md), [37](notes-invoice-exception-agent-n8n.md) |
+| **Data Product** | A **data product definition** in SAP Business Data Cloud, from your request | SAP Business Data Cloud | [25](tutorial-joule-studio-bdc-agent-create.md) |
+| **Application** | SAP lists it; no tutorial in this book uses it yet | — | — |
+
+- **A solution groups related assets.** In the dialog you pick an existing solution or *New Solution*; `solution.yaml` at the project's root lists the assets in it (SAP Learning; chapter 32).
+- **The agent is never n8n.** n8n is either the whole solution (the n8n tile) or a hook inside an extension.
+- **The tile names vary** between screens and tenants: *Agent Extension* or *Extension*; *Application* and *Data Product* appear on some. Pick by what you want to produce.
+
+## 4.4 From intent to a running agent: six phases
 
 ```mermaid
 flowchart LR
@@ -73,25 +124,56 @@ flowchart LR
 
 - **Intent fit** shows how closely the proposed solution matches what you asked for. In the course demo it was 92%, meaning most needs had standard SAP content.
 - Between phases, explore the intent on the **Idea Board**, and edit any document by clicking its text or changing the file in the Code tab.
-- When tests fail, the tool changes the code and tests again until the tests pass, then stops for you to try the agent.
 - Building your intent as a requirements document, then a specification, then code is called **spec-driven development**.
-- **Testing before you try it (as in class):** asked to *test the solution*, Joule first ran checks (structure tests 5 of 5 passed, the quota, the MCP translation files), deployed the agent, and then tested it.
 
-**What the phases looked like in class**
+**Quick Create or the guided path**
+
+| | Quick Create | Guided path |
+|---|---|---|
+| **SAP's names** | *Quick Create*; it adds *Fast Track* to your prompt | *Iterative Track* (SAP's course), *Ideate and Plan* (SAP's tutorials) |
+| **Use it when** | The outcome, behaviour and constraints are already clear | The scenario is complex or still vague |
+| **Clarifying questions** | Skipped, though it may still ask about goals or measurable outcomes | Asked first, to refine the intent |
+| **Between phases** | Runs on by itself, from intent to tested agent | Waits for your go-ahead, such as `Create requirements` or **Build** |
+| **Changing things** | Edit any document afterwards, or ask in the chat | The same, phase by phase |
+
+- The commands for each phase on both paths are in [chapter 11, 11.2](tutorial-joule-studio-hr-assistant.md).
+- **SAP's phase names differ by page:** *Intent* or *Business Intent Analysis*, and *Solution* or *Code*. They are the same six steps.
+
+## 4.5 The intent phase: grounding your goal in SAP's context
+
+- **The intent says what, not how.** SAP: a good intent names the problem, the users who benefit and the expected business value (SAP Learning).
+- The tool then refines it with enterprise context and writes the intent document. SAP calls the result "a clear understanding of the business objective before implementation begins".
+
+**Where the context comes from**
+
+| Source | What it adds to your intent |
+|---|---|
+| **SAP Knowledge Graph** and **SAP Domain Models** | Business objects, data structures, relationships and the APIs that link them, so the design uses real API paths |
+| **SAP LeanIX** | Your landscape: applications, dependencies and technology, so the design fits your systems |
+| **SAP Signavio** | Your processes and their variants; it can map the intent to a business process, such as *Acquire to Decommission* ([chapter 23](tutorial-joule-studio-scm-equipment-assistant.md)) |
+| **SAP's Reference Business Architecture** | The end-to-end process tree the intent is placed in, such as *Recruit to Retire* |
+
+- What each source adds depends on the context and integrations your tenant has (SAP Learning).
+
+**What the tool does in this phase**
+- Asks clarifying questions, unless you chose Quick Create (4.4).
+- Calls its tools: mapping to the reference architecture, discovering APIs, finding MCP servers, and the fit-gap analysis.
+- Writes `intent.md`, shown as the *Intent Summary* and on the **Idea Board** (*Intent* tab).
 
 - **Intent.** The left panel tracks *Solution Progress*: Intent Summary, Requirements, Specifications, Solution Artifacts. The chat on the right logs each step, such as *Activate Skill* and *Update solution metadata*.
 
 ![Generating Intent: the Solution Progress panel (Intent Summary, Requirements, Specifications, Solution Artifacts) and File Tree, "Generating your intent document…", and the chat with the pasted request (pixelated) followed by Thought, Activate Skill and Update solution metadata; Develop, Manage, Deploy and Actions in the header](images/studio2-generating-intent.png)
+
+**The intent document**
+- Its parts: intent, problem statement, goals and metrics, business context, business process, recommended solution, intent fit and the fit-gap.
+- What each part records, SAP's HR example and why the document matters: [chapter 11, Step 2](tutorial-joule-studio-hr-assistant.md).
+- **Review it before you go on.** Change it by asking in the chat; every later phase builds on it (4.11).
 
 - **The fit-gap table** in the intent has one row per business requirement. The columns: the standard asset found, its **API ORD ID**, an MCP server ORD ID and version, a webhook API ORD ID, and **Gap?** (yes or no).
   - The chat shows the discovery steps: *Discovering APIs in SAP Knowledge Graph*, then *Finding MCP Server*.
   - *Added by Claude:* ORD is Open Resource Discovery, an open standard SAP uses to describe its APIs and events; these IDs come from it.
 
 ![Fit Gap Analysis in the intent: the columns Requirement (business), Standard asset(s) found, API ORD ID, MCP Server ORD ID, MCP Server Version, Webhook API ORD ID and Gap?, two rows answered No; the rows' text and the chat's text are pixelated, leaving the steps Activate Skill, Read File, Discovering APIs in SAP Knowledge Graph, Finding MCP Server and Execute Command](images/studio2-fit-gap.png)
-
-- **Requirements.** The PRD opens in an editor with headings, lists and a code view, so you can change it before the next phase.
-
-![Requirements: the Product Requirements Document (PRD) in an editor with a toolbar, the section Product Purpose & Value Proposition (its text pixelated), and the chat steps "Now let's write the tests" and "Now run the tests"](images/studio2-prd.png)
 
 **Fit-gap, in miniature**
 
@@ -125,21 +207,36 @@ GAP       Draft a status email to the customer
 
 - SAP does not publish how Joule Studio computes intent fit. The weights here only show the idea: standard content covers part of the work, and the gaps are what gets built.
 
-## 4.4 Business users and developers share the work
+### Writing a good intent statement
 
-- SAP's tutorials: depending on your role, you may stop after the PRD or the specification, and hand it to another team.
-- **The course's description of the split:**
-  - Business users write the intent, then produce the PRD and the specification.
-  - The project goes to a Git repository. A developer clones it into the editor of their choice and finishes it, with or without AI, then pushes it back.
-- So the most valuable business skill here is describing a process precisely: who does what, with which data, and how success is measured.
-- **Who may build is a governance choice (trainer, Lecture 12):** SAP leaves it to the customer. One company lets every domain expert build and deploy after a review; another lets everyone draft up to the specification and a central team builds and deploys. Decide before agents multiply.
+- **One clear paragraph:** who the agent serves, what it does, which data it uses, and what it returns. SAP's HR example names the users, the tasks, the data and the expected insights.
+- **In practice, the course added:**
+  - the scope, the expected behaviour and one or two example requests, in the same statement
+  - for clarifying questions, measurable outcomes, such as "reduce manual review time per customer"
+- You can draft the statement with any AI assistant, then check it yourself before you paste it in.
+  - The trainer's routine: attach the task description, ask one assistant for the intent statement, have a second assistant critique it, and paste the corrected version.
+- **Keep it in scope.** SAP's tutorial warns that a more complex scenario takes longer to generate and test.
+- **For an extension,** name the SAP agent and the extension point you want, as SAP's intents do: "Add a post-hook n8n workflow" ([chapter 12](tutorial-joule-studio-agent-extension.md)), or a critical instruction ([chapter 36](notes-create-agent-extension.md)).
+- **Joule Work can draft it for you:** ask it whether an agent already exists, then for a paste-ready intent ([chapter 29](notes-joule-work-financial-close-intent.md)).
 
-> [!WARNING]
-> **⚠️ Mistakes travel downstream**
-> - Each phase builds on the one before. A wrong goal in the intent becomes a wrong requirement, a wrong specification and wrong code.
-> - Read the intent and the PRD before you let the tool continue, especially in Quick Create mode.
+## 4.6 Requirements and specification
 
-## 4.5 Guideline files: why the code looks the way it does
+**The PRD (requirements)**
+- It turns the intent into structured requirements for business stakeholders and developers: the business problem, target users, functional requirements and success criteria (SAP Learning).
+- In the generated PRD: elevator pitch, business need, expected value, objectives, metrics, and requirements in priority order.
+- SAP calls reviewing the PRD required practice: business and developers confirm it before implementation, and it stays the reference point when requirements change.
+
+- **Requirements.** The PRD opens in an editor with headings, lists and a code view, so you can change it before the next phase.
+
+![Requirements: the Product Requirements Document (PRD) in an editor with a toolbar, the section Product Purpose & Value Proposition (its text pixelated), and the chat steps "Now let's write the tests" and "Now run the tests"](images/studio2-prd.png)
+
+**The specification**
+- A blueprint for the build: architecture, required capabilities, integration points, expected behaviour and technical constraints (SAP Learning).
+- It sits in the `specification` folder as `specification.md` files, a list of tasks that the tool ticks off while it builds.
+- **Check the APIs it names.** The tool can propose catalogue APIs your tenant hasn't registered, the main cause of failed builds ([chapter 32](notes-supplier-disruption-response-agent.md)). Compare the PRD and specification with your allowed list.
+- **Stopping here is fine:** you can hand the PRD or the specification to another team (4.11).
+
+### Guideline files: why the code looks the way it does
 
 - The generated project contains **guideline files**: a general `guidelines.md` and specific ones for agents, Python, skills and MCP.
 - They hold SAP's rules for how to build, so every generated agent follows the same patterns. You do not write them.
@@ -162,7 +259,29 @@ GAP       Draft a status email to the customer
 - **No classic skills.** The new Studio does not build classic Joule skills (chapter 3). Tools reach the agent as MCP servers.
 - **Contrast with Classic:** there you build an MCP server outside Joule Studio, deploy it (for example to Cloud Foundry), and attach it to the agent (chapter 3, 3.6).
 
-## 4.5a The Python behind a generated agent: libraries and the typed-tool pattern
+## 4.7 Creating an agent: what is generated
+
+- SAP: Joule Studio generates the implementation from the specification and SAP's development context, and you review it instead of treating it as a black box (SAP Learning).
+- You can change the code in the web workspace or in your own tools, and keep it in Git.
+
+**The project you get** (names vary per run; [chapter 32](notes-supplier-disruption-response-agent.md) and [chapter 28](notes-financial-closing-advisor-agent.md))
+
+| File or folder | What it is |
+|---|---|
+| `intent.md`, `product-requirements-document.md` | The intent and the PRD (4.5, 4.6) |
+| `specification/` | The `specification.md` files; after a deployment, also `deploy_result.json` (4.9) |
+| `solution.yaml` | The list of every asset in the solution |
+| `assets/<agent>/asset.yaml` | The agent's container settings, such as its port and environment variables |
+| `assets/<agent>/app/agent.py` | The agent itself, in Python; its model setting is the function marked `@agent_model` |
+| `assets/<agent>/tests/` | A test per tool and an end-to-end test that makes no network calls; the MCP tools are stubbed |
+| `assets/<mcp-server>/` | One folder per MCP server, with `mcp-translation/translation.json` and the API's specification |
+
+- **The model** shown as the agent's LLM setting in Joule Studio comes from `@agent_model` in `agent.py`.
+- **Tools are MCP servers,** generated around the APIs in the specification. Only APIs registered on your tenant should get a server folder.
+- **Mock data first.** Preview and tests run on mock data until the agent is connected to live systems ([chapter 28](notes-financial-closing-advisor-agent.md)). In the CLI, the `IBD_TESTING` variable in `asset.yaml` switches it on.
+- **Leave the generated skills alone.** The intent-based development (IBD) skills in the project control how the solution is deployed; don't edit them ([chapter 32](notes-supplier-disruption-response-agent.md)).
+
+### The Python behind a generated agent: libraries and the typed-tool pattern
 
 - Intent-based development generates the agent's code. To change, fix or speed it up, you need to read that code, and it leans on a small set of libraries.
 - The instructor's library list (based on SAP sample repositories), sorted by depth:
@@ -207,20 +326,88 @@ except ValidationError as e:
 ✅ *Verified: run with Python 3 and Pydantic 2 (details at the end).*
 
 - A schema like this is how an agent "knows" it is missing a company code, and asks a follow-up question instead of guessing.
-- The guideline files in 4.5 are where SAP's own rules for this code live; the generated project already follows them.
+- The guideline files in 4.6 are where SAP's own rules for this code live; the generated project already follows them.
 
-## 4.6 Extending an SAP agent
+## 4.8 Testing and troubleshooting
+
+- SAP: checking that the code runs is not enough. Test whether the results are right and follow the requirements, across the whole flow with its tools and services (SAP Learning).
+- Joule Studio does two kinds of checks: **end-to-end validation** of the flow, and **agent evaluation** of the quality of its answers against the expected outcomes. Component-level results show where a failure sits.
+
+**Where you look**
+
+| Place | What it shows | Use it for |
+|---|---|---|
+| **Testing** tab (*Overview*) | Total tests, passed and failed, code coverage, an overall score, results per artifact | Release readiness: every test should pass ([chapter 11](tutorial-joule-studio-hr-assistant.md)) |
+| **Try** or **Preview** | A chat with the agent before deployment; ask "How can I test this agent?" for example prompts | Behaviour, on mock data |
+| **Traces** or **Tracing** | Each step as a span: which tool ran, with which inputs, and how long it took | Finding why a step is missing or wrong ([chapter 32](notes-supplier-disruption-response-agent.md)) |
+| `tests/` in the project | The generated tests (4.7) | Adding your own cases |
+- When tests fail, the tool changes the code and tests again until the tests pass, then stops for you to try the agent.
+- **Testing before you try it (as in class):** asked to *test the solution*, Joule first ran checks (structure tests 5 of 5 passed, the quota, the MCP translation files), deployed the agent, and then tested it.
+- **A good preview answer doesn't prove the live connection.** Preview uses mock data; test once more against the real system after deployment.
+- **n8n workflows** get their own automated tests on structure, server availability and the agent logic, with coverage scores (SAP Learning).
+
+## 4.9 Deploying and running
+
+```mermaid
+flowchart LR
+    B["Built and tested<br/>in Joule Studio"] -- "Deploy" --> R["SAP-managed runtime<br/>(Development)"]
+    R --> J["Joule Work:<br/>Joule routes matching<br/>questions to the agent"]
+    R --> M["Manage tab:<br/>status, usage,<br/>logs, versions"]
+    R -. "risk-based approval,<br/>an owner per agent" .-> P["Production<br/>(not from Joule Studio)"]
+    B -- "Actions → GitHub sync" --> G["Git repository"]
+```
+
+**Deploy**
+- Choose **Deploy** in the top bar, pick the environment, and **Deploy** again. SAP's tutorials deploy to *Development*.
+- The agent and its MCP servers go to SAP's managed runtime on the Business AI Platform. `specification/deploy_result.json` then holds the endpoint, the runtime ID and the time ([chapter 28](notes-financial-closing-advisor-agent.md)).
+- In the CLI, the coding agent runs `jl solution validate` and deploys in a minute or two.
+- **In SAP's labs you often can't deploy:** the lab user lacks the right, and a deployed extension would change the agent for everyone ([chapter 36](notes-create-agent-extension.md)).
+
+**The runtime**
+- SAP: one managed environment runs agents, applications and workflows, with enterprise identity, security and compliance controls. Its diagram names **NVIDIA OpenShell** for secure isolation (SAP Learning).
+- You don't provision it: it is part of the SAP-managed model (4.1).
+
+**Reach it**
+- **Try now** on the Deployment tab talks to the deployed agent over **A2A**; in the CLI, `jl a2a message "hi" --solution <id> --asset <agent>` does the same.
+- **Users** reach it in Joule Work: Joule routes matching questions to it. An extension works when users call the SAP agent it extends.
+
+**Run and govern it**
+- The **Manage** tab shows the overview and deployment status, versions, and monitoring: runtime status, deployments, usage and audit logs.
+- **Observability:** tracing, metrics and logging, to investigate issues and measure performance and business value (SAP Learning).
+- **Production isn't deployed from Joule Studio.** SAP's model is risk-based production approval, with a responsible owner for each agent (SAP Learning).
+- **SAP AI Agent Hub** is SAP's central place to discover, govern and manage the life cycle of agents; SAP's governance also covers models and MCP servers (SAP Learning; SAP AI chapter 1).
+- **Git:** **Actions → GitHub sync** versions the generated code, so teams can review it like any other code.
+
+## 4.10 Extending an SAP agent
 
 - **Why:** SAP's agents are standard. An extension adds your rules and tools without changing SAP's agent, so SAP can keep updating it.
 - **How to start:** Develop → **Agent Extension** → *Create* → *Agent Extension* → pick the SAP agent from the catalog, then give an extension name and intent.
+- **Clean core:** an extension is a separate artifact. SAP's agent keeps its code, which you never see; Joule Studio generates the extension's configuration and instructions (SAP Learning).
+- Once deployed, the extension works whenever users call the SAP agent in Joule Work.
+
+**Three kinds of extension**
+- In *Create Extension* you choose **Agent Extension**, **Agent Skill** or **Custom Data Fields** ([chapter 12](tutorial-joule-studio-agent-extension.md)).
+- SAP's tutorials and course only show *Agent Extension*, the subject of the rest of this section.
 
 **Extension points (SAP's tutorial)**
 
-| Extension point | Use it for | Where |
+| Extension point | Use it for | Where | Who decides when it runs |
+|---|---|---|---|
+| **Instructions and context** | Company rules and domain knowledge added to the agent's prompt | Design tab → *Edit* under Instructions and Context | The agent applies them all the time |
+| **MCP servers** | Extra tools the agent may call | Design tab → Extensions → MCP Servers → *Add Server* | The agent chooses whether and when to call a tool |
+| **Hooks** | Logic that runs before (pre-hook) or after (post-hook) the agent, generated as an n8n workflow | Created from your intent; visible in the Solution tab | Nobody: it runs every time, before or after the agent |
+
+**Hooks: pre and post**
+- SAP: "Hooks allow you to introduce custom logic before or after an agent executes." They are the fixed steps around the agent.
+
+| Hook | When it runs | SAP's examples |
 |---|---|---|
-| **Instructions and context** | Company rules and domain knowledge added to the agent's prompt | Design tab → *Edit* under Instructions and Context |
-| **MCP servers** | Extra tools the agent may call | Design tab → Extensions → MCP Servers → *Add Server* |
-| **Hooks** | Logic that runs before (pre-hook) or after (post-hook) the agent, generated as an n8n workflow | Created from your intent; visible in the Solution tab |
+| **Pre-hook** | Before the agent acts | Flag any journal entry line over €45, so the agent warns the user before the document is created ([chapter 36](notes-create-agent-extension.md)) |
+| **Post-hook** | After the agent acts | Create a Task Center task for an unmatched invoice and notify the clerk ([chapter 12](tutorial-joule-studio-agent-extension.md)); write an HTML summary report after posting (chapter 36); add an executive summary to the agent's output (SAP Learning) |
+
+- **Every hook in SAP's material is an n8n workflow;** SAP calls them "n8n hooks". A tenant without n8n can't build them, and Joule then proposes a smaller scope (chapter 36).
+- **Not stated by SAP:** whether a pre-hook can stop the agent (its example only flags), or any other kind of hook.
+- **Hook, tool or instruction?** A step that must always happen is a hook; an extra capability the agent may use is an MCP tool; a rule for how it decides is an instruction.
 
 **SAP's worked example: the AP Invoice Agent**
 - **Post-hook:** when an invoice cannot be matched, create a task in SAP Task Center and notify the responsible AP clerk.
@@ -239,17 +426,36 @@ except ValidationError as e:
 
 ![Financial Closing Assistant (Extended, V 1.0.0): the warning that the agent already has an extension and another can't be deployed until it is un-deployed, the Agent Description, and Extension Points with one tag, Instruction; Select Agent and Cancel](images/studio2-extension-points.png)
 
-## 4.7 Writing a good intent statement
+**The extension's life cycle**
+- **What is generated:** `extension.yaml` with your configuration, plus `solution.yaml`, the specification and one workflow per hook. SAP's course example names its post-hook `executive-summary-post-hook`.
+- **The Design tab** shows the three points: *Instructions and Context*, *Extensions* (MCP Servers) and *Hooks*.
+- **Deploy** from *Manage*. Administrators manage an extension's deployment status and history, and undeploy it when it is no longer needed or must be replaced (SAP Learning).
+- **One deployed extension per agent.** Undeploy the current one before deploying another (as in class, above).
+- **Review after SAP updates the agent:** its extensions may need a compatibility check (SAP Learning).
+- **It changes the agent for everyone** who uses it, so changes need governance and access control.
 
-- **One clear paragraph:** who the agent serves, what it does, which data it uses, and what it returns. SAP's HR example names the users, the tasks, the data and the expected insights.
-- **In practice, the course added:**
-  - the scope, the expected behaviour and one or two example requests, in the same statement
-  - for clarifying questions, measurable outcomes, such as "reduce manual review time per customer"
-- You can draft the statement with any AI assistant, then check it yourself before you paste it in.
-  - The trainer's routine: attach the task description, ask one assistant for the intent statement, have a second assistant critique it, and paste the corrected version.
-- **Keep it in scope.** SAP's tutorial warns that a more complex scenario takes longer to generate and test.
+**Extend or build a new agent?**
+- **Extend** when SAP's agent already covers most of the process and you need your rules, tools or follow-up steps. SAP keeps updating the agent underneath.
+- **Build new** when no SAP agent covers the process, or the change is bigger than the extension points allow. Classic can't extend SAP's agents at all (4.12).
 
-## 4.8 MCP servers, n8n workflows and classic skills
+## 4.11 Business users and developers share the work
+
+- SAP's tutorials: depending on your role, you may stop after the PRD or the specification, and hand it to another team.
+- **The course's description of the split:**
+  - Business users write the intent, then produce the PRD and the specification.
+  - The project goes to a Git repository. A developer clones it into the editor of their choice and finishes it, with or without AI, then pushes it back.
+- **SAP's version of the split** (SAP Learning):
+  - Business users describe the problem and the outcome, review and refine the PRD, give feedback on previews, and confirm the result.
+  - Developers refine the specification, build in Joule Studio, an IDE or the CLI, test, and deploy. Git is their shared base.
+- So the most valuable business skill here is describing a process precisely: who does what, with which data, and how success is measured.
+- **Who may build is a governance choice (trainer, Lecture 12):** SAP leaves it to the customer. One company lets every domain expert build and deploy after a review; another lets everyone draft up to the specification and a central team builds and deploys. Decide before agents multiply.
+
+> [!WARNING]
+> **⚠️ Mistakes travel downstream**
+> - Each phase builds on the one before. A wrong goal in the intent becomes a wrong requirement, a wrong specification and wrong code.
+> - Read the intent and the PRD before you let the tool continue, especially in Quick Create mode.
+
+## 4.12 MCP servers, n8n workflows and classic skills
 
 | Building block | What it is | When to use it |
 |---|---|---|
@@ -260,13 +466,13 @@ except ValidationError as e:
 - n8n plays the same role as other workflow tools, such as SAP Build Process Automation or graph frameworks like LangGraph. MCP plays a different role: it supplies tools. The two work together.
 - **Classic skills vs the new Studio** (the trainer's view, Lecture 13, Nov 2026):
   - A classic skill is a low-code wrapper around the API calls of an action project. The new Joule Studio has no such skill: it turns each API into a generated **MCP tool**, and the Python code uses real agent skills.
-  - The main reason customers will prefer the new Studio is **extensions**: Classic only lets you use a standard agent as it is or build your own from scratch; the new Studio lets you extend SAP's agent (4.6).
+  - The main reason customers will prefer the new Studio is **extensions**: Classic only lets you use a standard agent as it is or build your own from scratch; the new Studio lets you extend SAP's agent (4.10).
   - SAP had given no migration path from Classic to the new Studio, so companies already live on Classic will run both side by side; new adopters start on the new Studio.
   - **What to learn as a functional consultant:** *context engineering* (the prompt plus the documents, graphs and data you give the agent) and **testing**: probe the generated agent with the edge cases your domain experience knows, and make it correct itself.
 
-## 4.8a n8n in practice: a local lab with SAP AI Core
+## 4.13 n8n in practice: a local lab with SAP AI Core
 
-*As in class (Lecture 18, 6 Dec 2026). The n8n tile was still "Coming Soon" in the course's practice system (4.2), so the class ran n8n on a laptop, with SAP AI Core's models behind it.*
+*As in class (Lecture 18, 6 Dec 2026). The n8n tile was still "Coming Soon" in the course's practice system (4.3), so the class ran n8n on a laptop, with SAP AI Core's models behind it.*
 
 ```mermaid
 flowchart LR
@@ -358,17 +564,17 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
   - Open each node and check its input, output and rules, for example that the 5% tolerance is really there.
 - **Data:** a self-hosted n8n keeps data inside the company, except what AI nodes send to a model. Companies run it on their own cloud VM, or use n8n's cloud.
   - A model reached through SAP AI Core counts as inside, under SAP's compliance; a provider's direct API key doesn't (trainer).
-- **Citizen developers (trainer):** automate one repetitive task of your own, get colleagues' feedback, then make it productive. Complex workflows stop at the PRD or specification and go to an n8n team (4.4).
+- **Citizen developers (trainer):** automate one repetitive task of your own, get colleagues' feedback, then make it productive. Complex workflows stop at the PRD or specification and go to an n8n team (4.11).
 - **In the new Joule Studio,** pick the **n8n** tile or say "n8n workflow" in the intent; otherwise it may generate code instead. SAP Build Process Automation stays a separate product.
   - The n8n editor is built into Joule Studio as a visual editor with fewer features than the full product. SAP's only n8n tutorial so far is an IT-ticket triage on developers.sap.com, and some beta tenants don't have n8n enabled yet (trainer, 6 Dec 2026).
 
-## 4.9 Added by Claude, not from the sources
+## 4.14 Added by Claude, not from the sources
 
 - **Keep intent, PRD and specification in Git and review changes like code.** They are now the real source of the agent; a pull request on the PRD is cheaper than a bug in production.
 - **Add your own test cases.** Generated tests check what the tool understood. Add cases from real data, edge cases, and every action that changes data.
 - **Review generated MCP servers like any integration.** Check which backend user they call with, what they can change, and how they log.
 
-## 4.10 Interview corner
+## 4.15 Interview corner
 
 **What interviewers listen for:** the phase order and what each phase produces, a realistic view of who reviews what, and the right extension point for a change.
 
@@ -398,9 +604,18 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 
 </details>
 
+<details class="qa"><summary>4. What does each choice in Joule Studio produce?</summary>
+
+- Agent: a generated Python agent that speaks A2A, with MCP servers and tests
+- Agent Extension: an `extension.yaml` on top of an SAP agent; its hooks are n8n workflows
+- n8n Workflow: a workflow graph; Data Product: a data product definition in SAP Business Data Cloud
+- *Stronger answer:* add that the agent itself is never n8n, and that a solution groups assets listed in `solution.yaml`
+
+</details>
+
 ### 🟡 Intermediate
 
-<details class="qa"><summary>4. When would you extend an SAP agent instead of building a new one?</summary>
+<details class="qa"><summary>5. When would you extend an SAP agent instead of building a new one?</summary>
 
 - When SAP's agent already covers most of the process and you need your rules, tools or follow-up steps
 - Extensions keep SAP's agent intact, so SAP updates still arrive
@@ -408,7 +623,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 
 </details>
 
-<details class="qa"><summary>5. Why does the generated code use MCP servers instead of calling APIs directly?</summary>
+<details class="qa"><summary>6. Why does the generated code use MCP servers instead of calling APIs directly?</summary>
 
 - SAP's guideline files tell the tool to wrap APIs in MCP servers
 - The agent then gets clear, described tools, and the same server can serve other agents
@@ -416,7 +631,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 
 </details>
 
-<details class="qa"><summary>6. How do business users and developers split the work?</summary>
+<details class="qa"><summary>7. How do business users and developers split the work?</summary>
 
 - Business users own the intent, the PRD and often the specification
 - Developers take the project from Git and finish, test and harden it
@@ -424,9 +639,18 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 
 </details>
 
+<details class="qa"><summary>8. Pre-hook, post-hook, MCP tool or instruction: which do you use when?</summary>
+
+- A step that must always run before the agent acts: pre-hook (for example, flag amounts over a limit)
+- A step that must always follow: post-hook (a task, a notification, a report)
+- An extra capability the agent may choose to use: MCP tool; a rule for how it decides: instruction
+- *Stronger answer:* note that SAP's hooks are n8n workflows, and that which points exist depends on the agent
+
+</details>
+
 ### 🔴 Senior
 
-<details class="qa"><summary>7. A customer wants every unmatched invoice to create a task for a clerk. How do you build it?</summary>
+<details class="qa"><summary>9. A customer wants every unmatched invoice to create a task for a clerk. How do you build it?</summary>
 
 - Extend SAP's AP Invoice Agent with a post-hook n8n workflow that creates the SAP Task Center task and notifies the clerk
 - Add an instruction for the matching rules, and test with unmatched and borderline invoices
@@ -434,11 +658,19 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 
 </details>
 
-<details class="qa"><summary>8. How would you govern agents built with intent-based development across a company?</summary>
+<details class="qa"><summary>10. How would you govern agents built with intent-based development across a company?</summary>
 
 - Keep intent, PRD and specification in Git; review them like code; require your own test cases
 - Review generated MCP servers for permissions and logging; deploy through controlled environments
 - *Stronger answer:* register agents in SAP AI Agent Hub (SAP AI chapter 1) and track AI-unit use per agent (chapter 2)
+
+</details>
+
+<details class="qa"><summary>11. The agent answers well in Preview but fails after deployment. Where do you look?</summary>
+
+- Preview runs on mock data, so check the live connection: destinations or formations, and whether the APIs are registered on the tenant
+- Open Traces or Tracing to see which tool call failed, with which inputs
+- *Stronger answer:* compare the specification's APIs with the allowed list, and add a test against real data before the next deployment
 
 </details>
 
@@ -452,19 +684,40 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 
 | Topic | Key points |
 |---|---|
-| Where | Joule Work → Develop (developer role); also Conversations and Spaces |
-| Create | Agent · Agent Extension · n8n workflow; Quick Create skips most questions |
+| Where | Joule Work → Develop (developer role); also Conversations and Spaces; or the `jl` CLI |
+| Create | Agent · Agent Extension · n8n workflow · Data Product · Application; Quick Create skips most questions |
+| What you get | Agent: Python A2A agent, MCP servers, tests · Extension: `extension.yaml`, hooks as n8n · n8n: a workflow |
 | Phases | Intent → requirements (PRD) → specification → solution → testing → deployment |
-| Intent | Reference Business Architecture, Knowledge Graph, LeanIX, Domain Models; fit-gap; intent fit |
-| Code | Follows SAP guideline files; APIs wrapped in MCP servers; no classic skills |
+| Intent | Reference Business Architecture, Knowledge Graph, Domain Models, LeanIX, Signavio; fit-gap; intent fit |
+| Code | Follows SAP guideline files; APIs wrapped in MCP servers; no classic skills; model via `@agent_model` |
+| Test | Testing tab, Try or Preview (mock data), Traces |
+| Deploy | Development on SAP's managed runtime; *Try now* via A2A; Manage tab; production through approval, not from Studio |
 | Extension points | Instructions and context · MCP servers · pre- and post-hooks (n8n) |
-| Deploy | To SAP BTP; *Try now* via A2A |
+
+**Create checklist**
+1. Intent: problem, users, value, scope and example requests; Quick Create only if it is all clear.
+2. Read the intent document: goals, recommended solution, fit-gap.
+3. Review the PRD with the business; check the specification's APIs against your tenant.
+4. Build, then read the generated project: `solution.yaml`, `agent.py`, the MCP servers, the tests.
+5. Test: every test passes, Preview behaves, Traces look right; add your own edge cases.
+6. Deploy to Development, try it over A2A, monitor it under Manage; production goes through approval.
+
+**Extend checklist**
+1. Find the agent in the Agent Catalog and read its extension points.
+2. Intent: name the agent and the point (instruction, MCP tool, pre- or post-hook).
+3. Review the PRD: SAP's standard behaviour must stay intact.
+4. Check the Design tab: instructions, MCP servers, hooks.
+5. Deploy from Manage, if no other extension is deployed on that agent; test with real cases.
+6. Re-check the extension whenever SAP updates the agent.
 
 ## Recap
 
 - The new Joule Studio is Joule Work's Develop area; it is still pre-release
 - You describe intent; it writes requirements, a specification, code and tests, and can deploy to BTP
+- An Agent becomes a Python A2A agent with MCP servers; an extension becomes `extension.yaml`, its hooks n8n workflows
 - The intent phase finds standard SAP content and reports the gaps and the intent fit
+- Testing runs on mock data first; Traces show each tool call
+- Deployments go to Development on SAP's managed runtime; production needs approval and an owner
 - Business users can stop after the PRD or specification; developers continue from Git
 - Extensions add instructions, MCP servers or hooks to SAP's agents without changing them
 - MCP servers give an agent tools; n8n workflows fix the order of steps
@@ -487,28 +740,35 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 2. Add two needs to the fit-gap snippet, one standard and one gap, and see how the score changes.
 3. Pick an SAP agent from Discovery Center (chapter 2). Name one change for each extension point.
 4. If you have access to a Joule Studio system, follow SAP's *HR Onboarding Assistant* tutorial and note what each phase produced.
+5. Pick an SAP agent in the Agent Catalog. For four changes you would want, decide whether each is an instruction, an MCP tool, a pre-hook or a post-hook.
 
 ## How this chapter was checked
 
 - **Lecture 10 recordings:**
   - Part B (BT022) read in full: the certification, the live build of an agent and an extension in the new Joule Studio, and questions
   - Part A (BT021) read in full; it ends when the hands-on exercise began, which was not recorded
-  - **Review (8 Dec 2026), at your request:** Lecture 12 (BT025) captions 2:36 to 2:40 read: the citizen-versus-pro-code governance answer, added to 4.4.
-  - **Review (8 Dec 2026), at your request:** Part B re-read in full against this chapter. Added the trainer's two-assistant routine for the intent (4.7); the on-premise answer went to SAP AI 1.7. The 8 frames are already 1,300 wide; none recaptured.
+  - **Review (8 Dec 2026), at your request:** Lecture 12 (BT025) captions 2:36 to 2:40 read: the citizen-versus-pro-code governance answer, added to 4.4 (now 4.11).
+  - **Review (8 Dec 2026), at your request:** Part B re-read in full against this chapter. Added the trainer's two-assistant routine for the intent (4.7, now in 4.5); the on-premise answer went to SAP AI 1.7. The 8 frames are already 1,300 wide; none recaptured.
 - **Read in full on 21 Nov 2026:** SAP Developer Center tutorials *Use Joule Studio to Create an HR Onboarding Assistant* and *Use Joule Studio to Extend the AP Invoice Agent using Agent Extensions*.
 - **Not used, by your decision:** the C_JSD practice-task file and the *Early access – Joule Studio 2* document from the course Drive.
-- **Screenshots (29 Nov 2026):** 8 frames from the Part B recording at 1080p: 39:52 and 40:12 (4.2); 44:35, 47:40 and 55:02 (4.3); 52:38 (4.5); 1:06:44 and 1:07:00 (4.6).
+- **Screenshots (29 Nov 2026):** 8 frames from the Part B recording at 1080p: 39:52 and 40:12 (now 4.3); 44:35, 47:40 and 55:02 (now 4.5 and 4.6); 52:38 (now 4.6); 1:06:44 and 1:07:00 (now 4.10).
   - The demo ran in the course's C_JSD practice system, so all text from the practice task is pixelated: solution and agent names, the pasted request, generated document text, and task-specific API and MCP names.
   - Also pixelated: the practice user ID, avatars and people's initials.
   - Details taken from the screen: the *Extension* tile's description, the fit-gap columns, the five guideline files, the `/.well-known/agent.json` check, the checks before testing, and the one-extension-per-agent warning.
 - **Run with Python 3.12, standard library only:** the fit-gap snippet prints the output shown.
-- **Moved here on 8 Dec 2026** (4.5a), from the SAP AI book's removed chapter *SAP AI certifications, roles and staying current*: the instructor's library list (course Drive, read in full) and the Pydantic snippet. The snippet was run with Python 3 and Pydantic 2.13 and prints the valid record and "2 errors". `deepagents` was web-checked on PyPI.
+- **Moved here on 8 Dec 2026** (4.5a, now in 4.7), from the SAP AI book's removed chapter *SAP AI certifications, roles and staying current*: the instructor's library list (course Drive, read in full) and the Pydantic snippet. The snippet was run with Python 3 and Pydantic 2.13 and prints the valid record and "2 errors". `deepagents` was web-checked on PyPI.
+- **Rewritten on 12 Dec 2026, at your request,** as the one concept chapter for the new Joule Studio, centred on creating and extending:
+  - **Renumbered:** 4.2 → 4.3, 4.3 → 4.4 (its intent, fit-gap and PRD parts → 4.5 and 4.6), 4.4 → 4.11, 4.5 → 4.6, 4.5a → 4.7, 4.6 → 4.10, 4.7 → 4.5, 4.8 → 4.12, 4.8a → 4.13, 4.9 → 4.14, 4.10 → 4.15. Pointers in chapters 11 and 12 and the master were updated with it.
+  - **New:** 4.2 (web or CLI), *What each choice produces* (4.3), the Quick Create table (4.4), and new parts of 4.5 to 4.10, three interview questions, and the create and extend checklists.
+  - **Sources of the new parts:** SAP Learning's seven *Introducing Joule Studio* lessons, read in full on 12 Dec 2026; and this book's chapters 11, 12, 23, 25, 28, 29, 32, 36 and 37, each built from SAP's tutorials.
+  - **Your 37 highlights in this chapter** were kept word for word, moved only as whole sentences. One pointer inside a highlighted table row changed from 4.6 to 4.10.
+  - **Not confirmed by any SAP source read:** whether hooks can be anything other than n8n, and whether a pre-hook can stop the agent. The text says so where it matters.
 - **Not checked:**
   - how SAP computes intent fit
   - the Git hand-over for business users, which the course described as a coming update
-- **Lecture 18 recording (BT195, 6 Dec 2026):** captions 0:00 to 3:24 read in full; the break, about 1:20 to 1:48, went on learners' installs. Source of 4.8a.
-  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's notes on formations (4.1), the port clash and n8n's assistant, the missing SAP nodes, workflow 1's branches, why AI in workflow 4, AI Core as inside, citizen developers and the built-in editor (4.8a). The 9 frames are already 1,300 wide.
-  - 9 frames at 1080p: 2:08:30, 2:14:30, 2:16:30, 2:44:30, 2:53:30, 2:56:30, 3:01:30, 3:02:30 and 3:18:40 (4.8a). Pixelated: the trainer's name and email, local project and chat session IDs, and avatars.
+- **Lecture 18 recording (BT195, 6 Dec 2026):** captions 0:00 to 3:24 read in full; the break, about 1:20 to 1:48, went on learners' installs. Source of 4.8a (now 4.13).
+  - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's notes on formations (4.1), the port clash and n8n's assistant, the missing SAP nodes, workflow 1's branches, why AI in workflow 4, AI Core as inside, citizen developers and the built-in editor (4.8a, now 4.13). The 9 frames are already 1,300 wide.
+  - 9 frames at 1080p: 2:08:30, 2:14:30, 2:16:30, 2:44:30, 2:53:30, 2:56:30, 3:01:30, 3:02:30 and 3:18:40 (4.8a, now 4.13). Pixelated: the trainer's name and email, local project and chat session IDs, and avatars.
   - Not shown: learners' screens during the installs, the AI Core key shared in the class chat, and the trainer's email.
   - Read on 7 Dec 2026: the course repository's `package.json` and README (Node.js 24 or later, n8n 2.50.7, the scripts and ports), and LiteLLM's *SAP Generative AI Hub* provider page.
   - Not run: the lab itself, which needs an AI Core key.
@@ -521,6 +781,9 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - SAP Developer Center, tutorial navigator (search "Joule"): https://developers.sap.com/tutorial-navigator.html
 - SAP Learning, *SAP Certified – Joule Studio Developer* (C_JSD): https://learning.sap.com/certifications/sap-certified-joule-studio-developer
 - Mentors Pool course, Lecture 18 recording (BT195)
+- SAP Learning, *Introducing Joule Studio* (7 lessons): https://learning.sap.com/courses/introducing-joule-studio
+  - *Introducing Joule Studio*, *Building Solutions with Joule Studio*, *Creating an AI Agent with Joule Studio*, *Understanding SAP-Delivered Agent Extensions*, *Extending a Standard Agent Using Joule Studio*, *Creating n8n Workflows in Joule Studio*, *What is the SAP Business AI Platform?*
+- This book: chapters [11](tutorial-joule-studio-hr-assistant.md), [12](tutorial-joule-studio-agent-extension.md), [23](tutorial-joule-studio-scm-equipment-assistant.md), [25](tutorial-joule-studio-bdc-agent-create.md), [28](notes-financial-closing-advisor-agent.md), [29](notes-joule-work-financial-close-intent.md), [32](notes-supplier-disruption-response-agent.md), [36](notes-create-agent-extension.md), [37](notes-invoice-exception-agent-n8n.md)
 - Mentors Pool course Drive: *joule_python_libraries* (BT070), the source of the library list in 4.5a
 - PyPI, *deepagents*: https://pypi.org/project/deepagents/
 - The course's n8n repository (GitHub, link shared in the class chat): `package.json` and README

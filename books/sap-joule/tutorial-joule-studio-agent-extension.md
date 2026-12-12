@@ -126,8 +126,9 @@ flowchart LR
 
 ## 12.3 Why it works
 
-- An **extension** sits on top of SAP's agent, so SAP can still update the agent underneath (4.6).
+- An **extension** sits on top of SAP's agent, so SAP can still update the agent underneath (4.10).
 - A **post-hook** runs after the agent, in a fixed order: right for a step that must always happen. An **MCP tool** is something the agent may choose to call.
+- What a hook is, pre- versus post-hooks, and why only the hook is n8n, not the agent: 4.10.
 - **Instructions and context** change how the agent decides, without code.
 
 ## 12.4 Things to watch

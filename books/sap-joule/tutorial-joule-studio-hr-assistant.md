@@ -94,7 +94,7 @@ flowchart LR
 | **Business Process** (*View details*) | The process tree from SAP's Reference Business Architecture, down to process IDs | Recruit to Retire → Manage Workforce → *Manage employee information and reporting* (BPS-385), and four more processes such as *Onboard talent* (BPS-387) |
 | **Recommended Solution** | The solution type and an outline of how it is built | *AI Agent*: a pro-code Python agent (A2A) on SAP BTP, with SAP AI Core for the LLM, a simulated HCM dataset, OpenTelemetry and a test suite |
 | **Intent fit** | How closely the proposed solution corresponds to your requirement | 92% |
-| **Fit-gap** | One row per business requirement: the standard SAP asset found, its API or MCP server, and *Gap?* (4.3) | Not in SAP's HR screenshots; the course run showed it |
+| **Fit-gap** | One row per business requirement: the standard SAP asset found, its API or MCP server, and *Gap?* (4.5) | Not in SAP's HR screenshots; the course run showed it |
 
 - In *Ideate and Plan*, the chat also sums up `intent.md` as a capability table. SAP's run had five: HR Q&A, Workforce Analytics, Attrition Risk, Development Recommendations and Actionable Insights.
 - The parts come from SAP's screenshots of one run. Each run writes new text, so expect the same kind of content, not the same words.
@@ -104,7 +104,7 @@ flowchart LR
 - **It is the agreed goal before anything is built.**
   - SAP: intent analysis gives "a clear understanding of the business objective before implementation begins".
 - **Every later phase builds on it.**
-  - The PRD captures the refined intent; the specification's first step reads `intent.md` together with the PRD before any code is generated (4.5).
+  - The PRD captures the refined intent; the specification's first step reads `intent.md` together with the PRD before any code is generated (4.6).
   - A wrong goal, user or gap here flows into the requirements, the code and the tests.
 - **It decides what is reused and what is built.**
   - The fit-gap marks the needs that standard SAP content (APIs, MCP servers) already covers; only the gaps become new code.
@@ -113,7 +113,7 @@ flowchart LR
   - The tool maps the intent to SAP's Reference Business Architecture through SAP Knowledge Graph, SAP LeanIX and SAP Domain Models, and with SAP Signavio to your business process ([chapter 23](tutorial-joule-studio-scm-equipment-assistant.md)).
   - So the design uses real SAP processes and APIs, and the agent has a clear place in an end-to-end process such as Recruit to Retire.
 - **It is the business user's checkpoint.**
-  - In the course's split, business users write the intent, then the PRD and the specification (4.4).
+  - In the course's split, business users write the intent, then the PRD and the specification (4.11).
   - Check the problem, the goals and the recommended solution on the Idea Board, and change them in the chat.
   - Only then go on: **Create Requirement** on the recommended solution, or `Create requirements` in the chat.
 
@@ -233,13 +233,13 @@ flowchart LR
 
 ## 11.3 Why it works
 
-- Each phase writes a document the next one builds on: intent, then requirements, then specification, then code (4.3).
+- Each phase writes a document the next one builds on: intent, then requirements, then specification, then code (4.4).
 - **Quick Create** chains the phases without stopping; without it you confirm each one.
-- **Stopping after the PRD or specification** is a supported hand-over point to another team (4.4).
+- **Stopping after the PRD or specification** is a supported hand-over point to another team (4.11).
 
 ## 11.4 Things to watch
 
-- **Review the intent and PRD** even in Quick Create; a wrong goal flows into the code (4.4).
+- **Review the intent and PRD** even in Quick Create; a wrong goal flows into the code (4.11).
 - **Simulated data:** the tutorial uses simulated HCM data; a real agent needs real SuccessFactors APIs and HR-grade access control.
 
 > [!IMPORTANT]
