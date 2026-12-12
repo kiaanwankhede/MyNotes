@@ -93,7 +93,7 @@ From **Develop**, choose **+** and then a tile:
 | **Agent Extension** | An **extension** of an agent SAP delivers: `extension.yaml` with your instructions, MCP servers and hooks; each hook is an **n8n workflow** (4.10) | Inside SAP's agent, when users call it in Joule Work | [12](tutorial-joule-studio-agent-extension.md), [36](notes-create-agent-extension.md) |
 | **n8n Workflow** | An **n8n workflow** on Joule Studio's built-in canvas: a fixed graph of nodes (4.12) | SAP's managed runtime | [24](tutorial-joule-studio-n8n-workflow-create.md), [37](notes-invoice-exception-agent-n8n.md) |
 | **Data Product** | A **data product definition** in SAP Business Data Cloud, from your request | SAP Business Data Cloud | [25](tutorial-joule-studio-bdc-agent-create.md) |
-| **Application** | SAP lists it; no tutorial in this book uses it yet | — | — |
+| **Application** | A **CAP application**: a backend with a UI. In [chapter 21](tutorial-joule-studio-fi-collection-workbench.md) it came in one solution with an n8n workflow and an agent | SAP's managed runtime | [21](tutorial-joule-studio-fi-collection-workbench.md) |
 
 - **A solution groups related assets.** In the dialog you pick an existing solution or *New Solution*; `solution.yaml` at the project's root lists the assets in it (SAP Learning; chapter 32).
 - **The agent is never n8n.** n8n is either the whole solution (the n8n tile) or a hook inside an extension.
