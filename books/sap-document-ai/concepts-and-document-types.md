@@ -4,10 +4,10 @@
 
 > [!NOTE]
 > **📍 At a glance**
-> - **You will learn:** standard and custom documents and fields; how pretrained models, extractors, schemas and templates fit together; the four kinds of schema; confidence ranges and instant learning; enrichment and reference data; and the workspace's channels, workflows and Schema Studio.
-> - **You will build:** a route finder for a document type, a confidence-range check, and a stand-in for matching an extracted value to reference data.
+> - **You will learn:** standard and custom documents and fields; how pretrained models, extractors, schemas and templates fit together; the four kinds of schema; confidence ranges and instant learning; enrichment and reference data; the workspace's channels, workflows and Schema Studio; and which file types and languages each route accepts.
+> - **You will build:** a route finder for a document type, a confidence-range check, a stand-in for matching an extracted value to reference data, and an upload and language pre-check.
 > - **Level:** 🟢 Basic.
-> - **Time:** 25 minutes.
+> - **Time:** 35 minutes.
 > - **Builds on:** [chapter 1](what-is-sap-document-ai.md): the two UIs and their APIs (1.2), extraction and enrichment (1.3), checking results (1.4) and data feedback collection (1.5).
 
 **After this chapter you can**
@@ -18,6 +18,7 @@
 - Read an extraction confidence and say what a person should do with it.
 - Tell enrichment data from reference data, and an entity from an attribute and a record.
 - Map a basic UI term to its workspace counterpart, and spot the words that change meaning.
+- Say whether a file type and a language are accepted on a given plan and UI, before anything is uploaded.
 
 ## 3.1 How the pieces fit
 
@@ -67,7 +68,25 @@ flowchart TD
   - the SAP schema `SAP_OCROnly_schema`;
   - **Schema Configuration** and **Template** (or the Schema API and Template API).
 - **Premium edition:** extraction with generative AI also works for standard and custom documents.
-- The workspace supports many more types, one content schema each. SAP lists them on a separate page, not yet in these notes.
+- The workspace supports many more types, one content schema each. SAP lists them on a separate page, below.
+
+**Standard types in the workspace and OData V4 APIs** (embedded and premium editions)
+
+- 35 standard types, each with its own content schema:
+
+| Group | Standard document types |
+|---|---|
+| Purchasing and finance | invoice, purchase order, order confirmation, payment advice, bank statement, bill of exchange, bordero sheet, service entry sheet, in-house service, gas plant statement |
+| Logistics | delivery note, warehouse management delivery note, shipping document |
+| Business partners and quality | business card, business partner document, business partner certificate, company registry extract, procurement quality certificate, EU declaration of conformity |
+| Civil records and identity | adoption, birth, citizenship, death, divorce, marriage, name change, residency and legal guardianship certificates; national ID |
+| HR and people | I-9 form, I-9 section 2 verification, learning certificate, skill certificate, sick note |
+| Other | traffic violation notice |
+
+- The groups are this book's; SAP lists the types alphabetically.
+- **Two exceptions:** bank statement and national ID don't support data feedback collection or instant learning.
+- **Custom types in the workspace:** use generative AI, or the content schema `OCR_STANDARD`.
+- The GDPR Article 9 note applies here too: no instant learning or data feedback for custom documents with sensitive personal data (3.4).
 
 > [!WARNING]
 > **⚠️ Business cards**
@@ -323,12 +342,151 @@ flowchart TD
 - **Template** is only in the basic UI's list.
 - **Dataset, channels, workflow, Schema Studio, user schema and AI-generated schema** are only in the workspace's list.
 
-## 3.8 Added by Claude, not from the sources
+## 3.8 What it accepts: file types and languages
+
+- Before any extraction, check two things: is the **file type** accepted, and is the **language** supported?
+- Both depend on the route: the UI and API (1.2), the service plan (chapter 2) and, in the basic UI, the document type.
+
+### 3.8.1 Rules for every route
+
+- **Images:** single-page files in JPEG, PNG and TIFF; images with scene text in the same three formats.
+- **E-invoices:** PDF and XML hybrid files, in the Factur-X and ZUGFeRD standards (up to version 2.3).
+- **Spreadsheets for payment advice:** only the first 1,000 rows and 10 columns of an XLS or XLSX file are extracted.
+- **Rotation:** pages turned by a multiple of 90 degrees, and small tilts up to 15 degrees, are deskewed automatically.
+
+> [!WARNING]
+> **⚠️ The upload needs a real file name**
+> - The *Upload Document* endpoint accepts only multipart-encoded files with a file name and a content type.
+> - The name must have an extension: `invoice` alone is not valid.
+> - The name can't be empty either: `.pdf` alone is not valid.
+
+### 3.8.2 File types by route
+
+| File types | Basic UI, base edition | Basic UI, embedded or premium | Workspace, embedded or premium |
+|---|---|---|---|
+| PDF, JPEG, JPG, PNG, TIF, TIFF | All types | All types | Yes |
+| XLS, XLSX | Payment advice only | All types | Yes |
+| Word (DOC, DOCM, DOCX, DOT, DOTM, DOTX), ODT, PAGES, RTF, TXT | No | All types | Yes |
+| Email (EML, EMLX, MSG, OFT, OLM) | No | All types | Yes |
+| CSV, TSV, XML, NUMBERS, ODS, other Excel (XLAM, XLSB, XLSM, XLT, XLTM, XLTX) | No | All types except payment advice | Yes |
+| BMP, GIF, HEIC, JPEG2000, PSD, SVG, WEBP, JSON | No | No | Yes |
+
+- **Base edition** is the narrowest: images and PDF for all five of its types (business card, invoice, payment advice, purchase order, custom), plus Excel for payment advice.
+- **Workspace** is the widest: 42 file types, listed without a per-type split.
+- The groups in the table are this book's; SAP lists one file type per row.
+
+```python
+from pathlib import PurePath
+
+IMAGES_PDF = {"pdf", "jpeg", "jpg", "png", "tif", "tiff"}
+OFFICE = {"doc", "docm", "docx", "dot", "dotm", "dotx", "eml", "emlx", "msg", "odt",
+          "oft", "olm", "pages", "rtf", "txt", "xls", "xlsx"}
+SHEETS_ONLY = {"csv", "numbers", "ods", "tsv", "xlam", "xlsb", "xlsm", "xlt", "xltm", "xltx", "xml"}
+WORKSPACE_EXTRA = {"bmp", "gif", "heic", "jpeg2000", "json", "psd", "svg", "webp"}
+
+def accepted(route, doc_type):
+    """File extensions SAP lists per route (2026 pages, DX026-DX028)."""
+    if route == "basic_ui_base":
+        return IMAGES_PDF | ({"xls", "xlsx"} if doc_type == "payment advice" else set())
+    if route == "basic_ui_premium":  # embedded or premium edition
+        return IMAGES_PDF | OFFICE | (set() if doc_type == "payment advice" else SHEETS_ONLY)
+    if route == "workspace":
+        return IMAGES_PDF | OFFICE | SHEETS_ONLY | WORKSPACE_EXTRA
+    raise ValueError(route)
+
+def precheck(filename, route, doc_type):
+    p = PurePath(filename)
+    if not p.stem or p.stem.startswith(".") or not p.suffix:
+        return "reject: the file name needs a name and an extension"
+    ext = p.suffix[1:].lower()
+    return "ok" if ext in accepted(route, doc_type) else f"reject: .{ext} not listed for this route"
+
+print(precheck("invoice", "basic_ui_base", "invoice"))
+print(precheck(".pdf", "basic_ui_base", "invoice"))
+print(precheck("inv-0042.xlsx", "basic_ui_base", "invoice"))
+print(precheck("remit-77.xlsx", "basic_ui_base", "payment advice"))
+print(precheck("remit-77.csv", "basic_ui_premium", "payment advice"))
+print(precheck("scan.heic", "workspace", "invoice"))
+```
+
+```text
+reject: the file name needs a name and an extension
+reject: the file name needs a name and an extension
+reject: .xlsx not listed for this route
+ok
+reject: .csv not listed for this route
+ok
+```
+
+✅ *Verified: run in Python 3.13; output as shown (details at the end).*
+
+### 3.8.3 Languages
+
+- SAP's lists are the languages it has **validated**.
+- Documents in other languages that use **Latin-1 (ISO-8859-1)** characters can give similar accuracy. Try them on a trial account first.
+
+| | Base edition (basic UI) | Embedded and premium (basic UI and workspace) |
+|---|---|---|
+| Extraction methods | Pretrained models for the four standard types; templates for custom and standard | All: pretrained models, generative AI and templates |
+| Languages | 69 in the list, split by type and method (below) | 110, for all document types, methods and features |
+| Examples beyond the base list | | Hausa, Kinyarwanda, Samoan, Somali, Tagalog, Xhosa |
+
+- **Base edition, pretrained models**, per document type:
+  - **Invoice (19):** Czech, Danish, Dutch, English, Finnish, French, German, Hungarian, Italian, Japanese, Norwegian, Polish, Portuguese, Romanian, Slovak, Slovenian, Spanish, Swedish, Turkish.
+  - **Business card (14):** Chinese (Simplified and Traditional), Dutch, English, French, German, Hebrew, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish.
+  - **Payment advice and purchase order (2):** English and German only.
+- **Base edition, templates:** 68 of the 69 languages. Romanian is the one gap, though the invoice model reads it.
+- The embedded and premium page sits under both plans, but its sentence names only premium. SAP's wording, kept as is.
+
+```python
+BASE_ML_LANGUAGES = {  # base edition, SAP's pretrained models (DX030)
+    "business card": set("zh-Hans zh-Hant nl en fr de he it ja ko pl pt ru es".split()),
+    "invoice": set("cs da nl en fi fr de hu it ja no pl pt ro sk sl es sv tr".split()),
+    "payment advice": {"en", "de"},
+    "purchase order": {"en", "de"},
+}
+BASE_TEMPLATE_LANGUAGES = set(
+    "af sq ar az eu be bs bg ca ceb zh-Hans zh-Hant hr cs da doi nl en eo et fil fi "
+    "fr gl de grc el ht he hi hu is id it ga ja kk ky ko la lv lt mk ms mr mn cnr ne "
+    "no pl pt ru sa sr sk sl es sw sv th tr uk ur uz vi cy yi zu".split())  # 68: no "ro"
+
+def base_edition_method(doc_type, lang):
+    """Which base-edition extraction method SAP lists for this language."""
+    if lang in BASE_ML_LANGUAGES.get(doc_type, set()):
+        return "pretrained model"
+    if lang in BASE_TEMPLATE_LANGUAGES:
+        return "template only"
+    return "not listed: test it, or look at embedded or premium"
+
+print(base_edition_method("invoice", "ro"))
+print(base_edition_method("purchase order", "fr"))
+print(base_edition_method("purchase order", "ro"))
+print(base_edition_method("invoice", "xh"))
+```
+
+```text
+pretrained model
+template only
+not listed: test it, or look at embedded or premium
+not listed: test it, or look at embedded or premium
+```
+
+✅ *Verified: run in Python 3.13; output as shown (details at the end).*
+
+> [!IMPORTANT]
+> **🏭 In production**
+> - **Check file names and types before you upload.** A rejected upload in a batch job is cheaper to catch on your side than in an error log.
+> - **Convert at the edge.** If senders mail Word, HEIC or CSV files and the route is the base edition, convert to PDF first, or choose a plan and UI that take them.
+> - **Prove the language on real samples.** "Validated" lists say what SAP tested, not your layouts. Run a pilot set per language and type before go-live.
+>
+> *Added by Claude*
+
+## 3.9 Added by Claude, not from the sources
 
 - **Save an AI-generated schema before you scale.** It is temporary and tied to one document, so each upload may get different fields. Save it as a user schema, and run volume on that, so every document is read the same way.
 - **Write one decision record per document type:** standard or custom, the schema and its version, templates or generative AI, confidence thresholds, and whether instant learning and data feedback are on. Reviews and audits then start from one page.
 
-## 3.9 Interview corner
+## 3.10 Interview corner
 
 **What interviewers listen for:** you keep the basic UI and workspace terms apart, you know custom types need set-up, and you treat confidence as a reason to check, not proof.
 
@@ -416,6 +574,24 @@ flowchart TD
 
 </details>
 
+<details class="qa"><summary>11. A customer on the base edition wants to send invoices as Excel and Word files. What do you tell them?</summary>
+
+- In the basic UI with the base edition, XLS and XLSX are accepted for payment advice only; Word not at all
+- Invoices there must be PDF or an image (JPEG, JPG, PNG, TIF, TIFF)
+- With embedded or premium, the basic UI takes Word, Excel and email files for invoices; the workspace takes 42 types
+- *Stronger answer:* weigh converting to PDF at intake against a plan change, and remember the file name needs an extension or the upload fails
+
+</details>
+
+<details class="qa"><summary>12. Romanian supplier documents on the base edition: invoices and a custom form. What works?</summary>
+
+- Invoices: yes, Romanian is on the invoice model's list
+- The custom form needs a template, and Romanian is the one language missing from the base template list
+- Embedded and premium list Romanian for all types, methods and features
+- *Stronger answer:* the lists are validated languages; Latin-1 languages may work, so test real samples on a trial before deciding on a plan change
+
+</details>
+
 <details class="qa"><summary>10. How would you automate email intake in the workspace?</summary>
 
 - An inbound channel uploads the emails and extracts automatically
@@ -443,6 +619,10 @@ flowchart TD
 | Data feedback | Opt-in; retrains SAP's models |
 | Reference data | Entity = tab · attribute = column · record = row |
 | Workspace only | Dataset · inbound and outbound channel · workflow · Schema Studio |
+| Workspace types | 35 standard types; custom: generative AI or `OCR_STANDARD` |
+| File types | Base: PDF + images (+ Excel for payment advice) · basic UI premium: + Office, email · workspace: 42 |
+| Upload file name | Needs a name and an extension: not `invoice`, not `.pdf` |
+| Languages | Base: 69 (models: invoice 19, card 14, PO and payment advice en/de) · embedded and premium: 110 |
 
 ## Recap
 
@@ -453,6 +633,8 @@ flowchart TD
 - Red and yellow confidence means a person checks. Green is likely right, not certain.
 - Instant learning improves your next extractions; data feedback retrains SAP's models. Neither is for sensitive personal data.
 - Reference data is organised as entities, attributes and records.
+- The workspace has 35 standard types; bank statement and national ID can't use instant learning or data feedback.
+- File types and languages depend on plan and UI: the base edition is narrowest, the workspace widest.
 
 ## Practice
 
@@ -460,6 +642,8 @@ flowchart TD
 2. Add `"credit memo"` to `extraction_route`. Is it standard in the basic UI? What does the function return?
 3. Run `confidence_range` on 0.505 and 0.7999. Which colours come out, and would you agree with them?
 4. Add a second vendor called "Acme GmbH" to `reference_data`. What does `match_ids` return now, and what should a process do with that?
+5. Run `precheck("memo.docx", ...)` on all three routes for an invoice. Which accept it?
+6. A Thai purchase order arrives on the base edition. What does `base_edition_method` return, and what does that mean for set-up?
 
 ## How this chapter was checked
 
@@ -468,8 +652,12 @@ flowchart TD
 - **Source read in full (9 Dec 2026):** SAP Help, *Supported Document Types (Basic UI and REST APIs)* (DX023): the standard types, the business-card notes, custom types, the GDPR note and the premium tip. Used in 3.2 and 3.4.
 - **Read in full, no teaching content:** SAP Help, *Concepts* (DX019) and *Supported Document Types* (DX022). Each only links to the two pages above.
 - **Also used:** SAP's *What's New* (DX011), two entries of 4 May 2026: the business-card schema moving to the REST API only (3.2) and callback hostnames without underscores (3.6).
+- **Source read in full (12 Dec 2026):** SAP Help, *Supported Document Types (Workspace and OData V4 APIs)* (DX024): the 35 standard types, the two feature exceptions and custom types. Used in 3.2.
+- **Sources read in full (12 Dec 2026):** SAP Help, the four *Supported File Types* pages (DX025 hub, DX026, DX027, DX028) and the three *Supported Languages* pages (DX029 hub, DX030, DX031). Used in 3.8. The two hub pages are not only links: their general rules are in 3.8.1 and 3.8.3.
+  - Read as page text from SAP Help's own page-content service, since the pages build themselves with script.
 - **Run:** the three snippets, Python 3.13. Output as shown. Edge checks: `confidence_range(0.505)` and `(0.7999)` gave yellow, `(0)` red, `(1)` green; `match_ids` for an unknown name gave `[]`.
-- **Not checked:** nothing called SAP, and no UI screen was seen. The workspace's own list of supported document types (DX024) is not read yet.
+- **Run (3.8):** `precheck` and `base_edition_method`, Python 3.13, output as shown. The file-type sets were counted against SAP's tables (23 + 11 types for the basic UI with embedded or premium, 42 for the workspace) and the language sets against the base table (69 rows, 68 for templates).
+- **Not checked:** nothing called SAP, and no UI screen was seen. No file was actually uploaded to test the file-name rule.
 
 ## Sources and further reading
 
@@ -478,6 +666,14 @@ flowchart TD
 - SAP Help, *Concepts (Workspace and ODATA V4 APIs with Embedded Edition and Premium Edition)*: https://help.sap.com/docs/document-ai/sap-document-ai/concepts-workspace-and-odata-v4-apis-with-embedded-edition-and-premium-edition (DX021)
 - SAP Help, *Supported Document Types*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-document-types (DX022)
 - SAP Help, *Supported Document Types (Basic UI and REST APIs with Base Edition, Embedded Edition and Premium Edition)*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-document-types-base-edition-and-premium-edition (DX023)
+- SAP Help, *Supported Document Types (Workspace and ODATA V4 APIs with Embedded Edition and Premium Edition)*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-document-types-embedded-edition-and-premium-edition (DX024)
+- SAP Help, *Supported File Types*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-file-types (DX025)
+- SAP Help, *Supported File Types (Basic UI and REST APIs with Base Edition)*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-file-types-base-edition (DX026)
+- SAP Help, *Supported File Types (Basic UI and REST APIs with Embedded Edition and Premium Edition)*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-file-types-premium-edition-f77d6baeb59d4875a1b7060345ad7dd0 (DX027)
+- SAP Help, *Supported File Types (Workspace and ODATA V4 APIs with Embedded Edition and Premium Edition)*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-file-types-premium-edition (DX028)
+- SAP Help, *Supported Languages*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-languages (DX029)
+- SAP Help, *Supported Languages (Basic UI and REST APIs with Base Edition)*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-languages-base-edition (DX030)
+- SAP Help, *Supported Languages (Basic UI and REST APIs and Workspace and ODATA V4 APIs with Embedded Edition and Premium Edition)*: https://help.sap.com/docs/document-ai/sap-document-ai/supported-languages-premium-edition (DX031)
 - SAP Help, *What's New for SAP Document AI*: https://help.sap.com/docs/document-ai/sap-document-ai/what-s-new-for-sap-document-ai (DX011, two 2026 entries)
 
 Previous: [Service plans and metering: plan names, metrics and SKUs](service-plans-and-metering.md) · Next: [Hands-on: Extract invoice data with SAP Document AI from Python](tutorial-document-ai-python.md)
