@@ -721,6 +721,60 @@ A second action, `createBadge`, is added the same way, with its own destination 
 
 ![Chat after Build solution for this project: skills activated, files written, step 1 bootstrapping the agent](../sap-joule/images/t27-22-085iap-solution-creation.png)
 
+### 3.3 Extend SAP's AP Invoice Agent
+
+*Same phases as 3.1; only what differs is here.*
+
+**Step 1: Getting started**
+
+1. On the **Agent Extension** tile, choose **Create**.
+2. In *Create Extension*, choose **Agent Extension**.
+   - The other types are *Agent Skill* and *Custom Data Fields*.
+3. **Name:** `AP Notification`
+   - **Intent Statement:**
+
+     ```text
+     Create an extension to the AP Invoice Agent. Add a post-hook n8n workflow.
+     For any invoice that cannot be matched: Create a SAP Task Center task.
+     Send a notification to the responsible AP team member via SAP Task Center.
+     ```
+
+![Create Agent Extension dialog: name AP Notification, the intent statement, Quick create unticked, then OK](../sap-joule/images/t28-03-joule-work-02.png)
+
+4. Choose **OK**. Your intent statement becomes the first prompt in the chat on the right.
+   - The tool finds the AP Invoice Agent by itself and starts creating the extension.
+
+**Steps 2 and 3: Intent and Requirement** run as in 3.1.
+
+**Step 4: Solution**
+
+1. Wait until the build finishes. The **Solution** tab shows the extension, built as a **post-hook n8n workflow**.
+
+![Solution tab: the n8n workflow diagram, and the chat's summary of the extension with its post-hook settings](../sap-joule/images/t28-08-solution-01.png)
+
+2. Open the n8n workflow's code if you want to (**Code** tab, under `workflows`).
+   - The post-hook extension is now complete.
+3. Open the **Design** tab and choose **Edit** under **Instructions and Context**.
+   - Here you add your own context, rules and guidance to the agent's prompt.
+
+![Design tab: AP Invoice Agent, Instructions and Context with Edit marked, Extensions (MCP Servers) and Hooks (1 hook)](../sap-joule/images/t28-10-solution-03.png)
+
+4. **Add an MCP server:** on the **Design** tab, under **Extensions → MCP Servers**, choose **Add Server**.
+
+![Design tab: MCP Servers (0 servers) with Add Server marked](../sap-joule/images/t28-12-solution-05.png)
+
+5. The *MCP Server Catalog* lists the available servers. On **Tax Validator MCP Server**, choose **View Details**.
+
+![MCP Server Catalog, SAP Catalog tab: Tax Validator MCP Server with View Details marked](../sap-joule/images/t28-13-solution-06.png)
+
+6. The details list its three tools and what they do: `validate-tax`, `lookup-tax-rate` and `compare-invoices`. Choose **Add MCP Server**.
+
+![Tax Validator MCP Server: three tools (validate-tax, lookup-tax-rate, compare-invoices), then Add MCP Server](../sap-joule/images/t28-14-solution-07.png)
+
+7. The extension now has all three parts: the instruction, the MCP server and the post-hook.
+
+- Which extension points exist depends on the agent; the dialog shows them for the agent you pick.
+
 ## 4. Joule for Consultants
 
 ### 4.1 What Joule for Consultants is
