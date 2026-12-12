@@ -13,3 +13,5 @@ Study notes as separate books. Each book is a folder under `books/` with its own
 * [SAP BTP](books/sap-btp/README.md)
 * [SAP AI](books/sap-ai/README.md)
 * [SAP Joule](books/sap-joule/README.md)
+
+Practice: [SAP BTP dummy interface](sap-btp-dummy/README.md), a clickable imitation of the BTP cockpit, AI Launchpad, AI Core, SAP Build, Work Zone and Joule screens ([open it](sap-btp-dummy/index.html)).
