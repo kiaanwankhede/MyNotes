@@ -229,6 +229,8 @@ Inside Joule Work, three levels share the work.
 
 ### 2.6 Action projects: the API layer
 
+- **Actions** are SAP Build's reusable API calls. SAP Build Process Automation uses them to reach SAP and non-SAP systems with GET, POST, PATCH and other calls.
+- A Joule skill in Joule Studio Classic can call the same published actions directly.
 - **Create:** Lobby → Connectors → Actions → *Create* → choose the API source:
   - an **OData destination**, to generate actions from the service
   - SAP Business Accelerator Hub, for SAP's standard APIs (for example SuccessFactors or S/4HANA)
@@ -238,6 +240,32 @@ Inside Joule Work, three levels share the work.
 - **Test** each action against a real destination on the *Test* tab.
 - **Release, then publish.** The status moves from *editable* to *released* to *published*. Only published actions appear in Joule Studio's *Browse All Actions*.
 - One action project uses **one destination**. It can hold many actions for that system: business partners, invoices and sales orders can share one S/4HANA project.
+
+**Step 1: Create the action project for business partners**
+
+1. Open the **SAP Build lobby.** In the left menu choose **Connectors → Actions**, then **Create**.
+
+![SAP Build lobby: Connectors > Actions selected, an empty list, and the Create button](../sap-joule/images/t22-01-actions-create.png)
+
+2. In *Choose an API Source*, open **Live API** and choose **OData Destinations**.
+3. In *Browse OData Destinations*, choose the **S4HANA_MOCK** tile.
+   - The next page lists every operation the service offers, grouped by entity.
+
+![The operations of S4HANA_MOCK (OData V2), grouped by entity, and the Next button](../sap-joule/images/t22-04-actions-browse-mock.png)
+
+4. Give the project a **name** and a **description**, then choose **Create**.
+5. Select these two operations, then choose **Add**:
+
+![Add Actions: filtered to GET, the two business partner operations ticked (2 of 20 allowed), then Add](../sap-joule/images/t22-06-actions-mock-select.png)
+
+6. Select the action **Retrieves business partner data by using business partner number**.
+7. Open the **Output** tab. Under *Body*, remove every field except `BusinessPartner`, `FirstName` and `LastName`.
+8. Open the **Test** tab.
+
+![Test tab: destination S4HANA_MOCK, BusinessPartner 1003764, and the Test button](../sap-joule/images/t22-09-actions-mock-test.png)
+
+9. Choose **Release** and confirm with **Release** in the dialog.
+10. Choose **Publish** and confirm with **Publish**. Only published projects can be found from Joule Studio.
 
 **SAP standard API: SuccessFactors User Management**
 
