@@ -318,7 +318,91 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 - Add each call to the **success path** (the 2XX branch) of the previous call. The error branch (4XX) carries only the error payload.
 - **Limits for action tasks** (time and size): A large unfiltered result can hit these limits. Filter at the API, for example with `$top` and `$filter` on OData.
 
-### 2.8 Building an agent
+### 2.8 Create and deploy a Joule skill
+
+**Step 1: Create the project and the skill**
+
+![Project overview with no artifacts yet; the Create menu open, with Joule Skill marked](../sap-joule/images/t23-04-create-skill.png)
+
+1. Enter the skill name `CreateBadge` and the same description, then choose **Create**.
+   - **The description matters most.** Joule reads it to decide which skill fits the user's request.
+2. You get a **Trigger** ("When a scenario is called") and an **End**.
+
+**Step 2: Define the inputs and outputs**
+
+1. **Trigger:** switch off **Allow Joule to generate a response.**
+   - *Allow skill to be started directly by a user* stays on, as in SAP's screenshot.
+2. **Add Input**
+
+![Configure Skill Inputs: EmployeeID (required), Status and CommunityID, then Apply](../sap-joule/images/t23-09-inputs-configure.png)
+
+3. **Add Output**
+
+![Configure Skill Outputs: Badge (Number), Employee ID and Employee Name (String), all required, then Apply](../sap-joule/images/t23-10-outputs-configure.png)
+
+**Step 3: Add the first action (look up the employee)**
+
+1. Choose the **+** between *Trigger* and *End*, then **Call Action**.
+
+![Choose what happens next: Run Process, Call Action (marked), Run Automation, Send Message, Launch Joule Skill, Check Condition](../sap-joule/images/t23-13-firstaction1.png)
+
+![The Action panel: Browse All Actions marked, Browse All RFC Actions below, and no actions added yet](../sap-joule/images/t23-14-firstaction2.png)
+
+![Browse library: the published actions from both projects; the single-partner GET action marked](../sap-joule/images/t23-15-firstaction3.png)
+
+2. Open **Destination Variable** and choose **+ Create Destination Variable**.
+   - The variable is only a placeholder. You pick the real destination when you test or deploy.
+3. Open the **Inputs** tab and click the `BusinessPartner` field. In the *Skill Content* pane, under *Skill Inputs*, choose **EmployeeID**.
+
+![Inputs tab: BusinessPartner mapped to EmployeeID, picked from Skill Inputs in the Skill Content pane](../sap-joule/images/t23-19-firstaction7.png)
+
+4. Open the **Outputs** tab and expand the tree: `result → A_BusinessPartnerType` with `BusinessPartner`, `FirstName`, `LastName`.
+
+![Outputs tab of the first action: result > A_BusinessPartnerType with the three fields; close, then Save](../sap-joule/images/t23-20-firstaction8.png)
+
+A second action, `createBadge`, is added the same way, with its own destination variable `Badge_Service`.
+
+**Step 4: Add the message card**
+
+1. **Send Message.**
+
+![Choose what happens next after createBadge, with Send Message marked](../sap-joule/images/t23-28-sendmessage.png)
+
+2. **Open Message Editor.**
+
+![Send Message step selected in the flow; its side panel with the Open Message Editor button](../sap-joule/images/t23-29-sendmessage-2.png)
+
+![Finished message: title, text with the two mapped values, Add People illustration, and a Go to Badge System button in the preview](../sap-joule/images/t23-32-message-finished.png)
+
+**Step 5: Map the outputs at End**
+
+1. Click **End**. For each skill output, click the field and pick the value from the `createBadge` result.
+
+**Step 6: Release and deploy**
+
+1. Choose **Release** at the top, then **Release** in the dialog.
+
+![Release Project dialog over the skill: version 1.0.0 and the Release button](../sap-joule/images/t23-34-project-release.png)
+
+2. Choose **Deploy**, select your environment, and choose **Deploy**.
+
+![Released project: Deploy, then Choose an Environment with tutorial selected (Joule Digital Assistant: Standalone)](../sap-joule/images/t23-36-project-deploy-environment.png)
+
+3. Choose the real destination for each variable, then **Deploy**.
+
+![Define Variables: a real destination chosen for Badge_Service and for S4HANA_MOCK, then Deploy](../sap-joule/images/t23-37-project-deploy-variables.png)
+
+4. The project now shows **Deployed** and **Active**.
+
+![Project overview: version 1.0.0 Deployed and Active, with the CreateBadge skill listed](../sap-joule/images/t23-38-project-deployed.png)
+
+**Step 7: Test in the standalone assistant**
+
+1. **Control Tower → Environments**, then your environment's **Joule** tab. Choose **Launch**.
+
+![The environment's Joule tab now lists CreateBadge 1.0.0; the Launch button is marked](../sap-joule/images/t23-39-assistant-launch.png)
+
+### 2.9 Building an agent
 
 1. **Create → Joule Agent:** name, identifier and description. The hint asks you to describe what the agent can do, its goals and its tasks, with key words.
 
@@ -375,7 +459,7 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 
 ![Add Tool → Documents on the agent sf agent: Description (required) and Document Analysis (required, Select an option), with "Document analyses are maintained in the control tower. Learn More"; the Add Tool menu offers Calculator, Documents, Joule Skill and Joule Agent](../sap-joule/images/studio-documents-tool.png)
 
-### 2.9 Skill or agent? Orchestration and MCP
+### 2.10 Skill or agent? Orchestration and MCP
 
 **Orchestration lives in the instructions**
 - Classic is no-code, so the instructions are your program. Write the order in plain words: *Always call "Greet User" before "Get Order Details"*.
@@ -388,7 +472,7 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 - The course recommends MCP as the better practice for related API sets; skills came first in Joule Studio, MCP support later.
 - The difference shows on big APIs. Creating a SuccessFactors user as a skill took one input and one hand mapping per field (2.7). An MCP server hands the agent the tool's schema, and the agent fills the fields itself.
 
-### 2.10 Testing
+### 2.11 Testing
 
 - **Test** asks for an environment (normally your private one) and a real destination for each destination variable.
 - It deploys a test package to that environment only. Your company's main Joule does not see it.
@@ -401,7 +485,7 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
 - **Plan a UAT (trainer):** while developing you phrase requests with the same words you put in the names and descriptions, so routing looks perfect. Four or five real users will phrase things differently; their failed requests tell you which names and descriptions to reword.
 - **Fixing routing after go-live (trainer, Lecture 17):** ask the user for a screenshot of how they phrased it, and add those phrasings to the agent's instructions (*if the user asks like this, do this*). A skill has only its name and description to tune; an agent also takes example requests.
 
-### 2.11 Release and deploy
+### 2.12 Release and deploy
 
 1. **Release** a version of the project. Check first: a project without triggerable skills, or with blank input or output names, can be released but fails at deployment.
 
@@ -427,7 +511,7 @@ Find the API and a working request body on SAP Business Accelerator Hub first, t
    - **Standalone:** the environment's Joule tab → select the project → **Launch** opens the sandbox Joule. If a skill and an agent both match, Joule asks which to use; the fix is in 2.7.
    - **Shared:** any Joule surface, for example the Joule button on a SAP Build Work Zone site.
 
-### 2.12 Dev, test and production
+### 2.13 Dev, test and production
 
 - **One Joule Studio, several environments.** For example, one shared with test users and one with all users. Each deploy picks that stage's destinations, such as a quality or a production S/4HANA.
 - **Separate subaccounts** mean separate Joule Studios: export the project and import it into the next one (below). Less common, because environments already separate the stages.
