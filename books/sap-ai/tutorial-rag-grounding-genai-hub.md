@@ -348,7 +348,7 @@ SAP Help lists these orchestration modules. Each module's output is the next one
 - **Documents, not databases (course).** Grounding fits policies, process guides and manuals. Large structured history, such as 30 years of supplier data, reaches Joule as a data product in SAP Business Data Cloud, not through RAG.
 - **Live data needs APIs, not grounding (Lecture 16).** Reach the system through a Joule skill or an MCP tool.
   - The new Joule Studio generates MCP tools from APIs ([SAP Joule chapter 4](../sap-joule/joule-studio-intent-based.md)). In Classic, you deploy an MCP server yourself, for example as a Cloud Foundry app, and reach it through a destination (trainer).
-  - SAP Integration Suite can turn an existing API into an **MCP Server** artifact that runs on an Integration Cell runtime, on the Enhanced, Premium and Trial plans only (SAP tutorial, *Create an MCP Server for Enterprise AI Agents*).
+  - SAP Integration Suite can turn an existing API into an **MCP Server** artifact that runs on an Integration Cell runtime, on the Enhanced, Premium and Trial plans only (SAP tutorial, *Create an MCP Server for Enterprise AI Agents*). The class walk-through is in [SAP Joule 4.13a](../sap-joule/joule-studio-intent-based.md).
 
 **Code or the grounding service? (Lecture 17, trainer)**
 
