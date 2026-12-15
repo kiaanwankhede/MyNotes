@@ -382,6 +382,8 @@ for days, place in [(5, "Delhi"), (3, "Goa")]:
 | AI Launchpad (standard plan) | A fixed monthly price per subaccount, however much you use it. The free plan ended on 22 May 2026; a 30-day trial is available |
 
 - **Practising on a free trial:** AI Core's trial may not include the generative AI hub (extended plan), so you may not be able to repeat every step here.
+- **How the two meters differ (trainer, Lecture 19):** generative AI is metered in tokens, converted to capacity units; SAP's rate table quotes blocks of **1,000 tokens**, so its figures look tiny next to providers' per-million prices. **Custom AI** (classic ML, and open-weight models served with Ollama, [chapter 17](tutorial-ai-core-custom-llm.md)) is metered by **resource plan**: node hours of compute, gigabyte hours of storage and a tenant baseline. A deployed model costs while it idles, which no token meter does, so the trainer advises against serving open-weight models on AI Core without a cost comparison.
+  - SAP's rates sit above the providers' list prices; the exact figures are in the KBA linked from the metering page. Customers pay for the compliance wrapper (GDPR, SOC, HIPAA, a chosen region) rather than build it themselves (trainer).
 - **Orchestration** has its own pricing note, SAP Note 3505347, named in SAP's AIG02 exercises next to SAP Note 3437766 (not opened here). Weigh a stronger model's cost against what its better answers are worth.
 
 > [!IMPORTANT]
@@ -523,6 +525,7 @@ Quota Management   = rate limit per scope + model, approved, enforced
 
 ## How this chapter was checked
 
+- **Lecture 19 recording (BT204, 12 Dec 2026):** captions 2:48 to 3:04 read in full: the two meters and the open-weight cost warning (3.12). No frames. Checked on 14 Dec 2026: SAP Help *Metering and Pricing for Generative AI* (tokens to capacity units, rates per 1,000 tokens) and *Metering and Pricing for Custom AI* (node hour, gigabyte hour, tenant hour).
 - **Course:** Lecture 13 recording read in full from its captions (3 h 22 min), including the Q&A. The trainer's live demos of AI Launchpad are described in my words; model counts are as shown in class.
 - **Screenshots and click steps (29 Nov 2026), at your request:** 21 frames from the Lecture 13 recording at 1080p, cropped to the app screen, give 20 pictures. The trainer's avatar, connection names, the XSUAA URL and the tenant, deployment and template IDs are pixelated; the BTP picture joins two frames and leaves out the account names.
   - Frames: 25:27 and 25:40 (3.1); 52:13 and 52:39 (3.2); 57:27 and 59:54 (3.3); 1:00:55, 1:17:07 and 1:51:32 (3.5); 1:49:08 and 1:53:45 (3.6); 2:06:40, 2:07:06 and 2:27:10 (3.7); 2:11:45, 2:16:30, 2:17:12 and 2:29:06 (3.8); 2:31:40 (3.9); 2:39:45 and 2:40:14 (3.10)
@@ -557,6 +560,8 @@ Quota Management   = rate limit per scope + model, approved, enforced
 - SAP Help, What's New for SAP AI Launchpad (prompt optimisation, prompt storage, service plans): https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/whats-new-for-sap-ai-launchpad
 - SAP Help, SAP AI Core Service Plans: https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/service-plans
 - SAP Help, Metering and Pricing for Generative AI: https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/metering-and-pricing-for-generative-ai
+- SAP Help, Metering and Pricing for SAP AI Core (generative AI and custom AI): https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/metering-and-pricing-for-sap-ai-core
+- Mentors Pool course, Lecture 19 recording (BT204): the two meters
 - SAP Note 3437766 (models, token rates, rate limits, retirement dates)
 - SAP Help, Create a Prompt Template (Declarative): https://help.sap.com/docs/sap-ai-core/generative-ai/create-prompt-template-declarative
 - SAP Learning, AIG02 *Solving Your Business Problems Using Prompts and LLMs in SAP Generative AI Hub*, exercises and solutions (course version 11), from the course Drive (BT085). Summarised in my own words; nothing reproduced.

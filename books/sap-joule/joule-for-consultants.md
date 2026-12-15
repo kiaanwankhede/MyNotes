@@ -42,6 +42,20 @@
 
 ![Prompt Library, "Discover new prompts by role and area": the filters Role, Area and Phase, the tabs All, Favorites and SAP, and SAP prompt cards such as S/4HANA Legacy System Integration Strategy, CTMS Content Reference Import Limitation Solution, Business Process Automation Best Practices and Cloud Platform Integration Architecture Design, two of them marked with a red heart](images/j4c-prompt-library.png)
 
+**The two libraries in use (Lecture 19, trainer)**
+- **Prompt Library:** each card pairs a *less effective* prompt with a better one. "How can I make OTC better?" could mean a hundred things; "What are the best practices for optimising SAP order to cash…" works. Say an acronym in full once (OTC, BDC, SAC), then the short form is safe. **Try in Joule** opens a chat with the prompt already sent.
+
+![Prompt Library with the Order-to-Cash Process Optimization card marked as a favourite among SAP prompts on integration, process automation and Cloud ALM migration; filters for Role, Area and Phase at the top](images/j4c-prompt-library-otc.png)
+
+- **Expert Library:** SAP's experts are long custom instructions, such as the *Transportation Management Expert* (physical freight, not SAP transports) with its product scope, acronyms and goal. **Add to My Experts** copies one into your workspace, up to **25**; it shows *Processing*, then *Ready*.
+
+![The Expert Library entry Transportation Management Expert: description SAP Cargo Consultant, tags Design / Build / Run, and a custom instruction listing SAP TM scope from freight orders to dangerous goods, with the Add to My Experts button](images/j4c-expert-library-tm.png)
+
+- **Train Joule failed in class:** the button is meant to open a chat with the expert selected, but Joule answered as if a technical identifier had been pasted. **Workaround:** start a new chat and paste the expert's custom instruction as your first message; everything after it follows those rules.
+- **Meta-prompting:** ask any chat model to write the J4C prompt for you ("I want to ask SAP Joule for Consultants about SAP Activate as a project manager; give me a prompt"). The structured prompt returned a full guide with phases and pictures; the plain question didn't.
+
+![Expert Workspace with the trainer's own Activate Project Management Expert open: name, description, tags Design / Build and the start of its custom instruction, with Train in Joule, Share Expert and Export Expert above; My Experts shows 6 of 25](images/j4c-expert-train-joule.png)
+
 4. **Joule** (the diamond icon): the chat. Type the question in *Message Joule…* and send it. The class's two prompts and their answers are in 1.3.
 
 ![The Joule chat page of the console: "Let's make tomorrow easier.", the Message Joule… box, and the footer "Joule uses AI. Verify results."](images/j4c-chat-start.png)
@@ -416,6 +430,8 @@ print(f"busy month: {busy:,.0f} AI units = EUR {busy * EUR_PER_UNIT:,.0f}")
   - **Review screenshot (29 Nov 2026):** 2:49:10, the free Joule on SAP Business Accelerator Hub (1.7), cropped to the Joule panel; nothing in it needed pixelating.
   - Not reproduced: SAP's provisioning slide (marked "All rights reserved") and the Discovery Center mission pages. 1.5 covers the same steps from SAP Help.
   - **Review (8 Dec 2026), at your request:** the captions re-read in full against 1.1 to 1.7. Added the trainer's reason for no open web search and the not-an-agent answer (1.4), the group-name advice (1.5) and two pricing points, the overage ceiling and the negotiable unit price (1.6). The frames were already at 1080p; none recaptured.
+- **Lecture 19 recording (BT204, 12 Dec 2026):** captions 0:01 to 0:11 read in full: the two libraries, the Train Joule failure and meta-prompting (1.1).
+  - 3 frames at 1080p: 3:40, 5:40 and 7:30 (1.1), cropped to the console; the tenant URL and the participant panel are outside the crop. The expert shown at 7:30 is the trainer's own text.
 - **Course Drive (read in full):**
   - *J4C Hands On* (Google Doc, and the PDF it was made from)
   - *Joule for Consultant.pptx* (10 slides, pictures included)
@@ -431,6 +447,7 @@ print(f"busy month: {busy:,.0f} AI units = EUR {busy * EUR_PER_UNIT:,.0f}")
 ## Sources and further reading
 
 - Mentors Pool course, Lecture 7 recording (BT018); course Drive: *j4c* folder (BT055) and *J4C Hands On* (BT069)
+- Mentors Pool course, Lecture 19 recording (BT204): the Prompt Library and Expert Library in use
 - SAP, *SAP Joule for Consultants* (product page and FAQ): https://www.sap.com/products/artificial-intelligence/sap-consulting-capability.html
 - SAP Help, *Onboarding Guide for SAP Joule for Consultants*: https://help.sap.com/docs/joule/serviceguide/provisioning-sap-joule-for-consultants
 - SAP Help, *Web Search Settings*: https://help.sap.com/docs/joule/serviceguide/web-search-settings

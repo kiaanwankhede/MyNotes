@@ -39,6 +39,7 @@
 - This is the **experience layer** from the AI North Star (SAP AI chapter 1). When SAP says "Joule" in its architecture, it means Joule Work.
 - People say "Joule Work" for the web app, and "Joule Desktop" or "Joule Mobile" for the other two.
 - SAP's pricing page names three ways of working in it: **Conversations** for answers, **Skills** for workflow automation and **Spaces** for visual dashboards.
+- **Screen context is the difference (trainer, Lecture 19):** embedded Joule knows the screen you are on, so "what does this depreciation key mean?" works. Joule Work has no screen; everything, including follow-up questions about missing details, happens in the conversation. It suits people who already know the screens well enough to work without them, so the two don't replace each other.
 - Will it replace SAP GUI and Fiori? SAP's stated plan, as reported in the course: both stay, and Joule Work becomes the first choice over time.
 - **The same answer for SAP Build (trainer):** Joule Work's Spaces overlap with SAP Build Work Zone, and its n8n workflows with SAP Build Process Automation, yet SAP says the Build products stay. A master-data clerk who keys in ten materials in five minutes will not switch to a chat that takes three minutes per material.
 
@@ -498,6 +499,7 @@ advanced: 1,500 AI units = EUR 10,500 per month
 ## How this chapter was checked
 
 - **Lecture 7 recording (review, 8 Dec 2026):** captions 2:50 to 2:52 (the Joule naming history, a class question) read in full; source of the trainer bullet in 2.1.
+- **Lecture 19 recording (BT204, 12 Dec 2026):** captions 0:17 to 0:20 read in full: embedded Joule versus Joule Work (2.2). No frames.
 - **Lecture 9 recording:** captions 0:00 to 1:20 (the Joule family, the levels, progressive disclosure, the Copilot integration, the Joule core service) read in full.
   - **Review (8 Dec 2026), at your request:** the whole recording re-read against this chapter. Added the trainer's answers on SAP Build products next to Joule Work (2.2), what an agent does itself, and app changes (2.3). The Discovery Center frame is already at 1,300 wide.
 - **Screenshot (29 Nov 2026):** the Discovery Center frame at 14:12 of the Lecture 9 recording (2.5).
@@ -521,6 +523,7 @@ advanced: 1,500 AI units = EUR 10,500 per month
 ## Sources and further reading
 
 - Mentors Pool course, Lecture 9 recording (BT020); course Drive: *Decoding_All_Things_Joule.pdf* (BT064)
+- Mentors Pool course, Lecture 19 recording (BT204): screen context
 - SAP, *SAP AI commercial model and pricing*: https://www.sap.com/products/artificial-intelligence/pricing.html
 - SAP, *Joule Base*: https://www.sap.com/products/artificial-intelligence/joule-base.html
 - SAP, *SAP Joule for Developers*: https://www.sap.com/products/artificial-intelligence/joule-for-developers.html

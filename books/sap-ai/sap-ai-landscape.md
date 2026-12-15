@@ -194,6 +194,7 @@ flowchart TB
 
 - **The model stores nothing.** Keep the table in your database (HANA or any other), send the rows with each request, and write the predictions back. Otherwise you predict, and pay, again next time.
 - **Background** (the Prior Labs acquisition, the RPT-1 evaluation paper, and a decision-model benchmark against RPT-1.6): *Appendix A5*.
+- **Predicting from your own history (trainer, Lecture 19):** with Business Data Cloud, share a data product with **Databricks**, train there (its Genie assistant writes and deploys the ML code) and return the result as an enriched data product; cheaper than training on AI Core ([chapter 3.12](sap-ai-core-launchpad.md)). The no-training alternative is RPT-1 or TabPFN above. Databricks renamed Delta Sharing **OpenSharing** in June 2026; one protocol now shares data, models and skills.
 
 ## 1.5 AI applications, autonomous agents and grounding
 
@@ -693,6 +694,7 @@ print(prompt.splitlines()[1])
 
 ## How this chapter was checked
 
+- **Lecture 19 recording (BT204, 12 Dec 2026):** captions 3:04 to 3:09 read in full: Databricks via Business Data Cloud for historical predictions (1.4). No frames. Checked on 14 Dec 2026: Databricks' OpenSharing announcement (10 Jun 2026).
 - **Lecture 6 recording:** captions 0:00 to 2:59:39 read in full (no break).
   - **Review (8 Dec 2026), at your request:** re-read in full against this chapter. Added the trainer's remarks: who can license the Autonomous Suite (1.1), why SAP ships slower than community tools (1.1a), the adoption cliff (1.3, moved out of Added by Claude), what agents can automate in S/4HANA (1.6), and the on-premise Joule limit as a commercial lever (1.7). No frames: the recording has no product demo. Course logistics, the certification talk, career and market chatter stay out, by your decisions.
 - **Read in full on 20 Nov 2026:**
@@ -731,6 +733,8 @@ print(prompt.splitlines()[1])
 ## Sources and further reading
 
 - Mentors Pool course, Lecture 6 recording, *SAP AI training: course content and Q&A* (BT017)
+- Mentors Pool course, Lecture 19 recording (BT204): predicting from historical data
+- Databricks, *Databricks Announces OpenSharing* (10 Jun 2026): https://www.databricks.com/company/newsroom/press-releases/databricks-announces-opensharing
 - SAP, *SAP Business AI Platform* product page: https://www.sap.com/products/ai-platform.html
 - SAP user groups, *Welcome to the Autonomous Enterprise* (public slides): https://assets.dm.ux.sap.com/sap-user-groups/pdfs/260605_01_pellegrini_antonomous_enterprise.pdf
 - SAP News, *SAP Unveils the Autonomous Enterprise* (May 2026): https://news.sap.com/?p=242256

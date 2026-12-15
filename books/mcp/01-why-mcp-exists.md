@@ -277,6 +277,7 @@ Not in the course material. Established practice, but check current docs. Items 
 - Live-Class-2026, `classes_transcription_summary/16 - 23 Aug - MCP Introduction.md`
 - Live-Class-2026, `Weekend 09 - 22-23 Aug/23rd Aug - MCP/Complete MCP/Why MCP Had to Exist.txt` (the questions and answers) and the whiteboard `Complete-MCP.pdf`
 - Section 1.9 is added by Claude and is not from these sources
+- Recommended in the SAP course (Lecture 19, BT204): DeepLearning.AI, *MCP: Build Rich-Context AI Apps with Anthropic*, a free short course of about two hours by Elie Schoppik of Anthropic: https://www.deeplearning.ai/short-courses/mcp-build-rich-context-ai-apps-with-anthropic/
 - [IT Brief: Linux Foundation unveils Agentic AI standards group](https://itbrief.co.uk/story/linux-foundation-unveils-agentic-ai-standards-group) (18 December 2025), read in full for the 2026 review
 - Class 16 recording transcript (23 Aug 2026), uploaded by you; teaching part up to the break (00:08–01:31), for the figures as said in class and the two demos
 - ChatGPT's early growth (1.1): [Fortune, 2 Feb 2023](https://fortune.com/2023/02/02/chatgpt-fastest-growing-app-in-history-could-revolutionize-trading/) and [TechSpot](https://www.techspot.com/news/97486-chatgpt-adds-100-million-users-two-months-making.html), web-checked 2026-11-15

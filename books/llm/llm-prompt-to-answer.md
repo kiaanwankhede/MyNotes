@@ -326,6 +326,8 @@ print(f"10,000 calls/day: ${per_call * 10_000:,.2f} per day")
   - For automatic invoice approval, pay for the better model: one wrong approval can cost far more.
   - For an internal FAQ bot, the cheaper model may be fine.
 
+- **Open-weight models (trainer, Lecture 19):** Hugging Face hosts free-to-use models from Google, OpenAI and many Chinese labs. Run one locally with **Ollama** (command line) or **LM Studio** (a desktop UI): no token cost and nothing leaves your machine, but you need a strong GPU and it is slower. The trainer's pattern: a frontier model writes the plan and specification, then a local Qwen 27B writes the code step by step; asked to code on its own, the small model gets lost.
+
 **Snapshot: the top of the llm-stats.com leaderboard on 20 Nov 2026**
 
 | Vendor | Models near the top |
@@ -470,6 +472,7 @@ choose       context window · speed · cost · risk; pin the version; test on y
 
 - **Lecture 7 recording:** captions 0:38 to 1:07 (transformers, tokens, embeddings, attention, sampling, the loop, pricing) and 2:31 to 2:38 (choosing a model) read in full.
 - **Lecture 14 recording (28 Nov 2026):** the temperature guidance at the end of 3.7 (a value from the business case; AI Launchpad's 0 to 1 slider).
+- **Lecture 19 recording (BT204, 12 Dec 2026):** captions 2:51 to 2:58 read in full: open-weight models, Ollama and LM Studio (3.11). No frames.
 - **Course Drive (read in full):** the deck *From Prompt to Answer* (14 slides).
   - Its "GPT-4 scale" figures (96 layers, 12,288 dimensions, 175B parameters) are GPT-3's published sizes; GPT-4's size is not public.
   - Its token IDs are GPT-2's. This chapter uses GPT-2 small, as shown in Transformer Explainer, as the checked example.
@@ -493,6 +496,7 @@ choose       context window · speed · cost · risk; pin the version; test on y
 ## Sources and further reading
 
 - Mentors Pool course, Lecture 14 recording (temperature by business case), master row BT186
+- Mentors Pool course, Lecture 19 recording (BT204): open-weight models
 - Mentors Pool course, Lecture 7 recording (BT018); course Drive: *From Prompt to Answer* deck (BT051) and *Live Demo Websites AI* (BT060)
 - Vaswani et al., *Attention Is All You Need* (2017): https://arxiv.org/abs/1706.03762
 - Georgia Tech Polo Club, *Transformer Explainer*: https://poloclub.github.io/transformer-explainer/

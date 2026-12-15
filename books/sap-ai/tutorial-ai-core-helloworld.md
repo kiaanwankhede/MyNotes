@@ -261,6 +261,27 @@ Most common errors likely to occur are:
 
 Please refer the [Troubleshooting guide](https://help.sap.com/docs/AI_CORE/2d6c5984063c40a59eda62f4a9135bee/7f1e35be58fb4f909e43d44d994ab77d.html?locale=en-US) if encounter them.
 
+### 28.5.3a As in class (Lecture 19)
+
+*The trainer ran 28.1 to 28.5 live on 12 Dec 2026; the sync never completed that evening.*
+
+1. **The repository:** a private repo with one folder, `LearningScenarios`, holding the workflow YAML. Any name works; keep it private as the tutorial says.
+
+![The trainer's private GitHub repository aicore-pipelines: one branch, the folder LearningScenarios and a README reading "Storing AI Pipelines for SAP AI Core"; the user name is pixelated](images/aicore-github-repo-pipelines.png)
+
+2. **The token:** a **fine-grained** personal access token was rejected by *Git Repositories → Add*; a **classic** token with *repo* scope went to *Onboarding in process* and then completed. SAP Help names no token type, so take the class as the current state.
+3. **The URL:** the repository page URL with or without `.git` both passed the form.
+4. **The application:** name it, pick the repository, and give the **folder** as the path (`LearningScenarios`, not the YAML file: every YAML in that folder is read). **Revision** `HEAD` means the latest commit, so a push to GitHub shows up in AI Core by itself; a commit ID pins one version until you edit it.
+
+![The Create Application dialog in SAP AI Launchpad: Application Name ram-demo, the Repository picked from a list, Path in Repository LearningScenarios and an empty Revision field; the other applications in the tenant are pixelated](images/launchpad-create-application.png)
+
+5. **What a sync should show:** the application's details list the workflow template from the YAML (`first-pipeline`), and *Scenarios* gains the one from the YAML (`Tutorial`, "Introduction to AI Core") with its executable. In class the application stayed *Out of sync* through five retries and a 409, a new token and a new application changed nothing, and the scenarios list showed the day's attempts with 0 executables. The trainer put it down to the SAP side; earlier batches had run the same steps.
+
+![The Scenarios list in SAP AI Launchpad: today's attempts, including Tutorial, with 0 executables and 0 versions, below older working scenarios such as learning (14 executables) and learning-code (6); learners' scenario names are pixelated](images/launchpad-scenarios-no-executables.png)
+
+- **What the pieces are for (trainer):** GitHub holds the code and the YAML that says what to run; the Docker image is the exact runtime with every dependency, so "works on my machine" ends; the application is the sync point between the two and AI Core; a scenario groups executables, a configuration binds one to parameters, an execution runs it.
+- **Trial accounts:** classic ML needs no extended plan, so this chapter works on a BTP trial when the trial is available (trainer).
+
 ### 28.5.4 Check your scenario
 
 Click **ML Operation** > **Scenario** to find a scenario named `Tutorial`. Scenarios are automatically created from the details specified in your executables in your GitHub.
@@ -588,6 +609,19 @@ for log in response.data.result:
 ![image](images/ai-core-helloworld/img2/aics/final.png)
 
 >Note  Although the configuration binds using the ID, not the version of the executable, checking the version is a quick way to check if the most recent version is synced or not.
+
+## How this chapter was checked
+
+- SAP's tutorial text and images, as converted for this book.
+- **Lecture 19 recording (BT204, 12 Dec 2026):** captions 1:56 to 2:40 read in full: the GitHub and application steps run live, the failed sync and the trainer's explanations (28.5.3a).
+  - 3 frames at 1080p: 2:16:10, 2:21:50 and 2:26:40 (28.5.3a), cropped to the app. Pixelated: the trainer's GitHub user name, the repository ID, other learners' application and scenario names. Not reproduced: the personal access token screens and SAP's tutorial pages shown in class.
+  - Checked on 14 Dec 2026: SAP Help *Add a Git Repository* (AI Launchpad) names no token type.
+
+## Sources
+
+- SAP Developer Center, *Quick Start for Your First AI Project Using SAP AI Core*: https://developers.sap.com/tutorials/ai-core-helloworld.html
+- Mentors Pool course, Lecture 19 recording (BT204)
+- SAP Help, *Add a Git Repository* (SAP AI Launchpad): https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad-user-guide/add-git-repository
 
 ---
 

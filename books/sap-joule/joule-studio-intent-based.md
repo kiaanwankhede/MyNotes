@@ -33,6 +33,7 @@
   - The new Joule Work and Joule Studio follow an *SAP-managed* model: you provision through SAP for Me, and SAP runs the platform side.
   - Connections to your systems are **formations** you create in SAP for Me; SAP wires the destinations behind them, so a generated workflow reaches the real S/4HANA without the setup Classic needed (trainer, Lecture 18).
   - That is the course's description; SAP was still moving customers over in Nov 2026.
+  - **Two Joules per customer (trainer, Lecture 19):** a *preview* tenant for development and test and a *productive* one. Systems a formation can't hold go through SAP Integration Suite and its MCP gateway. The trainer's reading of SAP's motive: customer-managed setups generated more support tickets than revenue.
 - **It is still pre-release.** SAP's own tutorials say so: features, screens and terms may change. Date what you learn.
 - The **C_JSD** certification tests this new Studio, not the classic one.
 - SAP calls it its unified, AI-first development environment for agents, applications and workflows, grounded in your enterprise data, processes and architecture (SAP Learning).
@@ -300,6 +301,7 @@ GAP       Draft a status email to the customer
 - **Example from the course demo:** a guideline says not to call an API directly but through an MCP server.
   - So when the intent named two standard APIs, the solution generated two custom MCP servers around them, and the agent used those.
 - **No classic skills.** The new Studio does not build classic Joule skills (chapter 3). Tools reach the agent as MCP servers.
+  - It can generate **agentic skills** in Anthropic's skill format (a folder with a `SKILL.md`) when you ask for one; a different thing from the classic API wrapper that shared the name (trainer, Lecture 19).
 - **Contrast with Classic:** there you build an MCP server outside Joule Studio, deploy it (for example to Cloud Foundry), and attach it to the agent (chapter 3, 3.6).
 
 ## 4.7 Creating an agent: what is generated
@@ -843,6 +845,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 
 ## How this chapter was checked
 
+- **Lecture 19 recording (BT204, 12 Dec 2026):** captions 3:14 to 3:20 read in full: SAP-managed Joule, the two tenants, agentic skills (4.1, 4.6). No frames.
 - **Lecture 10 recordings:**
   - Part B (BT022) read in full: the certification, the live build of an agent and an extension in the new Joule Studio, and questions
   - Part A (BT021) read in full; it ends when the hands-on exercise began, which was not recorded
@@ -879,6 +882,7 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 ## Sources and further reading
 
 - Mentors Pool course, Lecture 10 Part A (BT021) and Part B (BT022) recordings
+- Mentors Pool course, Lecture 19 recording (BT204): SAP-managed Joule and agentic skills
 - SAP Developer Center, *Use Joule Studio to Create an HR Onboarding Assistant*: https://developers.sap.com/tutorials/joule-studio-hr-onboarding-assistant.html
 - SAP Developer Center, *Use Joule Studio to Extend the AP Invoice Agent using Agent Extensions*: https://developers.sap.com/tutorials/joule-studio-agent-extension.html
 - SAP Developer Center, tutorial navigator (search "Joule"): https://developers.sap.com/tutorial-navigator.html
