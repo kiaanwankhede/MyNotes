@@ -392,7 +392,6 @@ cf restage testApp
 
 ![Global account Users: Create User dialog with user name, Identity Provider "Default identity provider", and e-mail; other users' emails pixelated](../sap-btp/images/sec-ga-create-user.png)
 
-- **Default identity provider** means SAP's own user store behind sap.com. Every new global account and subaccount trusts it out of the box.
 - So the person must have an sap.com account **with the same email** before they can log in.
 - Creating the user only lets them in. Until you assign a role collection, they see empty or greyed-out pages.
 
