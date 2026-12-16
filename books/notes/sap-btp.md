@@ -80,12 +80,21 @@
 - An **extension** adds what a standard product lacks, for example a custom step in SuccessFactors or S/4HANA.
 - You can also build a **standalone app** on BTP, such as a customer portal or a leave-management app.
 
-### 3.2 The Discovery Center
+### 3.2 Discovery Center: the catalogue of every BTP service
 
 - SAP's **Discovery Center** lists every BTP service.
 - On 19 Nov 2026 it showed **84 platform services** in five solution areas.
+- Tile labels: **Free Tier** (a free plan exists inside a paid account), **Always Free** (never charged), **Beta** (not yet generally available).
 
 ![SAP Discovery Center service catalogue: 84 platform services, filters for solution area, commercial model, provider and region, and Free Tier and Always Free badges on the service tiles](../sap-btp/images/discovery-center-catalog.png)
+
+**Anatomy of a service page**
+- Open any service tile and you get the same tabs.
+- **Overview:** features, demo videos, and a Resources panel. Then **Pricing**, **Related Missions**, **Roadmap** and **Customer Stories**.
+
+![Discovery Center page for SAP Integration Suite, advanced event mesh: tabs Overview, Pricing, Related Missions, Roadmap and Customer Stories, with a Resources panel listing Help Portal, Feature Scope Description, Initial Setup and API Documentation](../sap-btp/images/dc-service-page-tabs.png)
+
+- For what changed recently, use **What's New for SAP BTP** on the Help Portal. You can filter it by component, environment and date.
 
 ### 3.3 The environments
 
@@ -95,6 +104,8 @@
 | Cloud Foundry | Open-source PaaS run by SAP; you `cf push` apps in many languages | Hyperscalers |
 | Kyma | Managed Kubernetes for containers and serverless functions | Hyperscalers |
 | ABAP environment | ABAP Cloud development and runtime (also called Steampunk) | Hyperscalers |
+
+- The subaccount's left menu gains a **Cloud Foundry** section (Spaces, Space Quotas, Org Members) once Cloud Foundry is enabled.
 
 ### 3.4 Choosing a region
 
@@ -133,3 +144,67 @@
 | **RISE with SAP** | Existing ECC or S/4HANA on-premise customers moving to the cloud | S/4HANA Cloud (usually Private Edition) |
 | **GROW with SAP** | Net-new, often mid-size, customers starting in the cloud | S/4HANA Cloud Public Edition |
 | **CPEA (now BTPEA) or Pay-As-You-Go** | | |
+
+## 5. From global account to your first subscription
+
+### 5.1 Global account: the contract
+
+- The global account is the digital form of the contract. It holds every licence (service and plan) and how much of each (quota).
+- Real UI path: *Global account → Entitlements → Service Assignments*.
+
+![Global account, Service Assignments: searching "trans" shows Cloud Transport Management with technical name alm-ts and plan lite (Application), and transport with plan standard](../sap-btp/images/acct-service-assignments.png)
+
+### 5.2 Subaccount
+
+- A **subaccount** belongs to a global account and points at **one region of one provider**.
+
+### 5.3 Creating subaccounts
+
+- A custom app usually gets one subaccount per landscape tier, such as `LeaveApp-Dev`, `LeaveApp-Test` and `LeaveApp-Prod`.
+- Some services are different: Cloud Transport Management is one central instance that moves releases between the dev, test and prod subaccounts. It is never tripled.
+- **Copy an existing subaccount**
+  - Pick the **Source Subaccount** and keep **Copy service plan assignments** on.
+  - The new subaccount gets the same entitlements. **Subscriptions and instances are not copied**: you still subscribe in each one.
+
+![Create as New Subaccount: source subaccount LeaveApp-Dev, display name, region US East (VA) - AWS, subdomain, Copy service plan assignments switched on, Used for production and Enable beta features check boxes, Labels](../sap-btp/images/acct-create-as-new-subaccount.png)
+
+![Create Subaccount with Advanced open: Enable beta features ticked and a label named leaveapp](../sap-btp/images/acct-create-subaccount-labels.png)
+
+### 5.4 Entitlements
+
+- The hyperscaler will not run a paid service until it sees a licence in that region. You show it by assigning an **entitlement** to the subaccount.
+- An entitlement is a **service plan** plus a **quota**.
+- Free and always-free services are entitled automatically when a subaccount is created. Paid ones you add by hand.
+- *Global account → Entitlements → Entity Assignments → select the subaccount → Edit → Add Service Plans*.
+
+![Add Service Plans for subaccount cTMS: Cloud Transport Management selected, with two plans offered, standard (programmatic access) and lite (Application), whose quota is limited to 500 MB and one-week retention](../sap-btp/images/acct-add-service-plans.png)
+
+| View | Where | Shows |
+|---|---|---|
+| Service Assignments | Global account → Entitlements | Everything the company bought, and total quota |
+| Entity Assignments | Global account → Entitlements | What each subaccount or directory has been given |
+| Entitlements | Subaccount | What this subaccount may use now |
+
+- You also can't remove an entitlement that is in use. Unsubscribe or delete the instance first.
+
+### 5.5 Subscribe: install the app in the subaccount
+
+- *Subaccount → Services → Service Marketplace → Cloud Transport Management → Create*.
+- Choose the plan (here the application plan) and click **Create**.
+
+![New Instance or Subscription dialog: service Cloud Transport Management, plan to select; a banner says some services are hidden because Cloud Foundry is not enabled](../sap-btp/images/acct-new-subscription.png)
+
+| | Subscription | Service instance |
+|---|---|---|
+| What you get | Your own tenant of a ready-made SAP application | A service resource your own app binds to (a database, a destination, a credential) |
+| How you use it | Open its URL in a browser | Bind it to an app, read its keys from code |
+| Needs Cloud Foundry or Kyma | No | Yes, it is created in a CF space or Kyma namespace |
+| Example | Cloud Transport Management UI | A HANA Cloud database for your Node.js app |
+
+### 5.6 Authorize: role collections
+
+- **Role collections:** bundles of roles that you assign to users.
+- **An app's role collections exist only after you subscribe.**
+- *Subaccount → Security → Users → select the user → Role Collections → Assign Role Collection*.
+
+![Assign Role Collection dialog: Subaccount Service Administrator, Subaccount Viewer, TMS_LandscapeOperator_RC and TMS_Viewer_RC offered](../sap-btp/images/acct-assign-role-collection.png)
