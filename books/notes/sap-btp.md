@@ -208,3 +208,76 @@
 - *Subaccount → Security → Users → select the user → Role Collections → Assign Role Collection*.
 
 ![Assign Role Collection dialog: Subaccount Service Administrator, Subaccount Viewer, TMS_LandscapeOperator_RC and TMS_Viewer_RC offered](../sap-btp/images/acct-assign-role-collection.png)
+
+## 6. Global account tools
+
+### 6.1 Resource Providers: a hyperscaler database for a BTP app
+
+- HANA Cloud is an in-memory database and costs a lot for a small app.
+- AWS and Azure sell cheaper managed databases, such as PostgreSQL.
+- *Global account → Resource Providers → New Provider*. Pick the provider and enter its credentials.
+
+![New Resource Provider dialog: provider AZURE, display name, technical name, description, and Azure Client (Application) ID, Client Secret, Tenant ID and Subscription ID](../sap-btp/images/rp-new-resource-provider.png)
+
+- Then the service shows up in your licences: *Global account → Entitlements → Service Assignments*, search "post".
+
+![Service Assignments: PostgreSQL, Hyperscaler Option with technical name postgresql-db and plan trial](../sap-btp/images/rp-postgresql-hyperscaler-option.png)
+
+- Resource Providers is only for databases. It cannot bring hyperscaler servers or other services into BTP.
+
+### 6.2 Boosters: setup wizards
+
+- A **booster** is a guided, automated setup for a common task.
+
+| Manual path | Booster |
+|---|---|
+| Create or pick a subaccount | Select the subaccount (and Cloud Foundry org and space) |
+| Entity Assignments → add the ABAP environment plan and quota | Assigns the required quota itself (ABAP memory comes in 16 GB units) |
+| Subaccount → Service Marketplace → Create | Creates the instance or subscription |
+| Assign yourself a role collection | Gives the creating user access automatically (for ABAP) |
+
+![Booster "Prepare an Account for ABAP Trial", step 1 Select Subaccount ("Select a Cloud Foundry subaccount and space"): Subaccount trial, Org (the trial org, pixelated) and Space IS_Prod_Runtime, with Finish and Cancel](../sap-btp/images/booster-abap-select-subaccount.png)
+
+- A paid global account shows many more, including scenarios that pair BTP with S/4HANA, Ariba or SuccessFactors.
+- The boosters you see depend on what your company bought.
+
+### 6.3 System Landscape
+
+**Systems: one list of every SAP system you own**
+- *Global account → System Landscape → Systems* lists the company's SAP systems.
+- It also includes systems that don't run on BTP, such as S/4HANA Cloud, Analytics Cloud, Signavio, LeanIX, IBP, Databricks and Cloud ALM.
+
+![System Landscape, Systems: 34 systems with their Type (SAP Build Process Automation, SAP Build Work Zone, SAP Cloud Identity Services, connectivity add-on for SAP Signavio, SAP Business Data Orchestration) and URL; names and URLs pixelated](../sap-btp/images/sl-systems.png)
+
+**Three ways a system gets on the list**
+
+| Way | When | How |
+|---|---|---|
+| Auto-discovered | It was bought under the same **customer ID** as this global account | |
+| Added by token | Different customer ID (for example, a subsidiary), but the system supports registration | *Systems → Add* → choose type and scenarios → copy the token → paste it in the target system's admin screen |
+| Consent request | The system supports neither of the above | *Consent Requests → Request Consent* → by **system URL** or by **system ID and namespace** (from SAP for Me) → the target system's owner approves |
+
+### 6.4 Formations
+
+- A **formation** is a logical group of SAP systems for one business scenario.
+- Creating it:
+  - shows the scenario in one place
+  - starts a background **synchronisation** that sets up baseline trust and connectivity between the systems
+- SAP defines three types: **business scenarios**, **integration with a specific BTP service**, and **extensibility**.
+  - *Integration with Joule*: Joule plus SuccessFactors, Signavio, SAC, Build Process Automation and more
+  - *Side-by-Side Extensibility with Kyma*: a Kyma subaccount plus Commerce Cloud
+  - an S/4HANA extension built in Business Application Studio
+
+![Create Formation: name, Formation Type Side-by-Side Extensibility with Kyma, subaccount LeaveApp-Dev, and a note that the subaccount is missing a required Kyma environment instance that must be created later](../sap-btp/images/sl-create-formation-kyma.png)
+
+**When do you need one?**
+- Only when the SAP Help guide for your scenario says so. Many integrations, including most Integration Suite work, need none.
+  - The trainer's estimate: 70 to 80% of scenarios need no formation. The list is growing fast, from about 5 scenario types three years ago to about 100 now, as SAP automates more of the back-end wiring.
+
+### 6.5 Customer ID, S-user ID and SAP Universal ID
+
+| ID | Belongs to |
+|---|---|
+| Customer ID | The company's contract with SAP |
+| S-user ID | One person *within one customer*; always tied to exactly one customer number |
+| SAP Universal ID | One person, for life |
