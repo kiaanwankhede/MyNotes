@@ -2,6 +2,11 @@
 
 *In this tutorial, you will learn how to execute AI inferences and leverage Inference Observability in SAP AI Core to track, analyze, and improve model responses using feedback and labeling mechanisms.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Inference Observability & Feedback Workflow in SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-genaihub-inference-observability): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Bruno steps removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
 
 > **How this chapter is laid out:** what must be in place (20.1) and cleanup (20.2). SAP does every hands-on step of this tutorial in Bruno: run an inference with observability turned on, retrieve inferences, add and retrieve feedback, and add labels. Those steps and SAP's pre-read are left out at your request.

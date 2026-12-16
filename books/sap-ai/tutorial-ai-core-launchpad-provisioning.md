@@ -2,6 +2,11 @@
 
 *Use Boosters to set up for SAP AI Core and SAP AI Launchpad.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Use Boosters for Use of SAP AI Core and SAP AI Launchpad](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-launchpad-provisioning): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## Prerequisites
 - A BTP global account
 If you are an SAP Developer or SAP employee, please refer to the following links ( **for internal SAP stakeholders only** ) - 

@@ -2,6 +2,11 @@
 
 *Bring a pre-trained text classifier Tensorflow model to SAP AI Core, and write a workflow which will enable GPU deployment of this model, for movie review classification.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Use Pre-Trained Tensorflow Models with a GPU in SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-tensorflow-byod): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## Prerequisites
 - A BTP global account
 If you are an SAP Developer or SAP employee, please refer to the following links ( **for internal SAP stakeholders only** ) - 

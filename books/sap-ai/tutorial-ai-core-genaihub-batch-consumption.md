@@ -2,6 +2,11 @@
 
 *This tutorial demonstrates how to use batch consumption in SAP AI Core to process multiple LLM requests asynchronously. You will submit two batch jobs — one with multiple text requests and one with mixed input types including text, base64 encoded images, and image URLs — and retrieve structured results from your object store.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Batch Consumption](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-genaihub-batch-consumption): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Bruno steps removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
 
 > **How this chapter is laid out:** the architecture first (15.1), then the input file (15.2–15.4), the upload (15.5), reading the results (15.6) and troubleshooting (15.7). SAP does the other steps only in Bruno: connect to SAP AI Core, register the object store secret, create the batch job, check its status, and manage batch jobs. Those steps and SAP's pre-read are left out at your request.

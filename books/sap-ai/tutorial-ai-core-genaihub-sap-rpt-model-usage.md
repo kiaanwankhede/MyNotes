@@ -2,6 +2,11 @@
 
 *In this tutorial, you will learn how to use SAP RPT-1 — SAP's Relational Pretrained Transformer — to run regression and classification predictions on structured business data*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Strategic Prediction with SAP RPT-1: A Comprehensive Guide](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-genaihub-sap-rpt-model-usage): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- JavaScript SDK and Bruno parts removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
 
 > **How this chapter is laid out:** shared steps first (25.1–25.3), then one part per tool, each with all of that tool's steps in order: 25.4 SAP AI Launchpad, 25.5 Python SDK. Follow the part for your tool. SAP's pre-read and the tutorial's JavaScript SDK and Bruno parts are left out at your request.

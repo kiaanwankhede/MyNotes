@@ -2,6 +2,11 @@
 
 *This tutorial demonstrates how to use Prompt Optimization in SAP AI Core for tool calling scenarios using a BFCL v3 dataset. The process loads and normalizes a BFCL v3 parallel-multiple dataset, splits it into train and test sets, uploads all files to AI Core's built-in dataset storage, registers a dataset artifact, pushes a base prompt template to the Prompt Registry, and runs an optimization execution targeting Gemini 2.5 Pro with GPT-4o as the reference model using the `JSON_Match` metric. After completion, the optimized prompt is retrieved from the registry and compared against the base prompt through live inference via the Orchestration Service.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Prompt Optimization with Tool Calling](https://kiaanwankhede.github.io/MyBTP/#/practice/item/prompt-optimization-tool-calling): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Bruno part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
 > **How this chapter is laid out:** shared steps first (22.1–22.2), then 22.3 Python SDK with all its steps in order, and the summary in 22.4. SAP's pre-read and the tutorial's Bruno part are left out at your request.

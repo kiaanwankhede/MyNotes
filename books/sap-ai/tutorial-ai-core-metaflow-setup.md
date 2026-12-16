@@ -2,6 +2,11 @@
 
 *Explore different ways of logging metrics during training. Compare generated models.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Set Up the Metaflow Library for SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-metaflow-setup): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## Prerequisites
 - You have Docker Desktop installed.
 - You have created your first pipeline with SAP AI Core, using [this tutorial](https://developers.sap.com/tutorials/ai-core-code.html/#).

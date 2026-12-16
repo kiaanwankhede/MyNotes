@@ -2,6 +2,11 @@
 
 *Explore different ways of logging metrics during training and compare generated models.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Generate Metrics and Compare Models in SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-metrics): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## Prerequisites
 - A BTP global account
 If you are an SAP Developer or SAP employee, please refer to the following links ( **for internal SAP stakeholders only** ) - 

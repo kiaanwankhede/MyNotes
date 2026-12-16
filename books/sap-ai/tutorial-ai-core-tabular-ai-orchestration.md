@@ -2,6 +2,11 @@
 
 *This tutorial demonstrates how to use **Tabular AI** in SAP AI Core to predict missing values in tabular data, using your own dataset as retrieval context. The process deploys the `tabular-orchestration` scenario, registers a data destination and a tabular artifact against a dataset stored in SAP HANA Data Lake (HDL), creates a scenario configuration that binds the two, and then runs predictions where selected cells are marked with a `[PREDICT]` placeholder. Instead of sending the whole dataset with every call, Tabular AI retrieves comparable rows from the registered dataset at inference time — and the tutorial walks through each **context selection strategy** (`random`, `heuristic`, `auto`, `none`) so you can see how retrieval quality changes both the predicted values and their confidence scores. The full flow is run with Python.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Tabular AI Orchestration in SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-tabular-ai-orchestration): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Bruno part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
 > **How this chapter is laid out:** shared steps first (26.1–26.2), then 26.3 Python with all its steps in order, and the summary in 26.4. SAP's pre-read and the tutorial's Bruno part are left out at your request.

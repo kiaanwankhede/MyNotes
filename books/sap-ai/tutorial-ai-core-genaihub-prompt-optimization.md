@@ -2,6 +2,11 @@
 
 *This tutorial demonstrates how to use Prompt Optimization in SAP AI Core to automatically refine prompt templates using labeled datasets and evaluation metrics.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Prompt optimization](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-genaihub-prompt-optimization): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Bruno part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
 > **How this chapter is laid out:** shared steps first (21.1–21.3), then one part per tool, each with all of that tool's steps in order: 21.4 SAP AI Launchpad, 21.5 Python SDK. Follow the part for your tool. SAP's pre-read and the tutorial's Bruno part are left out at your request.

@@ -2,6 +2,11 @@
 
 *Set up azure bucket (Azure Blob Storage) with SAP AI Core.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Setup Azure Data Bucket with AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-azure): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## Prerequisites
 - A BTP global account
 If you are an SAP Developer or SAP employee, please refer to the following links ( **for internal SAP stakeholders only** ) - 

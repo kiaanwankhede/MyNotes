@@ -2,6 +2,11 @@
 
 *Use SAP AI Core Prompt Optimization to automatically rewrite a weak base prompt into a strict tool-calling prompt — this time creating your own custom `tool-call-accuracy` evaluation metric from code, running the full optimization pipeline, and comparing the result against the built-in `JSON_Match` metric.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Optimize Prompts for Tool Calling Using a Custom LLM-as-a-Judge Metric in SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/prompt-optimization-custom-metric): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Bruno part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
 > **How this chapter is laid out:** 24.1 Python SDK with all its steps in order, then 24.2 and 24.3. SAP's pre-read and the tutorial's Bruno part are left out at your request.

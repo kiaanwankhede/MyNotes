@@ -2,6 +2,11 @@
 
 *In this tutorial we are going to learn on how to deploy a custom LLM on AI core using Ollama for the example we would be taking Gemma as a model from hugging face and deploy it on SAP AI core.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Using small language models on SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-custom-slm): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## You will learn
 - How to Deploy Ollama on AI core
 - Add models to Ollama and inference models

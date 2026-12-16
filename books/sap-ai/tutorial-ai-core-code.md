@@ -2,6 +2,11 @@
 
 *Build portable AI code with Docker and use it with SAP AI Core.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Build a House Price Predictor with SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-code): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Postman part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
 > **How this chapter is laid out:** shared steps first (29.1–29.8), then one part per tool, each with all of that tool's steps in order: 29.10 SAP AI Launchpad, 29.11 Python: SAP AI Core SDK. Follow the part for your tool. Steps that are the same for every tool but come midway are in 29.9; each tool part tells you when to do them. The tutorial's Postman part is left out at your request.

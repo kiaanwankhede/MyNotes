@@ -2,6 +2,13 @@
 
 *Use SAP AI Core Custom Evaluation to benchmark Large Language Models (LLMs): with a prompt from **Prompt Registry** or an **Orchestration Registry** configuration, with system-defined or custom metrics, and for groundedness in a Retrieval-Augmented Generation (RAG) scenario.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Generative AI Custom Evaluation - Quickstart](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-genaihub-evaluation): this SAP tutorial as a guided practice, with a check at each step
+> - [Custom Evaluation for Generative AI – Comprehensive Guide](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-genaihub-evaluation-comprehensive): this SAP tutorial as a guided practice, with a check at each step
+> - [GenAI Grounding Evaluations with SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-genaihub-evaluation-with-grounding): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Merged on 9 Dec 2026, at Hitesh's request, from three SAP tutorials (Generative AI Custom Evaluation - Quickstart; Custom Evaluation for Generative AI - Comprehensive Guide; GenAI Grounding Evaluations), which were SAP AI chapters 20, 21 and 22. Their Bruno parts were removed on purpose. When a later pass re-reads these tutorials, add new facts to the matching step; do not split the chapter again or add the Bruno parts back. -->
 
 > **How this chapter is laid out:** 19.1 (SAP AI Launchpad) and 19.2 (Python) run one custom evaluation, step by step. Steps 5 and 6 come in two options: option 1 uses a prompt template from Prompt Registry (SAP's Quickstart), option 2 an Orchestration Registry configuration, with custom metrics (SAP's Comprehensive Guide); step 7 says what changes for option 2. 19.3 (SAP AI Launchpad) and 19.4 (Python) evaluate groundedness in a RAG scenario. 19.5 and 19.6 put the Python of 19.2 and 19.4 into one table and one script, with the mistakes in SAP's code fixed. SAP's pre-read and the tutorials' Bruno parts are left out at your request.

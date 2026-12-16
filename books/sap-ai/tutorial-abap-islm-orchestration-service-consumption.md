@@ -1,5 +1,10 @@
 # Tutorial: Implement a Custom ABAP AI Scenario Consuming SAP AI Core Orchestration Service in Your SAP S/4HANA System
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Implement a Custom ABAP AI Scenario Consuming SAP AI Core Orchestration Service in Your SAP S/4HANA System](https://kiaanwankhede.github.io/MyBTP/#/practice/item/abap-islm-orchestration-service-consumption): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
  Learn how to implement an intelligent scenario including SAP AI Core's Orchestration Service features using the ABAP AI SDK powered by Intelligent Scenario Lifecycle Management (ISLM).
 
 ## You will learn

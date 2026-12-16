@@ -1,5 +1,10 @@
 # Tutorial: Implement a Simple Custom ABAP AI Scenario in Your SAP S/4HANA System
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Implement a Simple Custom ABAP AI Scenario in Your SAP S/4HANA System](https://kiaanwankhede.github.io/MyBTP/#/practice/item/abap-islm-simple-genai-scenario): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
  Learn how to implement a simple Intelligent Scenario using the ABAP AI SDK powered by Intelligent Scenario Lifecycle Management (ISLM).
 
 ## You will learn

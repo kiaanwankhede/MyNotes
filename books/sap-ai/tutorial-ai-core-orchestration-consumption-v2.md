@@ -2,6 +2,13 @@
 
 *Consume generative AI models through the orchestration service V2, add data masking, translation and content filtering, and ground the answers in your own documents: in SAP AI Launchpad and in Python.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Consumption of GenAI models Using Orchestration(V2) service - A Beginner's Guide](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-orchestration-consumption-v2): this SAP tutorial as a guided practice, with a check at each step
+> - [Leveraging Orchestration(V2) Capabilities to Enhance Responses](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-orchestration-consumption-opt-v2): this SAP tutorial as a guided practice, with a check at each step
+> - [Orchestration(V2) with Grounding Capabilities in SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-orchestration-grounding-v2): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 > **How this chapter is laid out:** 11.1 to 11.3 are the SAP AI Launchpad steps: consume a model, add the optional modules, then grounding. 11.4 is the Python code as one table, module by module, and 11.5 is one script with every module. SAP's pre-read is left out at your request.
 
 ## You will learn

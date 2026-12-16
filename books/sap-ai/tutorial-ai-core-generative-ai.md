@@ -2,6 +2,11 @@
 
 *Deploy a hosted LLM through the foundation-models scenario in SAP AI Launchpad, then prompt it two ways: in Launchpad's prompt editor and from Python with the generative AI hub SDK. The prompt tasks the tutorial demonstrates are kept as one-line patterns.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Prompt LLMs in the generative AI hub in SAP AI Core & Launchpad](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-generative-ai): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 > [!NOTE]
 > **📍 At a glance**
 > - **You will learn:** how an LLM becomes callable in the generative AI hub (scenario, configuration, deployment), and where the same prompting job is done in AI Launchpad and in the Python SDK.

@@ -2,6 +2,11 @@
 
 *Set up the ABAP AI SDK powered by Intelligent Scenario Lifecycle Management (ISLM) in your SAP S/4HANA system and enable custom generative AI scenarios.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Configure Your SAP S/4HANA System for ISLM](https://kiaanwankhede.github.io/MyBTP/#/practice/item/abap-islm-setup-prepare): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## Prerequisites
 - You have access to an SAP S/4HANA 2023 system (or higher) with SAP Fiori launchpad enabled
 - You have the required authorizations to perform configuration tasks and access transactions such as SNOTE, STC01, SU01, and SBGRFCCONF

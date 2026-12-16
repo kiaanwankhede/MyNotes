@@ -2,6 +2,11 @@
 
 *Provision and configure SAP BTP services and integrate SAP AI Core with Intelligent Scenario Lifecycle Management (ISLM).*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Set Up SAP BTP and Integrate SAP AI Core with ISLM](https://kiaanwankhede.github.io/MyBTP/#/practice/item/abap-islm-setup-oauth): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Bruno steps removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
 
 > **Left out at your request:** the optional step that enables Document Grounding for a resource group through the API, which SAP does in Bruno.

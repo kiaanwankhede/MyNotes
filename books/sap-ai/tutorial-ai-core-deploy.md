@@ -2,6 +2,11 @@
 
 *Deploy AI models and set up serving pipelines to scale prediction server.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Make Predictions for House Prices with SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-deploy): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 > **How this chapter is laid out:** shared steps first (31.1–31.4), then one part per tool, each with all of that tool's steps in order: 31.5 SAP AI Launchpad, 31.6 Python: SAP AI Core SDK. Follow the part for your tool.
 
 ## Prerequisites

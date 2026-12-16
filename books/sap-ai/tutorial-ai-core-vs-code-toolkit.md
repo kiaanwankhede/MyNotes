@@ -2,6 +2,11 @@
 
 *Build portable AI code with Vs code Toolkit and use it with SAP AI Core.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Build a House Price Predictor with SAP AI Core using VS Code Toolkit](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-vs-code-toolkit): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## Prerequisites
 - Understanding Of SAP AI Core
 - [Installing SAP AI Core toolkit VS Code extension](https://help.sap.com/docs/sap-ai-core/sap-ai-core-toolkit/sap-ai-core-toolkit)

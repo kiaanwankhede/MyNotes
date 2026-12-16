@@ -1,5 +1,10 @@
 # Tutorial: Multimodal Response Assistant Chatbot Using SAP AI Core
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Multimodal Response Assistant Chatbot Using SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-genaihub-multimodal-usage): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## Prerequisites
 1. **BTP Account**  
    Set up your SAP Business Technology Platform (BTP) account.  

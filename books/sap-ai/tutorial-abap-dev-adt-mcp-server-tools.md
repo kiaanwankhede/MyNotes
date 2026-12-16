@@ -2,6 +2,11 @@
 
 *In this tutorial, you will enable the ADT MCP Server that is built into ABAP Development Tools for VS Code and verify that the ADT MCP tools are available.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Enable the ADT MCP Server in ABAP Development Tools for VS Code](https://kiaanwankhede.github.io/MyBTP/#/practice/item/abap-dev-adt-mcp-server-tools): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## Overview
 
 In this tutorial, you will enable the **ADT MCP Server**, that is built into **ABAP Development Tools for VS Code**, and verify that the ADT MCP tools are available.

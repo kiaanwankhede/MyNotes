@@ -2,6 +2,11 @@
 
 *Enable certificate-based authentication for Intelligent Scenario Lifecycle Management (ISLM) to communicate with SAP AI Core.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Enhance ISLM Connectivity to SAP AI Core with mTLS](https://kiaanwankhede.github.io/MyBTP/#/practice/item/abap-islm-setup-mtls): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Bruno steps removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add them back. -->
 
 > **Left out at your request:** downloading the client certificate and its private key through the Destination service API, which SAP does in Bruno, and decoding them into `client_certificate.pem`. 40.4 imports that file.

@@ -2,6 +2,11 @@
 
 *In this tutorial, we will explore the Prompt Registry feature within Generative AI Hub, focusing on how to efficiently manage and utilize prompt templates in orchestration. You will learn how to register, sync, and integrate prompt templates into the orchestration workflow, ensuring dynamic and structured interactions with AI models.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Leveraging Prompt Registry for Seamless Orchestration](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-genaihub-prompt-registry): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 ## You will learn
 - How to register and sync a prompt template in Generative AI Hub.
 - How to consume the registered template within an orchestration workflow.

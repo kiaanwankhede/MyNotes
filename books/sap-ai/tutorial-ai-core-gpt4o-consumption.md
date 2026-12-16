@@ -2,6 +2,11 @@
 
 *In this tutorial we are going to learn on how to consume GPT4o LLM on AI core deployed on SAP AI core.*
 
+> [!TIP]
+> **🧪 Do it hands-on in MyBTP**
+> - [Using Multimodal inputs with GPT4o for Image Recognition on SAP AI Core](https://kiaanwankhede.github.io/MyBTP/#/practice/item/ai-core-gpt4o-consumption): this SAP tutorial as a guided practice, with a check at each step
+> - MyBTP is a clickable imitation of the SAP screens: the data, models and SDKs are stand-ins, so results differ from a real SAP AI Core.
+
 <!-- Postman and curl parts removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's GPT-4o tutorial, do not add them back. -->
 
 > **How this chapter is laid out:** one part, 14.1 Python: generative AI hub SDK, with five examples in order: scene detection, object detection, graph analysis, math, and image to text. The tutorial's Postman and curl parts are left out at your request.
