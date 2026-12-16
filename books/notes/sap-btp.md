@@ -72,6 +72,12 @@
 
 - **SAP BTP is a platform as a service.**
 - Some single BTP services feel like SaaS: Cloud Transport Management gives you a finished app with a URL.
+- **PaaS on BTP:** you build or deploy something on it.
+- **SaaS on BTP:** you only configure it.
+  - Technical: Cloud Transport Management
+- **Rule of thumb from the lecture:** a **Deploy** button means PaaS.
+- **The one exception given:** AI Launchpad has a Deploy button but is SaaS. The model is actually deployed into **AI Core**, the PaaS behind it.
+- You can't deploy anything *on* a SaaS app. The subaccount and the global account themselves are PaaS: you run applications on top of them.
 - **SAP BTP** is a platform with hundreds of technical services. A customer uses them to:
   - **build** new apps or extensions
   - **integrate** SAP and non-SAP systems
@@ -105,7 +111,20 @@
 | Kyma | Managed Kubernetes for containers and serverless functions | Hyperscalers |
 | ABAP environment | ABAP Cloud development and runtime (also called Steampunk) | Hyperscalers |
 
+- An **environment** is a server you run your own code on.
+- Enable Cloud Foundry with **Enable Cloud Foundry** on the overview page. Or create it from Service Marketplace: it is listed with type Environment.
+- Kyma and ABAP show an enable option only once their entitlement is assigned to the subaccount. Cloud Foundry is usually entitled already.
+- Best practice: enable **one environment per subaccount**.
+
+| | Cloud Foundry | Kyma | ABAP environment |
+|---|---|---|---|
+| Built on | Open-source Cloud Foundry | Open-source Kubernetes (project Kyma) | |
+| You run | Apps in Java, Node.js, Python, Go, Ruby, PHP, .NET and more, through buildpacks | Anything that runs on Kubernetes: containers, microservices, even third-party databases | ABAP Cloud code only |
+
+- Cloud Foundry and Kyma can run the same languages. The real choice is the operating model: push code and let Cloud Foundry handle the rest, or manage containers on Kubernetes.
+- Creating an instance of a paid service, such as SAP AI Core, in a Cloud Foundry space adds no Cloud Foundry charge: you pay for the service. Cloud Foundry memory is charged for the apps you deploy yourself.
 - The subaccount's left menu gains a **Cloud Foundry** section (Spaces, Space Quotas, Org Members) once Cloud Foundry is enabled.
+- **Spaces** are isolated areas inside it where apps and instances live.
 
 ### 3.4 Choosing a region
 
@@ -113,6 +132,13 @@
 - **Where are the users?**
 - **What does it talk to?** Services that exchange data should sit in the same region.
 - **What do the rules say?** Data residency can fix the answer. EU personal data, for example, may have to stay in the EU, and "EU Access" regions add restrictions on who may support it.
+
+### 3.5 What multitenancy means on BTP
+
+- A multitenant app is deployed **once**, in a **provider subaccount**.
+- Each customer subaccount (**consumer**) subscribes, and gets its own **tenant**: isolated data, own users, own URL.
+- The SaaS Provisioning service (SaaS Registry) handles those subscriptions.
+- That is why "tenant ID" equals "subaccount ID": a subscribing subaccount is the tenant. Cloud Transport Management is itself a multitenant app.
 
 ## 4. Around BTP: data, AI and S/4HANA
 
@@ -157,6 +183,9 @@
 ### 5.2 Subaccount
 
 - A **subaccount** belongs to a global account and points at **one region of one provider**.
+- A subaccount gives the apps inside it a place to run, plus features they share: users and roles, connections to other systems, environments.
+
+![Subaccount LeaveApp-Dev, Overview, General: 19 entitlements, 0 instances and subscriptions, subdomain, tenant ID and subaccount ID (pixelated), provider AWS, region US East (VA), environment Multi-Environment, Used for Production No, Beta Features Disabled, and an Enable Cloud Foundry button](../sap-btp/images/sa-overview-general.png)
 
 ### 5.3 Creating subaccounts
 
@@ -201,13 +230,62 @@
 | Needs Cloud Foundry or Kyma | No | Yes, it is created in a CF space or Kyma namespace |
 | Example | Cloud Transport Management UI | A HANA Cloud database for your Node.js app |
 
+**Application, Service, Environment: the three marketplace types**
+
+![Service Marketplace in the trial subaccount (47 services): the Type filter open with All, Service, Application and Environment, next to the Environment, Solution and Status filters](../sap-btp/images/sa-service-marketplace-filters.png)
+
+| Marketplace type | After creating it, appears under | What you get | Asks for a runtime environment? |
+|---|---|---|---|
+| **Application** | Subscriptions | A finished app with a URL and a UI | No |
+| **Service** | Instances | A service instance (credentials, a microservice, or a backend) | Yes |
+| **Environment** | Environments | A runtime for custom code (Cloud Foundry, Kyma) | Not applicable |
+
+- One service can offer both types. Cloud Transport Management's `lite` plan is an application (no environment asked); its `standard` plan is an instance.
+
 ### 5.6 Authorize: role collections
 
-- **Role collections:** bundles of roles that you assign to users.
 - **An app's role collections exist only after you subscribe.**
 - *Subaccount → Security → Users → select the user → Role Collections → Assign Role Collection*.
 
 ![Assign Role Collection dialog: Subaccount Service Administrator, Subaccount Viewer, TMS_LandscapeOperator_RC and TMS_Viewer_RC offered](../sap-btp/images/acct-assign-role-collection.png)
+
+### 5.7 A custom app: deploy to a space, then bind a service
+
+1. *Cloud Foundry → Spaces → Create Space*, for example `App1Dev`.
+2. Open the space → **Deploy Application** → browse the archive and manifest (or custom settings) → **Deploy**.
+3. *Service Marketplace → Authorization and Trust Management Service → Create*. Choose plan `application`, runtime **Cloud Foundry**, and the **same space**.
+4. Open the instance → **Bound Applications → Create** → pick the app.
+
+![Space App1Dev, Deploy Application: file location cf-static-fileapp.zip (zip, war, jar or ear), deploy with Manifest or Custom Settings, manifest location, Start application after deploy](../sap-btp/images/cf-deploy-application.png)
+
+![Space App1Dev, Applications: testApp Started, 1/1 instances, 512 MB disk and 1 GB memory per instance; available memory down from 4 GB to 3 GB](../sap-btp/images/cf-app-started.png)
+
+![New Instance for Authorization and Trust Management Service: plan application, Runtime Environment Cloud Foundry, Space to select, instance name](../sap-btp/images/cf-xsuaa-instance-in-space.png)
+
+![Instance authorizationserv (technical name xsuaa, plan application, runtime Cloud Foundry, scope App1Dev) with Bound Applications (0), a Create button, and Service Keys (0)](../sap-btp/images/cf-xsuaa-bound-applications.png)
+
+- **Binding** injects the instance's credentials into the app's environment, so the app can use the feature without hard-coded secrets.
+- Developers still write the code that uses it, such as role checks for XSUAA.
+- An app can only bind to instances **in its own space**.
+- One instance can be bound to several apps in the same space, but the trainer recommends one per app. Dev and QA spaces each need their own instances, because an app binds only within its space.
+
+```bash
+# Not run (needs a Cloud Foundry login). The same steps with the cf CLI
+cf login -a https://api.cf.us10-001.hana.ondemand.com     # API endpoint from the subaccount overview
+cf create-space App1Dev && cf target -s App1Dev
+cf push testApp -p cf-static-fileapp.zip                    # or a manifest.yml with cf push
+cf create-service xsuaa application authorizationserv       # service technical name, plan, instance name
+cf bind-service testApp authorizationserv
+cf restage testApp
+```
+
+### 5.8 Where your app's own data lives
+
+- A custom app on BTP (a leave app, a supplier portal) creates data of its own:
+  - SAP HANA Cloud on BTP, or
+  - a hyperscaler database such as PostgreSQL or Redis through Resource Providers
+- S/4HANA's own database is not the app's database. The app reads and writes S/4HANA data **through APIs**.
+- That is the clean-core idea: no custom tables inside S/4HANA, so its upgrades stay simple. The extension and its data live on BTP.
 
 ## 6. Global account tools
 
@@ -281,3 +359,58 @@
 | Customer ID | The company's contract with SAP |
 | S-user ID | One person *within one customer*; always tied to exactly one customer number |
 | SAP Universal ID | One person, for life |
+
+## 7. Users and role collections
+
+### 7.1 Access is granted level by level
+
+- BTP has several places a person can work in. Each one has its **own users and own role collections**.
+- Adding someone at one level gives them **nothing** at the next one down.
+
+| Person needs to… | Add them at | Give them |
+|---|---|---|
+| Manage entitlements, formations, global users | Global account | A global-account role collection |
+| Hand out a directory's licences to its subaccounts | A directory with user management | Directory Administrator (Directory Viewer to only look) |
+| Work in a subaccount (destinations, subscriptions, users) | Subaccount | Subaccount role collections |
+| Use an app such as Cloud Transport Management | The subaccount where the app runs | That app's role collections |
+| Deploy apps in Cloud Foundry | Cloud Foundry org and space | Org or space roles |
+
+- Role collections in the global account don't exist in subaccounts, and the reverse is also true.
+- Whoever creates a directory, subaccount, org or space gets access to it automatically.
+
+### 7.2 Adding a user
+
+- *Global account (or subaccount) → Security → Users → Create*. Enter the email, pick the **Identity Provider**, then **Create**.
+
+![Global account Users: Create User dialog with user name, Identity Provider "Default identity provider", and e-mail; other users' emails pixelated](../sap-btp/images/sec-ga-create-user.png)
+
+- **Default identity provider** means SAP's own user store behind sap.com. Every new global account and subaccount trusts it out of the box.
+- So the person must have an sap.com account **with the same email** before they can log in.
+- Creating the user only lets them in. Until you assign a role collection, they see empty or greyed-out pages.
+
+**Why companies replace the default identity provider**
+- A company with 50,000 employees will not ask everyone to create an sap.com account, or keep its staff list at SAP.
+- Instead it runs its own user store in **SAP Cloud Identity Services**, which is a BTP service, and connects it under *Security → Trust Configuration*.
+- Then employees log in with company accounts and single sign-on.
+
+### 7.3 Roles, role templates and role collections
+
+| Term | What it is |
+|---|---|
+| **Role template** | The permission definition an application ships with |
+| **Role** | A concrete role built from a template, for one application |
+| **Application identifier** | Which application the role belongs to (for example `xsuaa!t1`, `cmp!b70961`) |
+| **Role collection** | A bundle of roles you assign to users or groups |
+
+- **You never assign a role directly.** Users only ever get role collections.
+
+### 7.4 Token validity
+
+- *Token Validity* sets how long the tokens of SAP Authorization and Trust Management service (XSUAA) last, for every app in the subaccount.
+
+| Token | What it does | Default | Allowed range |
+|---|---|---|---|
+| Access token | Proves who you are on each call to an app or API | 43,200 s (12 hours) | 60 s to 24 hours |
+| Refresh token | Gets new access tokens without a new login; when it expires, you log in again | 604,800 s (7 days) | 60 s to 1 year |
+
+![Subaccount trial, Security → Settings: tabs Trusted Domains, Token Validity and Signing Keys; Token Validity sliders show the current access token validity of 43200 seconds and refresh token validity of 604800 seconds, with a Set Token Validity button](../sap-btp/images/sa-settings-token-validity.png)
