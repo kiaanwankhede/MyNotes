@@ -287,6 +287,47 @@ context used: 411 chars, flat list: 628 chars
 - Since 13 Oct 2026 the booster's destinations (`LPS_SFSF_rt`, `LPS_SFSF_dt`, `SFSF_SSO`) are managed in the backend. They no longer appear in the cockpit.
 - **Who may do what** stays with the backend: Joule acts as the signed-in user's proxy (SAP AI chapter 1, 1.6).
 
+**Formations in practice (Lecture 20, Ankit)**
+- **Global account → System Landscape → Formations → Create Formation**, type **Integration with Joule**. A separate type, *Integration with Joule Preview*, serves the preview tenant.
+- Include the Joule system, its SAP Cloud Identity Services tenant and the products. Systems registered under the same customer ID are discovered automatically.
+
+![Create Formation, step 2 Include Systems: a list of 23 systems by type (Joule, SAP Cloud Identity Services, SAP Signavio, SAP LeanIX, SAP S/4HANA Cloud, SAP Analytics Cloud, SAP SuccessFactors) with names and system IDs blurred](images/joule-formation-include-systems.png)
+
+- **Adding a product later:** *Include Systems* on the existing formation. The trainer put the direct SuccessFactors route at about two minutes.
+- **One formation per landscape:** dev, test and production each get their own.
+  - A system can be in only one formation of type *Integration with Joule* in a global account, and a formation holds only one Joule system (SAP Help), so one productive S/4HANA can't serve a test and a production formation at once.
+  - Admins tell the systems apart by name and system ID under *System Landscape → Systems*.
+- **If creation fails:** retry; if it fails again, raise an SAP ticket (trainer).
+
+![System Landscape, Formations: a Joule Preview formation with no systems, and the formation "integration" of type Integration with Joule with six systems (Joule, SAP Build Work Zone, SAP Cloud Identity Services, SAP Build Process Automation, SAP Analytics Cloud, SAP Signavio); names and URLs blurred](images/joule-formation-integration-with-joule.png)
+
+- **Destinations made for you:** the formation creates some itself, for example one using an OAuth 2.0 SAML bearer assertion (principal propagation). You don't maintain their users, passwords or certificates (trainer).
+  - For on-premise systems a learner added that SAP creates placeholders, which you complete with your own host details.
+- **Direct, or through SAP Build Work Zone?**
+  - The trainer: direct for Signavio, S/4HANA, SuccessFactors and Ariba; only SAP Analytics Cloud needs Work Zone (its setup is in [chapter 13](tutorial-joule-sac-analytical-insights.md)).
+  - SAP Help's table, checked 15 Dec 2026, says otherwise: Work Zone is required for SAP Analytics Cloud, SuccessFactors, S/4HANA Cloud (Public and Private), IBP and Ariba, and not for Concur, Field Service Management, Microsoft 365 Copilot and some others. Signavio isn't in the table.
+  - Follow SAP Help for your product. The formation is needed either way.
+- **Customer-managed or SAP-managed (trainer):**
+  - Customer-managed: you create the Joule instance, the formation, Work Zone, the destinations and the IPS jobs yourself.
+  - SAP-managed: everything comes from the formation, with SAP's integration automation behind it; later even from an SAP Fiori app instead of the BTP cockpit.
+  - Not every product has moved, so both run side by side. SAP's reason: setups of 100 steps failed at step 84 and ended in tickets.
+
+**How Joule picks a source (trainer)**
+- A record question ("the last five POs from customer X") goes to S/4HANA.
+- An analytical question ("the top five sales managers") goes to a data product in SAP Business Data Cloud.
+- "Create a bar chart of sales by region" goes to SAP Analytics Cloud.
+- When it can't tell, Joule shows the top two or three options as buttons: **disambiguation**.
+- **You can't set priorities by rule.** With custom agents you tune the intent statements and instructions until the right one is picked.
+  - The risk is overlap: an S/4HANA team and a CRM team building similar agents without talking.
+- **Agent eval:** the test team runs a *golden dataset*, say 100 phrasings, and scores how often the right agent answers; 33 of 100 is poor. It is a score, not pass or fail.
+  - Real users then find new phrasings, so tuning continues through tickets and debug logs.
+- The trainer said the models underneath were recent Anthropic Sonnet models; SAP doesn't publish this per answer.
+
+**Joule Work and SAP Build Work Zone (trainer)**
+- SAP's "single entry point" has moved: SAP Start, then Build Work Zone, now Joule Work as the experience layer.
+- Work Zone (apps) and Joule Work (conversation) are peers; Work Zone isn't being retired.
+- Joule Work shows no app screens. The user's identity, often Windows AD synced to SAP Cloud Identity Services, decides what they can do in the conversation.
+
 ## 2.7 Joule and Microsoft 365 Copilot
 
 SAP and Microsoft connect their two assistants in both directions.
@@ -500,6 +541,9 @@ advanced: 1,500 AI units = EUR 10,500 per month
 
 - **Lecture 7 recording (review, 8 Dec 2026):** captions 2:50 to 2:52 (the Joule naming history, a class question) read in full; source of the trainer bullet in 2.1.
 - **Lecture 19 recording (BT204, 12 Dec 2026):** captions 0:17 to 0:20 read in full: embedded Joule versus Joule Work (2.2). No frames.
+- **Lecture 20 recording (BT205, 13 Dec 2026):** captions 0:25 to 1:51 read in full: formations, direct or Work Zone, how Joule picks a source, Joule Work (2.6).
+  - 2 frames at 1080p: 31:20 and 45:20. Cropped below the browser bar; pixelated: system names, system IDs and URLs.
+  - Checked on 15 Dec 2026: SAP Help's product table for Joule integration and the one-formation rule. The trainer's product split differs from SAP Help; both are shown.
 - **Lecture 9 recording:** captions 0:00 to 1:20 (the Joule family, the levels, progressive disclosure, the Copilot integration, the Joule core service) read in full.
   - **Review (8 Dec 2026), at your request:** the whole recording re-read against this chapter. Added the trainer's answers on SAP Build products next to Joule Work (2.2), what an agent does itself, and app changes (2.3). The Discovery Center frame is already at 1,300 wide.
 - **Screenshot (29 Nov 2026):** the Discovery Center frame at 14:12 of the Lecture 9 recording (2.5).
@@ -524,6 +568,9 @@ advanced: 1,500 AI units = EUR 10,500 per month
 
 - Mentors Pool course, Lecture 9 recording (BT020); course Drive: *Decoding_All_Things_Joule.pdf* (BT064)
 - Mentors Pool course, Lecture 19 recording (BT204): screen context
+- Mentors Pool course, Lecture 20 recording (BT205): formations and Joule integration
+- SAP Help, *Integrating Your SAP Solution* (which products need SAP Build Work Zone): https://help.sap.com/docs/joule/integrating-joule-with-sap/integrating-your-sap-solution
+- SAP Help, *Enabling Joule* (SAP BTP): https://help.sap.com/docs/btp/sap-business-technology-platform/enabling-joule
 - SAP, *SAP AI commercial model and pricing*: https://www.sap.com/products/artificial-intelligence/pricing.html
 - SAP, *Joule Base*: https://www.sap.com/products/artificial-intelligence/joule-base.html
 - SAP, *SAP Joule for Developers*: https://www.sap.com/products/artificial-intelligence/joule-for-developers.html

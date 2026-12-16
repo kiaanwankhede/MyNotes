@@ -560,6 +560,7 @@ flowchart LR
 | **n8n workflow** | A fixed graph: do this, then that, branch on a condition | The order must be predictable, as in hooks and approvals |
 | **Classic Joule skill** | A low-code flow in Joule Studio Classic | Existing Classic projects (chapter 3) |
 
+- **Building your own MCP server without code:** SAP Integration Suite, step by step in 4.13a.
 - n8n plays the same role as other workflow tools, such as SAP Build Process Automation or graph frameworks like LangGraph. MCP plays a different role: it supplies tools. The two work together.
 - **Classic skills vs the new Studio** (the trainer's view, Lecture 13, Nov 2026):
   - A classic skill is a low-code wrapper around the API calls of an action project. The new Joule Studio has no such skill: it turns each API into a generated **MCP tool**, and the Python code uses real agent skills.
@@ -668,6 +669,126 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 - **Citizen developers (trainer):** automate one repetitive task of your own, get colleagues' feedback, then make it productive. Complex workflows stop at the PRD or specification and go to an n8n team (4.11).
 - **In the new Joule Studio,** pick the **n8n** tile or say "n8n workflow" in the intent; otherwise it may generate code instead. SAP Build Process Automation stays a separate product.
   - The n8n editor is built into Joule Studio as a visual editor with fewer features than the full product. SAP's only n8n tutorial so far is an IT-ticket triage on developers.sap.com, and some beta tenants don't have n8n enabled yet (trainer, 6 Dec 2026).
+
+## 4.13a An MCP server from SAP Integration Suite (as in class, Lecture 20)
+
+*As in class (Lecture 20, 13 Dec 2026): the trainer turned a purchase-order API into an MCP server in SAP Integration Suite and published it in SAP Developer Hub. Steps checked against SAP's tutorial and SAP Help on 15 Dec 2026.*
+
+**When you build one (trainer)**
+- **Standard scenarios:** SAP ships the tools; you build nothing. The trainer expects a registry of SAP's standard MCP servers to appear in Integration Suite.
+- **Custom process, low-code:** the new Joule Studio generates and deploys its own MCP servers (4.12).
+- **Custom process, pro-code:** build the MCP server in Integration Suite. SAP prefers it to your own Python or JavaScript wrapper, and it needs no code.
+- **Data products** in SAP Business Data Cloud need no MCP server: Joule reaches them through the formation and the Delta Sharing protocol.
+
+```mermaid
+flowchart LR
+    S["API spec<br/>JSON, YAML, EDMX"] --> A["API artifact<br/>on Integration Cell"]
+    A --> M["MCP Server artifact<br/>one tool per endpoint"]
+    M --> G["Deployed MCP URL<br/>behind the MCP gateway"]
+    G --> P["Developer Hub<br/>product"]
+    P --> SUB["Subscription<br/>key, secret, token URL"]
+    SUB --> C["MCP client: Joule Work,<br/>Joule Studio Classic,<br/>coding agents"]
+```
+
+**Before you start**
+- **Plan:** an Integration Suite plan with the Integration Cell runtime: Enhanced, Premium, Trial or Free tier (SAP Help). The class said Standard doesn't have it; the BTP trial was down during the course.
+- **An API:**
+  - SAP's, from SAP Business Accelerator Hub (`api.sap.com`), downloaded as JSON, YAML or EDMX
+  - or your own, or a third party's (SAP's tutorials use ServiceNow and Shopify)
+- **S/4HANA side (an admin's job):** a communication arrangement for the scenario, here purchase-order integration, with an inbound communication user.
+  - The Hub's API reference gives only the paths, such as `/PurchaseOrder`; the base URL is your tenant's.
+- **BTP destination** in the Integration Suite subaccount:
+  - the S/4HANA base URL only, and basic authentication with the communication user
+  - the label `IntegrationCell.Include` = `true` (SAP's tutorial; the trainer called it "integration cell included"). Without it the destination is missing from the API wizard.
+- An on-premise backend also needs Cloud Connector.
+
+**Step 1: package and API**
+1. **Design → Integrations and APIs →** create a package (class: *test po demo*). A package holds several artifacts: APIs, MCP servers and others.
+2. **Artifacts → Add → API.** Runtime profile: **Integration Cell**.
+   - The trainer set it against the classic Cloud Integration runtime. SAP Help lists two runtimes for this: Integration Cell (SAP-managed) and Edge Integration Cell (customer-managed, for hybrid setups).
+3. **Upload** the spec. Then fill in the target (your destination), the relative URL after the base (for OData usually `/sap/opu/odata/...`), name, ID, service type and API base path.
+
+    ![Integration Suite, Add API, step 3 Provide API Details: an uploaded purchase-order EDMX, Destination as target, service type OData and runtime profile Integration Cell](images/is-add-api-from-spec.png)
+
+4. **Add and Open in API Designer** lists every endpoint in the file, about 96 for purchase orders (GET, POST, PATCH, DELETE). Delete the ones you don't need: each endpoint left becomes a tool.
+
+**Step 2: allow MCP, then deploy the API**
+- **Policies → Authorization → Policy Settings → Trust Upstream MCP Authorization** (in edit mode).
+  - Off by default. When on, authorization runs once at the MCP layer and the API's own check is skipped (SAP Help).
+  - Authorization type stays *OAuth Scope or Developer Key*, scope `API.invoke`.
+
+    ![The API's policy model (Client, Authentication, Authorization, Request Reply, Target) with the Authorization policy settings: OAuth Scope or Developer Key, scope API.invoke, and the Trust Upstream MCP Authorization checkbox (API URL blurred)](images/is-api-policy-trust-upstream-mcp.png)
+
+- **Deploy.** The API URL is the Integration Suite host plus your base path.
+- **In class the toast said "deployed" while the status stayed *Not Deployed*.** Check **Monitor → Integrations and APIs**; the trainer found SAP's new AI tools give little feedback when something fails.
+- If the integration team already runs the API, reuse it and skip to step 3.
+
+**Step 3: the MCP server**
+- **Edit → Artifacts → Add → MCP Server.** Four source types:
+
+| Source type | Use it for |
+|---|---|
+| **API** | An API managed in your Integration Suite tenant, as above |
+| **HTTP Endpoint with OpenAPI Specification** | An API hosted elsewhere, for example ServiceNow's |
+| **RFC** | Older ABAP backends: RFC operations become tools |
+| **Remote MCP Servers** | A vendor's hosted MCP server; it must use Streamable HTTP (SAP Help) |
+
+![Add MCP Server, Select Source Type: API, HTTP Endpoint with OpenAPI Specification, RFC and Remote MCP Servers](images/is-add-mcp-server-source.png)
+
+- S/4HANA APIs go through the **API** source, not the HTTP one (trainer).
+- **Remote servers** from Canva, Figma, Notion or Stripe could go straight into a client. SAP still recommends registering them here, so the company governs every MCP server and API in one place (trainer).
+- Give a name, an ID and a path. The overview shows the **MCP URL**: the Integration Suite host plus your path. Deploy it.
+- Calling the URL without credentials returns an authentication error. That only proves it is reachable.
+
+![A package holding two artifacts: the purchase-order API (type API, Draft) and its MCP server (type MCP Server, version 1.0.1); a user's email blurred](images/is-package-api-and-mcp-server.png)
+
+**Step 4: publish it in SAP Developer Hub**
+- Developer Hub belongs to API Management in Integration Suite; the trainer found it already connected on every tenant he used.
+- **Admin Center → Content → Business Systems →** your Integration Suite **→ AI Artifacts →** the MCP server. *Tools* lists one tool per endpoint, with input and output schemas.
+
+    ![Developer Hub, business system integration-suite-ap10, AI Artifacts: the MCP server's Tools tab with 5 tools; get_PurchaseOrder and its input schema (top, skip, filter, count)](images/devhub-mcp-server-tools.png)
+
+- **Create Product:** name, ID, short text, and a description that colleagues will understand. Then **Publish**.
+
+    ![Create Product: name PO Final, ID PO_Final, description editor, one selected AI artifact, and Save as Draft or Publish](images/devhub-create-product.png)
+
+- Published products appear under **Admin Center → Content → Products**, so other teams reuse them instead of rebuilding.
+
+**Step 5: subscribe**
+- Find the product → **Subscribe → Create New Subscription**: say what it is for, and whether it is for you or someone else.
+- Wait a few minutes and refresh. The **Overview** then shows the **Token URL, Key and Secret**.
+- *Associated subscriptions* shows who uses the product, which gives central governance.
+- **Developer Hub is the managed way to get credentials (trainer).** Older blogs fetched a token directly; then nobody knows who uses the server.
+
+**Step 6: use it**
+
+| Client | How | Who gets it |
+|---|---|---|
+| Joule Work desktop | **Extensions → New → Add Connector:** a name, the **MCP URL** (not the token URL; Joule works that out), then the key and secret. A green mark means connected, and the tools are listed. Switch the connector on inside a conversation. | Only that user |
+| Joule Studio Classic | A destination in the SAP Build Process Automation subaccount with the MCP URL, token URL, key and secret; then add it as an MCP server under the agent's tools (trainer; not tried in class) | Everyone who gets the agent |
+| Coding agents, MCP Inspector | Streamable HTTP, with a Bearer token from the token URL. SAP's tutorial tests this way with MCP Inspector. | The developer |
+
+- SAP Help lists the connector's authentication modes: Bearer Token, API Key, OAuth with Dynamic Client Registration (PKCE), and OAuth Manual (PKCE). The key and secret go into the manual OAuth mode.
+- Each connector points at one MCP URL, so dev, test and production each need their own.
+
+**Agent or raw MCP server? (trainer)**
+- An MCP server is a utensil; an agent is a dish someone has cooked: tested instructions around a set of tools.
+- With only the connector, the user steers step by step: "get the open AR items", then "compare them with the invoices".
+  - An agent runs the whole workflow from one line, such as "clear this AR open item".
+- The expected path: users start with packaged agents, then add their own connectors and skills.
+  - In Joule Work, "Turn this conversation into a reusable skill" saves a personal skill (SAP Help).
+  - The trainer said such a skill gets a slash command. SAP Help says it starts automatically or when you name it.
+
+**Behind the scenes (trainer)**
+- **MCP gateway:** the entry point that checks the token before the agent may use the server. The runtime itself is the Integration Cell (the trainer corrected himself here).
+  - It has no UI of its own; monitor in Integration Suite.
+  - SAP Help: the MCP Server capability runs through the MCP gateway, generally available since July 2026.
+- **ORD IDs** (Open Resource Discovery): a purchase order can exist as a data product, an API and an MCP server, all described alike. A unique ID per resource keeps the agent from mixing them up.
+  - SAP Help (Joule Studio): an MCP server that Joule Studio generates is a description file, not a running server. At runtime the **Agent Gateway** finds it by its ORD ID, turns the tool call into the API call and returns the result.
+- **Agent gateway**, in the trainer's picture: one catalogue that Joule consults, holding the MCP servers, tools, data products, the knowledge graph and grounding sources.
+- **Joule's built-in rules:** a large system skill tells Joule what to check first (enterprise context, then SAP's knowledge graph, then data products) and to generate a custom MCP server instead of calling an API directly.
+  - You see parts of it in Develop's side panel, when Joule copies template `SKILL.md` and instruction files into your project.
+  - To learn what Joule did, ask it in Joule Work to explain in technical terms what it called.
 
 ## 4.14 Added by Claude, not from the sources
 
@@ -846,6 +967,10 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 ## How this chapter was checked
 
 - **Lecture 19 recording (BT204, 12 Dec 2026):** captions 3:14 to 3:20 read in full: SAP-managed Joule, the two tenants, agentic skills (4.1, 4.6). No frames.
+- **Lecture 20 recording (BT205, 13 Dec 2026):** captions 0:00 to 3:25 read in full; the MCP part (0:00 to 0:25 and 2:11 to 3:25) is 4.13a.
+  - 6 frames at 1080p: 2:22:20, 2:26:20, 2:29:20, 2:36:20, 2:40:20 and 2:41:20. Cropped to the app below the browser bar; pixelated: the API URL, a user's email and the Developer Hub user ID.
+  - Checked on 15 Dec 2026: SAP's tutorials *Create an MCP Server for Enterprise AI Agents* and *MCP gateway* (ServiceNow), and SAP Help on runtime profiles, the authorization policy, MCP server sources, Developer Hub products and subscriptions, the MCP gateway, Joule Work connectors and skills, and ORD IDs.
+  - Corrected against SAP: the destination label's name, the two runtimes, and the slash command for personal skills (see the text).
 - **Lecture 10 recordings:**
   - Part B (BT022) read in full: the certification, the live build of an agent and an extension in the new Joule Studio, and questions
   - Part A (BT021) read in full; it ends when the hands-on exercise began, which was not recorded
@@ -883,6 +1008,19 @@ npm run llm           # second terminal, workflow 4 only: LiteLLM on localhost:4
 
 - Mentors Pool course, Lecture 10 Part A (BT021) and Part B (BT022) recordings
 - Mentors Pool course, Lecture 19 recording (BT204): SAP-managed Joule and agentic skills
+- Mentors Pool course, Lecture 20 recording (BT205): MCP server via Integration Suite and Developer Hub
+- SAP Developer Center, *Create an MCP Server for Enterprise AI Agents*: https://developers.sap.com/tutorials/integration-suite-mcp-server.html
+- SAP Developer Center, MCP gateway tutorial (ServiceNow): https://developers.sap.com/tutorials/btp-integration-suite-mcp-gateway.html
+- SAP Help, Integration Suite runtime profiles: https://help.sap.com/docs/SAP_INTEGRATION_SUITE/9519789d5664487f8b9cd89eba514477/9a3f0e3ab782481b8a10ca97d5efb4fc.html
+- SAP Help, Integration Suite authorization policy (Trust Upstream MCP Authorization): https://help.sap.com/docs/SAP_INTEGRATION_SUITE/9519789d5664487f8b9cd89eba514477/6658409a114a4c038572276335bea8b9.html
+- SAP Help, Integration Suite MCP server source types: https://help.sap.com/docs/SAP_INTEGRATION_SUITE/9519789d5664487f8b9cd89eba514477/256409f190b44a8fa8afd4834f89db65.html
+- SAP Help, *Discover and Publish AI Artifacts* (Developer Hub): https://help.sap.com/docs/SAP_INTEGRATION_SUITE/9519789d5664487f8b9cd89eba514477/a5db1a46119d4406b1c7a4f268c304f5.html
+- SAP Help, invoking an MCP server artifact (key, secret, token URL): https://help.sap.com/docs/SAP_INTEGRATION_SUITE/9519789d5664487f8b9cd89eba514477/bffa481f06704bcb8df0bfdad853c4b7.html
+- SAP Help, MCP gateway: https://help.sap.com/docs/SAP_INTEGRATION_SUITE/9519789d5664487f8b9cd89eba514477/9eb9239c1b4c458198ca5234d191f8bd.html
+- SAP Help, Joule Work desktop connectors: https://help.sap.com/docs/JOULE_WORK_DESKTOP/3fec5cf19c7040baa71e42a88099180e/8c11ae6508de4b9ea9bea100e106ecfd.html
+- SAP Help, Joule Work desktop skills: https://help.sap.com/docs/JOULE_WORK_DESKTOP/3fec5cf19c7040baa71e42a88099180e/e823eddad7b640eda07e8dd456351d1b.html
+- SAP Help, *MCP Servers* (Joule Studio): https://help.sap.com/docs/joule-studio/joule-studio/mcp-servers
+- Open Resource Discovery: https://open-resource-discovery.org
 - SAP Developer Center, *Use Joule Studio to Create an HR Onboarding Assistant*: https://developers.sap.com/tutorials/joule-studio-hr-onboarding-assistant.html
 - SAP Developer Center, *Use Joule Studio to Extend the AP Invoice Agent using Agent Extensions*: https://developers.sap.com/tutorials/joule-studio-agent-extension.html
 - SAP Developer Center, tutorial navigator (search "Joule"): https://developers.sap.com/tutorial-navigator.html

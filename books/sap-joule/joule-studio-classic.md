@@ -576,7 +576,7 @@ agent, 1 step: stopped: maximum number of thinking steps reached
 - **A tool, in SAP terms (course deck):** to an agent, an MCP tool is what a BAPI or an OData service is to a program: a name, a plain-English description and typed inputs and outputs. The agent reads the description to decide when to call it. The basics of MCP and a first server are in the [MCP book](../mcp/01-why-mcp-exists.md).
 - **Hosting an MCP server (Lecture 17, trainer):** the classic route, your own server as a Cloud Foundry app behind a destination, is now obsolete.
   - That was the course's original three-phase plan (its MCP deck): understand MCP, deploy your server to a BTP subaccount, then register its URL as a destination flagged for Joule Studio and add it as an agent tool. Phases 2 and 3 were never taught; the route below replaced them.
-  - The new route is an **MCP Server** artifact in SAP Integration Suite that wraps an existing API ([SAP AI 7.7](../sap-ai/tutorial-rag-grounding-genai-hub.md)).
+  - The new route is an **MCP Server** artifact in SAP Integration Suite that wraps an existing API ([SAP AI 7.7](../sap-ai/tutorial-rag-grounding-genai-hub.md)); step by step, as in class, in [chapter 4, 4.13a](joule-studio-intent-based.md).
 - **Why not just Integration Suite? (trainer, to a class question):** Integration Suite supplies and governs the APIs; Joule Studio adds the reasoning about which to call and when. Classic made you re-wrap each API as an action; the new Studio consumes the API artifact directly.
 
 ## 3.7 Testing

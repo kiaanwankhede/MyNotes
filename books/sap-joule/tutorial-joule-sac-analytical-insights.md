@@ -219,6 +219,38 @@ flowchart LR
    - The sample model `My Files/Samples/Sales_SampleModel` is indexed by default. Add your own acquired models, or SAP Datasphere analytic models in a Business Data Cloud formation, under Just Ask's *Manage models*.
 3. **Test:** open Joule in your SAP product and ask *"Show me sales by state year to date"*. A chart from the sample model should come back.
 
+## 13.2a As in class (Lecture 20)
+
+*As in class (Lecture 20, 13 Dec 2026): Ankit connected SAC to Joule through Work Zone on the course's tenants.*
+
+- **His order:** the Joule formation ([2.6](joule-family.md)) → the design-time and runtime destinations from the Work Zone subaccount to SAC (an OAuth client from SAC's *App Integration*) → content provider → content → IPS → Joule on the site → test.
+
+1. **Channel Manager → Add → Content Provider** (Remote): title, ID and the two destinations.
+
+    ![Work Zone Channel Manager with four content channels and the Add Content Provider dialog: Remote source, title, ID, design-time and runtime destinations (a subdomain blurred)](images/workzone-add-content-provider.png)
+
+2. **Content Manager → Content Explorer:** open the provider and add its roles and apps to your content.
+
+    ![Content Explorer with four providers: HTML5 Apps, S4HANA2025, SAP s4HANA and the class's SAC provider mpsac (a subdomain blurred)](images/workzone-content-explorer.png)
+
+3. **Identity Provisioning** in Cloud Identity Services: SAC as the **source**, Work Zone as the **target**. SAP ships the transformation for each system type.
+   - `cflp.providerId` on the target is the content provider's ID (class: `mpsac`).
+   - A read job in class logged 8 entities read, 1 created and 3 updated.
+
+    ![IPS target system MP_BWZ of type SAP Build Work Zone, standard edition, Properties: BasicAuthentication, cflp.providerId mpsac and the other cflp properties (tenant and token URL blurred)](images/ips-target-build-work-zone.png)
+
+4. **Site Directory →** the site's settings **→ Services → Joule: Yes**, then Save.
+
+    ![Default – Site Settings, Services tab: Built-In Support Yes, Joule Yes, Key User Adaptation and SAP Companion No](images/workzone-site-settings-joule.png)
+
+5. **Test:** open the site, open Joule and ask "Show me sales by brand". The answer came from SAC.
+
+    ![The Work Zone site with the Joule panel open, asking "Show me sales by brand"](images/workzone-joule-sales-by-brand.png)
+
+- **Why two destinations (trainer and a learner):**
+  - Design time uses a fixed technical user. It runs once at setup and again at each sync of apps, roles and users.
+  - Runtime is used every time a user opens content, with principal propagation, so the data comes back as that user.
+
 ## 13.3 Why it works
 
 - **Two destinations, two jobs:**
@@ -268,6 +300,9 @@ flowchart LR
 - **The course's two destination exports read:** their secrets were already removed. The tenant name and client IDs are not copied here.
 - **SAP Help read on 21 Nov 2026:** *Integration with SAP Analytics Cloud* and its four step pages, and *Configure Destination to Use Navigation Service*. Five differences are shown in the notes above.
 - Not run by me: there is no SAC, Work Zone or IPS tenant in this workspace.
+- **Lecture 20 recording (BT205, 13 Dec 2026):** captions 0:25 to 1:51 read in full; the Work Zone route is 13.2a.
+  - 5 frames at 1080p: 58:20, 1:00:20, 1:08:20, 1:14:20 and 1:18:20. Cropped below the browser bar; pixelated: subdomains, the IPS tenant name and the token URL. The password field was already masked.
+  - Checked on 15 Dec 2026: SAP Help on Work Zone content providers and on IPS from SAC to Work Zone.
 
 ## Sources
 
@@ -278,5 +313,7 @@ flowchart LR
 - SAP Help, *Provision Users from SAP Analytics Cloud to SAP Build Work Zone Using IPS*: https://help.sap.com/docs/joule/integrating-joule-with-sap/provision-users-from-sap-analytics-cloud-to-sap-build-work-zone-using-ips
 - SAP Help, *Index Your Data Using Just Ask and Test Your Integration*: https://help.sap.com/docs/joule/integrating-joule-with-sap/index-your-data-using-just-ask-and-test-your-integration
 - SAP Help, *Configure Destination to Use Navigation Service*: https://help.sap.com/docs/joule/integrating-joule-with-sap/configure-destination-to-use-navigation-service
+- Mentors Pool course, Lecture 20 recording (BT205): the SAC route through Work Zone
+- SAP Help, *Content Providers for On-Premise Solutions* (SAP Build Work Zone): https://help.sap.com/docs/build-work-zone-standard-edition/sap-build-work-zone-standard-edition/content-providers-on-premise-solutions
 
 Previous: [Tutorial: Extend SAP's AP Invoice Agent](tutorial-joule-studio-agent-extension.md) · Next: [Tutorial: Build a full-stack CAP app with AI Chat (Joule) in Business Application Studio](tutorial-joule-bas-full-stack-cap.md)
