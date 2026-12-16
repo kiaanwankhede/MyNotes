@@ -191,6 +191,14 @@
 
 - A custom app usually gets one subaccount per landscape tier, such as `LeaveApp-Dev`, `LeaveApp-Test` and `LeaveApp-Prod`.
 - Some services are different: Cloud Transport Management is one central instance that moves releases between the dev, test and prod subaccounts. It is never tripled.
+- Too many tiers cost money and admin time. Too few let untested changes reach production.
+
+| What you do with the service | Tiers | Subaccounts |
+|---|---|---|
+| Build something: code, integration flows, automations, database schemas (PaaS) | | Dev → Test → Prod |
+| Only configure a finished SAP app (SaaS) | | Test → Prod |
+| Shared developer and transport tools: Business Application Studio, Cloud Transport Management, CI/CD | | One central subaccount |
+
 - **Copy an existing subaccount**
   - Pick the **Source Subaccount** and keep **Copy service plan assignments** on.
   - The new subaccount gets the same entitlements. **Subscriptions and instances are not copied**: you still subscribe in each one.
@@ -414,3 +422,50 @@ cf restage testApp
 | Refresh token | Gets new access tokens without a new login; when it expires, you log in again | 604,800 s (7 days) | 60 s to 1 year |
 
 ![Subaccount trial, Security → Settings: tabs Trusted Domains, Token Validity and Signing Keys; Token Validity sliders show the current access token validity of 43200 seconds and refresh token validity of 604800 seconds, with a Set Token Validity button](../sap-btp/images/sa-settings-token-validity.png)
+
+### 7.5 Who creates gets access
+
+- A creates subaccount S1 and becomes its administrator automatically. B has no access to S1 yet.
+- B gets in either by using **Add Me as Admin** on S1, or by A adding B under S1's *Security → Users*.
+- A makes a third person, C, Directory Administrator of D1. C can now hand out D1's quota, but has no access inside the subaccounts below until added.
+- A enables Cloud Foundry in S1, and creates a space. Other S1 admins must be added as org and space members to see them.
+
+**Skip the hierarchy**
+- A developer who only deploys apps can be added **straight to one Cloud Foundry space** as a Space Developer.
+- They need no role at the global account, directory, subaccount or org level.
+- Grant access only where the work happens: that is least privilege, and it keeps reviews short.
+
+**Who does the adding**
+- Usually the BTP administrator creates directories, subaccounts, orgs and spaces and adds the first users. Security consultants look after the identity services and the complex cases.
+- Some customers want every access granted by security. Then the admin only creates the entities and adds the security team, who add everyone else.
+- Day-to-day user creation is automated through the identity provider rather than typed in by hand.
+
+## 8. Directories
+
+### 8.1 Why directories
+
+- If all subaccounts sit flat under the global account:
+  - one global account admin hands out every licence, and everyone queues for them
+  - nobody can see cost per team
+  - user management turns into a long, flat list
+- SAP's answer is the **directory**: a folder in the cockpit that behaves like a small global account. It can hold subaccounts and further directories.
+
+### 8.2 Creating a directory and handing it licences
+
+- Real UI path: *Global account → Account Explorer → Create → Directory*.
+- Fill in **Display Name** and **Parent**: the global account, or another directory. **Advanced** holds the optional features and labels.
+
+![Create Directory dialog in Account Explorer: Display Name, Description, Parent set to the global account, and a collapsed Advanced section; the hint says the cockpit supports multi-level directories](../sap-btp/images/dir-create-directory.png)
+
+1. The global account admin opens *Entitlements → Entity Assignments*, selects the **directory**, adds the plan and quota, and saves.
+2. The directory admin opens the directory's *Entitlements → Entity Assignments*, selects a **subaccount** below it, adds the plan, and saves.
+
+- **When the quota is used up there is no request button in BTP.** The subaccount owner asks the project owner, who asks the business to buy more.
+- Under a consumption model every service is available in unlimited quantity, so the real gate is approval, not quota.
+- **Auto-assign:** a directory entitlement can be set to give a fixed quota automatically to every subaccount *created in or moved into* the directory. Subaccounts already there are not changed.
+
+### 8.3 Who watches the money
+
+- Usually a project manager, a business analyst or a cost owner. Give them the usage reporting roles, not admin rights.
+- SAP has dedicated roles for this: *Global Account Usage Reporting Viewer* and *Directory Usage Reporting Viewer*.
+- The solution architect designs the landscape and explains the bill, but doesn't track it day to day.
