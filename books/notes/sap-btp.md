@@ -195,9 +195,9 @@
 
 | What you do with the service | Tiers | Subaccounts |
 |---|---|---|
-| Build something: code, integration flows, automations, database schemas (PaaS) | | Dev → Test → Prod |
-| Only configure a finished SAP app (SaaS) | | Test → Prod |
-| Shared developer and transport tools: Business Application Studio, Cloud Transport Management, CI/CD | | One central subaccount |
+| Build something: code, integration flows, automations, database schemas (PaaS) | 3 | Dev → Test → Prod |
+| Only configure a finished SAP app (SaaS) | 2 | Test → Prod |
+| Shared developer and transport tools: Business Application Studio, Cloud Transport Management, CI/CD | 1 | One central subaccount |
 
 - **Copy an existing subaccount**
   - Pick the **Source Subaccount** and keep **Copy service plan assignments** on.
