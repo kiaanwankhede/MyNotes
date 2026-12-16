@@ -469,3 +469,99 @@ cf restage testApp
 - Usually a project manager, a business analyst or a cost owner. Give them the usage reporting roles, not admin rights.
 - SAP has dedicated roles for this: *Global Account Usage Reporting Viewer* and *Directory Usage Reporting Viewer*.
 - The solution architect designs the landscape and explains the bill, but doesn't track it day to day.
+
+## 9. Identity: Cloud Identity Services and trust
+
+### 9.1 Why an identity provider
+
+- Keep every employee **once**, in one central system: the **identity provider (IdP)**. It stores identities and checks logins.
+- Each application, the **service provider (SP)**, **trusts** the IdP. When you open the app, it sends you to the IdP's login page, then lets you in.
+- Logged in once in a browser session, you open the next trusting app without typing your password again: **single sign-on (SSO)**.
+
+| Term | Meaning |
+|---|---|
+| Authentication | Proving **who** you are (user and password, 2FA) |
+| Authorization | Deciding **what** you may do (role collections) |
+
+### 9.2 The default identity provider, and replacing it
+
+- Every new global account and subaccount trusts **SAP ID service** (`accounts.sap.com`), SAP's own tenant of Cloud Identity Services. This is the **default identity provider**.
+- Use your own tenant of **SAP Cloud Identity Services**. It integrates with other SAP solutions most easily.
+- If the company already has a corporate IdP, put Cloud Identity Services **in front of it as a proxy**: SAP apps trust Cloud Identity Services, which forwards logins to the corporate IdP.
+- For **platform users** (cockpit, btp CLI, Cloud Foundry CLI), Cloud Identity Services is **mandatory**. For business users of apps it is strongly recommended.
+- **Why SAP insists on its own tenant in between (trainer):** SAP ties its automation to Cloud Identity Services. Formations and the Integration Automation service set up trusts by themselves, and the AI tools assume it. A direct trust from SAP apps to Entra ID or Okta loses all of that.
+
+### 9.3 What SAP Cloud Identity Services contains
+
+| Service | Short name | What it does |
+|---|---|---|
+| Identity Authentication | IAS | Login pages, password and 2FA/MFA policies, branding, and the **trust** with applications. Most of this chapter happens here |
+| Identity Provisioning | IPS | Copies users and groups between systems, for example from SuccessFactors or Entra ID into the tenant, and on to target apps |
+| Identity Directory | IDS | The store of users, their attributes and their groups (with a SCIM 2.0 API). It generates the Global User ID, the user's unique ID across the landscape |
+| Authorization Management | AMS | Policy-based authorizations for applications |
+
+### 9.4 Two ways to build trust: SAML 2.0 and OpenID Connect
+
+| | SAML 2.0 | OpenID Connect (OIDC) |
+|---|---|---|
+| Built on | XML messages (signed assertions) | OAuth 2.0 and JSON Web Tokens (JWT) |
+| Setup in a BTP subaccount | Manual: download and upload metadata XML on both sides | **Establish Trust** wizard: a few clicks, BTP creates the app in the tenant |
+| Expiry | Assertions carry a validity window | Tokens carry an expiry; BTP's token lifetimes are set per subaccount |
+| SAP's position | Still supported through a Cloud Identity Services tenant | **Strongly recommended**; required by some services, such as new SAP Build Work Zone subscriptions |
+| Typical use | Many SAP cloud apps outside BTP: SuccessFactors, Ariba, Fieldglass, SAP Analytics Cloud, Signavio, Datasphere (the trainer's list) | BTP subaccounts, and always the global account (platform trust) |
+
+- **The course:** SAP has deprecated SAML for BTP; it won't be supported in productive accounts, and the metadata download will disappear. Never use SAML for BTP.
+- **SAP's docs:** SAP strongly recommends OIDC and offers a migration from SAML to OIDC. SAML 2.0 remains possible if you connect a Cloud Identity Services tenant.
+- **The trainer's second reason:** SAP's automated trust setups, by formations and the Integration Automation service, work only with OIDC.
+
+### 9.5 Platform trust and application trust
+
+| | Application trust | Platform trust |
+|---|---|---|
+| Created in | Each **subaccount**, under Trust Configuration | The **global account**, under Trust Configuration (Establish Trust, OIDC only) |
+| Used by | **Business users** of apps subscribed or deployed in that subaccount | **Platform users**: cockpit, btp CLI, Cloud Foundry CLI |
+| Applies to | That one subaccount and its apps | The global account, directories, subaccounts and Cloud Foundry |
+| Shows in a subaccount as | "Custom Identity Provider for Applications" | "Custom Identity Provider for Platform Users" (inherited) |
+
+- The wizard asks for an **origin key**, the identifier users type in tools such as the Cloud Foundry CLI. It can't be changed later. It also names an **initial global account administrator** from the tenant.
+- **Logging on through your tenant:** the normal cockpit URL still uses the default identity provider. Each level's Trust Configuration shows an **Open** link with your tenant in it, for example `https://emea.cockpit.btp.cloud.sap/cockpit/?idp=mytenant.accounts.ondemand.com`. Share that link.
+- Platform users then need their role collections at each level, the same as before. Group mapping works here too.
+
+### 9.6 Shadow users
+
+- When someone logs on to a subaccount through a trusted IdP, BTP stores a copy of them: a **shadow user**, built from what the IdP sends (user ID, first and last name, email).
+- That is the user you see under *Security → Users*, with the trust's name in the Identity Provider column.
+- A user from the default identity provider and the same person from your tenant are **two different users**. Role collections given to one don't apply to the other.
+
+### 9.7 Federated authorization: role collections from groups
+
+- Authentication tells the subaccount **who** you are. **Federated authorization** also decides **what** you may do, from attributes the IdP sends at each login.
+- Each application in the tenant has an *Attributes* list: what is sent at login. Defaults include `first_name`, `last_name`, `mail` and `user_uuid`.
+- Add an attribute and choose its source: **Identity Directory** (the tenant's own store), the corporate IdP, or an expression.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant I as Identity Authentication
+    participant S as Subaccount (XSUAA)
+    U->>I: log on
+    I->>S: token with groups = [cTMS_Operator]
+    S->>S: mapping cTMS_Operator → TMS_LandscapeOperator_RC
+    S->>U: app opens with operator rights
+```
+
+
+```python
+# What the subaccount does at logon, reduced to its logic
+token = {"sub": "P000123", "email": "ravi@example.com",
+         "groups": ["cTMS_Operator", "Sales_Viewer"]}
+
+mappings = {  # (attribute, value) -> role collection
+    ("groups", "cTMS_Operator"): "TMS_LandscapeOperator_RC",
+    ("groups", "cTMS_Viewer"): "TMS_Viewer_RC",
+}
+
+granted = {rc for (attr, value), rc in mappings.items()
+           if value in token.get(attr, [])}
+print(sorted(granted))   # ['TMS_LandscapeOperator_RC']
+```
