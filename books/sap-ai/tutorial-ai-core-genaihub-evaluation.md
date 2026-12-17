@@ -68,6 +68,56 @@ Refer to the screenshot below for guidance:
 
 > **Note:** This step involves local setup using Python and does not require any action on the SAP AI Launchpad.
 
+*SAP's tutorial says nothing more for SAP AI Launchpad here. The details below come from SAP's own Python steps (19.2.2, 19.2.4), the other options of this tutorial, the Comprehensive Guide's metric list (chapter 20) and SAP's Quickstart notebook. Steps and the example file are added by Claude.*
+
+**What this step is for**
+- You prepare the **test dataset**: the questions every model answers during the evaluation.
+- It happens on your computer, not in AI Launchpad. AI Launchpad only meets the file again in 19.1.4, when you register it as an artifact.
+
+**The dataset SAP uses**
+- The tutorial uses the publicly available [MedicationQA dataset](https://langtest.org/docs/pages/benchmarks/medical/medicationqa/), which consists of commonly asked consumer questions about medications.
+- SAP's code calls the file `medicalqna_dataset.csv` (19.2.4 and the API paths).
+- SAP's samples repository has no file for this tutorial, only a placeholder (`genai-sample-apps/Evaluation/evaluation_quick_start/data/dummy.txt`). You build or download the CSV yourself.
+
+**What the file must contain**
+
+| Part | Rule | Where SAP says it |
+|---|---|---|
+| Format | A **CSV** file. SAP's Dataset API supports CSV uploads, to S3 object stores only. | The tutorial's API option |
+| Question column | One column per variable in your prompt template. The template in 19.1.5 uses `{{?question}}`, so the file needs a column named `question`. | 19.1.5 |
+| Reference column | Optional. Add the expected answer only if you choose metrics that compare against one. | SAP's notebook: *"If your dataset does not have a reference column, do not select metrics where reference is required."* |
+| Metrics that need a reference | BERT Score, BLEU, ROUGE, Exact Match, Pointwise Correctness | Chapter 20, metric table |
+| Metrics that don't | Pointwise Instruction Following, Answer Relevance, Conciseness, Content Filter on Input and on Output, Language Match | Chapter 20, metric table |
+
+- SAP's custom-metric example reads the properties `prompt` and `reference` (chapter 20), so `reference` is the name to use for the expected answer.
+
+**Example file** *(Added by Claude: a few rows in SAP's shape, not SAP's data)*
+
+```csv
+question,reference
+"What are the benefits and side effects of ibuprofen for back pain?","Ibuprofen reduces pain and inflammation. Common side effects are stomach upset and heartburn."
+"What is paracetamol used for and what are its side effects?","Paracetamol relieves mild pain and lowers fever. Too much can damage the liver."
+"What does amoxicillin treat and what side effects can it have?","Amoxicillin treats bacterial infections. Side effects include diarrhoea, nausea and rash."
+```
+
+**Steps** *(Added by Claude)*
+1. **Make the CSV.** Use MedicationQA questions, or your own questions for your use case. Keep the header row `question` (plus `reference` if you want reference metrics).
+2. **Save it in a folder named `DATASET`** as `medicalqna_dataset.csv`.
+   - Keep only this one file in the folder: SAP's Python code takes the first file it finds there (19.2.2).
+   - SAP's code reads `./DATASET` in 19.2.2 but uploads `../DATASET` in 19.2.4. Put the folder where both paths reach it, or fix one of the two paths.
+3. **Upload it to your object store bucket**, into the sub-folder you will name in 19.1.4 (`genaiEvaluation/<your-user-id>`). SAP's Python code uses `genaiEvaluation/<id>/testdata`.
+   - SAP's AI Launchpad steps don't say how. Use the Python cell of 19.2.4, the AWS console, or the AWS command line:
+
+```bash
+# Not run (needs your AWS credentials): copy the dataset into the bucket of your object store secret
+aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<your-user-id>/testdata/medicalqna_dataset.csv
+```
+
+4. **Continue with 19.1.3** (object store secret), then **19.1.4**, where you register that sub-folder as the dataset artifact.
+
+> [!TIP]
+> **In MyBTP** the practice for this chapter gives you a ready `medicalqna_dataset.csv`, and you can upload it in the artifact wizard instead of a real bucket.
+
 ### 19.1.3 Registering an Object Store Secret in AI Core
 
 - Open the **SAP AI Core Launchpad** and navigate to the **Administration** tab.
