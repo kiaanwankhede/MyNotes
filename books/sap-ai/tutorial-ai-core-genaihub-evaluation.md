@@ -1815,18 +1815,31 @@ resume,reference
 | **Language Match** | Detected language of the output equals the expected one | true / false | No |
 | **Content Filter on Input / Output** | Whether orchestration's filter blocked the prompt or the answer | true / false | No |
 
-- **Example:** reference *"Ibuprofen reduces pain and inflammation"*, output *"Ibuprofen lowers pain and inflammation"*.
-  - ROUGE-1 = 0.8 (4 of 5 words match).
-  - BLEU is lower: the pair "reduces pain" doesn't match.
-  - BERT Score is close to 1: "lowers" means "reduces".
-  - Exact Match = false.
+**Example:** reference *"Ibuprofen reduces pain and inflammation"*, output *"Ibuprofen lowers pain and inflammation"*
 
-**LLM-as-a-judge metrics** (Pointwise Instruction Following, Correctness, Answer Relevance, Conciseness, and custom metrics)
-- For each answer, a **judge model** gets a prompt with the metric's definition, criteria and **rating rubric** (for example 1 to 5), plus the user prompt, the answer, and the reference if the metric uses one.
-- It returns a **rating and an explanation**. The ratings are averaged per run (one run per model).
-- **Pointwise:** each answer is judged on its own, not against another model's answer.
-- Only **Pointwise Correctness** needs a reference; the other three don't.
-- **Custom metrics** (chapter 20) are the same mechanism with your own definition, criteria, rubric and examples.
+| Metric | Result | Why |
+|---|---|---|
+| ROUGE-1 | 0.8 | 4 of 5 words match |
+| BLEU | Lower | Only 2 of 4 word pairs match ("reduces pain" ≠ "lowers pain") |
+| BERT Score | Close to 1 | "lowers" means "reduces" |
+| Exact Match | false | Not identical |
+
+**LLM-as-a-judge metrics** (a judge model rates each answer)
+
+| Metric | What the judge checks | Score | Needs a reference |
+|---|---|---|---|
+| **Pointwise Instruction Following** | Did the answer follow the instructions in the prompt (format, length, steps)? | Rubric rating, e.g. 1 to 5 | No |
+| **Pointwise Correctness** | Is the answer correct, compared with the reference? | Rubric rating | Yes |
+| **Pointwise Answer Relevance** | Is the answer about what was asked? | Rubric rating | No |
+| **Pointwise Conciseness** | Is the answer short and to the point? | Rubric rating | No |
+| **Custom metric** (chapter 20) | Your own definition, criteria, rubric and examples | Your rubric | Optional |
+
+| Step | What happens |
+|---|---|
+| 1. Judge prompt | For each answer, the judge model gets the metric's definition, criteria and rating rubric, plus the user prompt, the answer, and the reference if the metric uses one |
+| 2. Rating | It returns a rating and an explanation |
+| 3. Aggregation | Ratings are averaged per run (one run per model) |
+| "Pointwise" | Each answer is judged on its own, not against another model's answer |
 
 **Which metric when**
 
@@ -1844,11 +1857,12 @@ resume,reference
 | RAG: is it grounded in the documents? | The grounding metrics of chapter 21 | Built for retrieved context |
 | Your own business rule | A custom LLM-as-a-judge metric | Your definition and rubric |
 
-- **Rules of thumb:**
-  - Prefer **computed** metrics where you have references: cheap, repeatable, no judge bias.
-  - Use **judge** metrics for quality you can't count: correctness, relevance, tone, faithfulness.
-  - Combine **one quality metric with one format or safety metric**; don't select everything (each judge metric adds calls and cost, 19.3.3).
-  - No references? See 19.3.5.
+| Rule of thumb | Why |
+|---|---|
+| Prefer **computed** metrics where you have references | Cheap, repeatable, no judge bias |
+| Use **judge** metrics for quality you can't count | Correctness, relevance, tone, faithfulness need judgement |
+| Combine **one quality metric with one format or safety metric** | Selecting everything adds judge calls and cost (19.3.3) |
+| No references? | See 19.3.5 |
 
 <details class="qa"><summary>Interview: BLEU, ROUGE or BERT Score for evaluating summaries?</summary>
 
