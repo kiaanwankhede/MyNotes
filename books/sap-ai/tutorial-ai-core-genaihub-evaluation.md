@@ -1815,38 +1815,32 @@ resume,reference
 | **Language Match** | Detected language of the output equals the expected one | true / false | No |
 | **Content Filter on Input / Output** | Whether orchestration's filter blocked the prompt or the answer | true / false | No |
 
-**Worked example: one question, two generated answers**
+**Worked example: an HR policy bot, three generated answers**
 
-| | Text |
-|---|---|
-| **Question** | What does ibuprofen do? |
-| **Expected answer** (reference, from your dataset) | Ibuprofen reduces pain and inflammation |
-| **Generated answer A** (correct, other words) | Ibuprofen **lowers** pain and inflammation |
-| **Generated answer B** (wrong fact) | Ibuprofen **increases** pain and inflammation |
+| | Text | Is it right? |
+|---|---|---|
+| **Question** | How many days of paid leave do employees get? | |
+| **Expected answer** (reference, in your dataset) | Employees get 20 days of paid leave per year. | |
+| **Answer A**: same meaning, other words | Every employee is entitled to twenty paid vacation days a year. | ✅ Correct |
+| **Answer B**: one number wrong | Employees get **10** days of paid leave per year. | ❌ Wrong |
+| **Answer C**: copies the expected answer | Employees get 20 days of paid leave per year. | ✅ Correct |
 
-**Step 1: compare word by word** (the same for A and B, since only one word differs)
+**How each metric scores them**
 
-| Expected | Ibuprofen | reduces | pain | and | inflammation |
-|---|---|---|---|---|---|
-| **Answer A** | Ibuprofen ✅ | lowers ❌ | pain ✅ | and ✅ | inflammation ✅ |
-| **Answer B** | Ibuprofen ✅ | increases ❌ | pain ✅ | and ✅ | inflammation ✅ |
-
-**Step 2: each metric's score**
-
-| Metric | How it counts here | Answer A (correct) | Answer B (wrong) |
-|---|---|---|---|
-| **ROUGE-1** | Matching single words: 4 of the 5 expected words appear | **0.8** | **0.8** |
-| **BLEU** (shown with 1- and 2-word pieces) | Single words: 4 of 5 match (0.8). Word pairs: 2 of 4 match ("pain and", "and inflammation"; "Ibuprofen lowers" and "lowers pain" don't). Combined: √(0.8 × 0.5) | **0.63** | **0.63** |
-| **BERT Score** | Compares meaning word by word through embeddings: "lowers" is close to "reduces"; "increases" is further away, but the rest of the sentence still matches | **High**, close to 1 | **Still fairly high** |
-| **Exact Match** | Is the text identical? | **false** | **false** |
-| **Pointwise Correctness** (judge) | A judge model reads question, expected answer and generated answer | **High** (same meaning) | **Low** (opposite meaning) |
+| Metric | What it counts | A (correct, reworded) | B (wrong number) | C (copy) |
+|---|---|---|---|---|
+| **ROUGE-1** | Expected words that appear in the answer | **0.30**: only "paid", "days", "year" match | **0.89**: 8 of 9 words match | **1.0** |
+| **BLEU** (1- and 2-word pieces) | Matching words and word pairs | **0**: no word pair matches | **0.82**: 6 of 8 word pairs match | **1.0** |
+| **BERT Score** | Similar meaning, word by word, through embeddings | **High**: "twenty" ≈ "20", "vacation" ≈ "leave" | **Very high**: only "10" differs | **1.0** |
+| **Exact Match** | Identical text | false | false | true |
+| **Pointwise Correctness** (judge) | A model compares the meaning with the expected answer | **High** | **Low**: 10 ≠ 20 | **High** |
 
 **What the example teaches**
-- ROUGE and BLEU give the right answer and the wrong answer **the same score**: they count words, not meaning.
-- BERT Score separates them a little, because it compares meaning; one wrong word in a long answer barely moves it.
-- Exact Match fails both, although A is correct.
-- Only the **judge** (Correctness, or a custom faithfulness metric) sees that B says the opposite. That is why facts need a judge metric.
-- *The BLEU value uses only 1- and 2-word pieces to keep it readable; standard BLEU also uses 3- and 4-word pieces and is lower still. The BERT Score and judge results are described, not computed.*
+- **Overlap metrics reward wording, not truth:** the wrong answer B scores far better than the correct answer A on ROUGE and BLEU.
+- **BERT Score** forgives A's rewording, but still rates B highly: one wrong number in a sentence barely changes it.
+- **Exact Match** only rewards copying.
+- **Only the judge** catches B's wrong number. So facts need a judge metric (Correctness, or a custom faithfulness metric); use ROUGE, BLEU and BERT Score for closeness of wording or meaning.
+- *ROUGE and BLEU were computed for this example (lower-case words; BLEU only with 1- and 2-word pieces, to keep it readable). BERT Score and the judge results are described, not computed.*
 
 **LLM-as-a-judge metrics** (a judge model rates each answer)
 
