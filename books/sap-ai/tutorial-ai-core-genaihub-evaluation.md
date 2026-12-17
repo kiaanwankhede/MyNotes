@@ -1799,6 +1799,75 @@ resume,reference
   - without references, compare relatively (prompt A vs B, model X vs Y), not as absolute grades
 - **Build references over time:** a strong model drafts summaries for 20 to 30 resumes, a recruiter corrects them, and you can then add ROUGE and Correctness.
 
+### 19.3.6 The metrics: how they are computed, and which to choose
+
+*Added by Claude: the standard definitions. SAP's metric list (chapter 20) links BLEU, ROUGE and BERT Score to the Hugging Face `evaluate` implementations; which ROUGE variant, embedding model and judge model SAP uses, and how it averages, are not confirmed here.*
+
+**Computed metrics** (code, no LLM call)
+
+| Metric | How it is computed | Score | Needs a reference |
+|---|---|---|---|
+| **BLEU** | Share of the output's word sequences (1 to 4 words) that also appear in the reference (precision), with a penalty if the output is too short | 0 to 1 | Yes |
+| **ROUGE** | Share of the reference's words (ROUGE-1), word pairs (ROUGE-2) or longest common word sequence (ROUGE-L) found in the output (recall-oriented, often reported as F1) | 0 to 1 | Yes |
+| **BERT Score** | Each word of output and reference becomes an embedding; each word is matched to its most similar word on the other side (cosine similarity); averaged into precision, recall and F1 | about 0 to 1 | Yes |
+| **Exact Match** | Output identical to the reference (after trimming) | true / false | Yes |
+| **JSON Schema Match** | Output parses as JSON and passes your schema (fields, types, allowed values) | true / false | No (a schema) |
+| **Language Match** | Detected language of the output equals the expected one | true / false | No |
+| **Content Filter on Input / Output** | Whether orchestration's filter blocked the prompt or the answer | true / false | No |
+
+- **Example:** reference *"Ibuprofen reduces pain and inflammation"*, output *"Ibuprofen lowers pain and inflammation"*.
+  - ROUGE-1 = 0.8 (4 of 5 words match).
+  - BLEU is lower: the pair "reduces pain" doesn't match.
+  - BERT Score is close to 1: "lowers" means "reduces".
+  - Exact Match = false.
+
+**LLM-as-a-judge metrics** (Pointwise Instruction Following, Correctness, Answer Relevance, Conciseness, and custom metrics)
+- For each answer, a **judge model** gets a prompt with the metric's definition, criteria and **rating rubric** (for example 1 to 5), plus the user prompt, the answer, and the reference if the metric uses one.
+- It returns a **rating and an explanation**. The ratings are averaged per run (one run per model).
+- **Pointwise:** each answer is judged on its own, not against another model's answer.
+- Only **Pointwise Correctness** needs a reference; the other three don't.
+- **Custom metrics** (chapter 20) are the same mechanism with your own definition, criteria, rubric and examples.
+
+**Which metric when**
+
+| Your task or question | Choose | Why |
+|---|---|---|
+| Facts must be right (QA, policy answers) | Pointwise Correctness (with references), or a custom faithfulness judge | Overlap metrics can't see an invented fact |
+| Summaries | ROUGE (coverage) + BERT Score (meaning) with references; a custom faithfulness judge without | Summaries are paraphrased: BERT Score tolerates it, the judge catches invented facts |
+| Translation, fixed wording | BLEU (+ BERT Score) | Rewards matching phrasing |
+| Classification, IDs, yes/no | Exact Match | One right answer |
+| Structured output for an agent or API | JSON Schema Match | Deterministic format check |
+| Did it follow the instructions (format, length, bullets)? | Pointwise Instruction Following, Conciseness | No reference needed |
+| Is the answer on topic? | Pointwise Answer Relevance | No reference needed |
+| Multilingual app | Language Match | Cheap, deterministic |
+| Safety | Content Filter on Input / Output | Shows how often the filters fire |
+| RAG: is it grounded in the documents? | The grounding metrics of chapter 21 | Built for retrieved context |
+| Your own business rule | A custom LLM-as-a-judge metric | Your definition and rubric |
+
+- **Rules of thumb:**
+  - Prefer **computed** metrics where you have references: cheap, repeatable, no judge bias.
+  - Use **judge** metrics for quality you can't count: correctness, relevance, tone, faithfulness.
+  - Combine **one quality metric with one format or safety metric**; don't select everything (each judge metric adds calls and cost, 19.3.3).
+  - No references? See 19.3.5.
+
+<details class="qa"><summary>Interview: BLEU, ROUGE or BERT Score for evaluating summaries?</summary>
+
+- ROUGE measures how much of the reference summary's content the output covers.
+- BERT Score compares meaning through embeddings, so paraphrases still score well.
+- BLEU suits translation-like tasks with fixed wording, not summaries.
+- *Stronger answer:* none of them catches invented facts, so add a correctness or custom faithfulness judge.
+
+</details>
+
+<details class="qa"><summary>Interview: computed metric or LLM-as-a-judge: how do you decide?</summary>
+
+- Computed when there is a reference or a rule (schema, exact value, language): cheap, deterministic, repeatable.
+- Judge when quality needs judgement (correctness, relevance, faithfulness) or there is no single right answer.
+- Judges cost a call per answer and can be biased.
+- *Stronger answer:* use a judge from a different model family, calibrate it on 10 to 20 answers you rate yourself, and keep computed checks for format and safety.
+
+</details>
+
 <details class="qa"><summary>Interview: how would you evaluate a resume summarizer before release?</summary>
 
 - A test set of 20 to 30 anonymized resumes, rerun on every prompt or model change.
