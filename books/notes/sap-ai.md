@@ -716,12 +716,16 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 - **To compare several models:** create **one orchestration configuration per model** (same prompt, different model), then select all of them in the evaluation, or pass their IDs as `orchestrationRegistryIds` in Python (SAP AI 20.2.7). Each configuration becomes its own run, so you get one run per model.
 
-| | Chapter 19 (Prompt Registry) | Chapter 20 (orchestration configuration) |
-|---|---|---|
-| You evaluate | A Prompt Registry template + a list of models | Orchestration configurations |
-| Models chosen in | The evaluation itself (AI Launchpad: "select more than one model"; Python: `models`) | Each orchestration configuration's *Model Configuration* |
-| One run per | Model | Orchestration configuration |
-| Judge model of a custom LLM-as-a-judge metric | The metric's `spec.configuration.modelConfiguration` (SAP's notebook uses `gpt-5`) | Same |
+| | Chapter 19 (Prompt Registry) | Chapter 20 (orchestration configuration) | Chapter 21 (grounding, RAG) |
+|---|---|---|---|
+| You evaluate | A Prompt Registry template + a list of models | Orchestration configurations | An orchestration configuration **with grounding** |
+| Models chosen in | The evaluation itself (AI Launchpad: "select more than one model"; Python: `models`) | Each orchestration configuration's *Model Configuration* | The configuration's *Model Configuration* |
+| One run per | Model | Orchestration configuration | Orchestration configuration |
+| Extra setup | – | One configuration per model | Resource group with the grounding label, generic secret, grounding pipeline |
+| Where the context comes from | – | – | The grounding module at run time (`{{?groundingOutput}}`) |
+| Dataset | `medicalqna_dataset.csv`: question (+ reference) | Same | `emanual.csv`: topic, answer, context |
+| Typical metrics | Answer quality, plus leaderboard and win rate | Same, plus custom metrics | RAG metrics: Groundedness, Context Relevance… |
+| Judge model of a custom LLM-as-a-judge metric | The metric's `spec.configuration.modelConfiguration` (SAP's notebook uses `gpt-5`) | Same | Same |
 
 **Create Orchestration Registry Configuration**
 - click create
