@@ -105,7 +105,7 @@ question,reference
 2. **Save it in a folder named `DATASET`** as `medicalqna_dataset.csv`.
    - Keep only this one file in the folder: SAP's Python code takes the first file it finds there (19.2.2).
    - SAP's code reads `./DATASET` in 19.2.2 but uploads `../DATASET` in 19.2.4. Put the folder where both paths reach it, or fix one of the two paths.
-3. **Upload it to your object store bucket**, into the sub-folder you will name in 19.1.4 (`genaiEvaluation/<your-user-id>`). SAP's Python code uses `genaiEvaluation/<id>/testdata`.
+3. **Upload it to your object store bucket, into a `testdata` folder:** `genaiEvaluation/<your-user-id>/testdata/medicalqna_dataset.csv`. In 19.1.4 you register the folder **above** it (`genaiEvaluation/<your-user-id>`); the evaluation then reads `testdata/medicalqna_dataset.csv` inside that folder. SAP's Python code uses the same layout (19.2.4).
    - SAP's AI Launchpad steps don't say how. Use the Python cell of 19.2.4, the AWS console, or the AWS command line:
 
 ```bash
@@ -142,9 +142,30 @@ In the **Secret** field, use the following structure to provide your AWS credent
 > - For **input artifacts**, you may create additional object store secrets with different names if needed.
 > - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
 
+> [!NOTE]
+> **What the form needs** *(Added by Claude, from SAP's screenshot above)*
+> - **Resource Group:** the one you run the evaluation in (SAP's screenshot uses `default`).
+> - **Name:** your choice, for example `default`. Note it down: in 19.1.4 you select this secret by name.
+> - **Type:** `Amazon S3`. **Path Prefix:** leave it empty.
+> - **Secret**, in table view: **Bucket** (your bucket's name), **Endpoint** (for example `s3.eu-central-1.amazonaws.com`), **Region** (for example `eu-central-1`), **AWS Access Key ID** and **AWS Secret Access Key**.
+>   - SAP's JSON above shows only the two keys; the form asks for all five.
+
 ### 19.1.4 Upload and Register Dataset
 
 After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core.
+
+> [!NOTE]
+> **Before you start** *(Added by Claude)*
+> - **Upload first.** SAP's AI Launchpad steps don't say how to upload the file: see 19.1.2, step 3 (Python, the AWS console or the AWS command line).
+> - **The folder layout the evaluation expects:**
+>   ```text
+>   <your bucket>
+>   └── genaiEvaluation/
+>       └── <your-user-id>/            ← register this folder as the artifact (Sub-folder path)
+>           └── testdata/
+>               └── medicalqna_dataset.csv   ← the evaluation reads testdata/medicalqna_dataset.csv
+>   ```
+> - **Select Object Store:** pick the secret **you** created in 19.1.3. SAP's screenshot shows `genai-data`, its own secret; 19.1.3's screenshot names one `default`, and SAP's Python code uses `genai-quick-data-notebook`. Any name works if it is yours.
 
 #### **Register Uploaded Files as Artifact in AI Core**
 
@@ -181,6 +202,11 @@ To register your evaluation dataset with SAP AI Core, you need to upload it as a
 
 - Review all entered details carefully.
 - Click **“Add”** to complete the artifact registration.
+
+> [!TIP]
+> **Check before you click Add** *(Added by Claude)*
+> - **Registration Mode** and **Type: Dataset** are filled in for you.
+> - The dialog shows the **Constructed artifact URL**, `ai://<your secret>/genaiEvaluation/<your-user-id>`. It must name your secret and the folder that holds `testdata/`, not the CSV file itself.
 
 ### 19.1.5 Create a Prompt Template in Prompt Registry
 
