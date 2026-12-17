@@ -19,7 +19,7 @@ Chapters are written part by part; the ones not yet written are listed here with
 3. [Clean core and extension options: on-stack ABAP vs side-by-side BTP](clean-core-extension-options.md)
 
 **Part 2: Prompts and models on SAP** 🟢
-4. Prompt templates and SAP's prompt registry
+4. [Prompt templates and SAP's prompt registry](prompt-templates-registry.md)
 5. Choosing a model on SAP
 
 **Part 3: SAP's AI platform from code** 🟢→🟡

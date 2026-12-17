@@ -493,4 +493,4 @@ The new Joule Studio's *agent extension* path builds exactly these (chapter 2).
 - *News from Custom Code Migration…* (63 min): the Custom Code Migration app's AI features and the migration agent, live.
 - *Developing and Transforming your ABAP Custom Code for Clean Core* (57 min): ATC, quick fixes and wrappers in ADT (older three-tier names).
 
-Previous: [Low-code vs pro-code at SAP](low-code-vs-pro-code.md)
+Previous: [Low-code vs pro-code at SAP](low-code-vs-pro-code.md) · Next: [Prompt templates and SAP's prompt registry](prompt-templates-registry.md)
