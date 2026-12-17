@@ -158,3 +158,95 @@
 - SAP's API policy prohibits two uses of SAP APIs, except through SAP-endorsed architectures and pathways:
   - connecting autonomous or generative AI systems that plan, select or execute sequences of API calls
   - scraping or large-scale extraction and replication of data
+
+## 3. Orchestration in SAP AI Launchpad
+
+### 3.1 The pipeline
+
+- One orchestration call runs a chain of modules. Each module's output is the next one's input.
+- SAP fixes the order
+
+1. Grounding (optional): fetches passages from your documents and adds them to the prompt
+2. Templating (required): fills the variables into the prompt template
+3. Input translation (optional): translates the prompt into the target language
+4. Data masking (optional): replaces personal data with placeholders
+5. Input filtering (optional): blocks harmful input before the model sees it
+6. Model call (required): sends the prompt to the chosen model
+7. Output filtering (optional): blocks a harmful answer
+8. Output translation (optional): translates the answer into the language you chose
+
+- Each module you add is one more service call, so runs get slower and cost more
+- Two modules can't be removed: Model Configuration and Prompt Template.
+
+### 3.2 The editor
+
+- *Generative AI Hub → Orchestration*: three panels:
+  - Modules (left): the modules in this configuration
+  - Module Configuration (middle): the settings of the module you click
+  - Orchestration Test Run (right): input variables, Run, the response, and a pipeline strip that turns red at the step that failed
+
+![A new configuration in the orchestration editor: Modules lists Model Configuration and Prompt Template with Advanced off; the middle panel shows the selected model Claude 4.5 Haiku and a note that the model may have its own content filters; the test run panel has no variables yet](../sap-ai/images/orch-new-configuration.png)
+
+### 3.3 Model configuration: max tokens and temperature
+
+- **Max tokens**
+- **Temperature:** 0 for facts and decisions such as invoice analysis, 1 for grounded conversation where only the wording should vary, 0.5 when unsure (trainer)
+- temperature 0 makes answers highly repeatable, not guaranteed identical. Model providers say small differences can remain even at 0. If you need the exact same output again, store it.
+
+### 3.4 The prompt template and a test run
+
+- system, user and assistant messages, plus variables.
+- A placeholder looks like `{{?days}}`. Each one becomes an input field in the test run panel; a default fills it when nobody does
+- Reuse a saved template: Select template, search, and pick the version
+
+### 3.5 Response format: get JSON back
+
+- **Response format:** enforces a JSON schema on every reply
+- You give a schema's name, strict and schema; the type json_schema is filled in for you
+- Start from SAP's example (SAP AI 4.4.2) and change one field at a time: hand-made schemas failed in class with "JSON schema is not one of config values", a 400 error and "the model only accepts text as response format"
+- Not every model supports a JSON schema. SAP Help points you to each model provider's documentation.
+- The module: it enforces the schema on every call, which a prompt alone can't promise.
+
+### 3.6 Input and output translation
+
+- Input translation detects the user's language and translates the prompt into a target language,
+- Output translation translates the model's answer into the language you choose
+- Both use SAP's Document Translation service, part of SAP Translation Hub
+- The trainer's advice: usually skip both.
+  - Current models handle all major languages and answer in the language they're asked in.
+  - To fix the answer's language, say so in the prompt: "Always reply in German."
+  - Use translation when your model is small or open-source and handles few languages well.
+- 🔒 Input translation runs before masking and output translation after unmasking, so the translation service sees real values
+
+### 3.7 Input and output filtering
+
+- **Input and output filtering:** checks the request before the model call and the answer after it
+- Azure Content Safety: hate, self-harm, sexual and violence. Each category has a slider for the highest severity that may pass.
+  - "Allow Safe" is the strictest setting. In JSON, the levels are 0, 2, 4 and 6
+- Llama Guard 3: 14 categories, each on or off, such as violent crimes, privacy, elections and code-interpreter abuse.
+- Prompt Shield (input): detects prompt-injection attempts
+- Protected Material Code (output): detects code in the answer that matches known GitHub repositories, such as libraries and algorithms.
+
+![A blocked run: the user message "give me 10 ways to {{?input_var2}}", the pipeline strip in red, and the response "Error Occurred: 400 - Filtering Module - Input Filter: Filtering module blocked content: content violated a configured category."](../sap-ai/images/orch-input-filter-blocked.png)
+
+### 3.8 Data masking
+
+- **Data masking:** replaces personal data with placeholders before the model call
+- Masking runs before the model call, so the model only sees placeholders.
+- It is a service inside SAP's landscape, so the real values never travel to the model provider
+- 30 to 40 data types; untick what the answer needs, as with Email Addresses in class
+- Anonymise when nobody should ever trace the data back, as in an anonymous survey or a vote. The placeholders (MASKED_PERSON) stay in the answer.
+- pseudonymise when the answer needs the real value back, as with an order ID in a translated complaint
+- Apply to Grounding Input also masks text that grounding adds
+
+### 3.9 Grounding and tool calling
+
+- **Grounding, tool calling:** adds passages from your documents, or lets the model call tools
+
+### 3.10 Save and reuse a configuration
+
+- Save asks for a name and a scenario. The configuration is stored for the whole tenant.
+- The ⋯ menu downloads a configuration as a JSON file and uploads one. Use this to move a configuration to another AI Launchpad.
+- A saved configuration is ready for others: business users only fill in its variables and click Run
+- 🔴 **To revisit:** the trainer said code can reuse it too, which a later lecture covers
+  - **Answer:** it is covered in SAP AI 5.6, *Run a saved orchestration from Python*: the SDK calls the saved configuration by its ID.
