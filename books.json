@@ -84,6 +84,13 @@
       "cards": "all"
     },
     {
+      "slug": "sap-pro-code",
+      "title": "SAP Pro-Code AI",
+      "shelf": "SAP",
+      "blurb": "Build AI agents and apps on SAP with Python and ABAP, from S/4HANA to production.",
+      "cards": "all"
+    },
+    {
       "slug": "notes",
       "title": "Notes",
       "blurb": "Notes on any topic that does not belong on a shelf.",
