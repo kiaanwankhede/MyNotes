@@ -563,3 +563,343 @@ print(llm.invoke(prompt).content)
 - **Few-shot**
 - **Zero-shot, multi-step**
 - **With an image**
+
+## 8. Evaluating models and prompts
+
+### 8.1 What evaluation is for
+
+- how to use SAP AI Core Custom Evaluation to benchmark Large Language Models (LLMs) using Prompt Registry
+- benchmark Large Language Models (LLMs) in a Retrieval-Augmented Generation (RAG) scenario
+- Evaluation works for any prompt that turns an input into an output: summarization, extraction, classification, translation, email drafting, SQL generation
+
+**When you need evaluation**
+
+| Scenario | The question it answers | Example |
+|---|---|---|
+| Choosing a model | Which model is good enough at the lowest cost? | A support assistant: three models on 200 real customer questions |
+| Changing a prompt | Did the new prompt really get better? | Old vs new system prompt of an HR policy bot, on the same test set |
+| Switching or upgrading a model | Does the new version break anything? | A model version is retired, or a newer one appears in the hub |
+| Release gate (CI/CD) | Can this change go to production? | The pipeline runs the evaluation and stops below a threshold |
+| RAG quality | Are answers grounded in our documents? | Groundedness metrics on known questions (8.11) |
+| Format and safety | Does the output follow the rules? | JSON schema match, content filters, language match |
+| Proof for the business | Can we show it is reliable before go-live? | Scores on a reviewed test set, for the customer or audit |
+| Monitoring | Has quality drifted? | The same test set every month, next to inference observability (SAP AI 22) |
+
+- **AI Launchpad or Python:** 19.1 and 19.2 are two ways to do the same evaluation, not two steps. Pick one per run.
+- **For a developer, the Python path matters more.**
+- **Keep it cheap:**
+  - 20 to 50 good questions to compare prompts; more only for release gates
+  - two or three candidate models, not all of them
+
+### 8.2 Preparing Dataset Files
+
+- You prepare the **test dataset**: the questions every model answers during the evaluation
+
+**What the file must contain**
+
+| Part | Rule |
+|---|---|
+| Format | A **CSV** file |
+| Question column | One column per variable in your prompt template. The template in 8.5 uses `{{?question}}`, so the file needs a column named `question`. |
+| Reference column | Optional. Add the expected answer only if you choose metrics that compare against one. |
+| Metrics that need a reference | BERT Score, BLEU, ROUGE, Exact Match, Pointwise Correctness |
+| Metrics that don't | Pointwise Instruction Following, Answer Relevance, Conciseness, Content Filter on Input and on Output, Language Match |
+
+- **Upload it to your object store bucket, into a `testdata` folder:**
+
+```bash
+aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<your-user-id>/testdata/medicalqna_dataset.csv
+```
+
+### 8.3 Registering an Object Store Secret in AI Core
+
+- Open the **SAP AI Core Launchpad** and navigate to the **Administration** tab.
+- **Object Store** → **Add**
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_33.png)
+
+- You must **create an object store secret** with a user defined name (for eg: default) to store **output artifacts** from orchestration runs. This is **mandatory**.
+- For **input artifacts**, you may create additional object store secrets with different names if needed.
+- If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
+
+### 8.4 Upload and Register Dataset
+
+- After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core
+- **The folder layout the evaluation expects**
+- Open the **SAP AI Core Launchpad**.
+- Navigate to the **Generative AI/Optimization/Artifacts**
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_19.png)
+
+- **Select Scenario:** `genai-evaluations`
+- **Select Object Store:** `genai-data`
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_21.png)
+
+- The dialog shows the **Constructed artifact URL**, `ai://<your secret>/genaiEvaluation/<your-user-id>`. It must name your secret and the folder that holds `testdata/`, not the CSV file itself.
+
+### 8.5 Create the Prompt Template
+
+- **Configure Variables:** Scroll down to **Variable Definitions** and add entries for each variable:
+  - `question`
+  - Default Value: leave empty or set to `en` for fallback
+- **Save the Template**
+
+### 8.6 Create the evaluation: models and metrics
+
+- Go to **Generative AI Hub → Optimization**.
+- Click **Create** to start a new evaluation configuration.
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_25.png)
+
+- Select the prompt and select more than one model
+- Select your registered dataset artifact
+- Enter the dataset path (example): `testdata/medicalqna_dataset.csv`
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_ail_26.png)
+
+**Select Evaluation Metrics**
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_27.png)
+
+- To compare different models and generate a leaderboard, you must select more than one model.
+- When multiple models are provided, the evaluation system automatically creates separate evaluation runs for each model within the same execution. This enables the evaluation workflow to compare the runs and compute head-to-head win rates across the selected models.
+- In **Additional Configuration**:
+  - Set **Number of Repetitions** to `1`.
+  - Choose an existing deployment for **Orchestration Endpoint**.
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_29.png)
+
+### 8.7 Create and Run Evaluation Execution
+
+- After creating the Evaluation Configuration, the next step is to execute it.
+- Once the evaluation configuration is created, the system automatically triggers an evaluation execution.
+- Follow these steps to monitor its progress and verify completion:
+  - Navigate to **ML Operations** in the SAP AI Core Launchpad.
+  - In the sidebar, click **Executions**.
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_41.png)
+
+### 8.8 View and Analyze Evaluation Results
+
+- Once the evaluation workflow execution is completed, this step retrieves the aggregated evaluation metrics from the SAP AI Core service by specifying the run name.
+- Go to **Optimizations**
+  - In the runs section, select the runs you created
+  - you can View detailed results of a runs across your selected metrics and models
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_46.png)
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_46a.png)
+
+- **From Python:**
+
+```python
+GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-of={execution_id}'
+```
+
+- The evaluation stores detailed instance-level results in `results.db`.
+
+### 8.9 Delete Evaluation Artifacts and Configurations
+
+**Delete Executions**
+- Go to **ML Operations → Executions**
+- Select the execution
+- Click **Delete**
+- Confirm the deletion
+
+**Delete Evaluation Configurations**
+- Go to **ML Operations → Configurations**
+- Select the configuration you created
+- Click **Delete**
+
+### 8.10 Variation: evaluate an orchestration configuration (SAP AI chapter 20)
+
+- **To compare several models:** create **one orchestration configuration per model** (same prompt, different model), then select all of them in the evaluation, or pass their IDs as `orchestrationRegistryIds` in Python (SAP AI 20.2.7). Each configuration becomes its own run, so you get one run per model.
+
+| | Chapter 19 (Prompt Registry) | Chapter 20 (orchestration configuration) |
+|---|---|---|
+| You evaluate | A Prompt Registry template + a list of models | Orchestration configurations |
+| Models chosen in | The evaluation itself (AI Launchpad: "select more than one model"; Python: `models`) | Each orchestration configuration's *Model Configuration* |
+| One run per | Model | Orchestration configuration |
+| Judge model of a custom LLM-as-a-judge metric | The metric's `spec.configuration.modelConfiguration` (SAP's notebook uses `gpt-5`) | Same |
+
+**Create Orchestration Registry Configuration**
+- click create
+- In templating add the system prompt
+- select the model in model configuration and save the orchestration registry
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-comprehensive/img/image_ail_or3.png)
+
+- In **Select Test Input** section,
+  - select orchestration configuration
+  - Select your registered dataset artifact
+  - Enter the dataset path (example): `testdata/medicalqna_dataset.csv`
+- Click **Next** to go to Metrics selection
+- Review all the details on the summary page.
+- Once confirmed, click **Create** to start the evaluation job.
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-comprehensive/img/image_46_01.png)
+
+### 8.11 Variation: grounding evaluation for RAG (SAP AI chapter 21)
+
+- For using the document grounding service, your request must contain the document grounding label set to true. Therefore, existing resource groups without the label won't work.
+- **Dataset:** `emanual.csv`
+
+| topic (the question) | answer (the reference answer) | context (the passage the answer comes from) |
+|---|---|---|
+| 'I want to  enter into Ambient mode. How can I do that?' | 'To enter into Ambient Mode, you need to press the specified button on the remote control. In the provided context, it mentions that to enter Ambient Mode, you should press the button on the Samsung TV remote control.' | Changing the content and settings for Ambient Mode. When you press the button in Ambient Mode , the Ambient Mode browser screen appears. In the Ambient Mode browser screen, you can select content and change the Ambient Mode settings. … *(about 5,600 characters)* |
+| 'Where do I find signal information ?' | 'You can find signal information under "Settings" -> "Support" -> "Self Diagnosis" -> "Signal Information."' | Checking digital channel signal info and strength. Settings Support Self Diagnosis Signal Information Try Now If your TV is attached to a separate, over-the-air antenna, you can use the signal strength information to adjust the antenna for increased signal strength and improved HD channel reception. |
+
+**Create a Generic Secret**
+- This generic secret needs to be created to provide details of the hyperscaler and bucket details so that grounding service will know how to retrieve data from it
+- **SAP AI Core Administration** app and go to **Generic Secrets**. Choose **Add**
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image078.png)
+
+**Create a Grounding Pipeline**
+- Before running grounding evaluations, you must create a grounding pipeline in SAP AI Core. This pipeline is responsible for reading documents from your object store, processing them, and preparing them for retrieval.
+- **Generative AI Hub** → **Grounding Management** → **Create Data Repository wizard**
+  - Embedding Model: Leave as default (Text Embedding 3 Large).
+  - Document Store Type: Select S3.
+  - Document Grounding Generic Secret: Select the AWS secret you created in Step 5 (e.g., aws-credentials-1).
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image080.png)
+
+**Upload Evaluation Files to Object Store and Register Artifact in AI Core:** as in 8.4.
+
+**Create Orchestration Registry Configuration** (as in 8.10, plus grounding)
+- In **Grounding** section pass input variables, output variable, and in **Data repositories** add the selected pipeline created in previous step
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_ail_or1.png)
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_ail_or2.png)
+
+- In templating add the user prompt, with: `Context: {{?groundingOutput}}`
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_ail_or3.png)
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_ail_or4.png)
+
+- **The context the model sees does not come from your CSV.** The grounding module retrieves it at run time from your data repository
+- In the evaluation, select the orchestration configuration:
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_26_01.png)
+
+**Select Evaluation Metrics**
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_27.png)
+
+- **Input Variable Mapping:** `"prompt/question": "data/topic"`
+
+![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_35.png)
+
+### 8.12 The metrics: how they are computed
+
+**Computed metrics** (code, no LLM call)
+
+| Metric | How it is computed | Score | Needs a reference |
+|---|---|---|---|
+| **BLEU** | Share of the output's word sequences (1 to 4 words) that also appear in the reference (precision), with a penalty if the output is too short | 0 to 1 | Yes |
+| **ROUGE** | Share of the reference's words (ROUGE-1), word pairs (ROUGE-2) or longest common word sequence (ROUGE-L) found in the output (recall-oriented, often reported as F1) | 0 to 1 | Yes |
+| **BERT Score** | Each word of output and reference becomes an embedding; each word is matched to its most similar word on the other side (cosine similarity); averaged into precision, recall and F1 | about 0 to 1 | Yes |
+| **Exact Match** | Output identical to the reference (after trimming) | true / false | Yes |
+| **JSON Schema Match** | Output parses as JSON and passes your schema (fields, types, allowed values) | true / false | No (a schema) |
+| **Language Match** | Detected language of the output equals the expected one | true / false | No |
+| **Content Filter on Input / Output** | Whether orchestration's filter blocked the prompt or the answer | true / false | No |
+
+**LLM-as-a-judge metrics** (a judge model rates each answer)
+
+| Metric | What the judge checks | Score | Needs a reference |
+|---|---|---|---|
+| **Pointwise Instruction Following** | Did the answer follow the instructions in the prompt (format, length, steps)? | Rubric rating, e.g. 1 to 5 | No |
+| **Pointwise Correctness** | Is the answer correct, compared with the reference? | Rubric rating | Yes |
+| **Pointwise Answer Relevance** | Is the answer about what was asked? | Rubric rating | No |
+| **Pointwise Conciseness** | Is the answer short and to the point? | Rubric rating | No |
+| **Custom metric** (8.14) | Your own definition, criteria, rubric and examples | Your rubric | Optional |
+
+**Worked example**
+
+|  | Text | Is it right? |
+|---|---|---|
+| **Question** | How many days of paid leave do employees get? |  |
+| **Expected answer** (reference, in your dataset) | Employees get 20 days of paid leave per year. |  |
+| **Answer A**: same meaning, other words | Every employee is entitled to twenty paid vacation days a year. | ✅ Correct |
+| **Answer B**: one number wrong | Employees get **10** days of paid leave per year. | ❌ Wrong |
+| **Answer C**: copies the expected answer | Employees get 20 days of paid leave per year. | ✅ Correct |
+
+**How each metric scores them**
+
+| Metric | What it counts | A (correct, reworded) | B (wrong number) | C (copy) |
+|---|---|---|---|---|
+| **ROUGE-1** | Expected words that appear in the answer | **0.30**: only "paid", "days", "year" match | **0.89**: 8 of 9 words match | **1.0** |
+| **BLEU** (1- and 2-word pieces) | Matching words and word pairs | **0**: no word pair matches | **0.82**: 6 of 8 word pairs match | **1.0** |
+| **BERT Score** | Similar meaning, word by word, through embeddings | **High**: "twenty" ≈ "20", "vacation" ≈ "leave" | **Very high**: only "10" differs | **1.0** |
+| **Exact Match** | Identical text | false | false | true |
+| **Pointwise Correctness** (judge) | A model compares the meaning with the expected answer | **High** | **Low**: 10 ≠ 20 | **High** |
+
+- Only the judge catches B's wrong number. So facts need a judge metric (Correctness, or a custom faithfulness metric); use ROUGE, BLEU and BERT Score for closeness of wording or meaning.
+
+### 8.13 Without reference answers
+
+- The key check for summaries is **faithfulness**, and it needs no reference:
+  - Criteria: every fact appears in the resume; no invented skills, employers or years; all 5 fields covered.
+  - Rating rubric: 1 = invented facts, 3 = correct but incomplete, 5 = complete and faithful.
+
+**RAG with only questions**
+
+| Works with only `topic` | Type | What it judges |
+|---|---|---|
+| Pointwise RAG Groundedness | LLM-as-a-judge | Is the answer supported by the **retrieved** context? |
+| Pointwise RAG Context Relevance | LLM-as-a-judge | Did retrieval fetch passages relevant to the question? |
+| Pointwise Answer Relevance, Instruction Following, Conciseness | LLM-as-a-judge | On topic; follows the prompt's rules; short enough |
+| A custom judge metric (8.14) | LLM-as-a-judge | Your own rule, for example "no facts outside the context" |
+| Content Filter on Input / Output, Language Match, JSON Schema Match | Computed, no reference | Safety, language, format |
+
+> [!WARNING]
+> **⚠️ A judge can't tell whether retrieval found the *right* passage**
+> - It only sees what was fetched. A plausible but wrong section can still score as "grounded".
+
+### 8.14 Adding your own metric
+
+- **Through the API only.** AI Launchpad can select custom metrics but not create them
+
+| Step | What you do |
+|---|---|
+| 1. Define | Write the metric as JSON: name, scenario, version, judge model, judge prompt, rating rubric |
+| 2. Register | `POST {AI_API_URL}/v2/lm/evaluationMetrics`. SAP's `create_or_get_metric()` checks whether it exists, creates it, and returns its **ID** |
+| 3. Use | Add its ID to the metrics list (`",".join([system_metrics, custom_metric_ids])`), or select it in AI Launchpad |
+| 4. Read | Its scores appear next to the system metrics, per run |
+
+```json
+{
+  "name": "answer-uses-only-context",
+  "scenario": "genai-evaluations",
+  "version": "0.0.1",
+  "evaluationMethod": "llm-as-a-judge",
+  "metricType": "evaluation",
+  "spec": {
+    "outputType": "numerical",
+    "promptType": "structured",
+    "configuration": {
+      "modelConfiguration": { "name": "gpt-5", "version": "2025-08-07" },
+      "promptConfiguration": {
+        "definition": "Check whether every statement in the response is supported by the retrieved context.",
+        "criteria": "No facts outside the context; says so when the context has no answer.",
+        "ratingRubric": [
+          { "rating": 1, "rule": "Contains facts not in the context" },
+          { "rating": 3, "rule": "Supported, but incomplete" },
+          { "rating": 5, "rule": "Fully supported and complete" }
+        ]
+      }
+    }
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `name`, `scenario`, `version` | Identify the metric. Raise `version` when you change it |
+| `evaluationMethod: "llm-as-a-judge"` | A model scores the answers, not code |
+| `outputType` | `numerical` (a 1 to 5 rating) or text. Only numerical or Boolean metrics can also be used in prompt optimization (SAP AI Core guide) |
+| `modelConfiguration` | **The judge model**: your choice. SAP's examples use `gpt-5`, `gpt-4o` (this chapter's notebook) and `gemini-2.5-pro` |
+| `promptConfiguration` | What the judge is told: definition, criteria, rating rubric; examples can be added |
