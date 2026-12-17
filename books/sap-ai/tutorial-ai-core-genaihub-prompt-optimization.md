@@ -54,6 +54,7 @@ The process optimizes a prompt for a specific model, stores metrics in the ML Tr
 ### 23.1.1 What it optimizes, and why
 
 - **Aim:** you have a prompt that works well on one model. Prompt optimization rewrites it so it also works well on **another** model, without hand-tuning.
+- **It can also write a prompt from a rough start.** The origin model is optional, so you can give a one-line prompt plus your data and let the optimizer build the full prompt. Chapter 26 does exactly this, starting from `"You are a helpful assistant."` and `{{?question}}`.
 - **What changes:** only the **prompt template** (its wording and instructions). The model itself is not trained; no weights change.
 - **What it optimizes against:**
   - your dataset: 25 to 200 records, each an **input** with the **expected answer** (23.3);
@@ -62,9 +63,24 @@ The process optimizes a prompt for a specific model, stores metrics in the ML Tr
   1. It scores your original prompt on the origin model, which gives the **baseline score**.
   2. On each target model it tries prompt variants and scores each one against your expected answers.
   3. It keeps the best-scoring variant and saves it as a **new prompt** in the Prompt Registry, one per target model.
-- How SAP generates the variants (which LLM rewrites the prompt, how many rounds) is not described in this tutorial.
+- **Inside the run**, in SAP's words (chapter 26): "The optimizer then iteratively rewrites the prompt, tests it, and keeps the best-scoring version."
+  - The progress "jumps in discrete stages … that reflects the optimizer's internal phases" (26.1.7).
+  - How many variants it tries, and which LLM does the rewriting, is **not documented and cannot be set** (23.1.4).
 - **Why it's needed:** a prompt is quietly tuned to one model's habits. On another model the same prompt may add text around the JSON, rename keys, or judge urgency differently.
 - **When you'd use it:** moving to a cheaper or faster model, replacing a model version that is being retired, or adding a fallback model.
+
+**Two ways to use it**
+
+| | Move a prompt to another model | Build a prompt from a rough start |
+|---|---|---|
+| Starting prompt | One that already works | A rough one-liner with the variable (e.g. `{{?question}}`) |
+| Origin model | The model it works on: gives the baseline score | Optional |
+| Target model | The new model | The model you will actually use |
+| What you get | The same quality on the new model | A full, detailed prompt built from your data |
+| SAP example | This chapter: GPT-4o → Gemini 2.5 Pro | Chapter 26: a two-line prompt becomes one with tool schemas, normalization rules and strict JSON-only output, "you wrote none of it by hand" |
+
+- Either way the **baseline prompt is required** (a wizard field marked `*`); only the origin model is optional.
+- Either way **the data does the work**: the prompt is shaped to fit your expected answers, so they must cover the real cases.
 
 > [!TIP]
 > **💡 Swapping the model is easy; keeping the quality is not**
@@ -85,12 +101,12 @@ flowchart LR
 
 | | Base model | Target model |
 |---|---|---|
-| What it is | The model your prompt was **written and tested on** | The model you want the prompt to **work well on next** |
+| What it is | The model your prompt was **written and tested on** (can be left empty when you start from a rough prompt) | The model you want the prompt to **work well on next**, or simply the model you will use |
 | Tutorial example | gpt-4o-2024-08-06 | gemini-2.5-pro |
 | Name in Launchpad wizard (step 1) | **Origin Model** (optional) | **Target Models** (1 to 4) |
 | Name in the configuration (23.4.5) | Reference Model | Target Models |
 | Name in the SDK (23.5.5) | `baseModel` | `targetModels` |
-| What the run does with it | Scores the original prompt on it: the **baseline score** to compare against | Tries prompt variants on it and keeps the best one |
+| What the run does with it | Scores the original prompt on it: the **baseline score** to compare against. Chapter 26 also calls it "a teacher the optimizer compares against" | Tries prompt variants on it and keeps the best one |
 | What you get | Nothing new | One run and one new prompt per target, e.g. `facility-json-template-gemini-2_5-pro` version 0.0.1 |
 
 - In plain words: *"This prompt works on GPT-4o. Make me a version that works as well on Gemini."*
@@ -116,6 +132,42 @@ In step 2 of the wizard (**Select Metric**) there are two system metrics for opt
 
 - Rule of thumb: if one exact answer is right, use **JSON_Match**; if several wordings are right, use **Semantic Similarity**.
 - This tutorial does not say which LLM acts as the judge for Semantic Similarity.
+- You can also bring **your own metric** (`customMetricId`), as chapter 26 does with an LLM-as-a-judge `tool-call-accuracy` metric. Creating one is in 21.3.3.
+
+### 23.1.4 What you can set, and what you can't
+
+You **cannot** set how many prompts it tries or how many rounds it runs. You steer it with these configuration parameters (names from the SDK code in 23.5.5 and chapters 24 to 26):
+
+| Parameter | What it controls |
+|---|---|
+| `optimizationMetric` or `customMetricId` | What "better" means (23.1.3) |
+| `maximize` | `true`: a higher score is better. Launchpad: Optimization Objective |
+| `basePrompt` | The starting prompt (required) |
+| `baseModel` | The origin/reference model (23.1.2) |
+| `targetModels`, `targetPromptMapping` | Which models to optimize for, and the name of each new prompt |
+| `dataset`, or `trainDataset` + `testDataset` | The records. With a split (chapter 26: 25 train, 15 test), "train samples refine candidate prompts, held-out test samples score them so the reported score reflects generalization, not memorization" |
+| `includeFewShotExamples` | Whether examples from your data may be put into the prompt. Launchpad step 3: **Enable Few-shot Prompting** |
+| `correctnessCutoff`, `prototypeMode`, `modelParams`, `promptTemplateScope` | Set in SAP's code (`none`, `false`, `none`, `tenant`) but not explained in chapters 23 to 26 |
+
+**What drives time and cost**
+- **Number of records** (25 to 200): more records give a more reliable choice between variants, but every variant is run on every record.
+- **The metric:** JSON_Match costs nothing extra. An LLM-as-a-judge metric adds a judge call for every record of every variant.
+- **Number of target models:** each target is a separate optimization run (up to 4).
+- A run takes from minutes to hours (chapter 3, 3.9).
+
+> [!WARNING]
+> **⚠️ Pitfalls**
+> - **Too few or one-sided records:** the prompt fits those answers and misses other cases. Keep a separate test set.
+> - **Longer prompts cost more:** optimized prompts are much longer than the base (chapter 26's grew from two lines to a full specification), and you pay those tokens on every call.
+> - **No gain is a valid result:** compare against the baseline (23.1.2) before you switch.
+
+> [!IMPORTANT]
+> **🏭 In production**
+> - Treat the optimized prompt like code: it is versioned in the Prompt Registry (e.g. `0.0.1`). Review it before you use it, and keep the old version to roll back to.
+> - Re-run an evaluation (chapters 19 to 21) on fresh data before you switch traffic to the new prompt or model.
+> - Re-optimize when the target model's version changes; the prompt was tuned to that version.
+>
+> *Added by Claude*
 
 ## 23.2 Notebook Reference
 
