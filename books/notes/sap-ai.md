@@ -476,7 +476,7 @@ r = requests.post(f"{base}/api/v1/translation/jobs",
 
 - Results are kept for three days, then deleted (SAP Help). Fetch them promptly. Delete a job once you have stored its result.
 
-## 6. Boosters for SAP AI Core
+## 6. Setting up SAP AI Core: boosters and the generative AI hub
 
 1. Check the entitlements for your account by clicking `Entitlements` and searching for SAP AI Core.
    - Click `Configure Entitlements` > `Add Service Plans`.
@@ -491,3 +491,5 @@ r = requests.post(f"{base}/api/v1/translation/jobs",
 
 ![Choose Scenario select subaccount](../sap-ai/images/ai-core-launchpad-provisioning/img/aicore_booster_select_scenario.png)
 
+- As part of the SAP AI Core onboarding process, an orchestration deployment is automatically created in the default resource group.
+  - This means you can start using orchestration in the Generative AI Hub right away—no need to create a separate deployment.
