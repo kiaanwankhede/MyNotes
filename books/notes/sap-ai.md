@@ -493,3 +493,73 @@ r = requests.post(f"{base}/api/v1/translation/jobs",
 
 - As part of the SAP AI Core onboarding process, an orchestration deployment is automatically created in the default resource group.
   - This means you can start using orchestration in the Generative AI Hub right away—no need to create a separate deployment.
+
+## 7. Deploying and prompting a model in the generative AI hub
+
+### 7.1 Deploy an LLM in SAP AI Launchpad
+
+1. Go to **ML Operations → Scenarios** and confirm **foundation-models** is listed for your AI Core workspace and resource group.
+
+![ML Operations, Scenarios: the foundation-models scenario listed](../sap-ai/images/ai-core-generative-ai/images/ail05.png)
+
+2. Go to **ML Operations → Configurations** and click **Create**.
+
+![ML Operations, Configurations, with the Create button](../sap-ai/images/ai-core-generative-ai/images/ail04.png)
+
+   - Select the **foundation-models** scenario.
+   - Choose the **Executable ID** (the provider, see SAP AI 10.2).
+
+![Create Configuration step 1: name, scenario foundation-models, version and executable ID](../sap-ai/images/ai-core-generative-ai/images/ail03.png)
+
+   - Under **Input Parameters**, enter the model's name and version. Leave the version empty, or type `latest`, to follow the newest version
+
+![Create Configuration input parameters: modelName and modelVersion](../sap-ai/images/ai-core-generative-ai/images/ail02.png)
+
+3. On the new configuration, click **Create Deployment**.
+
+![The configuration page with the Create Deployment button](../sap-ai/images/ai-core-generative-ai/images/ail06.png)
+
+   - Set the duration to **Standard** and click **Review**, then create.
+
+![Create Deployment: duration Standard, Review button](../sap-ai/images/ai-core-generative-ai/images/ail07.png)
+
+### 7.2 Prompting in SAP AI Launchpad
+
+| Where | What you do |
+|---|---|
+| **Generative AI Hub → Prompt Editor** | Give the prompt a name and, optionally, a collection. Open the model panel (the arrow), pick the model, set the parameters from SAP AI 10.2, type the prompt, Run. Save keeps prompt and response together. |
+| **Generative AI Hub → Prompt Management** | Click a prompt for its page: versions in the left pane, **Open in Prompt Editor**, **Delete**. Filter by date, collection or model (toggle the filter pane if hidden). |
+| **Generative AI Hub → Administration** | Type the user's email and press *Enter*. If data is found, **Delete** removes every prompt that user saved. |
+
+### 7.3 Prompting from Python
+
+SDK config file (`~/.aicore/config.json`, values from your service key):
+
+```json
+{
+  "AICORE_AUTH_URL": "https://<subdomain>.authentication.<region>.hana.ondemand.com",
+  "AICORE_CLIENT_ID": "<clientid>",
+  "AICORE_CLIENT_SECRET": "<clientsecret>",
+  "AICORE_RESOURCE_GROUP": "default",
+  "AICORE_BASE_URL": "https://api.ai.<region>.<host>/v2"
+}
+```
+
+SDK query (the same lines for every task in 7.4; only `prompt` changes):
+
+```python
+from gen_ai_hub.proxy.langchain.init_models import init_llm
+
+prompt = "Your task is to generate a short summary of a text. Summarize the text below, in at most 30 words.\n\n<text>"
+llm = init_llm("gpt-4", temperature=0.0, max_tokens=256)   # the tutorial also uses "gpt-35-turbo"
+print(llm.invoke(prompt).content)
+```
+
+### 7.4 The prompt patterns
+
+- **Summarise**
+- **Question answering**
+- **Sentiment classification**
+- **Few-shot**
+- **Zero-shot, multi-step**
+- **With an image**
