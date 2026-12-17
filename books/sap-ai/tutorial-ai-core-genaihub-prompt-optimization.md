@@ -51,6 +51,72 @@ The process optimizes a prompt for a specific model, stores metrics in the ML Tr
 
 ![img](images/ai-core-genaihub-prompt-optimization/img/image_arch.png)
 
+### 23.1.1 What it optimizes, and why
+
+- **Aim:** you have a prompt that works well on one model. Prompt optimization rewrites it so it also works well on **another** model, without hand-tuning.
+- **What changes:** only the **prompt template** (its wording and instructions). The model itself is not trained; no weights change.
+- **What it optimizes against:**
+  - your dataset: 25 to 200 records, each an **input** with the **expected answer** (23.3);
+  - one metric (23.1.3), which it tries to maximize.
+- **How it runs:**
+  1. It scores your original prompt on the origin model, which gives the **baseline score**.
+  2. On each target model it tries prompt variants and scores each one against your expected answers.
+  3. It keeps the best-scoring variant and saves it as a **new prompt** in the Prompt Registry, one per target model.
+- How SAP generates the variants (which LLM rewrites the prompt, how many rounds) is not described in this tutorial.
+- **Why it's needed:** a prompt is quietly tuned to one model's habits. On another model the same prompt may add text around the JSON, rename keys, or judge urgency differently.
+- **When you'd use it:** moving to a cheaper or faster model, replacing a model version that is being retired, or adding a fallback model.
+
+> [!TIP]
+> **💡 Swapping the model is easy; keeping the quality is not**
+> - In the generative AI hub, changing the model is often a single setting.
+> - First run an **evaluation** (chapters 19 to 21) of your prompt on the new model. Run **optimization** only if the score drops.
+> - Newer models follow instructions better, and JSON-schema output fixes the *shape* of the JSON. Wrong *content* (wrong category, wrong urgency) can still happen, which is what this catches.
+
+### 23.1.2 Base (origin) model and target model
+
+```mermaid
+flowchart LR
+  P["Your prompt<br/>works on GPT-4o"] --> B["Origin model GPT-4o<br/>baseline score"]
+  P --> O["Optimizer tries variants<br/>on each target model"]
+  D["Dataset: input + expected answer"] --> O
+  M["Metric"] --> O
+  O --> R["New prompt per target<br/>in Prompt Registry"]
+```
+
+| | Base model | Target model |
+|---|---|---|
+| What it is | The model your prompt was **written and tested on** | The model you want the prompt to **work well on next** |
+| Tutorial example | gpt-4o-2024-08-06 | gemini-2.5-pro |
+| Name in Launchpad wizard (step 1) | **Origin Model** (optional) | **Target Models** (1 to 4) |
+| Name in the configuration (23.4.5) | Reference Model | Target Models |
+| Name in the SDK (23.5.5) | `baseModel` | `targetModels` |
+| What the run does with it | Scores the original prompt on it: the **baseline score** to compare against | Tries prompt variants on it and keeps the best one |
+| What you get | Nothing new | One run and one new prompt per target, e.g. `facility-json-template-gemini-2_5-pro` version 0.0.1 |
+
+- In plain words: *"This prompt works on GPT-4o. Make me a version that works as well on Gemini."*
+- The wizard's own text: "Optionally, select an origin model to establish a baseline score for comparison." So the origin model is optional; without it there is no baseline score to compare with.
+- **Reading the result (23.4.8):**
+  - SAP's results screenshot shows Baseline Score **84.60%** (prompt on GPT-4o) and an Optimization Score of **83.50% → 83.50%** for Gemini 2.5 Pro.
+  - The two Gemini numbers appear to be before and after optimization. The screenshot doesn't label them, so this is a reading, not SAP's statement.
+  - Here the optimizer found no better wording, so a run doesn't always improve the score. Compare the result with the baseline before you switch.
+
+### 23.1.3 The two metric types: JSON_Match and Semantic Similarity
+
+In step 2 of the wizard (**Select Metric**) there are two system metrics for optimization (screenshot in 23.4.5). Both need the expected answer (**Reference Required: Yes**).
+
+| | JSON_Match | Semantic Similarity |
+|---|---|---|
+| Evaluation method | **Computed**: plain code, no LLM | **LLM-as-a-judge**: another LLM scores it |
+| SAP's description | "determines if the LLM's JSON output matches the golden JSON output" | "uses an LLM-as-a-judge to evaluate the semantic similarity of the model response relative to target golden …" |
+| What counts as right | Output JSON equals the expected JSON | Output **means** the same as the expected answer, even if worded differently |
+| Use it for | Classification and extraction with a fixed JSON shape (the tutorial's facility emails) | Free-text answers: short replies, summaries, explanations |
+| Example | Expected `"urgency": "high"`, got `"medium"` → not a match | Expected "Book a cleaning team this week", got "Please schedule cleaners within the next few days" → high similarity |
+| Cost and speed | Free and instant, same result every time | Extra LLM calls per record; scores can vary slightly between runs |
+| In the tutorial | Used: `json_exact_match` (Optimization Objective: maximize) | Not used |
+
+- Rule of thumb: if one exact answer is right, use **JSON_Match**; if several wordings are right, use **Semantic Similarity**.
+- This tutorial does not say which LLM acts as the judge for Semantic Similarity.
+
 ## 23.2 Notebook Reference
 
 For hands-on execution and end-to-end reference, use the accompanying [Prompt Optimization Notebook](https://github.com/SAP-samples/aicore-genai-samples/blob/main/genai-sample-apps/prompt-optimizer/prompt-optimizer.ipynb). It includes complete Python code examples that align with each step of this tutorial — from dataset preparation and artifact registration to configuration creation, execution, and result retrieval.
