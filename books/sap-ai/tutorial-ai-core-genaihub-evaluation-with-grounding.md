@@ -1395,6 +1395,106 @@ delete_execution()
 - **Response Handling:**
     - If the status code is 202 Accepted, the deletion request was successfully initiated.
 
+
+## 21.3 When your dataset has only questions, and adding your own metric
+
+*Added by Claude, from our discussion on 17 Dec 2026. Not from SAP's tutorial. SAP facts name where they come from; what is not confirmed is marked.*
+
+### 21.3.1 What each column is used for
+
+- The context the model sees does **not** come from your CSV. The **grounding module retrieves it at run time** from your data repository: the template in 21.1.7 uses `Context: {{?groundingOutput}}`.
+
+| Column | Used for | Needed to run? |
+|---|---|---|
+| `topic` | Fills the question: the mapping in 21.1.7 is `"prompt/question": "data/topic"`, and the template uses `{{?topic}}` | **Yes** |
+| context at run time | Comes from the grounding module (`{{?groundingOutput}}`), not from the CSV | – |
+| `context` column | In SAP's sample file, but the steps of this chapter never map it into the prompt | No |
+| `answer` column | The reference answer, for metrics that compare against one | Only for those metrics |
+
+### 21.3.2 Only questions: which metrics still work
+
+- **The run works with `topic` alone:** question → retrieval from your documents → answer → scores.
+- Without an expected answer, what is left is mostly **LLM-as-a-judge** metrics, plus a few computed checks that need no reference.
+
+| Works with only `topic` | Type | What it judges |
+|---|---|---|
+| Pointwise RAG Groundedness | LLM-as-a-judge | Is the answer supported by the **retrieved** context? |
+| Pointwise RAG Context Relevance | LLM-as-a-judge | Did retrieval fetch passages relevant to the question? |
+| Pointwise Answer Relevance, Instruction Following, Conciseness | LLM-as-a-judge | On topic; follows the prompt's rules; short enough |
+| A custom judge metric (21.3.3) | LLM-as-a-judge | Your own rule, for example "no facts outside the context" |
+| Content Filter on Input / Output, Language Match, JSON Schema Match | Computed, no reference | Safety, language, format |
+
+| Needs an expected answer | Type |
+|---|---|
+| BLEU, ROUGE, BERT Score, Exact Match | Computed, against the reference |
+| Pointwise Correctness | LLM-as-a-judge, against the reference |
+| Pointwise RAG Context Precision, Completeness | RAG judges that likely need ground truth (**not confirmed**: SAP Help's metrics page could not be read) |
+
+> [!WARNING]
+> **⚠️ A judge can't tell whether retrieval found the *right* passage**
+> - It only sees what was fetched. A plausible but wrong section can still score as "grounded".
+> - To catch that, you need expected answers, or expected passages, for at least a sample of questions.
+> - Before trusting a metric on topic-only data, run it on a few rows and check that it returns scores, not errors.
+
+**Building up the dataset over time**
+1. Start with `topic` only: Groundedness and Context Relevance show whether retrieval works and whether the model sticks to it.
+2. Add an `answer` column: a domain expert writes, or approves, expected answers for 20 to 30 questions. That unlocks Correctness and Completeness.
+3. Add a `context` column with the passage that *should* be found, to measure retrieval itself.
+
+### 21.3.3 Adding your own metric
+
+- **Through the API only.** AI Launchpad can select custom metrics but not create them: *"cannot be created directly in AI Launchpad; to use them, register them via API … and then select them"* ([chapter 20](tutorial-ai-core-genaihub-evaluation-comprehensive.md), 20.1.6).
+
+| Step | What you do | Where |
+|---|---|---|
+| 1. Define | Write the metric as JSON: name, scenario, version, judge model, judge prompt, rating rubric | Your notebook |
+| 2. Register | `POST {AI_API_URL}/v2/lm/evaluationMetrics`. SAP's `create_or_get_metric()` checks whether it exists, creates it, and returns its **ID** | Chapter 20, 20.2.6 |
+| 3. Use | Add its ID to the metrics list (`",".join([system_metrics, custom_metric_ids])`), or select it in AI Launchpad | 20.2.7 / 20.1.6 |
+| 4. Read | Its scores appear next to the system metrics, per run | 21.1.9 / 21.2.9 |
+
+**The definition** (SAP's structure from its Comprehensive notebook, shortened; the content is an example)
+
+```json
+{
+  "name": "answer-uses-only-context",
+  "scenario": "genai-evaluations",
+  "version": "0.0.1",
+  "evaluationMethod": "llm-as-a-judge",
+  "metricType": "evaluation",
+  "spec": {
+    "outputType": "numerical",
+    "promptType": "structured",
+    "configuration": {
+      "modelConfiguration": { "name": "gpt-5", "version": "2025-08-07" },
+      "promptConfiguration": {
+        "definition": "Check whether every statement in the response is supported by the retrieved context.",
+        "criteria": "No facts outside the context; says so when the context has no answer.",
+        "ratingRubric": [
+          { "rating": 1, "rule": "Contains facts not in the context" },
+          { "rating": 3, "rule": "Supported, but incomplete" },
+          { "rating": 5, "rule": "Fully supported and complete" }
+        ]
+      }
+    }
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `name`, `scenario`, `version` | Identify the metric. Raise `version` when you change it |
+| `evaluationMethod: "llm-as-a-judge"` | A model scores the answers, not code |
+| `outputType` | `numerical` (a 1 to 5 rating) or text. Only numerical or Boolean metrics can also be used in prompt optimization (SAP AI Core guide) |
+| `modelConfiguration` | **The judge model**: your choice. SAP's examples use `gpt-5`, `gpt-4o` (this chapter's notebook) and `gemini-2.5-pro` |
+| `promptConfiguration` | What the judge is told: definition, criteria, rating rubric; examples can be added |
+
+> [!TIP]
+> **Before copying SAP's code**
+> - **Scenario:** SAP's notebook registers its example under `genai-evaluations-test`; register under `genai-evaluations`, the scenario evaluations run in, so the metric is listed for evaluations.
+> - **Variables in the judge prompt:** SAP's example uses `{{?reference}}` (the dataset's expected answer) and `{{?aicore_llm_completion}}` (the model's answer). The variable for the retrieved context or the original prompt was not found in SAP's documentation read here, so start from SAP's example and change one thing at a time.
+> - **Judge model:** pick one from a different model family than the model you test, and check its ratings on 10 to 20 answers yourself before trusting it.
+> - **Try it in MyBTP:** the *Custom Evaluation – Comprehensive Guide* practice, Python path, has a custom-metric step.
+
 ---
 
 Previous: [Tutorial: Custom Evaluation for Generative AI – Comprehensive Guide](tutorial-ai-core-genaihub-evaluation-comprehensive.md) · Next: [Tutorial: Inference Observability & Feedback Workflow in SAP AI Core](tutorial-ai-core-genaihub-inference-observability.md)
