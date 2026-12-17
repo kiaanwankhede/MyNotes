@@ -138,6 +138,20 @@ To register your evaluation dataset with SAP AI Core, you need to upload it as a
 
 ### 20.1.5 Create a Prompt Template in Orchestration Registry
 
+> [!IMPORTANT]
+> **📌 Where you choose the models in this chapter** *(Added by Claude, from SAP's note in this chapter and SAP's Python SDK reference)*
+> - **Not in the evaluation.** In chapter 20 the model lives **inside the orchestration configuration** you create here, under *Model Configuration*.
+> - **To compare several models:** create **one orchestration configuration per model** (same prompt, different model), then select all of them in the evaluation (20.1.6), or pass their IDs as `orchestrationRegistryIds` in Python (20.2.7). Each configuration becomes its own run, so you get one run per model.
+> - SAP's own words (note in 20.1.6): *"create a distinct orchestration registry ID for each model you wish to test. Assign a different foundation model to each registry ID, and then pass this list of registry IDs into your evaluation configuration."*
+>
+> | | Chapter 19 (Quickstart) | Chapter 20 (this chapter) |
+> |---|---|---|
+> | You evaluate | A Prompt Registry template + a list of models | Orchestration configurations |
+> | Models chosen in | The evaluation itself (AI Launchpad: "select more than one model"; Python: `models`) | Each orchestration configuration's *Model Configuration* |
+> | One run per | Model | Orchestration configuration |
+> | Judge model of a custom LLM-as-a-judge metric | The metric's `spec.configuration.modelConfiguration` (SAP's notebook uses `gpt-5`) | Same |
+> | Judge model of SAP's built-in Pointwise metrics | Not documented in the sources read (17 Dec 2026) | Same |
+
 In this tutorial, we will use the **Orchestration Registry (Inline Prompt)** approach.
 
 **Create Orchestration Registry Configuration**
@@ -749,6 +763,12 @@ Metrics determine how your model outputs are evaluated during an evaluation run.
 Metrics must be supplied before creating an Evaluation Configuration.
 
 **Select your Models**
+
+> [!WARNING]
+> **⚠️ This model cell isn't used in option 2** *(Added by Claude)*
+> - SAP's request body in 20.2.7 sends `orchestrationRegistryIds`, not `models`, so `selected_models_str` has no effect here.
+> - The model comes from each orchestration configuration (20.2.5). To compare models, create one configuration per model and pass all their IDs (see the box at the top of 20.1.5).
+
  
 Add the models you wish to use in the string `selected_models_str`
 
