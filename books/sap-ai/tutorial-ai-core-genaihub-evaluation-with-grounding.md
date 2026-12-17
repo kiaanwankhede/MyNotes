@@ -88,6 +88,24 @@ It leverages the publicly available **emanual.csv**, which contains commonly ask
     - answer
     - context
 
+**What the ZIP holds, and sample rows** *(Added by Claude, from SAP's `DATASET_RAG.zip` in SAP-samples/aicore-genai-samples, Apache-2.0, checked 17 Dec 2026)*
+
+```text
+DATASET_RAG/
+├── AICore_feature_description.pdf    reference file
+├── context_output.pdf                reference file
+└── testdata/
+    └── emanual.csv                   50 rows: topic, answer, context
+```
+
+| topic (the question) | answer (the reference answer) | context (the passage the answer comes from) |
+|---|---|---|
+| 'I want to  enter into Ambient mode. How can I do that?' | 'To enter into Ambient Mode, you need to press the specified button on the remote control. In the provided context, it mentions that to enter Ambient Mode, you should press the button on the Samsung TV remote control.' | Changing the content and settings for Ambient Mode. When you press the button in Ambient Mode , the Ambient Mode browser screen appears. In the Ambient Mode browser screen, you can select content and change the Ambient Mode settings. … *(about 5,600 characters)* |
+| 'Where do I find signal information ?' | 'You can find signal information under "Settings" -> "Support" -> "Self Diagnosis" -> "Signal Information."' | Checking digital channel signal info and strength. Settings Support Self Diagnosis Signal Information Try Now If your TV is attached to a separate, over-the-air antenna, you can use the signal strength information to adjust the antenna for increased signal strength and improved HD channel reception. |
+
+- The questions come from a TV user manual (an *e-manual*), so the answers are checked against the manual's own text.
+- In the CSV the topic and answer values sit in single quotes, as shown.
+
 ### 21.1.3 Registering an Object Store Secret in AI Core
 
 You can upload the orchestration run files, grounding test datasets, and any optional metric definitions to SAP AI Core using the Tracking API. To upload these files, you must first register an object store secret containing your object store credentials
@@ -191,6 +209,19 @@ Before running grounding evaluations, you must create a grounding pipeline in SA
 ### 21.1.6 Upload Evaluation Files to Object Store and Register Artifact in AI Core
 
 After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core.
+
+> [!NOTE]
+> **What goes into S3, and where** *(Added by Claude)*
+> - SAP's AI Launchpad steps don't say how to upload; use the Python cell of 21.2.6, the AWS console or the AWS command line (as in [chapter 19, 19.1.2 step 3](tutorial-ai-core-genaihub-evaluation.md)).
+> - The evaluation in 21.1.7 reads `testdata/emanual.csv` inside the folder you register here, so the bucket should look like this:
+>   ```text
+>   <your bucket>
+>   └── genaiEvaluation/
+>       └── <your-user-id>/          ← register this folder (Sub-folder path)
+>           └── testdata/
+>               └── emanual.csv      ← the file the evaluation reads
+>   ```
+> - SAP's Python path (21.2.6) uploads the whole `DATASET_RAG` folder into `…/testdata`, so there the file ends up one level deeper, and SAP's code reads `testdata/testdata/emanual.csv`. Use the path that matches how you uploaded.
 
 #### Register Uploaded Files as Artifact in AI Core
 
