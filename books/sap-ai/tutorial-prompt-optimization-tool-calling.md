@@ -53,11 +53,66 @@
 - During execution, the optimizer iteratively refines the prompt. Metrics are tracked in the ML Tracking Service, and the optimized prompt is saved back to the Prompt Registry.
 - After completion, the base and optimized prompts are compared via live inference through the Orchestration Service.
 
+### 24.1.1 What "tool calling" means in this chapter
+
+- **Tool calling:** instead of answering in prose, the model says **which functions to call, with which arguments**. Your application then runs those functions.
+- **Here the model is never given real tools.** Look at `run_inference` in 24.3.11: it sends only a system and a user message, with no `tools` parameter.
+  - The model is asked to **write JSON** that names the functions and their arguments, e.g. `{"currency_conversion": {"amount": [5000.0], "from_currency": ["USD"]}}`.
+  - So this is "tool calling as JSON text", not the model's native function calling.
+- **The job of optimization:** turn the one-line base prompt (`"You are a helpful assistant."` + `{{?question}}`) into a prompt that makes the model reliably output that JSON, with the right tools and argument values.
+- **The tools file** (`bfcl_tools.json`) is uploaded with the data. SAP doesn't say how the optimizer uses it. The optimized prompt ends up containing the tool schemas (24.3.10), which suggests that is where they come from.
+- **Chapter 25** adds `response_format` (JSON schema) on top, which enforces the *shape* of the JSON at the API level.
+
+```mermaid
+flowchart LR
+  Q["Question:<br/>convert 5000 USD to yen<br/>and distance Tokyo to Kyoto"] --> M["Gemini 2.5 Pro<br/>+ optimized prompt"]
+  M --> J["JSON text:<br/>currency_conversion {...}<br/>calculate_distance {...}"]
+  J --> A["Your app parses it<br/>and calls the functions"]
+```
+
+### 24.1.2 BFCL v3 and the golden record
+
+- **BFCL** is the Berkeley Function Calling Leaderboard: a public benchmark of tool-calling questions with the correct calls, from the Gorilla project at UC Berkeley.
+- **Parallel multiple** is the category used here: one question needs **several different tools**. The Japan example needs currency conversion **and** distance.
+- **Golden record** (24.3.3) = one training example:
+  - `fields.question`: the user's question;
+  - `answer`: the expected JSON, with tool name → arguments → values.
+- **Why the values are lists** (`[5000.0]`, `["km"]`):
+  - BFCL's own answer files store each argument as a **list of acceptable values**, e.g. `"upper_limit": [1000]`.
+  - The chapter's `build_golden` keeps that format and merges all expected calls into one JSON object.
+  - The chapter doesn't say whether `JSON_Match` accepts any value in the list or compares the list exactly.
+- **Where to get the data:**
+  - SAP's tutorial names the file `BFCL_v3_parallel_multiple_10tools.json` but doesn't link it, and it is not in the tutorial's folder in SAP's GitHub repository (checked 17 Dec 2026). It looks like SAP's own subset.
+  - The public BFCL data is in the Gorilla repository on GitHub (`berkeley-function-call-leaderboard/bfcl_eval/data/`). The files there are now named `BFCL_v4_…`; the questions are in `BFCL_v4_parallel_multiple.json` and the answers in `possible_answer/BFCL_v4_parallel_multiple.json`.
+  - The reader in 24.3.3 expects the questions and answers together in one file, so the public files would need merging first (not tested).
+
+### 24.1.3 What is different from chapter 23
+
+| | Chapter 23 | Chapter 24 |
+|---|---|---|
+| Use (23.1.1) | Move a working prompt to another model | Build a prompt from a one-liner |
+| Task | Classify facility emails into fixed JSON | Choose tools and fill their arguments |
+| Storage | Your own S3 object store, through an object store secret | AI Core's **built-in dataset storage** (`/lm/dataset/files`), no S3 needed (24.3.4) |
+| Data | One dataset file | **Four files** in one artifact folder: train (25), test (15), tools, prompt template |
+| Dataset parameters | `dataset` | `trainDataset` + `testDataset`: train records refine candidates, test records score them |
+| Tools used in this book | Launchpad and SDK | SDK only (SAP's Bruno part left out) |
+| After the run | Read the scores | Also compare live outputs through the Orchestration Service (24.3.11) |
+
+### 24.1.4 How to read the result
+
+- **The real score** is the optimization score on the **15 test records**: 24.3.8 says candidate prompts are evaluated "against the test goldens using the `JSON_Match` metric". In Launchpad it shows under Optimization → Runs, as in 23.4.8. That score measures whether the right tools and values were chosen.
+- **The comparison in 24.3.11** is a demonstration, not a measurement (see the warning there).
+
 ## 24.2 Notebook Reference
 
 For hands-on execution and end-to-end reference, use the accompanying notebook `bffcl23.ipynb`. It is a single self-contained notebook that runs the entire pipeline — from loading the BFCL dataset and uploading files, to configuration creation, execution, monitoring, and inference comparison.
 
 💡 Even though this tutorial provides stepwise code snippets for clarity, the notebook contains all required imports, object initializations, and helper functions to run the flow seamlessly in one place.
+
+> [!NOTE]
+> **📍 About the notebook name**
+> - SAP's tutorial calls the notebook `bffcl23.ipynb` here and `Prompt Optimisation with Tool Calling.ipynb` below, and links neither. It is not in the tutorial's folder in SAP's GitHub repository (checked 17 Dec 2026).
+> - The code steps in 24.3 contain the whole flow, so you can build the notebook from them.
 
 **To use the notebook:**
 - Download and open `Prompt Optimisation with Tool Calling.ipynb` in your preferred environment (e.g., VS Code, JupyterLab).
@@ -519,6 +574,9 @@ The optimization configuration links all required inputs — the artifact, base 
 | `maximize` | `true` | Maximize the metric score |
 | `includeFewShotExamples` | `false` | Do not inject few-shot examples |
 
+- The code below sets **15** parameters; the table explains 9. For what each one controls, and which are not explained anywhere, see 23.1.4.
+- Two appear here that chapter 23 doesn't use: `customMetricId` (`none` here; chapter 26 sets it to its own metric) and `fieldEvaluationMetrics` (`none`; not explained in chapters 23 to 26).
+
 ```python
 def create_config(
     metric: str,
@@ -689,8 +747,8 @@ Look for the entry `name=bfcl-tool-optimized-gemini25  version=0.0.1`. The optim
 
 After retrieving both prompt templates, use the Orchestration Service to run live inference and compare output quality between the base and optimized prompts.
 
-# Find the running orchestration deployment URL
 ```python
+# Find the running orchestration deployment URL
 url = f"{client.ai_core_client.base_url}/lm/deployments"
 res = requests.get(url, headers=client.request_header)
 for d in res.json().get("resources", []):
@@ -869,6 +927,12 @@ OPTIMIZED    → valid JSON ✅ | tools called: ['currency_conversion', 'restaur
 ![img](images/prompt-optimization-tool-calling/img/image_compare.png)
 
 ![img](images/prompt-optimization-tool-calling/img/image_compare2.png)
+
+> [!WARNING]
+> **⚠️ This "WIN" is not a measurement**
+> - It runs **4 hand-written questions** and checks only that the output is **valid JSON**. It doesn't check that the right tools or argument values were chosen.
+> - The base prompt was deliberately minimal, so the base model answering in prose was expected.
+> - Judge the optimization by its score on the 15 test records (24.1.4). To check live outputs properly, compare each one with its golden answer, as `JSON_Match` does.
 
 ---
 
