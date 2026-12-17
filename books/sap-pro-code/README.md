@@ -14,7 +14,7 @@ Build AI agents and apps on SAP with **Python and ABAP**, from S/4HANA to produc
 Chapters are written part by part; the ones not yet written are listed here without links.
 
 **Part 1: Orientation** 🟢
-1. [The SAP GenAI developer role: what jobs and exams ask for](sap-genai-developer-role.md)
+1. [The SAP GenAI developer role: what you build, how you decide, what employers ask for](sap-genai-developer-role.md)
 2. [Low-code vs pro-code at SAP: SAP Build, Joule Studio, and where code takes over](low-code-vs-pro-code.md)
 3. [Clean core and extension options: on-stack ABAP vs side-by-side BTP](clean-core-extension-options.md)
 
