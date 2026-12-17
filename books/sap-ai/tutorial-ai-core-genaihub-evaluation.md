@@ -1815,14 +1815,38 @@ resume,reference
 | **Language Match** | Detected language of the output equals the expected one | true / false | No |
 | **Content Filter on Input / Output** | Whether orchestration's filter blocked the prompt or the answer | true / false | No |
 
-**Example:** reference *"Ibuprofen reduces pain and inflammation"*, output *"Ibuprofen lowers pain and inflammation"*
+**Worked example: one question, two generated answers**
 
-| Metric | Result | Why |
-|---|---|---|
-| ROUGE-1 | 0.8 | 4 of 5 words match |
-| BLEU | Lower | Only 2 of 4 word pairs match ("reduces pain" ≠ "lowers pain") |
-| BERT Score | Close to 1 | "lowers" means "reduces" |
-| Exact Match | false | Not identical |
+| | Text |
+|---|---|
+| **Question** | What does ibuprofen do? |
+| **Expected answer** (reference, from your dataset) | Ibuprofen reduces pain and inflammation |
+| **Generated answer A** (correct, other words) | Ibuprofen **lowers** pain and inflammation |
+| **Generated answer B** (wrong fact) | Ibuprofen **increases** pain and inflammation |
+
+**Step 1: compare word by word** (the same for A and B, since only one word differs)
+
+| Expected | Ibuprofen | reduces | pain | and | inflammation |
+|---|---|---|---|---|---|
+| **Answer A** | Ibuprofen ✅ | lowers ❌ | pain ✅ | and ✅ | inflammation ✅ |
+| **Answer B** | Ibuprofen ✅ | increases ❌ | pain ✅ | and ✅ | inflammation ✅ |
+
+**Step 2: each metric's score**
+
+| Metric | How it counts here | Answer A (correct) | Answer B (wrong) |
+|---|---|---|---|
+| **ROUGE-1** | Matching single words: 4 of the 5 expected words appear | **0.8** | **0.8** |
+| **BLEU** (shown with 1- and 2-word pieces) | Single words: 4 of 5 match (0.8). Word pairs: 2 of 4 match ("pain and", "and inflammation"; "Ibuprofen lowers" and "lowers pain" don't). Combined: √(0.8 × 0.5) | **0.63** | **0.63** |
+| **BERT Score** | Compares meaning word by word through embeddings: "lowers" is close to "reduces"; "increases" is further away, but the rest of the sentence still matches | **High**, close to 1 | **Still fairly high** |
+| **Exact Match** | Is the text identical? | **false** | **false** |
+| **Pointwise Correctness** (judge) | A judge model reads question, expected answer and generated answer | **High** (same meaning) | **Low** (opposite meaning) |
+
+**What the example teaches**
+- ROUGE and BLEU give the right answer and the wrong answer **the same score**: they count words, not meaning.
+- BERT Score separates them a little, because it compares meaning; one wrong word in a long answer barely moves it.
+- Exact Match fails both, although A is correct.
+- Only the **judge** (Correctness, or a custom faithfulness metric) sees that B says the opposite. That is why facts need a judge metric.
+- *The BLEU value uses only 1- and 2-word pieces to keep it readable; standard BLEU also uses 3- and 4-word pieces and is lower still. The BERT Score and judge results are described, not computed.*
 
 **LLM-as-a-judge metrics** (a judge model rates each answer)
 
