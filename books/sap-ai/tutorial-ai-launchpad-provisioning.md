@@ -23,7 +23,7 @@ If you are an external developer or a customer or a partner kindly refer to this
 
 > SAP's pre-read is left out at your request.
 
-## 45.1 Add AI Launchpad Entitlements to your subaccount
+## 47.1 Add AI Launchpad Entitlements to your subaccount
 
 > **Note:** SAP AI Launchpad is optional, but is the recommended interface for use with SAP AI Core.
 
@@ -52,7 +52,7 @@ Save your new entitlement.
 
 ![Save](images/ai-launchpad-provisioning/img/ail_save_entitlement.png)
 
-## 45.2 Run the booster for SAP AI Launchpad
+## 47.2 Run the booster for SAP AI Launchpad
 
 Choose `Boosters` from the navigation pane, and then choose the booster for `SAP AI Launchpad` from the selection. 
 
@@ -78,13 +78,13 @@ Review the subaccount and entitlement details you have selected previously and c
 
 wait until setup completes. Once completed, navigate to your subaccount.
 
-## 45.3 View your instances
+## 47.3 View your instances
 
 View your SAP AI Launchpad instance by navigating to `Instances and subscriptions`. To see the details of your new instance, click the chevron on the entry.
 
 ![Success screen](images/ai-launchpad-provisioning/img/ail_subscription_success.png)
 
-## 45.4 Setup SAP AI Launchpad for usage with SAP AI Core
+## 47.4 Setup SAP AI Launchpad for usage with SAP AI Core
 Click on the **Workspaces** app. Click **Add** to create connection to your SAP AI Core instance.
 
 ![image](images/ai-launchpad-provisioning/img/ail/add.png)
@@ -95,7 +95,7 @@ Enter the name `my-ai-core` for the connection . Fill other details from your SA
 
 ![image](images/ai-launchpad-provisioning/img/ail/key.png)
 
-## 45.5 Connect with SAP AI Core
+## 47.5 Connect with SAP AI Core
 
 Click on `my-ai-core` under the **Workspaces** app. You will observe the connection name on the header. You can find new apps on the side navigation bar, like **Generative AI Hub**.
 
@@ -105,7 +105,7 @@ Select `default` from the **Resource Groups** Pane. Again this selection is upda
 
 ![image](images/ai-launchpad-provisioning/img/ail/connection2.png)
 
-## 45.6 Get started with Orchestration in Generative AI Hub
+## 47.6 Get started with Orchestration in Generative AI Hub
 
 As part of the SAP AI Core onboarding process, an `orchestration deployment` is automatically created in the `default resource group`.
 
@@ -115,7 +115,7 @@ Click on `Generative AI Hub` > `Orchestration`
 
 ![image](images/ai-launchpad-provisioning/img/ail/ail_generative_ai_hub_orch.png)
 
-## 45.7 What's Next?
+## 47.7 What's Next?
 
 You can proceed to the [Orchestration Tutorial](https://developers.sap.com/tutorials/ai-core-orchestration-consumption.html) to learn `how to consume generative AI models using the orchestration capabilities available in the Generative AI Hub`.
 

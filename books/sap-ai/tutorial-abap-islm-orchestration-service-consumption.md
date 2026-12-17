@@ -22,7 +22,7 @@ You have successfully configured your system as described in [Set Up SAP BTP and
 
 > SAP's pre-read is left out at your request.
 
-## 42.1 Prepare the Execution Flow Template (optional)
+## 44.1 Prepare the Execution Flow Template (optional)
 
 **Goal:** Configure the custom configuration file for orchestration service consumption. 
 
@@ -63,7 +63,7 @@ The preparation of the execution flow template is an optional step in this tutor
 
 > **NOTE:** If you would like to know more about creation of orchestration configuration including how to test the configuration directly in the SAP AI Launchpad, please also check tutorial [Consumption of GenAI models Using Orchestration(V2) service - A Beginner's Guide](https://github.com/sap-tutorials/abap-core-development/blob/main/tutorials/abap-islm-orchestration-service-consumption/ai-core-orchestration-consumption-v2).
 
-## 42.2 Create an Intelligent Scenario
+## 44.2 Create an Intelligent Scenario
 
 **Goal:** Create and publish the intelligent scenario, including the consumption of SAP AI Core's Orchestration Service modules.
 
@@ -309,7 +309,7 @@ The preparation of the execution flow template is an optional step in this tutor
 
 **Conclusion:** The intelligent scenario is now available in the ISLM framework. 
 
-## 42.3 Deploy and Activate the Intelligent Scenario
+## 44.3 Deploy and Activate the Intelligent Scenario
 
 **Goal:** Continue with the deployment and activation of the newly created intelligent scenario to enable interactions with an LLM deployment.
 
@@ -339,7 +339,7 @@ Deploying the intelligent scenario creates a deployment in your SAP AI Core inst
 
 **Conclusion:** Well done! You are now ready to consume the intelligent scenario and interact with an LLM via SAP AI Core's Orchestration Service — let's do that in the next step!
 
-## 42.4 Consume the Intelligent Scenario in a Simple ABAP Class
+## 44.4 Consume the Intelligent Scenario in a Simple ABAP Class
 
 **Goal:** Now that you have successfully published and activated the intelligent scenario, it is time to consume it in your ABAP code. For clarity, this tutorial uses a simple ABAP class with console output, but you can of course apply more complex ABAP logic.
 
@@ -437,7 +437,7 @@ Parece ser una solicitud de empleo de alguien que expresa interés en unirse a u
 **Recomendación:** Este candidato necesitaría capacitación y desarrollo sustanciales para contribuir significativamente a un equipo de IA. Considere los roles de soporte o de entrada si la organización tiene programas de mentoría sólidos, pero probablemente no sean adecuados para puestos de desarrollo técnico de IA sin una preparación adicional significativa.
 ```
 
-## 42.5 Test yourself
+## 44.5 Test yourself
 
 ---
 

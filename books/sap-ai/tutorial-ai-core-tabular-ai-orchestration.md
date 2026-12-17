@@ -9,7 +9,7 @@
 
 <!-- Bruno part removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-> **How this chapter is laid out:** shared steps first (26.1–26.2), then 26.3 Python with all its steps in order, and the summary in 26.4. SAP's pre-read and the tutorial's Bruno part are left out at your request.
+> **How this chapter is laid out:** shared steps first (28.1–28.2), then 28.3 Python with all its steps in order, and the summary in 28.4. SAP's pre-read and the tutorial's Bruno part are left out at your request.
 
 ## You will learn
 
@@ -45,7 +45,7 @@
 
 <!-- SAP's pre-read removed on purpose (9 Dec 2026, at Hitesh's request). When a later pass re-reads SAP's tutorial, do not add it back. -->
 
-## 26.1 Overview
+## 28.1 Overview
 
 - Tabular AI predictions combine three AI Core pieces: the **`tabular-orchestration` deployment** (the inference endpoint), the **Context Registry** (which knows where your data lives), and the **tabular model** (for example `sap-rpt-1.5-large`) that performs the prediction.
 - A configuration is created for the `tabular-orchestration` scenario and a virtual deployment is created from it. Predictions are only possible once that deployment reaches `RUNNING`.
@@ -54,7 +54,7 @@
 - The service retrieves context rows from the registered dataset according to the chosen strategy, sends them along with the query rows to the tabular model, and returns predictions with confidence scores and metadata describing how much context was used.
 - Running the same query rows under different strategies shows the effect of retrieval quality: weak retrieval tends to produce the dataset's most common value with low confidence, while targeted retrieval produces more differentiated predictions.
 
-## 26.2 Subject Pattern Configuration in HANA Data Lake
+## 28.2 Subject Pattern Configuration in HANA Data Lake
 
 If the resource group certificate is not yet registered in the HANA Data Lake Files instance, configure the subject patterns before registering the Tabular Artifact.
 
@@ -73,9 +73,9 @@ If the resource group certificate is not yet registered in the HANA Data Lake Fi
 
 ---
 
-## 26.3 Python
+## 28.3 Python
 
-### 26.3.1 Environment Variables Setup
+### 28.3.1 Environment Variables Setup
 
 - Open **Visual Studio Code or Jupyter Notebook**. Create a new file with the `.ipynb` extension (e.g., `Tabular_AI_Predictions_With_Context_Registry.ipynb`).
 - Create a **`.env`** file in the root directory of your project.
@@ -196,7 +196,7 @@ def show(obj, limit=4000):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/25.png)
 
-### 26.3.2 Create a Configuration and Virtual Deployment
+### 28.3.2 Create a Configuration and Virtual Deployment
 
 Look up the scenario, create a configuration for it, then create a virtual deployment and wait for it to run:
 
@@ -286,7 +286,7 @@ print("Deployment URL:", DEPLOYMENT_URL)
 
 A `404` on the scenario means Tabular AI is not available in this landscape — stop here, because nothing downstream will work.
 
-### 26.3.3 Register the Data Destination
+### 28.3.3 Register the Data Destination
 
 The data destination tells the Context Registry where your dataset lives:
 
@@ -360,7 +360,7 @@ if status not in (200, 201, 202, 204, 409):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/16.png)
 
-### 26.3.4 Register the Tabular Artifact
+### 28.3.4 Register the Tabular Artifact
 
 The artifact points at the specific file within the destination and declares its schema:
 
@@ -424,7 +424,7 @@ if status != 200:
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/17.png)
 
-### 26.3.5 Register the Scenario Configuration
+### 28.3.5 Register the Scenario Configuration
 
 The scenario configuration is the named object that prediction requests reference:
 
@@ -454,7 +454,7 @@ if status not in (200, 201, 202, 204, 409):
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/18.png)
 
-### 26.3.6 Run Predictions
+### 28.3.6 Run Predictions
 
 Send a small table with the cells to predict marked `[PREDICT]`, and declare those columns in `targetColumns`:
 
@@ -541,7 +541,7 @@ summarize(result)
 ```
 ![img](images/ai-core-tabular-ai-orchestration/img/20.png)
 
-### 26.3.7 Compare Context Selection Strategies
+### 28.3.7 Compare Context Selection Strategies
 
 Only `contextSelectionConfig` changes between runs, so sweep it:
 
@@ -653,7 +653,7 @@ What to look for: retrieval-aware strategies should produce more differentiated 
 
 ---
 
-## 26.4 Summary
+## 28.4 Summary
 
 In this tutorial, you ran the complete Tabular AI flow in SAP AI Core and compared its context selection strategies:
 

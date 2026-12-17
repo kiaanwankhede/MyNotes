@@ -21,7 +21,7 @@ You have successfully configured your system as described in [Set Up Your SAP S/
 
 > SAP's pre-read is left out at your request.
 
-## 41.1 Create an Intelligent Scenario
+## 43.1 Create an Intelligent Scenario
 
 **Goal:** Let's first create and publish the intelligent scenario.
 
@@ -49,7 +49,7 @@ You have successfully configured your system as described in [Set Up Your SAP S/
 
 **Conclusion:** The intelligent scenario is now available in the ISLM framework. 
 
-## 41.2 Deploy and Activate the Intelligent Scenario
+## 43.2 Deploy and Activate the Intelligent Scenario
 
 **Goal:** Let's continue with the deployment and activation of the just created Intelligent Scenario in order to facilitate interactions with an LLM deployment.
 
@@ -86,7 +86,7 @@ Deploying the intelligent scenario technically creates a deployment in your SAP 
 
 **Conclusion:** Well done! You are ready to consume the intelligent scenario, i.e. you are ready to interact with an LLM - let's do so in the next step!
 
-## 41.3 Consume the Intelligent Scenario in a simple ABAP Class
+## 43.3 Consume the Intelligent Scenario in a simple ABAP Class
 
 **Goal:** Now that you've successfully published and activated the intelligent scenario in the ABAP system, it's time to consume it in your ABAP coding. For ease of understanding, this tutorial uses a simple ABAP class including a console output, but you may of course use more complex ABAP logic. 
 
@@ -167,7 +167,7 @@ Quick suggestions to improve fit
 
 **Conclusion:** Wohoo, you finished your (first) custom ABAP AI scenario, interacting with a large language model deployed on SAP AI Core using the Intelligent Scenario Lifecycle Management framework!
 
-## 41.4 Test yourself
+## 43.4 Test yourself
 
 ---
 

@@ -21,7 +21,7 @@ Discover how Metaflow assists you, with diagrams and visualization from producti
 
 ---
 
-## 36.1 Set up your system, and Python
+## 38.1 Set up your system, and Python
 
 <details class="qa"><summary>Linux & MacOS</summary>
 
@@ -119,7 +119,7 @@ You should now use this Docker container as the sandbox environment to complete 
 
 </details>
 
-## 36.2 Set environment variables
+## 38.2 Set environment variables
 
 Set your environment variables.
 
@@ -131,7 +131,7 @@ export USERNAME=tutorialuser
 export HOME=/root
 ```
 
-## 36.3 Install Metaflow package
+## 38.3 Install Metaflow package
 
 Install the Metaflow package.
 
@@ -139,7 +139,7 @@ Install the Metaflow package.
 pip install sap-ai-core-metaflow
 ```
 
-## 36.4 Configure Metaflow
+## 38.4 Configure Metaflow
 
 Create a configuration file for Metaflow. Metaflow uses settings from configurations to store snippets of pipeline in your AWS S3 storage.
 
@@ -158,7 +158,7 @@ Edit the following snippet and the paste in the `config.json` file, created abov
 }
 ```
 
-## 36.5 Configure AWS
+## 38.5 Configure AWS
 
 Create a credentials file for your AWS S3 Object Store. The file is used by the Metaflow package access your AWS S3 store.
 
@@ -177,7 +177,7 @@ aws_secret_access_key = <YOUR_S3_ACCESS_KEY>
 
 > **INFORMATION** the Metaflow library for SAP AI Core uses AWS, however you may skip the installation of AWS CLI.
 
-## 36.6 Metaflow HelloWorld
+## 38.6 Metaflow HelloWorld
 
 Create a file `hellometaflow.py` with following contents.
 
@@ -228,7 +228,7 @@ if __name__ == "__main__":
 
 > **INFORMATION** You may discover more snippets in the [official Metaflow tutorials.](https://docs.metaflow.org/getting-started/tutorials)
 
-## 36.7 Run Metaflow pipeline locally
+## 38.7 Run Metaflow pipeline locally
 
 Inspect the steps of the Metaflow pipeline `hellometaflow.py` using following snippet.
 
@@ -244,7 +244,7 @@ python hellometaflow.py run
 
 ![metaflow](images/ai-core-metaflow-setup/img/hello-metaflow.png)
 
-## 36.8 Save set up environment
+## 38.8 Save set up environment
 
 <details class="qa"><summary>Python virtual environment</summary>
 

@@ -52,7 +52,7 @@ You have installed Visual Studio Code and the [**ABAP Development Tools for Visu
 
 ## Procedure
 
-## 44.1 Enable the ADT MCP Server in the Visual Studio Code Settings
+## 46.1 Enable the ADT MCP Server in the Visual Studio Code Settings
 [^Top of page](#)
 
 > Enable the built-in ADT MCP Server in the Visual Studio Code extension settings.
@@ -93,7 +93,7 @@ Note that you only change this if port 2236 is occupied on your machine. Proceed
 
 ---
 
-## 44.2 Verify the ADT MCP Server is Running
+## 46.2 Verify the ADT MCP Server is Running
 [^Top of page](#)
 
 > Check and confirm that the ADT MCP Server started successfully.
@@ -156,7 +156,7 @@ If the ADT MCP Server does not appear or fails to start:
 
 ---
 
-## 44.3 Verify the ADT MCP Tools in your coding agent
+## 46.3 Verify the ADT MCP Tools in your coding agent
 [^Top of page](#)
 
 > Open the **Chat** view of your coding agent in the agent mode. Confirm that the ADT MCP tools are loaded and available.
@@ -206,7 +206,7 @@ If the ADT MCP Server does not appear or fails to start:
 
 ---
 
-## 44.4 Summary & Next Exercise
+## 46.4 Summary & Next Exercise
 [^Top of page](#)
 
 You have successfully:
