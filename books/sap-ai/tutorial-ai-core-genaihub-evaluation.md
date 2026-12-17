@@ -1688,6 +1688,126 @@ def delete_configuration(configuration_id):
 delete_configuration(configuration_id)
 ```
 
+
+## 19.3 Using evaluation in real projects
+
+*Added by Claude, from our discussion on 17 Dec 2026. Not from SAP's tutorial. SAP facts are marked with where they come from.*
+
+### 19.3.1 AI Launchpad or Python: which one to learn
+
+- 19.1 and 19.2 are **two ways to do the same evaluation**, not two steps. Pick one per run.
+  - Doing both on a real system creates everything twice: secrets, artifacts, runs.
+  - SAP's Python code names its secret `genai-quick-data-notebook`, not the one from 19.1.3.
+
+| | 19.1 SAP AI Launchpad | 19.2 Python |
+|---|---|---|
+| How | Clicks in AI Launchpad | Notebook code calling SAP AI Core's REST API, boto3 for the upload |
+| Dataset upload | Not covered by SAP; see 19.1.2, step 3 | In code (19.2.4) |
+| Results | Runs and the compare view | Also `results.db`, a table per model and a leaderboard (19.2.9) |
+
+- **For a developer, the Python path matters more.** AI Launchpad is enough to learn the objects and for a one-off check.
+- Code is needed to:
+  - rerun the same test set after every prompt or model change
+  - gate a release in CI/CD (stop it if scores drop)
+  - build, upload and version test data
+  - analyse results beyond the compare view
+- **Learning order:** run 19.1 once to see the flow, then learn 19.2 properly.
+
+### 19.3.2 When you need evaluation
+
+| Scenario | The question it answers | Example |
+|---|---|---|
+| Choosing a model | Which model is good enough at the lowest cost? | A support assistant: three models on 200 real customer questions |
+| Changing a prompt | Did the new prompt really get better? | Old vs new system prompt of an HR policy bot, on the same test set |
+| Switching or upgrading a model | Does the new version break anything? | A model version is retired, or a newer one appears in the hub |
+| Release gate (CI/CD) | Can this change go to production? | The pipeline runs the evaluation and stops below a threshold |
+| RAG quality | Are answers grounded in our documents? | Groundedness metrics on known questions (chapter 21) |
+| Format and safety | Does the output follow the rules? | JSON schema match, content filters, language match |
+| Proof for the business | Can we show it is reliable before go-live? | Scores on a reviewed test set, for the customer or audit |
+| Monitoring | Has quality drifted? | The same test set every month, next to inference observability (chapter 22) |
+
+- **Not needed for:** quick prototypes, one-off scripts where you read every answer, features where a wrong answer does no harm.
+- **The rule:** evaluate as soon as a feature goes to real users, and again on every model or prompt change.
+
+### 19.3.3 What an evaluation costs
+
+- An evaluation is a batch of real model calls. It is billed like any generative AI hub use: per token in and out, converted to SAP's capacity units (SAP Note 3437766; see [SAP AI 3.12](sap-ai-core-launchpad.md)).
+
+| Cost driver | Why |
+|---|---|
+| Generating answers | Test rows × models × repetitions. 200 rows × 3 models × 1 repetition = 600 calls |
+| LLM-as-a-judge metrics | Each judge metric adds roughly one more call per answer |
+| Computed metrics (BLEU, ROUGE, BERT Score, exact match, JSON schema, language match) | Calculated, not asked of an LLM, so little or no token cost |
+| Grounding evaluation | Retrieved context makes every prompt longer |
+| Storage | The dataset and `results.db` in S3 cost very little |
+
+- **Not confirmed:** whether the evaluation job itself is billed separately from the model calls.
+- **Keep it cheap:**
+  - 20 to 50 good questions to compare prompts; more only for release gates
+  - one repetition unless you measure how much answers vary
+  - two or three candidate models, not all of them
+  - computed metrics where you have references; judge metrics only where you need judgement
+  - a cheaper judge model where you can choose it (custom metrics, chapter 20)
+
+### 19.3.4 Not only questions and answers: summarizing resumes
+
+- Evaluation works for any prompt that turns an input into an output: summarization, extraction, classification, translation, email drafting, SQL generation.
+- Questions and answers are only SAP's example.
+
+| Part | SAP's example | Resume summaries |
+|---|---|---|
+| Dataset column | `question` | `resume`, the resume text |
+| Reference column (optional) | `reference`, the expected answer | `reference`, a summary written or approved by a recruiter |
+| Template | `…consumer health question: {{?question}}` | `Summarize this resume in 5 bullets: total experience, key skills, last role, education, notable achievements. Use only facts from the resume. {{?resume}}` |
+
+```csv
+resume,reference
+"Priya S. Data engineer, 6 years. Python, Spark, Azure. Led migration of 40 pipelines to Databricks. B.Tech CSE 2018.","- 6 years as a data engineer
+- Skills: Python, Spark, Azure
+- Led migration of 40 pipelines to Databricks
+- B.Tech CSE (2018)"
+```
+
+| Metric | Checks | Needs a reference? |
+|---|---|---|
+| ROUGE, BERT Score | How close the summary is to the recruiter's | Yes |
+| Pointwise Instruction Following | 5 bullets, the required fields, the format | No |
+| Pointwise Conciseness | Short enough | No |
+| Pointwise Correctness | Facts right | Yes |
+| Custom LLM-as-a-judge (chapter 20) | Your own rule, for example no invented facts, scored 1 to 5 | Optional |
+
+> [!WARNING]
+> **⚠️ Resumes are personal data**
+> - Use anonymized or synthetic test resumes.
+> - Evaluate with an orchestration configuration that has **data masking** on (option 2 in chapter 20; masking in [chapter 11](tutorial-ai-core-orchestration-consumption-v2.md), 11.2).
+> - Long inputs mean many input tokens: start with 20 to 30 resumes.
+> - Put long text in double quotes in the CSV, as above.
+
+### 19.3.5 Evaluating without reference answers
+
+- **No reference, no:** ROUGE, BLEU, BERT Score, Exact Match, Pointwise Correctness.
+- **Still available:** Instruction Following, Conciseness, Answer Relevance, JSON Schema Match, Content Filter on Input and Output, Language Match.
+- **The key check for summaries is faithfulness, and it needs no reference:**
+  - a custom LLM-as-a-judge metric (chapter 20) that gets the prompt, which holds the resume, and the summary
+  - send only the prompt, without `reference`
+  - Definition: "Check the summary against the resume in the prompt."
+  - Criteria: every fact appears in the resume; no invented skills, employers or years; all 5 fields covered.
+  - Rating rubric: 1 = invented facts, 3 = correct but incomplete, 5 = complete and faithful.
+- **Make the judge trustworthy:**
+  - use a judge from a different model family than the models you test
+  - read 10 to 20 judged answers yourself; if you agree, trust the rest
+  - without references, compare relatively (prompt A vs B, model X vs Y), not as absolute grades
+- **Build references over time:** a strong model drafts summaries for 20 to 30 resumes, a recruiter corrects them, and you can then add ROUGE and Correctness.
+
+<details class="qa"><summary>Interview: how would you evaluate a resume summarizer before release?</summary>
+
+- A test set of 20 to 30 anonymized resumes, rerun on every prompt or model change.
+- Reference-free checks: instruction following, conciseness, and a custom judge for faithfulness (no invented facts).
+- Reference metrics (ROUGE, Correctness) once a recruiter has approved summaries.
+- *Stronger answer:* run it in CI as a release gate, with data masking on and a judge from another model family.
+
+</details>
+
 ---
 
 Previous: [Tutorial: Using small language models on SAP AI Core](tutorial-ai-core-custom-slm.md) · Next: [Tutorial: Custom Evaluation for Generative AI – Comprehensive Guide](tutorial-ai-core-genaihub-evaluation-comprehensive.md)
