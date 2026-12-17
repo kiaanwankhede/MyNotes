@@ -399,3 +399,79 @@ trip = OrchestrationService(
 result = trip.run(placeholder_values={"days": "3", "dest": "Kyoto"})
 print(result.final_result.choices[0].message.content)
 ```
+
+## 5. SAP Translation Hub
+
+### 5.1 Two services, one key
+
+- SAP Translation Hub has two parts: Software Translation (UI texts of applications) and Document Translation (files and text).
+
+```bash
+CLIENT_ID=<uaa.clientid>
+CLIENT_SECRET=<uaa.clientsecret>
+AUTH_URL=<uaa.url>/oauth/token
+DOCTRANS_BASE=<documenttranslation.url>
+SOFTWARE_BASE=<softwaretranslation.url>
+```
+
+1. Get a token. Your code sends its client ID and secret to the authorization server (POST /oauth/token) and gets an access token back (SAP AI 6.2).
+2. Short text or a small file: send it, with the token, to POST /api/v1/translation. The translation comes back in the same reply (5.2, 5.3).
+3. Long file: send it to POST /api/v1/translation/jobs instead. The reply holds only a job ID, with status PENDING (5.4).
+4. Wait: ask for the job's status (GET /api/v1/translation/jobs/{id}) every few seconds, until it says DONE or ERROR.
+5. Download: when it says DONE, fetch GET /api/v1/translation/jobs/{id}/result. The file arrives base64-encoded: decode it, store it, then delete the job.
+
+- Inside a neural MT model (added by Claude; SAP doesn't publish its engine's design):
+  - The sentence is cut into tokens (words and word pieces), and each token becomes a vector of numbers.
+  - An encoder reads the whole source sentence at once, so each word's vector carries its context: plant next to production means a factory.
+  - A decoder writes the translation one token at a time. At each step it looks back at the source sentence (attention) and at what it has written so far.
+  - This encoder-decoder design, the Transformer, was published in 2017 for machine translation. Today's LLMs are built from the same blocks.
+
+### 5.2 Translate text
+
+- SAP MT was trained on translations checked by SAP's language experts and is specialised for SAP content and terms. The LLM engine isn't trained on SAP data, so its quality varies by language pair
+
+| `model` | Use it for |
+|---|---|
+| `llm` | Short texts where natural wording matters, such as marketing copy |
+| `default` | Machine translation; what the course uses for documents |
+
+```python
+body = {"targetLanguage": target, "encoding": "plain", "model": model, "data": text}
+```
+
+```python
+r = requests.post(f"{base}/api/v1/translation", json=body,
+                      headers={"Authorization": f"Bearer {token}"}, timeout=60)
+```
+
+### 5.3 Translate a short document
+
+| Limit | Value |
+|---|---|
+| File size | 500 MB |
+| Characters | 40,000; lower for Japanese (13,500), Chinese (14,500), Korean (12,500) and Thai (7,000) |
+| Stored afterwards? | No. The translation comes back in the response only |
+
+| Style | Send | Get back | Pick it when |
+|---|---|---|---|
+| **JSON body** | the PDF's text in `data` | JSON with translated text | You already have the text and want readable JSON to log |
+| **Raw upload** | the file's bytes as the body, `Content-Type: application/pdf`, languages in the query string | JSON with the file in base64 | Your client can't build multipart requests |
+
+### 5.4 Translate a long document (asynchronous job)
+
+```python
+r = requests.post(f"{base}/api/v1/translation/jobs",
+                          headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+                          data={"sourceLanguage": source, "targetLanguage": target, "model": model},
+                          files={"file": (os.path.basename(path), f, "application/pdf")}, timeout=120)
+    r.raise_for_status()
+    return r.json()["id"]
+```
+
+| Status (SAP Help) | Meaning | What you get |
+|---|---|---|
+| `PENDING` | Still translating | Progress |
+| `ERROR` | Failed | An error object |
+| `DONE` | Finished | Progress and where the result is |
+
+- Results are kept for three days, then deleted (SAP Help). Fetch them promptly. Delete a job once you have stored its result.
