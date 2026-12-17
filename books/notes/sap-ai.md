@@ -249,4 +249,153 @@
 - The ⋯ menu downloads a configuration as a JSON file and uploads one. Use this to move a configuration to another AI Launchpad.
 - A saved configuration is ready for others: business users only fill in its variables and click Run
 - 🔴 **To revisit:** the trainer said code can reuse it too, which a later lecture covers
-  - **Answer:** it is covered in SAP AI 5.6, *Run a saved orchestration from Python*: the SDK calls the saved configuration by its ID.
+  - **Answer:** it is covered in 4.4, *Run a saved orchestration from Python*: the SDK calls the saved configuration by its ID.
+
+## 4. Calling LLMs from Python: the generative AI hub SDK
+
+### 4.1 How a call travels
+
+- SAP AI Core runs AI workloads on BTP. Its generative AI hub gives you hosted LLMs through deployments: one running instance per model, each with an ID.
+- A resource group separates deployments within one AI Core tenant. The course uses default.
+- SAP expects citizen developers on the low-code tools and pro-code developers on the SDK.
+- **Plan:** the generative AI hub is available only on AI Core's extended plan
+
+### 4.2 Set up
+
+**Step 1: Get a service key**
+- BTP cockpit → your subaccount → Instances and Subscriptions.
+- Open the SAP AI Core instance → Service Keys
+
+```json
+{
+  "clientid": "sb-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx!b12345|aicore!b540",
+  "clientsecret": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+  "url": "https://your-subdomain.authentication.eu10.hana.ondemand.com",
+  "serviceurls": { "AI_API_URL": "https://api.ai.prod.eu-central-1.aws.ml.hana.ondemand.com" }
+}
+```
+
+**Step 2: Install the SDK**
+
+```bash
+pip install "sap-ai-sdk-gen[all]"      # OpenAI, Google and Amazon models, plus LangChain
+pip install "sap-ai-sdk-gen[google]"   # or just OpenAI + Gemini
+```
+
+**Load the key into the SDK's settings**
+
+```python
+os.environ["AICORE_CLIENT_ID"] = key["clientid"]
+    os.environ["AICORE_CLIENT_SECRET"] = key["clientsecret"]
+    os.environ["AICORE_AUTH_URL"] = key["url"]                        # SDK adds /oauth/token
+    os.environ["AICORE_BASE_URL"] = key["serviceurls"]["AI_API_URL"]   # SDK adds /v2
+    os.environ["AICORE_RESOURCE_GROUP"] = resource_group
+```
+
+- The SDK looks for settings in this order: environment variables, then a config file (`~/.aicore/config.json`, or a profile), then `VCAP_SERVICES` when the code runs on Cloud Foundry.
+
+### 4.3 The calls
+
+**See which models you can use**
+- Lists the deployments in your resource group
+
+```python
+from gen_ai_hub.proxy.core.proxy_clients import get_proxy_client
+
+proxy_client = get_proxy_client("gen-ai-hub")
+for d in proxy_client.get_deployments():
+    print(f"{d.model_name:40s} {d.deployment_id}")
+```
+
+- Pick the model by name or by deployment ID. `model_name="gpt-4o-mini"` goes to any deployment of that model, with no load balancing (course): fine for learning. `deployment_id="d123…"` pins one deployment, which production needs for reproducible results.
+
+**Chat: a conversation as a list of messages**
+
+```python
+from gen_ai_hub.proxy.native.openai import chat
+
+messages = [
+    {"role": "system", "content": "You are an SAP AI expert who helps functional consultants."},
+    {"role": "user", "content": "What is the difference between SAP AI Core and SAP AI Launchpad?"},
+]
+response = chat.completions.create(model_name="gpt-4o-mini", messages=messages)
+print(response.choices[0].message.content)
+print(response.usage.total_tokens, "tokens")
+```
+
+**Responses API: instructions plus input, no message list**
+
+```python
+from gen_ai_hub.proxy.native.openai import responses
+
+r = responses.create(
+    model="gpt-5",
+    instructions="You are an SAP AI expert. Keep answers short and practical.",
+    input="Why call LLMs through the generative AI hub instead of the provider directly?",
+)
+print(r.output_text)
+```
+
+- Chat Completions returns a nested object; the text sits in choices[0].message.content. Responses puts it in output_text.
+- Responses doesn't replace Chat Completions; both stay supported. Use Responses when you only need the text for a user, and Chat Completions when you want the other fields
+- Chat Completions is still the most used, but new projects are moving to Responses, which also covers reasoning, tools and context.
+
+**Structured output: Pydantic defines the answer**
+- You get a validated Python object instead of text to parse.
+
+```python
+from pydantic import BaseModel
+from gen_ai_hub.proxy.native.openai import chat, responses
+
+class SAPService(BaseModel):
+    name: str
+    description: str
+
+# Chat Completions
+c = chat.completions.parse(
+    model="gpt-4o-mini",
+    messages=[{"role": "user", "content": "Describe SAP AI Core: name and a one-line description."}],
+    response_format=SAPService,
+)
+print(c.choices[0].message.parsed)          # SAPService(name=..., description=...)
+
+# Responses API
+r = responses.parse(model="gpt-5", input="Describe SAP AI Launchpad.", text_format=SAPService)
+print(r.output_parsed.name)
+```
+
+**Gemini and streaming through the same key**
+
+**LangChain**
+- To change provider by changing only the model name, the course uses LangChain, which the SDK supports
+- LangChain began as the vendor-neutral layer when every provider had its own API. Joule's own stack runs on LangChain, so SAP treats it as the standard; following it is a safe best practice
+
+**Tool calling: let the model call your function**
+
+**Embeddings: text to vectors**
+
+### 4.4 Run a saved orchestration from Python
+
+- `deployment_id`: The ID of a running orchestration deployment in the resource group
+
+```python
+from gen_ai_hub.orchestration_v2 import (
+    OrchestrationService,
+    CompletionRequestConfigurationReferenceByIdConfigRef,
+)
+
+service = OrchestrationService(
+    config_ref=CompletionRequestConfigurationReferenceByIdConfigRef(id="<configuration-id>"),  # one per version
+    deployment_id="<orchestration-deployment-id>",   # in AICORE_RESOURCE_GROUP
+)
+result = service.run()                 # this configuration has no variables
+print(result.final_result.choices[0].message.content)
+
+# A configuration whose template uses {{?days}} and {{?dest}}
+trip = OrchestrationService(
+    config_ref=CompletionRequestConfigurationReferenceByIdConfigRef(id="<trip-configuration-id>"),
+    deployment_id="<orchestration-deployment-id>",
+)
+result = trip.run(placeholder_values={"days": "3", "dest": "Kyoto"})
+print(result.final_result.choices[0].message.content)
+```
