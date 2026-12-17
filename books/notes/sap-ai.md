@@ -475,3 +475,19 @@ r = requests.post(f"{base}/api/v1/translation/jobs",
 | `DONE` | Finished | Progress and where the result is |
 
 - Results are kept for three days, then deleted (SAP Help). Fetch them promptly. Delete a job once you have stored its result.
+
+## 6. Boosters for SAP AI Core
+
+1. Check the entitlements for your account by clicking `Entitlements` and searching for SAP AI Core.
+   - Click `Configure Entitlements` > `Add Service Plans`.
+
+![Set SAP AI Core as an entitlement](../sap-ai/images/ai-core-launchpad-provisioning/img/configureentitlements.png)
+
+2. Choose `Boosters` from the navigation pane. Find and choose the booster for `SAP AI Core` from the selection.
+
+![Locate the SAP AI Core booster](../sap-ai/images/ai-core-launchpad-provisioning/img/boostercore.png)
+
+3. Choose the scenario `Select Subaccount` and click `Next`
+
+![Choose Scenario select subaccount](../sap-ai/images/ai-core-launchpad-provisioning/img/aicore_booster_select_scenario.png)
+
