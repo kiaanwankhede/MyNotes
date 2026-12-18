@@ -780,4 +780,4 @@ print(dir(client))             # the tutorial's advice: list what the client off
 - SAP Learning (AIG00), *Discovering SAP's Generative AI Hub*: https://learning.sap.com/courses/discovering-sap-s-generative-ai-hub
 - SAP Discovery Center, SAP AI Core: https://discovery-center.cloud.sap/serviceCatalog/sap-ai-core
 
-Previous: [Choosing a model on SAP: catalogue, versions, cost, speed and fallbacks](choosing-a-model.md)
+Previous: [Choosing a model on SAP](choosing-a-model.md) · Next: [SAP Cloud SDK for AI (Python)](cloud-sdk-for-ai-python.md)
