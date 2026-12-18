@@ -931,3 +931,208 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 | `outputType` | `numerical` (a 1 to 5 rating) or text. Only numerical or Boolean metrics can also be used in prompt optimization (SAP AI Core guide) |
 | `modelConfiguration` | **The judge model**: your choice. SAP's examples use `gpt-5`, `gpt-4o` (this chapter's notebook) and `gemini-2.5-pro` |
 | `promptConfiguration` | What the judge is told: definition, criteria, rating rubric; examples can be added |
+
+## 9. Predicting from tables with SAP RPT-1
+
+What RPT-1 is: 1.6.
+
+### 9.1 The Dataset
+
+| Column | Role |
+|---|---|
+| **Days Late** | Regression target — numeric prediction |
+| **Risk Score** | Classification target — category label + confidence |
+
+Sample rows from the dataset:
+
+```
+Transaction ID    Customer Type    Industry    Region           Currency    Invoice Amount    Days Late    Risk Score
+TXN AZT67X0T      Small Business   Education   Middle East      USD         30214.02          [PREDICT]    [PREDICT]
+TXN SY4HFYMZ      Individual       Healthcare  Middle East      USD         1045.84           14           Medium
+TXN RWO7A9Z2      Small Business   Education   Europe           GBP         17920.85          10           Low
+TXN C18O8PW7      Small Business   Education   Europe           GBP         12768.45          [PREDICT]    [PREDICT]
+```
+
+- Rows with known Days Late and Risk Score values are context rows — the model learns from these. Rows marked [PREDICT] are the prediction rows the model will fill in.
+- Context rows must appear before [PREDICT] rows.
+
+### 9.2 Deploy SAP RPT-1
+
+1. **Generative AI Hub → Model Library**
+
+![Model Library in SAP AI Launchpad](../sap-ai/images/ai-core-genaihub-sap-rpt-model-usage/img/model_library.png)
+
+2. Pick the variant:
+   - sap-rpt-1-small — optimised for speed and high throughput
+   - sap-rpt-1-large — optimised for highest accuracy
+
+![The RPT-1 deployment running](../sap-ai/images/ai-core-genaihub-sap-rpt-model-usage/img/deployment_running.png)
+
+3. **Copy the Deployment ID**
+
+![Deployment details with the Deployment ID](../sap-ai/images/ai-core-genaihub-sap-rpt-model-usage/img/deployment_url.png)
+
+- The full predict endpoint URL follows this pattern: `https://<AI_API_BASE_URL>/v2/inference/deployments/<DEPLOYMENT_ID>/predict`
+- SAP AI Launchpad does not currently provide a direct UI for sending RPT-1 predict payloads.
+
+### 9.3 Python SDK
+
+1. **Install dependencies:** `pip install ai-core-sdk sap-ai-sdk-gen pandas tabulate`
+2. **Load credentials and create the AI Core client.**
+
+```python
+ai_core_client = create_ai_core_client(credCF)
+```
+
+3. **Load and prepare the dataset**
+
+```python
+df = pd.read_excel('payment-delay-data.xlsx', dtype=str).fillna('')
+
+# Configuration
+INDEX_COLUMN  = 'Transaction ID'
+TARGET_REG    = 'Days Late'    # regression target — numeric prediction
+TARGET_CLS    = 'Risk Score'   # classification target — category + confidence
+PREDICT_TOKEN = '[PREDICT]'
+RPT_MODEL     = 'sap-rpt-1-small'  # or 'sap-rpt-1-large' for highest accuracy
+
+print(f'Dataset shape : {df.shape}')
+print(f'Columns       : {list(df.columns)}')
+df.head(3)
+```
+
+![The dataset loaded in Python](../sap-ai/images/ai-core-genaihub-sap-rpt-model-usage/img/py_dataset.png)
+
+4. **Separate context rows from prediction rows.**
+
+```python
+context_mask = (
+    (df[TARGET_REG] != PREDICT_TOKEN) & (df[TARGET_REG] != '') &
+    (df[TARGET_CLS] != PREDICT_TOKEN) & (df[TARGET_CLS] != '')
+)
+context_df = df[context_mask].copy().reset_index(drop=True)
+
+# Prediction rows — rows where either target contains [PREDICT]
+predict_mask = (
+    (df[TARGET_REG] == PREDICT_TOKEN) |
+    (df[TARGET_CLS] == PREDICT_TOKEN)
+)
+predict_df = df[predict_mask].copy().reset_index(drop=True)
+
+print(f'Context rows (model learns from these) : {len(context_df)}')
+print(f'Prediction rows (model fills these in) : {len(predict_df)}')
+```
+
+5. **Build and send the RPT-1 prediction request.** Both regression and classification targets are predicted in a single API call.
+
+```python
+from gen_ai_hub.proxy.native.sap.models import RPTRequest, PredictionConfig, TargetColumn
+from gen_ai_hub.proxy.native.sap.client import RPTClient
+
+# Context rows must come first, followed by prediction rows
+all_rows = context_df.to_dict(orient='records') + predict_df.to_dict(orient='records')
+
+# Build the prediction request
+body = RPTRequest(
+    prediction_config=PredictionConfig(
+        target_columns=[
+            TargetColumn(
+                name=TARGET_REG,
+                task_type='regression',
+                prediction_placeholder=PREDICT_TOKEN
+            ),
+            TargetColumn(
+                name=TARGET_CLS,
+                task_type='classification',
+                prediction_placeholder=PREDICT_TOKEN
+            )
+        ]
+    ),
+    index_column=INDEX_COLUMN,
+    rows=all_rows
+)
+
+# Call the model
+client = RPTClient()
+response = client.predict(body=body, model_name=RPT_MODEL)
+
+print(f'Predictions received: {len(response.predictions)}')
+```
+
+6. **Parse and display the results**
+
+```python
+from tabulate import tabulate
+
+results = []
+for pred in response.predictions:
+    results.append({
+        INDEX_COLUMN             : pred[INDEX_COLUMN],
+        'Predicted Days Late'    : pred[TARGET_REG][0].prediction,
+        'Predicted Risk Score'   : pred[TARGET_CLS][0].prediction,
+        'Risk Score Confidence'  : round(pred[TARGET_CLS][0].confidence, 4)
+    })
+
+print(tabulate(results, headers='keys', tablefmt='grid'))
+```
+
+Sample output:
+
+```
++------------------+-----------------------+------------------------+-------------------------+
+| Transaction ID   |   Predicted Days Late | Predicted Risk Score   |   Risk Score Confidence |
++==================+=======================+========================+=========================+
+| TXN AZT67X0T     |              20.2029  | High                   |                    0.72 |
++------------------+-----------------------+------------------------+-------------------------+
+| TXN RWO7A9Z2     |              19.9569  | High                   |                    0.69 |
++------------------+-----------------------+------------------------+-------------------------+
+| TXN C18O8PW7     |              18.2233  | High                   |                    0.75 |
++------------------+-----------------------+------------------------+-------------------------+
+| TXN MQ5R05JP     |              41.6997  | Medium                 |                    0.62 |
++------------------+-----------------------+------------------------+-------------------------+
+| TXN RO3WUTF4     |              10.7311  | High                   |                    0.78 |
++------------------+-----------------------+------------------------+-------------------------+
+```
+
+**Reading the response:**
+- **Regression** — `pred[TARGET_REG][0].prediction` returns the numeric value directly. No confidence score is returned for regression targets.
+- **Classification** — `pred[TARGET_CLS][0].prediction` returns the category label. `pred[TARGET_CLS][0].confidence` returns a score between 0 and 1 — higher means more certain
+
+### 9.4 Context rows: how many and which
+
+- **How many context rows do you need?** SAP's experiments show that 1,000–2,000 randomly sampled rows are sufficient to outperform narrow AI models trained on millions of rows for most enterprise use cases. For many-class classification targets, use stratified sampling to ensure all classes appear in the context rows
+- sap-rpt-1-small accepts up to 2048 context rows and 100 columns — SAP recommends 500–2,000 rows for a balanced trade-off between prediction quality, inference speed, and cost. sap-rpt-1-large accepts up to 65536 context rows and 256 columns — SAP recommends 4,000–8,000 rows for complex enterprise use cases requiring highest accuracy.
+- Both variants support up to 128 simultaneous prediction rows and 10 simultaneous target columns per API call.
+- Sample randomly for balanced datasets
+- If your data changes over time, weight sampling toward recent records
+- Use descriptive column names
+
+### 9.5 When predictions look wrong
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Low confidence scores (below 0.5) | Insufficient or unrepresentative context rows | Increase context rows; use stratified sampling for many-class targets |
+| All rows returning the same prediction | All context rows belong to one class | Ensure context rows contain examples of all possible target categories |
+
+### 9.6 Prepare the Parquet File
+
+- In SAP's tutorial this file is used by the JavaScript SDK (`predictParquet()`) and by Bruno (the `predict_parquet` request).
+- The Python SDK steps (9.3) read `payment-delay-data.xlsx` directly and send the rows as JSON, and AI Launchpad (9.2) has no prediction screen. Neither uses this file.
+
+```python
+import pandas as pd
+
+# Read Excel
+df = pd.read_excel("payment-delay-data.xlsx")
+
+# Convert problematic columns to string
+df["Days Late"] = df["Days Late"].astype(str)
+df["Risk Score"] = df["Risk Score"].astype(str)
+
+# Save as Parquet
+df.to_parquet("payment_transactions.parquet", index=False)
+
+print("Parquet file generated successfully!")
+```
+
+- Parquet preserves column data types natively and is significantly more compact than CSV for large datasets. It is the required format for the `/predict_parquet` endpoint.
