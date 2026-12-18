@@ -476,4 +476,4 @@ flowchart TD
 **Watch**
 - *Good to Know – SAP AI Launchpad Model Library* (1 min): filtering the catalogue and deploying from a model card.
 
-Previous: [Prompt templates and SAP's prompt registry](prompt-templates-registry.md)
+Previous: [Prompt templates and SAP's prompt registry](prompt-templates-registry.md) · Next: [SAP AI Core and AI Launchpad](ai-core-launchpad.md)

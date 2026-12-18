@@ -10,3 +10,6 @@
 ## Part 2: Prompts and models on SAP
 * [Prompt templates and SAP's prompt registry](prompt-templates-registry.md)
 * [Choosing a model on SAP: catalogue, versions, cost, speed and fallbacks](choosing-a-model.md)
+
+## Part 3: SAP's AI platform from code
+* [SAP AI Core and AI Launchpad from a developer's view](ai-core-launchpad.md)

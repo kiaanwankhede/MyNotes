@@ -23,7 +23,7 @@ Chapters are written part by part; the ones not yet written are listed here with
 5. [Choosing a model on SAP: catalogue, versions, cost, speed and fallbacks](choosing-a-model.md)
 
 **Part 3: SAP's AI platform from code** 🟢→🟡
-6. SAP AI Core and AI Launchpad from a developer's view
+6. [SAP AI Core and AI Launchpad from a developer's view](ai-core-launchpad.md)
 7. SAP Cloud SDK for AI (Python)
 8. The orchestration service
 9. Structured output and tool calling
