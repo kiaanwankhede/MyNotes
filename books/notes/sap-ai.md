@@ -206,6 +206,30 @@
 - Start from SAP's example (SAP AI 4.4.2) and change one field at a time: hand-made schemas failed in class with "JSON schema is not one of config values", a 400 error and "the model only accepts text as response format"
 - Not every model supports a JSON schema. SAP Help points you to each model provider's documentation.
 - The module: it enforces the schema on every call, which a prompt alone can't promise.
+- SAP Help's example, the one that worked in class. In the form you fill in the part inside `json_schema`:
+
+```json
+{
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "translation_response",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "language": { "type": "string" },
+          "translation": { "type": "string" }
+        },
+        "required": ["language", "translation"],
+        "additionalProperties": false
+      }
+    }
+  }
+}
+```
+
+- In class: system "You are a language translator.", user "Whats 'Apple' in German?" → `{"language": "German", "translation": "Apfel"}`
 
 ### 3.6 Input and output translation
 
