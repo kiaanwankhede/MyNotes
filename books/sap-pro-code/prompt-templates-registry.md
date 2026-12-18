@@ -327,7 +327,7 @@ What C_AIG calls *using prompt templates in SAP AI Launchpad*:
 - **Retired:** AI Launchpad's old saved "prompts" ended on 29 Nov 2026; templates replace them.
 
 > [!WARNING]
-> **The C_AIG course uses the older API.** Its SDK lessons install `generative-ai-hub-sdk` and call the deprecated orchestration V1 (`templating_module_config`, `TemplateValue`). The current SDK is `sap-ai-sdk-gen` with `gen_ai_hub.orchestration_v2` and `placeholder_values`, as in 4.4. Learn the course's shapes for the exam; write new code against V2.
+> **The C_AIG course uses the older API.** Its SDK lessons install `generative-ai-hub-sdk` and call orchestration V1 (`templating_module_config`, `TemplateValue`), which SAP decommissioned in October 2026 (SAP Note 3634540). The current SDK is `sap-ai-sdk-gen` with `gen_ai_hub.orchestration_v2` and `placeholder_values`, as in 4.4. Learn the course's shapes for the exam; write all code against V2, since V1 calls no longer work.
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -477,4 +477,4 @@ What C_AIG calls *using prompt templates in SAP AI Launchpad*:
 **Watch**
 - *Manage and Optimize Prompts in SAP AI Core* (26 min): the prompt optimizer in AI Launchpad, end to end.
 
-Previous: [Clean core and extension options](clean-core-extension-options.md)
+Previous: [Clean core and extension options](clean-core-extension-options.md) · Next: [Choosing a model on SAP](choosing-a-model.md)

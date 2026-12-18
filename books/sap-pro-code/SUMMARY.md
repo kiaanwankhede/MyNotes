@@ -9,3 +9,4 @@
 
 ## Part 2: Prompts and models on SAP
 * [Prompt templates and SAP's prompt registry](prompt-templates-registry.md)
+* [Choosing a model on SAP: catalogue, versions, cost, speed and fallbacks](choosing-a-model.md)
