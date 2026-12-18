@@ -96,6 +96,13 @@ This tutorial is accompanied by a Jupyter notebook that provides a complete, exe
 
 ## 27.3 Prepare the Parquet File
 
+> [!NOTE]
+> **📍 Not needed for the steps in this book**
+> - In SAP's tutorial this file is used by the **JavaScript SDK** (`predictParquet()`) and by **Bruno** (the `predict_parquet` request). Both upload `payment_transactions.parquet` to RPT-1's `/predict_parquet` endpoint.
+> - Those two parts were left out of this book at your request (9 Dec 2026), so nothing here sends the file.
+> - The **Python SDK** steps (27.5) read `payment-delay-data.xlsx` directly and send the rows as JSON, and **AI Launchpad** (27.4) has no prediction screen. Neither uses this file.
+> - Worth knowing anyway: RPT-1 accepts a whole file (`/predict_parquet`) as well as JSON rows (`/predict`). The file route suits large datasets.
+
 This step is run **once**, before you call the `/predict_parquet` endpoint. The Python SDK steps in 27.5 read the Excel file directly and do not need it.
 
 Run the following Python script from your project folder:
@@ -458,7 +465,7 @@ You have now covered both ways to work with SAP RPT-1: the point-and-click AI La
 |---|---|
 | Deployed the model and obtained a Deployment ID | SAP AI Launchpad |
 | Created configuration and deployment programmatically | Python SDK |
-| Prepared shared Parquet file from Excel — used by all methods | Python (`pandas` + `pyarrow`) |
+| Prepared shared Parquet file from Excel — in SAP's tutorial used by the JavaScript SDK and Bruno, which this book leaves out (27.3) | Python (`pandas` + `pyarrow`) |
 | Loaded Excel and ran regression + classification in one API call | Python SDK (`sap-ai-sdk-gen`) |
 
 **Useful references:**
