@@ -652,4 +652,4 @@ max_retries=4   -> RateLimitError after 5 attempts
 - SAP Learning (AIG02), *Identifying the Need for Using SAP Cloud SDK for AI*: https://learning.sap.com/courses/solve-your-business-problems-using-prompts-and-llms-in-sap-generative-ai-hub/identifying-the-need-for-using-sap-cloud-sdk-for-ai
 - SAP Community, *Using the Python SDK for SAP Data Tasks*: https://community.sap.com/t5/artificial-intelligence-blogs-posts/sap-generative-ai-hub-using-the-python-sdk-for-sap-data-tasks-part-2-of-6/ba-p/14346573
 
-Previous: [SAP AI Core and AI Launchpad from a developer's view](ai-core-launchpad.md)
+Previous: [SAP AI Core and AI Launchpad](ai-core-launchpad.md) · Next: [The orchestration service](orchestration-service.md)

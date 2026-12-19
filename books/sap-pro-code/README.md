@@ -25,7 +25,7 @@ Chapters are written part by part; the ones not yet written are listed here with
 **Part 3: SAP's AI platform from code** 🟢→🟡
 6. [SAP AI Core and AI Launchpad from a developer's view](ai-core-launchpad.md)
 7. [SAP Cloud SDK for AI (Python)](cloud-sdk-for-ai-python.md)
-8. The orchestration service
+8. [The orchestration service](orchestration-service.md)
 9. Structured output and tool calling
 10. Embeddings and the HANA Cloud vector engine
 11. RAG end to end
