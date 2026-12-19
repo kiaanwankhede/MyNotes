@@ -27,7 +27,7 @@ Chapters are written part by part; the ones not yet written are listed here with
 7. [SAP Cloud SDK for AI (Python)](cloud-sdk-for-ai-python.md)
 8. [The orchestration service](orchestration-service.md)
 9. [Structured output and tool calling](structured-output-tool-calling.md)
-10. Embeddings and the HANA Cloud vector engine
+10. [Embeddings and the HANA Cloud vector engine](embeddings-hana-vector-engine.md)
 11. RAG end to end
 12. Evaluating generative AI
 13. Tabular AI: SAP-RPT and TabPFN

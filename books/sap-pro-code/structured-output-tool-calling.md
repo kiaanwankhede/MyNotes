@@ -598,4 +598,4 @@ for call in reply.tool_calls:                        # args arrive already parse
 - LangChain, *Structured output*: https://docs.langchain.com/oss/python/langchain/structured-output
 - LangChain, *Tools*: https://docs.langchain.com/oss/python/langchain/tools
 
-Previous: [The orchestration service](orchestration-service.md)
+Previous: [The orchestration service](orchestration-service.md) · Next: [Embeddings and the HANA Cloud vector engine](embeddings-hana-vector-engine.md)
