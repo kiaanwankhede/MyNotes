@@ -15,3 +15,4 @@
 * [SAP AI Core and AI Launchpad from a developer's view](ai-core-launchpad.md)
 * [SAP Cloud SDK for AI (Python)](cloud-sdk-for-ai-python.md)
 * [The orchestration service](orchestration-service.md)
+* [Structured output and tool calling](structured-output-tool-calling.md)

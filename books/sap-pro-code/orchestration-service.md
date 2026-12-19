@@ -651,4 +651,4 @@ def send_request(system_prompt: str, model: str = "gpt-4o-mini", **values) -> st
 - SAP Learning (AIG00), *Exploring Use Cases for the Orchestration Service*: https://learning.sap.com/courses/discovering-sap-s-generative-ai-hub/exploring-use-cases-for-the-orchestration-service
 - SAP AI Launchpad, *Orchestration*: https://help.sap.com/docs/ai-launchpad/sap-ai-launchpad/orchestration
 
-Previous: [SAP Cloud SDK for AI (Python)](cloud-sdk-for-ai-python.md)
+Previous: [SAP Cloud SDK for AI (Python)](cloud-sdk-for-ai-python.md) · Next: [Structured output and tool calling](structured-output-tool-calling.md)
