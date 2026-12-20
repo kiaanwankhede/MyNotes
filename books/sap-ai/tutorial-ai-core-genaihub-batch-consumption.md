@@ -48,6 +48,19 @@ How a batch job runs, step by step (SAP's example: an online retailer with mixed
 
 1. **Collect the requests.** Here, four: a customer review (text), a product image as base64, a product image as a public URL, and a product description.
 2. **Put them in one JSON Lines file**, `input-batch-mixed.jsonl`: one line per request, each with its own `custom_id` (15.2 to 15.4).
+
+   A sample file, shortened from SAP's (15.4): four lines, four requests, no commas between lines, and a newline after the last line.
+
+```jsonl
+{"custom_id": "request-1", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-4.1", "messages": [{"role": "user", "content": "Give the sentiment (positive, neutral or negative) of this review: The headphones sound great and arrived on time."}]}}
+{"custom_id": "request-2", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-4.1", "messages": [{"role": "user", "content": [{"type": "text", "text": "Describe this product image."}, {"type": "image_url", "image_url": {"url": "data:image/png;base64,<base64_encoded_product_image>"}}]}]}}
+{"custom_id": "request-3", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-4.1", "messages": [{"role": "user", "content": [{"type": "text", "text": "Describe this product image."}, {"type": "image_url", "image_url": {"url": "https://your-public-cdn.com/product-image.png"}}]}]}}
+{"custom_id": "request-4", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-4.1", "messages": [{"role": "user", "content": "Extract the product name and price: UltraSound Pro Wireless Headphones, $149.99."}], "response_format": {"type": "json_schema", "json_schema": {"name": "Product", "strict": true, "schema": {"type": "object", "properties": {"product_name": {"type": "string"}, "price": {"type": "string"}}, "required": ["product_name", "price"], "additionalProperties": false}}}}}
+```
+
+   - Line 1 is plain text; line 2 sends an image as base64; line 3 sends an image as a public link; line 4 asks for structured output with `response_format`.
+   - Every line uses the same model, `gpt-4.1`: a batch file allows only one.
+
 3. **Upload the file to your object store**: Amazon S3, Azure Blob Storage, Google Cloud Storage or Alibaba Cloud OSS (15.5).
 4. **Create the batch job in SAP AI Core** (`POST /v1/batches`). It finds the file through an `ai://` address, which points at your registered object store secret.
 5. **SAP AI Core processes the requests in the background** (asynchronously), sending each one to the model provider (here azure-openai). You don't wait for an answer; you check the job's status until it is `COMPLETED`.
