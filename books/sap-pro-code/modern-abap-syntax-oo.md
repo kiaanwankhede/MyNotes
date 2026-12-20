@@ -1009,4 +1009,4 @@ result = |{ text }; item { <item>-po_item ALPHA = OUT }; target { target-po_item
 - ABAP cheat sheets: https://github.com/SAP-samples/abap-cheat-sheets
 - Clean ABAP: https://github.com/SAP/styleguides/blob/main/clean-abap/CleanABAP.md
 
-Previous: [What changed since ECC](what-changed-since-ecc.md)
+Previous: [What changed since ECC](what-changed-since-ecc.md) · Next: [ABAP SQL and code pushdown](abap-sql-code-pushdown.md)

@@ -37,7 +37,7 @@ Chapters are written part by part; the ones not yet written are listed here with
 **Part 4: From ECC to S/4HANA for ABAP developers** 🟡
 16. [What changed since ECC](what-changed-since-ecc.md)
 17. [Modern ABAP syntax and object-oriented ABAP](modern-abap-syntax-oo.md)
-18. ABAP SQL and code pushdown
+18. [ABAP SQL and code pushdown](abap-sql-code-pushdown.md)
 19. CDS views
 20. RAP
 21. OData V4 services and Fiori elements from RAP
