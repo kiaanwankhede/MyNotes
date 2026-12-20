@@ -23,3 +23,4 @@
 * [Documents: Document AI from Python](documents-document-ai-python.md)
 * [Custom models on AI Core](custom-models-ai-core.md)
 * [What changed since ECC](what-changed-since-ecc.md)
+* [Modern ABAP syntax and object-oriented ABAP](modern-abap-syntax-oo.md)
