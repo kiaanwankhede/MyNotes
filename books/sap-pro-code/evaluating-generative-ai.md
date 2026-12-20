@@ -594,4 +594,4 @@ for run in client.evaluate(configs):            # one evaluation run per config
 - RAGAS, metrics: https://docs.ragas.io/en/stable/concepts/metrics/
 - OpenAI, *Evaluation best practices*: https://developers.openai.com/api/docs/guides/evaluation-best-practices
 
-Previous: [RAG end to end](rag-end-to-end.md)
+Previous: [RAG end to end](rag-end-to-end.md) · Next: [Tabular AI: SAP-RPT and TabPFN](tabular-ai-rpt-tabpfn.md)
