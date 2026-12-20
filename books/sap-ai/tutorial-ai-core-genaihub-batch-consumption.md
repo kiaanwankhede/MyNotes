@@ -44,53 +44,15 @@
 
 ## 15.1 Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│  Online Retailer — Mixed Product Inputs                              │
-│                                                                      │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌───────────┐  │
-│  │ Customer    │  │ Product     │  │ Product     │  │ Product   │  │
-│  │ Review      │  │ Image       │  │ Image       │  │ Descrip-  │  │
-│  │ (text)      │  │ (base64)    │  │ (URL)       │  │ tion      │  │
-│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘  └─────┬─────┘  │
-└─────────┼────────────────┼────────────────┼───────────────┼─────────┘
-          └────────────────┴────────────────┴───────────────┘
-                                    │
-                                    │ Package as JSONL
-                                    ▼
-                       ┌────────────────────────┐
-                       │  input-batch-mixed.jsonl│
-                       │  (4 requests)           │
-                       └────────────┬───────────┘
-                                    │ Upload
-                                    ▼
-                       ┌────────────────────────┐
-                       │  Object Store          │
-                       │  (S3 / Azure / GCS /   │
-                       │   Alibaba OSS)         │
-                       └────────────┬───────────┘
-                                    │ ai:// URI
-                                    ▼
-                       ┌────────────────────────┐
-                       │  SAP AI Core           │
-                       │  Batch Job             │
-                       │  POST /v1/batches      │
-                       └────────────┬───────────┘
-                                    │ Async processing
-                                    ▼
-                       ┌────────────────────────┐
-                       │  LLM Provider          │
-                       │  (azure-openai)        │
-                       └────────────┬───────────┘
-                                    │ Results
-                                    ▼
-                       ┌────────────────────────┐
-                       │  Object Store          │
-                       │  output/<batch_id>/    │
-                       │  output.jsonl          │
-                       │  (single file, N lines)│
-                       └────────────────────────┘
-```
+How a batch job runs, step by step (SAP's example: an online retailer with mixed product inputs):
+
+1. **Collect the requests.** Here, four: a customer review (text), a product image as base64, a product image as a public URL, and a product description.
+2. **Put them in one JSON Lines file**, `input-batch-mixed.jsonl`: one line per request, each with its own `custom_id` (15.2 to 15.4).
+3. **Upload the file to your object store**: Amazon S3, Azure Blob Storage, Google Cloud Storage or Alibaba Cloud OSS (15.5).
+4. **Create the batch job in SAP AI Core** (`POST /v1/batches`). It finds the file through an `ai://` address, which points at your registered object store secret.
+5. **SAP AI Core processes the requests in the background** (asynchronously), sending each one to the model provider (here azure-openai). You don't wait for an answer; you check the job's status until it is `COMPLETED`.
+6. **Collect the results** from the object store: one file, `output/<batch_id>/output.jsonl`, with one line per request. Lines can come back in any order, so match each to its input by `custom_id` (15.6).
+
 ## 15.2 Prepare Your Input File
 
 Batch jobs require a **JSON Lines (`.jsonl`)** file as input. Each line is a self-contained JSON object representing one inference request. Lines must not be separated by commas, and the file must end with a newline after the last line.
