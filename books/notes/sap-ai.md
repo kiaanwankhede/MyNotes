@@ -1262,111 +1262,11 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 | `modelConfiguration` | **The judge model**: your choice. SAP's examples use `gpt-5`, `gpt-4o` (this chapter's notebook) and `gemini-2.5-pro` |
 | `promptConfiguration` | What the judge is told: definition, criteria, rating rubric; examples can be added |
 
-## 11. Prompt optimization
-
-### 11.1 What it optimizes, and why
-
-- **Aim:** you have a prompt that works well on one model. Prompt optimization rewrites it so it also works well on **another** model, without hand-tuning
-- **What changes:** only the **prompt template** (its wording and instructions).
-- **What it optimizes against:**
-  - your dataset: 25 to 200 records, each an **input** with the **expected answer** (11.3);
-  - one metric (11.2), which it tries to maximize.
-- **How it runs:**
-  1. It scores your original prompt on the origin model, which gives the **baseline score**.
-  2. On each target model it tries prompt variants and scores each one against your expected answers.
-  3. It keeps the best-scoring variant and saves it as a **new prompt** in the Prompt Registry, one per target model.
-- **Why it's needed:** a prompt is quietly tuned to one model's habits. On another model the same prompt may add text around the JSON, rename keys, or judge urgency differently.
-- a run doesn't always improve the score. Compare the result with the baseline before you switch.
-
-**Two ways to use it**
-
-| | Move a prompt to another model | Build a prompt from a rough start |
-|---|---|---|
-| Starting prompt | One that already works | A rough one-liner with the variable (e.g. `{{?question}}`) |
-| Origin model | The model it works on: gives the baseline score | Optional |
-| Target model | The new model | The model you will actually use |
-| What you get | The same quality on the new model | A full, detailed prompt built from your data |
-| SAP example | SAP AI chapter 23: GPT-4o → Gemini 2.5 Pro | SAP AI chapter 26: a two-line prompt becomes one with tool schemas, normalization rules and strict JSON-only output, "you wrote none of it by hand" |
-
-- Either way the **baseline prompt is required** (a wizard field marked `*`); only the origin model is optional.
-- Either way **the data does the work**: the prompt is shaped to fit your expected answers, so they must cover the real cases.
-
-### 11.2 The two metric types: JSON_Match and Semantic Similarity
-
-| | JSON_Match | Semantic Similarity |
-|---|---|---|
-| Evaluation method | **Computed**: plain code, no LLM | **LLM-as-a-judge**: another LLM scores it |
-| SAP's description | "determines if the LLM's JSON output matches the golden JSON output" | "uses an LLM-as-a-judge to evaluate the semantic similarity of the model response relative to target golden …" |
-| What counts as right | Output JSON equals the expected JSON | Output **means** the same as the expected answer, even if worded differently |
-| Use it for | Classification and extraction with a fixed JSON shape (the tutorial's facility emails) | Free-text answers: short replies, summaries, explanations |
-| Example | Expected `"urgency": "high"`, got `"medium"` → not a match | Expected "Book a cleaning team this week", got "Please schedule cleaners within the next few days" → high similarity |
-| Cost and speed | Free and instant, same result every time | Extra LLM calls per record; scores can vary slightly between runs |
-| In the tutorial | Used: `json_exact_match` (Optimization Objective: maximize) | Not used |
-
-- Rule of thumb: if one exact answer is right, use **JSON_Match**; if several wordings are right, use **Semantic Similarity**.
-
-### 11.3 Prepare Dataset
-
-Each record must include:
-- input – the user message or text prompt
-- answer – the expected model response (in valid JSON format)
-
-```json
-[
-    {
-        "fields": {
-            "input": "Subject: Urgent Assistance Required for Specialized Cleaning Services\n\nDear ProCare 
-			Facility Solutions Support Team. Could you please arrange for a specialized cleaning team to 
-			visit our home at the earliest convenience? We would greatly appreciate it if this could be 
-			prioritized since we want to host a large party this week.\n\nThank you for your prompt 
-			attention to this matter. We look forward to your swift response and assistance.\n\nBest 
-			regards,\n[Sender]"
-        },
-        "answer": "{\"categories\": {\"routine_maintenance_requests\": false, 
-		\"customer_feedback_and_complaints\": false, \"training_and_support_requests\": false, 
-		\"quality_and_safety_concerns\": false, \"sustainability_and_environmental_practices\": false, 
-		\"cleaning_services_scheduling\": false, \"specialized_cleaning_services\": true, 
-		\"emergency_repair_services\": false, \"facility_management_issues\": false, 
-		\"general_inquiries\": false}, \"sentiment\": \"neutral\", \"urgency\": \"high\"}"
-    },
-  {...}
-]
-```
-
-### 11.4 Register Object Store Secret in AI Core
-
-As in 10.3.
-
-### 11.5 Register Dataset Artifact
-
-![Optimizations: registering the dataset artifact](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail01.png)
-
-### 11.6 Create the Prompt Template
-
-![Prompt Management: Templates, Create](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_007.png)
-
-### 11.7 Register an Optimization Configuration
-
-![Select a task type: Prompt Optimization or Evaluation](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail04.png)
-
-![Step 1, Select Test Input: baseline prompt, origin model GPT-4o, target model Gemini 2.5 Pro, dataset](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail05.png)
-
-![Step 2, Select Metric: Semantic Similarity (LLM-as-a-judge) or JSON_Match (computed)](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail06.png)
-
-![Step 3, Additional Configurations: the adapted prompt template name and version for each target model](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail07.png)
-
-![Step 4, Review](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail08.png)
-
-### 11.8 Run the Prompt Optimization Execution
-
-- Once the prompt optimization execution completes successfully, the system generates an optimized version of your prompt and stores it in the Prompt Registry.
-- You can review the optimization results, inspect metrics, and compare the base and optimized prompts to understand how performance has improved.
-
-## 12. Predicting from tables with SAP RPT-1
+## 11. Predicting from tables with SAP RPT-1
 
 What RPT-1 is: 1.6.
 
-### 12.1 The Dataset
+### 11.1 The Dataset
 
 | Column | Role |
 |---|---|
@@ -1386,7 +1286,7 @@ TXN C18O8PW7      Small Business   Education   Europe           GBP         1276
 - Rows with known Days Late and Risk Score values are context rows — the model learns from these. Rows marked [PREDICT] are the prediction rows the model will fill in.
 - Context rows must appear before [PREDICT] rows.
 
-### 12.2 Deploy SAP RPT-1
+### 11.2 Deploy SAP RPT-1
 
 1. **Generative AI Hub → Model Library**
 
@@ -1405,7 +1305,7 @@ TXN C18O8PW7      Small Business   Education   Europe           GBP         1276
 - The full predict endpoint URL follows this pattern: `https://<AI_API_BASE_URL>/v2/inference/deployments/<DEPLOYMENT_ID>/predict`
 - SAP AI Launchpad does not currently provide a direct UI for sending RPT-1 predict payloads.
 
-### 12.3 Python SDK
+### 11.3 Python SDK
 
 1. **Install dependencies:** `pip install ai-core-sdk sap-ai-sdk-gen pandas tabulate`
 2. **Load credentials and create the AI Core client.**
@@ -1528,7 +1428,7 @@ Sample output:
 - **Regression** — `pred[TARGET_REG][0].prediction` returns the numeric value directly. No confidence score is returned for regression targets.
 - **Classification** — `pred[TARGET_CLS][0].prediction` returns the category label. `pred[TARGET_CLS][0].confidence` returns a score between 0 and 1 — higher means more certain
 
-### 12.4 Context rows: how many and which
+### 11.4 Context rows: how many and which
 
 - **How many context rows do you need?** SAP's experiments show that 1,000–2,000 randomly sampled rows are sufficient to outperform narrow AI models trained on millions of rows for most enterprise use cases. For many-class classification targets, use stratified sampling to ensure all classes appear in the context rows
 - sap-rpt-1-small accepts up to 2048 context rows and 100 columns — SAP recommends 500–2,000 rows for a balanced trade-off between prediction quality, inference speed, and cost. sap-rpt-1-large accepts up to 65536 context rows and 256 columns — SAP recommends 4,000–8,000 rows for complex enterprise use cases requiring highest accuracy.
@@ -1537,17 +1437,17 @@ Sample output:
 - If your data changes over time, weight sampling toward recent records
 - Use descriptive column names
 
-### 12.5 When predictions look wrong
+### 11.5 When predictions look wrong
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Low confidence scores (below 0.5) | Insufficient or unrepresentative context rows | Increase context rows; use stratified sampling for many-class targets |
 | All rows returning the same prediction | All context rows belong to one class | Ensure context rows contain examples of all possible target categories |
 
-### 12.6 Prepare the Parquet File
+### 11.6 Prepare the Parquet File
 
 - In SAP's tutorial this file is used by the JavaScript SDK (`predictParquet()`) and by Bruno (the `predict_parquet` request).
-- The Python SDK steps (12.3) read `payment-delay-data.xlsx` directly and send the rows as JSON, and AI Launchpad (12.2) has no prediction screen. Neither uses this file.
+- The Python SDK steps (11.3) read `payment-delay-data.xlsx` directly and send the rows as JSON, and AI Launchpad (11.2) has no prediction screen. Neither uses this file.
 
 ```python
 import pandas as pd
