@@ -1089,4 +1089,4 @@ To try this on a system: SAP ended the ABAP Cloud Developer Trial on 17 Nov 2026
 - *Building Transactional Apps with the ABAP RESTful Application Programming Model*: https://learning.sap.com/courses/building-transactional-apps-with-the-abap-restful-application-programming-model
 - ABAP cheat sheet, EML: https://github.com/SAP-samples/abap-cheat-sheets/blob/main/08_EML_ABAP_for_RAP.md
 
-Previous: [CDS views](cds-views.md)
+Previous: [CDS views](cds-views.md) · Next: [OData V4 services and Fiori elements from RAP](odata-v4-fiori-elements-rap.md)

@@ -27,3 +27,4 @@
 * [ABAP SQL and code pushdown](abap-sql-code-pushdown.md)
 * [CDS views](cds-views.md)
 * [RAP](rap.md)
+* [OData V4 services and Fiori elements from RAP](odata-v4-fiori-elements-rap.md)
