@@ -186,6 +186,38 @@ The `input-batch-mixed.jsonl` file contains four requests — one per input type
 
 Upload your input file to your object store. SAP AI Core accesses it using the `ai://` URI scheme, which maps to a registered object store secret.
 
+**How to upload, step by step (Amazon S3, with the AWS CLI):**
+
+1. **Get the bucket's keys.** BTP cockpit → your Object Store instance → its service key. You need the access key ID, the secret access key, the bucket name and the region. Use a key with **write** rights.
+2. **Give the keys to the AWS CLI** (once):
+
+```bash
+aws configure --profile batch        # paste the access key ID, the secret access key and the region
+```
+
+3. **Copy the file into the bucket**, under the folder your object store secret points at (its path prefix), plus a folder for inputs:
+
+```bash
+aws s3 cp input-batch-mixed.jsonl s3://<bucket>/<path-prefix>/batch_input/input-batch-mixed.jsonl --profile batch
+```
+
+4. **Check it is there:**
+
+```bash
+aws s3 ls s3://<bucket>/<path-prefix>/batch_input/ --profile batch
+```
+
+5. **Now write the same place as an `ai://` address.** The object store secret (prerequisite 7, here named `batch-consumption`) already holds the bucket and the path prefix, so you give only the secret name and the rest of the path:
+
+| What | Value |
+|---|---|
+| Where the file really is | `s3://<bucket>/<path-prefix>/batch_input/input-batch-mixed.jsonl` |
+| The same file for SAP AI Core | `ai://batch-consumption/batch_input/input-batch-mixed.jsonl` |
+
+- SAP explains the same mapping in [chapter 32](tutorial-ai-core-data.md): `ai://mys3/data/jan` "translates as" the path prefix of the secret `mys3`, then `/data/jan`.
+- **Other stores:** for Azure Blob Storage, Google Cloud Storage or Alibaba Cloud OSS, upload with that provider's own tool or console. The `ai://` address works the same way, through that store's secret.
+
+
 **URI Format**
 
 ```
