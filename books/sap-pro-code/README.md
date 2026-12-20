@@ -41,7 +41,7 @@ Chapters are written part by part; the ones not yet written are listed here with
 19. [CDS views](cds-views.md)
 20. [RAP](rap.md)
 21. [OData V4 services and Fiori elements from RAP](odata-v4-fiori-elements-rap.md)
-22. Working in ADT and Git
+22. [Working in ADT and Git](working-in-adt-and-git.md)
 23. Custom code migration
 
 **Part 5: AI inside ABAP** 🟡

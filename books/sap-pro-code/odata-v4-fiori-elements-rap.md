@@ -960,4 +960,4 @@ after 'removed: expose ZA_PurchaseOrderItem as Item;': zpurchaseorder_api: expos
 - OData 4.01 Part 2, URL Conventions: https://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part2-url-conventions.html
 - SAPUI5, *Enabling Actions in the Object Page Header*: https://ui5.sap.com/#/topic/5fe439613f9c4e259015951594c423dc
 
-Previous: [RAP](rap.md)
+Previous: [RAP](rap.md) · Next: [Working in ADT and Git](working-in-adt-and-git.md)
