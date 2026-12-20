@@ -246,6 +246,63 @@
 - Managed By: imperative means the template was saved here, through the API. The other way is declarative: each template is a YAML file in a Git repository that AI Core syncs. SAP recommends that for runtime apps and CI/CD pipelines; such templates can't be changed through the API, so you track changes in Git
   - Course: the Git route came first, because early AI Launchpad had no versions. Prompt Management versions templates now, so imperative is enough
   - SAP Help: still documents the Git route, and recommends it for runtime apps and CI/CD pipelines.
+
+**The declarative route, step by step**
+
+1. Create a prompt template and push it to your git repository. The file must be named in the following format: `your-template-name.prompttemplate.ai.sap.yaml`
+
+```yaml
+name: multi_task
+version: 1.1.1
+scenario: multi-task-processing
+spec:
+  template:
+    - role: "system"
+      content: "{{ ?instruction }}"
+    - role: "user"
+      content: "Take {{ ?user_input }} from here"
+  defaults:
+    instruction: "default instruction"
+    user_input: "default user input"
+  additionalFields:
+    isDev: true
+    validations:
+      required: true
+    blockedModels:
+      - name: "gpt-4"
+        versions: "gpt-4-vision"
+      - name: "gpt-4o"
+        versions: "*"
+```
+
+![The template file in GitHub, named prompttemplate.prompttemplate.ai.sap.yaml](../sap-ai/images/ai-core-genaihub-prompt-registry/img/image001.png)
+
+   - defaults and additionalFields fields are optional.
+   - Once the YAML file is created and pushed to Git, the system automatically syncs it with the Prompt Registry.
+
+2. **Onboarding Github and Application on AI core:** Under the Git Repositories section in AI Core Administration app, click Add.
+
+![SAP AI Core Administration → Git Repositories, with the Add button](../sap-ai/images/ai-core-genaihub-prompt-registry/img/image003.png)
+
+![Add Git Repository: URL, name, user name and access token](../sap-ai/images/ai-core-genaihub-prompt-registry/img/img_1.png)
+
+   - Password: Paste your GitHub Personal Access Token
+   - Password does not gets validated at time of Adding Github Repository its just meant to save Github Creds to AI core. Passwords gets validated at time of creating Application or when Application refreshes connection to AI core.
+
+3. **enable an application on AI core:** SAP AI Launchpad. In the AI Core Administration app, click Applications > Create.
+
+![Create Application: application name, repository, path in repository and revision HEAD](../sap-ai/images/ai-core-genaihub-prompt-registry/img/image007.png)
+
+   - Click on the application you created, then select 'Sync' to synchronize your changes.
+
+![Application Details: Sync, the sync status Synced and the synced prompt template](../sap-ai/images/ai-core-genaihub-prompt-registry/img/image009.png)
+
+4. After synchronization, navigate to ML Operations > Scenarios in the SAP AI Core Launchpad and verify your scenario by checking the name specified in your YAML file.
+
+![ML Operations → Scenarios, with the scenario from the YAML file listed](../sap-ai/images/ai-core-genaihub-prompt-registry/img/image025.png)
+
+5. Once the template is synced to the AI Core Launchpad, follow these steps to integrate it into your orchestration: select it in the Prompt Template module, as in 4.4.
+
 - **Version, never overwrite.** When you improve a working prompt, save it as a new version:
 
 | Version part | Bump it when | Example |
