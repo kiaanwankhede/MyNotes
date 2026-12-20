@@ -39,7 +39,7 @@ Chapters are written part by part; the ones not yet written are listed here with
 17. [Modern ABAP syntax and object-oriented ABAP](modern-abap-syntax-oo.md)
 18. [ABAP SQL and code pushdown](abap-sql-code-pushdown.md)
 19. [CDS views](cds-views.md)
-20. RAP
+20. [RAP](rap.md)
 21. OData V4 services and Fiori elements from RAP
 22. Working in ADT and Git
 23. Custom code migration

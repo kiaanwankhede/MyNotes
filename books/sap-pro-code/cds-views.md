@@ -790,4 +790,4 @@ define view entity ZI_Example
 - S4D430, *Building Data Models with the ABAP Dictionary and ABAP Core Data Services*: https://learning.sap.com/courses/building-data-models-with-the-abap-dictionary-and-abap-core-data-services
 - ABAP cheat sheet, CDS view entities: https://github.com/SAP-samples/abap-cheat-sheets/blob/main/15_CDS_View_Entities.md
 
-Previous: [ABAP SQL and code pushdown](abap-sql-code-pushdown.md)
+Previous: [ABAP SQL and code pushdown](abap-sql-code-pushdown.md) · Next: [RAP](rap.md)
