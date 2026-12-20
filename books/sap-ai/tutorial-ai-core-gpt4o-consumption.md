@@ -33,11 +33,12 @@ In this tutorial, we will demonstrate these capabilities with the help of GPT-4o
 ## 14.1 Python: generative AI hub SDK
 
 > [!NOTE]
-> **📍 Corrected: the image is now sent as base64**
-> - SAP's code downloads the image and base64-encodes it (`image_base64`), but then sent only the web link (`"url": image_url`). The base64 was never used: the model provider fetched the image from GitHub itself.
-> - All five examples below now send the image itself, as a data URL: `data:image/jpeg;base64,…` (`mimetypes` picks `image/jpeg` or `image/png` from the file name).
-> - **Why it matters:** a web link works only for public images. Business images (scanned invoices, uploads, anything behind a login) must be sent as base64. The request gets about a third bigger.
-> - To send a public link instead, use `"url": image_url` and drop the download.
+> **📍 Two ways to send the image: web link or base64**
+> - Both go in the same field, `"image_url": {"url": ...}`. `create_image_prompt` now has `send_as`:
+>   - **Option A, `send_as="url"`:** `"url": "https://…/sceneDetection.jpg"`. The model provider downloads the image, so it must be public. This is what SAP's original code sent, in the SDK, curl and Postman alike, and SAP's screenshots show it working.
+>   - **Option B, `send_as="base64"` (the default here):** `"url": "data:image/jpeg;base64,/9j/…"`. The image travels inside your request, so it can be private: a scanned invoice, an upload, anything behind a login. The request gets about a third bigger.
+> - SAP documents both forms in its batch tutorial ([chapter 15](tutorial-ai-core-genaihub-batch-consumption.md), "Base64 Encoded Image Input" and the public image URL), where the base64 request returned `200`.
+> - SAP's original code downloaded and encoded the image but still sent the link, so the base64 was never used. Option B now uses it.
 
 ### 14.1.1 Scene Detection
 
@@ -63,10 +64,15 @@ def encode_image_from_url(image_url):
     else:
         raise Exception(f"Failed to download image. Status code: {response.status_code}")
 
-def create_image_prompt(image_url, text_prompt):
+def create_image_prompt(image_url, text_prompt, send_as="base64"):
     """Create a prompt message for the model with the image data."""
-    # Encode image URL to base64 format
-    image_base64 = encode_image_from_url(image_url)
+    if send_as == "url":
+        # Option A (SAP's original): send the public web link; the model provider downloads the image
+        image_ref = image_url
+    else:
+        # Option B: send the image itself, as a base64 data URL (for private or local images)
+        image_base64 = encode_image_from_url(image_url)
+        image_ref = f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"
     
     # Create messages including both text and image input
     messages = [
@@ -80,7 +86,7 @@ def create_image_prompt(image_url, text_prompt):
                 {
                     "type": "image_url",
                     "image_url": {
-                        "url": f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"  # send the image itself, as base64
+                        "url": image_ref  # option A: https://... link; option B: data:image/...;base64,...
                     }
                 }
             ]
@@ -100,7 +106,8 @@ text_prompt = "Describe the image in one line."  # Prompt asking for the descrip
 model_name = "gpt-4o"  # Replace with the model that supports image input
 
 # Create prompt with image and text
-messages = create_image_prompt(image_url, text_prompt)
+messages = create_image_prompt(image_url, text_prompt)               # option B: base64 (default)
+# messages = create_image_prompt(image_url, text_prompt, send_as="url")  # option A: web link
 
 # Get response from model
 response = get_response_from_model(model_name, messages)
@@ -135,10 +142,15 @@ def encode_image_from_url(image_url):
     else:
         raise Exception(f"Failed to download image. Status code: {response.status_code}")
 
-def create_image_prompt(image_url, text_prompt):
+def create_image_prompt(image_url, text_prompt, send_as="base64"):
     """Create a prompt message for the model with the image data."""
-    # Encode image URL to base64 format
-    image_base64 = encode_image_from_url(image_url)
+    if send_as == "url":
+        # Option A (SAP's original): send the public web link; the model provider downloads the image
+        image_ref = image_url
+    else:
+        # Option B: send the image itself, as a base64 data URL (for private or local images)
+        image_base64 = encode_image_from_url(image_url)
+        image_ref = f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"
     
     # Create messages including both text and image input
     messages = [
@@ -152,7 +164,7 @@ def create_image_prompt(image_url, text_prompt):
                 {
                     "type": "image_url",
                     "image_url": {
-                        "url": f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"  # send the image itself, as base64
+                        "url": image_ref  # option A: https://... link; option B: data:image/...;base64,...
                     }
                 }
             ]
@@ -172,7 +184,8 @@ text_prompt = "give me the bottle color and its count."  # Prompt asking for the
 model_name = "gpt-4o"  # Replace with the model that supports image input
 
 # Create prompt with image and text
-messages = create_image_prompt(image_url, text_prompt)
+messages = create_image_prompt(image_url, text_prompt)               # option B: base64 (default)
+# messages = create_image_prompt(image_url, text_prompt, send_as="url")  # option A: web link
 
 # Get response from model
 response = get_response_from_model(model_name, messages)
@@ -207,10 +220,15 @@ def encode_image_from_url(image_url):
     else:
         raise Exception(f"Failed to download image. Status code: {response.status_code}")
 
-def create_image_prompt(image_url, text_prompt):
+def create_image_prompt(image_url, text_prompt, send_as="base64"):
     """Create a prompt message for the model with the image data."""
-    # Encode image URL to base64 format
-    image_base64 = encode_image_from_url(image_url)
+    if send_as == "url":
+        # Option A (SAP's original): send the public web link; the model provider downloads the image
+        image_ref = image_url
+    else:
+        # Option B: send the image itself, as a base64 data URL (for private or local images)
+        image_base64 = encode_image_from_url(image_url)
+        image_ref = f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"
     
     # Create messages including both text and image input
     messages = [
@@ -224,7 +242,7 @@ def create_image_prompt(image_url, text_prompt):
                 {
                     "type": "image_url",
                     "image_url": {
-                        "url": f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"  # send the image itself, as base64
+                        "url": image_ref  # option A: https://... link; option B: data:image/...;base64,...
                     }
                 }
             ]
@@ -244,7 +262,8 @@ text_prompt = "what is this graph about"  # Prompt asking for the description
 model_name = "gpt-4o"  # Replace with the model that supports image input
 
 # Create prompt with image and text
-messages = create_image_prompt(image_url, text_prompt)
+messages = create_image_prompt(image_url, text_prompt)               # option B: base64 (default)
+# messages = create_image_prompt(image_url, text_prompt, send_as="url")  # option A: web link
 
 # Get response from model
 response = get_response_from_model(model_name, messages)
@@ -279,10 +298,15 @@ def encode_image_from_url(image_url):
     else:
         raise Exception(f"Failed to download image. Status code: {response.status_code}")
 
-def create_image_prompt(image_url, text_prompt):
+def create_image_prompt(image_url, text_prompt, send_as="base64"):
     """Create a prompt message for the model with the image data."""
-    # Encode image URL to base64 format
-    image_base64 = encode_image_from_url(image_url)
+    if send_as == "url":
+        # Option A (SAP's original): send the public web link; the model provider downloads the image
+        image_ref = image_url
+    else:
+        # Option B: send the image itself, as a base64 data URL (for private or local images)
+        image_base64 = encode_image_from_url(image_url)
+        image_ref = f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"
     
     # Create messages including both text and image input
     messages = [
@@ -296,7 +320,7 @@ def create_image_prompt(image_url, text_prompt):
                 {
                     "type": "image_url",
                     "image_url": {
-                        "url": f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"  # send the image itself, as base64
+                        "url": image_ref  # option A: https://... link; option B: data:image/...;base64,...
                     }
                 }
             ]
@@ -316,7 +340,8 @@ text_prompt = "find x"  # Prompt asking for the description
 model_name = "gpt-4o"  # Replace with the model that supports image input
 
 # Create prompt with image and text
-messages = create_image_prompt(image_url, text_prompt)
+messages = create_image_prompt(image_url, text_prompt)               # option B: base64 (default)
+# messages = create_image_prompt(image_url, text_prompt, send_as="url")  # option A: web link
 
 # Get response from model
 response = get_response_from_model(model_name, messages)
@@ -351,10 +376,15 @@ def encode_image_from_url(image_url):
     else:
         raise Exception(f"Failed to download image. Status code: {response.status_code}")
 
-def create_image_prompt(image_url, text_prompt):
+def create_image_prompt(image_url, text_prompt, send_as="base64"):
     """Create a prompt message for the model with the image data."""
-    # Encode image URL to base64 format
-    image_base64 = encode_image_from_url(image_url)
+    if send_as == "url":
+        # Option A (SAP's original): send the public web link; the model provider downloads the image
+        image_ref = image_url
+    else:
+        # Option B: send the image itself, as a base64 data URL (for private or local images)
+        image_base64 = encode_image_from_url(image_url)
+        image_ref = f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"
     
     # Create messages including both text and image input
     messages = [
@@ -368,7 +398,7 @@ def create_image_prompt(image_url, text_prompt):
                 {
                     "type": "image_url",
                     "image_url": {
-                        "url": f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"  # send the image itself, as base64
+                        "url": image_ref  # option A: https://... link; option B: data:image/...;base64,...
                     }
                 }
             ]
@@ -388,7 +418,8 @@ text_prompt = "extract text"  # Prompt asking for the description
 model_name = "gpt-4o"  # Replace with the model that supports image input
 
 # Create prompt with image and text
-messages = create_image_prompt(image_url, text_prompt)
+messages = create_image_prompt(image_url, text_prompt)               # option B: base64 (default)
+# messages = create_image_prompt(image_url, text_prompt, send_as="url")  # option A: web link
 
 # Get response from model
 response = get_response_from_model(model_name, messages)
@@ -401,7 +432,8 @@ For more information on the models refer to [Hello GPT-4o](https://openai.com/in
 
 ## How this chapter was checked
 
-- **20 Dec 2026, at your request:** the five examples were changed to send the downloaded image as a base64 data URL (the note at the top of 14.1). SAP's code built `image_base64` but sent only the link.
-- **Run:** all five code blocks, Python 3.13, downloading SAP's real images from GitHub. The model call was a stand-in, so no answer from GPT-4o was checked. The messages carried `data:image/jpeg;base64,…` (four JPEGs) and `data:image/png;base64,…` (the handwriting PNG).
+- **20 Dec 2026, at your request:** `create_image_prompt` in all five examples now offers both forms, `send_as="url"` (SAP's original web link) and `send_as="base64"` (a data URL, the default). SAP's original code built `image_base64` but sent only the link.
+- **Compared with SAP's source** (the tutorial's GitHub file): its SDK, curl and Postman parts all send the web link, and its screenshots show answers, so option A is SAP's own tested route. Option B's format is the one in SAP's batch tutorial (chapter 15).
+- **Run:** all five code blocks, both options, Python 3.13, downloading SAP's real images from GitHub. The model call was a stand-in, so no GPT-4o answer was checked here. Option A sent the `https://` link; option B sent `data:image/jpeg;base64,…` (four JPEGs) and `data:image/png;base64,…` (the handwriting PNG).
 
 Previous: [Tutorial: Multimodal Response Assistant Chatbot Using SAP AI Core](tutorial-ai-core-genaihub-multimodal-usage.md) · Next: [Tutorial: Batch Consumption](tutorial-ai-core-genaihub-batch-consumption.md)
