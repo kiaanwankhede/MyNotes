@@ -1025,4 +1025,4 @@ MODIFY zpo_price FROM TABLE @prices.                       " insert or update by
 - ABAP cheat sheet, ABAP SQL: https://github.com/SAP-samples/abap-cheat-sheets/blob/main/03_ABAP_SQL.md
 - ABAP cheat sheet, AMDP: https://github.com/SAP-samples/abap-cheat-sheets/blob/main/12_AMDP.md
 
-Previous: [Modern ABAP syntax and object-oriented ABAP](modern-abap-syntax-oo.md)
+Previous: [Modern ABAP syntax and object-oriented ABAP](modern-abap-syntax-oo.md) · Next: [CDS views](cds-views.md)

@@ -25,3 +25,4 @@
 * [What changed since ECC](what-changed-since-ecc.md)
 * [Modern ABAP syntax and object-oriented ABAP](modern-abap-syntax-oo.md)
 * [ABAP SQL and code pushdown](abap-sql-code-pushdown.md)
+* [CDS views](cds-views.md)
