@@ -601,4 +601,4 @@ SELECT * FROM i_materialdocumentitem_2
 - Cloudification Repository: https://github.com/SAP/abap-atc-cr-cv-s4hc
 - ABAP cheat sheets: https://github.com/SAP-samples/abap-cheat-sheets
 
-Previous: [Custom models on AI Core](custom-models-ai-core.md)
+Previous: [Custom models on AI Core](custom-models-ai-core.md) · Next: [Modern ABAP syntax and object-oriented ABAP](modern-abap-syntax-oo.md)
