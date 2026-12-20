@@ -21,3 +21,4 @@
 * [Evaluating generative AI](evaluating-generative-ai.md)
 * [Tabular AI: SAP-RPT and TabPFN](tabular-ai-rpt-tabpfn.md)
 * [Documents: Document AI from Python](documents-document-ai-python.md)
+* [Custom models on AI Core](custom-models-ai-core.md)

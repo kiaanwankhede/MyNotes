@@ -845,4 +845,4 @@ sent: file part, data:application/pdf;base64,... (1072 chars for a 781-byte PDF)
 **In this library**
 - [SAP Document AI](../sap-document-ai/what-is-sap-document-ai.md): product, plans, metering and UI
 
-Previous: [Tabular AI: SAP-RPT and TabPFN](tabular-ai-rpt-tabpfn.md)
+Previous: [Tabular AI: SAP-RPT and TabPFN](tabular-ai-rpt-tabpfn.md) · Next: [Custom models on AI Core](custom-models-ai-core.md)
