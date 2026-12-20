@@ -20,3 +20,4 @@
 * [RAG end to end](rag-end-to-end.md)
 * [Evaluating generative AI](evaluating-generative-ai.md)
 * [Tabular AI: SAP-RPT and TabPFN](tabular-ai-rpt-tabpfn.md)
+* [Documents: Document AI from Python](documents-document-ai-python.md)

@@ -520,4 +520,4 @@ POST pfn/predict | task: classification
 - Prior Labs, TabPFN: https://github.com/PriorLabs/TabPFN
 - Hugging Face, *sap-rpt-1-oss*: https://huggingface.co/SAP/sap-rpt-1-oss
 
-Previous: [Evaluating generative AI](evaluating-generative-ai.md)
+Previous: [Evaluating generative AI](evaluating-generative-ai.md) · Next: [Documents: Document AI from Python](documents-document-ai-python.md)
