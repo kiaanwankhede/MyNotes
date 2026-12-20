@@ -1045,4 +1045,4 @@ infer.m always on: 2027 CU | scale to zero, 4 h/day: 333 CU (baseline share 44%)
 **In this library**
 - SAP AI book, the SAP AI Core tutorial chapters (house price series, TensorFlow on GPU, Ollama, small language models): [SAP AI](../sap-ai/tutorial-ai-core-helloworld.md)
 
-Previous: [Documents: Document AI from Python](documents-document-ai-python.md)
+Previous: [Documents: Document AI from Python](documents-document-ai-python.md) · Next: [What changed since ECC](what-changed-since-ecc.md)

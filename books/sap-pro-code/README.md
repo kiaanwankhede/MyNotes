@@ -35,7 +35,7 @@ Chapters are written part by part; the ones not yet written are listed here with
 15. [Custom models on AI Core](custom-models-ai-core.md)
 
 **Part 4: From ECC to S/4HANA for ABAP developers** 🟡
-16. What changed since ECC
+16. [What changed since ECC](what-changed-since-ecc.md)
 17. Modern ABAP syntax and object-oriented ABAP
 18. ABAP SQL and code pushdown
 19. CDS views
