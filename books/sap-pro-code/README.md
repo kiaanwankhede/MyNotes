@@ -30,9 +30,9 @@ Chapters are written part by part; the ones not yet written are listed here with
 10. [Embeddings and the HANA Cloud vector engine](embeddings-hana-vector-engine.md)
 11. [RAG end to end](rag-end-to-end.md)
 12. [Evaluating generative AI](evaluating-generative-ai.md)
-13. Tabular AI: SAP-RPT and TabPFN
-14. Documents: Document AI from Python
-15. Custom models on AI Core
+13. [Tabular AI: SAP-RPT and TabPFN](tabular-ai-rpt-tabpfn.md)
+14. [Documents: Document AI from Python](documents-document-ai-python.md)
+15. [Custom models on AI Core](custom-models-ai-core.md)
 
 **Part 4: From ECC to S/4HANA for ABAP developers** 🟡
 16. What changed since ECC

@@ -19,3 +19,6 @@
 * [Embeddings and the HANA Cloud vector engine](embeddings-hana-vector-engine.md)
 * [RAG end to end](rag-end-to-end.md)
 * [Evaluating generative AI](evaluating-generative-ai.md)
+* [Tabular AI: SAP-RPT and TabPFN](tabular-ai-rpt-tabpfn.md)
+* [Documents: Document AI from Python](documents-document-ai-python.md)
+* [Custom models on AI Core](custom-models-ai-core.md)
