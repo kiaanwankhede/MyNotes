@@ -18,3 +18,4 @@
 * [Structured output and tool calling](structured-output-tool-calling.md)
 * [Embeddings and the HANA Cloud vector engine](embeddings-hana-vector-engine.md)
 * [RAG end to end](rag-end-to-end.md)
+* [Evaluating generative AI](evaluating-generative-ai.md)

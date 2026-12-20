@@ -653,4 +653,4 @@ chunk         : Damaged deliveries are recorded with movement type 101 and stock
 - LangChain, *Text splitters*: https://docs.langchain.com/oss/python/integrations/splitters
 - Anthropic, *Introducing Contextual Retrieval*: https://www.anthropic.com/research/contextual-retrieval
 
-Previous: [Embeddings and the HANA Cloud vector engine](embeddings-hana-vector-engine.md)
+Previous: [Embeddings and the HANA Cloud vector engine](embeddings-hana-vector-engine.md) · Next: [Evaluating generative AI](evaluating-generative-ai.md)
