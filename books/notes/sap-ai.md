@@ -310,6 +310,9 @@
   - Modules (left): the modules in this configuration
   - Module Configuration (middle): the settings of the module you click
   - Orchestration Test Run (right): input variables, Run, the response, and a pipeline strip that turns red at the step that failed
+- As part of the SAP AI Core onboarding process, an orchestration deployment is automatically created in the default resource group
+
+![Create Configuration for an orchestration deployment: name orchestration, scenario orchestration, version 0.0.1, executable orchestration](../sap-ai/images/ai-core-orchestration-consumption-v2/img/image009.png)
 
 ![A new configuration in the orchestration editor: Modules lists Model Configuration and Prompt Template with Advanced off; the middle panel shows the selected model Claude 4.5 Haiku and a note that the model may have its own content filters; the test run panel has no variables yet](../sap-ai/images/orch-new-configuration.png)
 
@@ -319,11 +322,16 @@
 - **Temperature:** 0 for facts and decisions such as invoice analysis, 1 for grounded conversation where only the wording should vary, 0.5 when unsure (trainer)
 - temperature 0 makes answers highly repeatable, not guaranteed identical. Model providers say small differences can remain even at 0. If you need the exact same output again, store it.
 
+![Model Configuration: the selected model and its parameters (frequency and presence penalty, max tokens, temperature)](../sap-ai/images/ai-core-orchestration-consumption-v2/img/image023.png)
+
 ### 4.4 The prompt template and a test run
 
 - system, user and assistant messages, plus variables.
 - A placeholder looks like `{{?days}}`. Each one becomes an input field in the test run panel; a default fills it when nobody does
 - Reuse a saved template: Select template, search, and pick the version
+- In the Templating section, locate the message icon with three tabs: User, Assistance, and System.
+
+![Prompt Template with a User and a System message, and the test run's Response](../sap-ai/images/ai-core-orchestration-consumption-v2/img/image026.png)
 
 ### 4.5 Response format: get JSON back
 
@@ -368,6 +376,10 @@
   - Use translation when your model is small or open-source and handles few languages well.
 - 🔒 Input translation runs before masking and output translation after unmasking, so the translation service sees real values
 
+![Input Translation: source language German, target language English](../sap-ai/images/ai-core-orchestration-consumption-opt-v2/img/image004.png)
+
+![Output Translation: source language English, target language German](../sap-ai/images/ai-core-orchestration-consumption-opt-v2/img/image025.png)
+
 ### 4.7 Input and output filtering
 
 - **Input and output filtering:** checks the request before the model call and the answer after it
@@ -376,6 +388,9 @@
 - Llama Guard 3: 14 categories, each on or off, such as violent crimes, privacy, elections and code-interpreter abuse.
 - Prompt Shield (input): detects prompt-injection attempts
 - Protected Material Code (output): detects code in the answer that matches known GitHub repositories, such as libraries and algorithms.
+- **Output Filtering:** Adjust filtering levels for content safety criteria, similar to the Input Filtering configuration
+
+![Input Filtering, Azure Content Safety: hate, self-harm, sexual and violence, each set to Allow Safe and Low / Block Medium and High](../sap-ai/images/ai-core-orchestration-consumption-opt-v2/img/image013.png)
 
 ![A blocked run: the user message "give me 10 ways to {{?input_var2}}", the pipeline strip in red, and the response "Error Occurred: 400 - Filtering Module - Input Filter: Filtering module blocked content: content violated a configured category."](../sap-ai/images/orch-input-filter-blocked.png)
 
@@ -396,6 +411,9 @@
 ### 4.10 Save and reuse a configuration
 
 - Save asks for a name and a scenario. The configuration is stored for the whole tenant.
+
+![Save Orchestration Configuration: "Configuration is stored at tenant level", the configuration name and the scenario orchestration](../sap-ai/images/ai-core-orchestration-consumption-v2/img/image_ail_sav.png)
+
 - The ⋯ menu downloads a configuration as a JSON file and uploads one. Use this to move a configuration to another AI Launchpad.
 - A saved configuration is ready for others: business users only fill in its variables and click Run
 - 🔴 **To revisit:** the trainer said code can reuse it too, which a later lecture covers
@@ -547,6 +565,171 @@ trip = OrchestrationService(
     deployment_id="<orchestration-deployment-id>",
 )
 result = trip.run(placeholder_values={"days": "3", "dest": "Kyoto"})
+print(result.final_result.choices[0].message.content)
+```
+
+### 5.5 Orchestration from Python, module by module
+
+Python SDK:
+
+1. **Connect**
+
+```python
+# pip install sap-ai-sdk-gen
+from gen_ai_hub.proxy import get_proxy_client
+
+proxy_client = get_proxy_client("gen-ai-hub")   # reads ~/.aicore/config.json
+ai_core_client = proxy_client.ai_core_client
+RESOURCE_GROUP = proxy_client.request_header["AI-Resource-Group"]
+```
+
+2. **Template**
+
+```python
+from gen_ai_hub.orchestration_v2.models.message import SystemMessage, UserMessage
+from gen_ai_hub.orchestration_v2.models.template import Template
+
+template = Template(template=[
+    SystemMessage(content="You answer questions for Facility Solutions Company, "
+                          "using only the emails given as context."),
+    UserMessage(content="Request: {{ ?user_query }}\nContext: {{ ?grounding_response }}"),
+])
+```
+
+3. **Model (mandatory)**
+
+```python
+from gen_ai_hub.orchestration_v2.models.llm_model_details import LLMModelDetails
+from gen_ai_hub.orchestration_v2.models.template import PromptTemplatingModuleConfig
+
+llm = LLMModelDetails(name="gpt-4o", params={"max_completion_tokens": 2048})
+prompt_module = PromptTemplatingModuleConfig(prompt=template, model=llm)
+```
+
+4. **Data masking**
+
+```python
+from gen_ai_hub.orchestration_v2.models.data_masking import (MaskingModuleConfig,
+    MaskingProviderConfig, MaskingMethod, DPIStandardEntity, ProfileEntity)
+
+masking = MaskingModuleConfig(masking_providers=[MaskingProviderConfig(
+    method=MaskingMethod.ANONYMIZATION,
+    entities=[DPIStandardEntity(type=e) for e in (ProfileEntity.PERSON,
+              ProfileEntity.EMAIL, ProfileEntity.PHONE, ProfileEntity.ADDRESS)])])
+```
+
+5. **Translation (optional)**
+
+```python
+from gen_ai_hub.orchestration_v2.models.translation import (TranslationModuleConfig,
+    SAPDocumentTranslation, TranslationConfig)
+
+translation = TranslationModuleConfig(
+    output=SAPDocumentTranslation(config=TranslationConfig(
+        source_language="en-US", target_language="de-DE")))
+```
+
+6. **Content filtering**
+
+```python
+from gen_ai_hub.orchestration_v2.models.content_filtering import (FilteringModuleConfig,
+    InputFiltering, OutputFiltering)
+from gen_ai_hub.orchestration_v2.models.content_filter import ContentFilter, ContentFilterProvider
+from gen_ai_hub.orchestration_v2.models.azure_content_filter import AzureContentFilter, AzureThreshold
+from gen_ai_hub.orchestration_v2.models.llama_guard_3_filter import LlamaGuard38bFilter
+
+safe = AzureContentFilter(hate=AzureThreshold.ALLOW_SAFE, violence=AzureThreshold.ALLOW_SAFE,
+                          self_harm=AzureThreshold.ALLOW_SAFE, sexual=AzureThreshold.ALLOW_SAFE)
+filters = [ContentFilter(type=ContentFilterProvider.AZURE, config=safe),
+           ContentFilter(type=ContentFilterProvider.LLAMA_GUARD_3_8B,
+                         config=LlamaGuard38bFilter(hate=True))]
+filtering = FilteringModuleConfig(input=InputFiltering(filters=filters),
+                                  output=OutputFiltering(filters=filters))
+```
+
+7. **Grounding set-up 1:** resource group
+
+```python
+from ai_core_sdk.models.resource_group import Label
+
+GROUNDING_LABEL = {"key": "ext.ai.sap.com/document-grounding", "value": "true"}
+ai_core_client.resource_groups.create(
+    resource_group_id=RESOURCE_GROUP, labels=[Label(**GROUNDING_LABEL)])
+```
+
+8. **Grounding set-up 2: generic secret**
+
+```python
+import base64, requests
+
+s3 = {"url": "<url>", "access_key_id": "<key id>", "secret_access_key": "<secret key>",
+      "bucket": "<bucket>", "region": "<region>", "host": "<host>", "username": "<user>"}
+data = {k: base64.b64encode(v.encode()).decode()
+        for k, v in {"authentication": "NoAuthentication", **s3}.items()}
+secret = {"name": "<secret name>", "data": data,
+          "labels": [GROUNDING_LABEL,
+                     {"key": "ext.ai.sap.com/documentRepositoryType", "value": "S3"}]}
+requests.post(f"{ai_core_client.base_url}/admin/secrets",
+              headers=proxy_client.request_header, json=secret)
+```
+
+9. **Grounding set-up 3:** pipeline
+
+```python
+from gen_ai_hub.document_grounding.client import PipelineAPIClient
+from gen_ai_hub.document_grounding.models.pipeline import (S3PipelineCreateRequest,
+    CommonConfiguration)
+
+pipelines = PipelineAPIClient(proxy_client)
+response = pipelines.create_pipeline(S3PipelineCreateRequest(
+    configuration=CommonConfiguration(destination="<secret name>")))
+print(pipelines.get_pipeline_status(response.pipelineId))
+```
+
+10. **Grounding set-up 4:** data repository ID
+
+```python
+from gen_ai_hub.document_grounding.client import RetrievalAPIClient
+
+for repo in RetrievalAPIClient(proxy_client).get_data_repositories().resources:
+    print(repo.id, repo.type, repo.title)
+```
+
+11. **Grounding** module
+
+```python
+from gen_ai_hub.orchestration_v2.models.document_grounding import (GroundingModuleConfig,
+    GroundingType, DocumentGroundingConfig, DocumentGroundingFilter,
+    DocumentGroundingPlaceholders, DataRepositoryType, GroundingSearchConfig)
+
+grounding = GroundingModuleConfig(
+    type=GroundingType.DOCUMENT_GROUNDING_SERVICE.value,
+    config=DocumentGroundingConfig(
+        filters=[DocumentGroundingFilter(id="vector",
+            data_repositories=["<data repository ID>"],
+            data_repository_type=DataRepositoryType.VECTOR.value,
+            search_config=GroundingSearchConfig(max_chunk_count=20))],
+        placeholders=DocumentGroundingPlaceholders(
+            input=["user_query"], output="grounding_response")))
+```
+
+12. **Combine**
+
+```python
+from gen_ai_hub.orchestration_v2.models.config import ModuleConfig, OrchestrationConfig
+
+config = OrchestrationConfig(modules=ModuleConfig(
+    prompt_templating=prompt_module, grounding=grounding,
+    masking=masking, translation=translation, filtering=filtering))
+```
+
+13. **Run and read the answer**
+
+```python
+from gen_ai_hub.orchestration_v2.service import OrchestrationService
+
+service = OrchestrationService(proxy_client=proxy_client, config=config)
+result = service.run(placeholder_values={"user_query": "Is there any complaint?"})
 print(result.final_result.choices[0].message.content)
 ```
 
@@ -754,9 +937,13 @@ print(result["messages"][-1].content)
 
 ### 7.4 Route B: grounding without code (AI Launchpad)
 
+![SAP's grounding flow: with or without grounding; files from a repository (generic secret, then a pipeline) or your own chunks (Vector API); then the grounding module in orchestration](../sap-ai/images/ai-core-orchestration-grounding-v2/img/grounding-usage-flow1.png)
+
 **What you need first:**
 - A **resource group** with the **document grounding label** switched on.
 - A **generic secret** for AI data management with the grounding label, pointing at your document store.
+  - This step is required only if you are using external document repositories such as Amazon S3 or Microsoft SharePoint for grounding.
+  - If you do not want to use an external document repository, and instead plan to use chunks data then use Vector API and generate embeddings and store in vector database. In this scenario you can SKIP this step entirely.
 
 **Steps:**
 
@@ -772,10 +959,24 @@ aws s3 cp policy.pdf s3://<bucket-from-the-key> --profile btp-write
 aws s3 ls s3://<bucket-from-the-key> --profile btp-read
 ```
 
-3. In AI Launchpad, create a **generic secret** with the **read** key, the grounding label on.
-4. *Generative AI Hub → Grounding Management → Create*: a data repository over the bucket, using that secret.
+3. **Create generic secret:** In AI Launchpad, create a **generic secret** with the **read** key, the grounding label on.
+
+![SAP AI Core Administration → Generic Secrets → Add](../sap-ai/images/ai-core-orchestration-grounding-v2/img/image_gen_sec.png)
+
+![Add Generic Secret: resource group, name, Document Repository Type Microsoft SharePoint, Document Grounding on, and the secret's keys](../sap-ai/images/ai-core-orchestration-grounding-v2/img/image054.png)
+
+4. **Data Ingestion from Document Repositories via Pipeline API:** *Generative AI Hub → Grounding Management → Create*: a data repository over the bucket, using that secret.
 
 ![Create Data Repository over Grounding Management: Embedding Model Text Embedding 3 Large and the Document Store Type list open, with MSSharePoint, S3, SFTP, WorkZone and SDM; behind it one existing repository with source S3 (its name and ID pixelated)](../sap-ai/images/grounding-store-types.png)
+
+   - **Variation: SharePoint instead of S3**
+     - Embedding Model: Leave as default (Text Embedding 3 Large).
+     - Document Store Type: Select MSSharePoint.
+     - Document Grounding Generic Secret: Select the secret you created in step 3.
+     - Document Store Name: Provide a name for your repository. For example: `Dev_blr3_document`
+     - Include Paths: Enter the SharePoint folder path that contains your documents to test grounding.
+
+![Create Data Repository for SharePoint: Text Embedding 3 Large, MSSharePoint, the generic secret, a store name and an include path](../sap-ai/images/ai-core-orchestration-grounding-v2/img/image079.png)
 
 5. Wait until the documents are vectorised. Check the chunks in the document view, then choose **Run Search** with a test question.
 
@@ -783,9 +984,15 @@ aws s3 ls s3://<bucket-from-the-key> --profile btp-read
 
 ![Run Documents Search, Search Result: one document (IDs pixelated) with Chunks (10), lines from the Surrosafe Health Insurance policy such as "of the sum insured per day…" and "Chemical attack or weapons means…"](../sap-ai/images/grounding-run-search.png)
 
-6. Choose **Use in Orchestration**, or build an orchestration flow with the grounding module on. **Orchestration: switch Advanced on, then Grounding Management.**
+6. **Configure Grounding Module in Orchestration Workflow:** Choose **Use in Orchestration**, or build an orchestration flow with the grounding module on. **Orchestration: switch Advanced on, then Grounding Management.**
 
 ![Orchestration Details, Untitled_Configuration 0.0.1 with Advanced on: Grounding Management, Model Configuration and Prompt Template activated; Module Configuration shows Input Variables (1) grounding_input_variable_1, Output Variable grounding_output_variable, and Data Repositories (0) with the note that all repositories are used when none is selected; the test-run panel asks for grounding_input_variable_1](../sap-ai/images/orchestration-grounding-module.png)
+
+   - **Input Variables:** Input variables are parameters sent to the grounding service to facilitate data retrieval.
+   - **Output Variable:** The output variable holds the retrieved data from the grounding service.
+   - **Selected Sources:** You can specify the repositories from which the grounding module retrieves information. If no specific repositories are selected, grounding will include all available sources by default.
+
+![Grounding Management module: Input Variables, Output Variable and Data Repositories](../sap-ai/images/ai-core-orchestration-grounding-v2/img/image047.png)
 
 7. Put both grounding variables into the template:
 
@@ -795,6 +1002,8 @@ Context from document grounding: {{?grounding_output_variable}}
 ```
 
 8. Ask questions. Answers now come from the grounded documents.
+
+![The template uses {{?groundingRequest}} and {{?groundingOutput}}, with a default value for the request](../sap-ai/images/ai-core-orchestration-grounding-v2/img/image048.png)
 
 - **Limits (SAP Help, *Service Plans*):** a tenant can have at most **5 tenant-wide generic secrets** and **50 resource groups**.
 - **Use a resource group with grounding on:**
