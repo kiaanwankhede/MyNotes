@@ -588,4 +588,4 @@ ranked = store.similarity_search_with_score("damaged delivery", k=20,           
 **Watch**
 - SAP, *Run semantic search on data with the SAP HANA Cloud Vector Engine* (2 min 33 s): https://www.sap.com/assetdetail/2026/02/96697f1f-417f-0010-bca6-c68f7e60039b.html
 
-Previous: [Structured output and tool calling](structured-output-tool-calling.md)
+Previous: [Structured output and tool calling](structured-output-tool-calling.md) · Next: [RAG end to end](rag-end-to-end.md)
