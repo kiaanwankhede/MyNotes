@@ -626,7 +626,211 @@ r = requests.post(f"{base}/api/v1/translation/jobs",
 
 - Results are kept for three days, then deleted (SAP Help). Fetch them promptly. Delete a job once you have stored its result.
 
-## 7. Setting up SAP AI Core: boosters and the generative AI hub
+## 7. RAG and document grounding
+
+| Piece | What it does | You use it to |
+|---|---|---|
+| **SAP HANA Cloud vector engine** | Stores embeddings and finds the nearest ones | Keep your document chunks for retrieval |
+
+### 7.1 Route A: set up
+
+```bash
+pip install "sap-ai-sdk-gen[all]" langchain-hana hdbcli pypdf python-dotenv
+```
+
+- `langchain-hana` and `hdbcli` are SAP's packages: the LangChain vector store for HANA Cloud and the database client.
+
+```bash
+# .env — never commit this file
+HANA_HOST=<your-instance>.hana.prod-<region>.hanacloud.ondemand.com
+HANA_USER=<database user with rights on the vector table>
+HANA_PASSWORD=<password>
+```
+
+```python
+import os
+from dotenv import load_dotenv
+from hdbcli import dbapi
+
+load_dotenv()
+load_aicore_key()                      # from chapter 5: AI Core settings from key.json
+
+connection = dbapi.connect(
+    address=os.environ["HANA_HOST"], port=443,
+    user=os.environ["HANA_USER"], password=os.environ["HANA_PASSWORD"],
+    encrypt=True, autocommit=True,
+)
+```
+
+### 7.2 Load, split, embed, store
+
+```python
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import TokenTextSplitter
+from langchain_hana import HanaDB
+from gen_ai_hub.proxy.langchain.openai import OpenAIEmbeddings
+
+pages = PyPDFLoader("policy.pdf").load()                 # one Document per page
+splitter = TokenTextSplitter(chunk_size=500, chunk_overlap=25)
+chunks = splitter.split_documents(pages)
+
+embeddings = OpenAIEmbeddings(proxy_model_name="text-embedding-ada-002")
+db = HanaDB(embedding=embeddings, connection=connection, table_name="INSURANCE")
+db.add_documents(chunks)
+```
+
+- **How big a chunk? (trainer):** no bigger than the embedding model's input limit, and no bigger than the answer needs
+- **Each chunk keeps its metadata**, such as the source file and page, so an answer can cite where it came from.
+- **The table:** HanaDB creates one row per chunk with three columns: the text (`VEC_TEXT`), the metadata as JSON (`VEC_META`) and the vector (`VEC_VECTOR`). The course looks at them with SQL:
+
+```python
+cur = connection.cursor()
+cur.execute('SELECT TOP 3 "VEC_TEXT", "VEC_META" FROM "INSURANCE"')
+for text, meta in cur.fetchall():
+    print(meta, text[:80])
+```
+
+### 7.3 Ask questions
+
+```python
+from langchain_core.prompts import ChatPromptTemplate
+from gen_ai_hub.proxy.core.proxy_clients import get_proxy_client
+from gen_ai_hub.proxy.langchain.openai import ChatOpenAI
+
+llm = ChatOpenAI(proxy_model_name="gpt-5.4",        # the course's model; pick one from your deployments
+                 proxy_client=get_proxy_client("gen-ai-hub"), temperature=0.0)
+prompt = ChatPromptTemplate.from_template(
+    "Answer only from the context. If the answer is not there, say you don't know.\n\n"
+    "<context>\n{context}\n</context>\n\nQuestion: {input}")
+retriever = db.as_retriever()                        # the 4 nearest chunks by default
+
+def ask(question: str):
+    docs = retriever.invoke(question)                                           # 1. retrieve
+    context = "\n\n".join(d.page_content for d in docs)
+    reply = llm.invoke(prompt.invoke({"context": context, "input": question}))  # 2. generate
+    return reply.content, docs
+
+answer, docs = ask("What is the maximum allowed expense for ambulance?")
+print(answer)        # course run: road ambulance up to ₹1,000 per hospitalisation
+print(len(docs), "chunks used")
+```
+
+- **What happens:** step 1, the retriever embeds the question and takes the nearest chunks from HANA. Step 2 puts them into `{context}`, and the model answers.
+  - LangChain's docs call this **2-step RAG**: retrieval always runs first, then one model call.
+
+The course's version:
+
+```python
+from langchain_classic.chains import create_retrieval_chain
+from langchain_classic.chains.combine_documents import create_stuff_documents_chain
+
+rag = create_retrieval_chain(retriever, create_stuff_documents_chain(llm, prompt))
+out = rag.invoke({"input": "What is the maximum allowed expense for ambulance?"})
+```
+
+**Or let the model decide when to search (agentic RAG)**
+
+```python
+from langchain.agents import create_agent
+from langchain.tools import tool
+
+@tool
+def search_policy(query: str) -> str:
+    """Search the insurance policy. Use it for any question about cover, limits or claims."""
+    return "\n\n".join(d.page_content for d in db.similarity_search(query, k=4))
+
+agent = create_agent(llm, tools=[search_policy],
+                     system_prompt="Answer only from search_policy results. If they don't hold the answer, say you don't know.")
+result = agent.invoke({"messages": [{"role": "user", "content": "What is the maximum allowed expense for ambulance?"}]})
+print(result["messages"][-1].content)
+```
+
+| | 2-step RAG (first code) | Agentic RAG |
+|---|---|---|
+| Retrieval | Every question, before the model | Only when the model calls the tool |
+| Model calls | One | Two or more |
+| Latency and cost | Predictable | Vary |
+| Pick it for | Policy and FAQ bots | Assistants with several tools or sources |
+
+### 7.4 Route B: grounding without code (AI Launchpad)
+
+**What you need first:**
+- A **resource group** with the **document grounding label** switched on.
+- A **generic secret** for AI data management with the grounding label, pointing at your document store.
+
+**Steps:**
+
+1. In the subaccount, create an **Object Store** service instance, with two service keys: one with **write**, one with **read** rights.
+
+![BTP cockpit, the object-store instance with the New Service Key dialog: Service Key Name s3_read, binding parameters as a Form, Role read; behind it the keys read, test and write_key (account and subaccount names, an instance name, the creator's email and the avatar pixelated)](../sap-ai/images/grounding-objectstore-read-key.png)
+
+2. Upload the documents with the AWS CLI, using the write key:
+
+```bash
+aws configure --profile btp-write          # paste the write key's access key ID and secret
+aws s3 cp policy.pdf s3://<bucket-from-the-key> --profile btp-write
+aws s3 ls s3://<bucket-from-the-key> --profile btp-read
+```
+
+3. In AI Launchpad, create a **generic secret** with the **read** key, the grounding label on.
+4. *Generative AI Hub → Grounding Management → Create*: a data repository over the bucket, using that secret.
+
+![Create Data Repository over Grounding Management: Embedding Model Text Embedding 3 Large and the Document Store Type list open, with MSSharePoint, S3, SFTP, WorkZone and SDM; behind it one existing repository with source S3 (its name and ID pixelated)](../sap-ai/images/grounding-store-types.png)
+
+5. Wait until the documents are vectorised. Check the chunks in the document view, then choose **Run Search** with a test question.
+
+![Data Repository Details of the S3 repository (name and IDs pixelated), status Completed with errors: Documents (4/4), SAP-AICore-GenAI-Launchpad-How-To-Guide.pdf, joule_python_libraries.pdf, policy.pdf and ctms.pdf; the guide is selected, with Chunks (28), Metadata (13) and the first chunks' text](../sap-ai/images/grounding-pipeline-documents.png)
+
+![Run Documents Search, Search Result: one document (IDs pixelated) with Chunks (10), lines from the Surrosafe Health Insurance policy such as "of the sum insured per day…" and "Chemical attack or weapons means…"](../sap-ai/images/grounding-run-search.png)
+
+6. Choose **Use in Orchestration**, or build an orchestration flow with the grounding module on. **Orchestration: switch Advanced on, then Grounding Management.**
+
+![Orchestration Details, Untitled_Configuration 0.0.1 with Advanced on: Grounding Management, Model Configuration and Prompt Template activated; Module Configuration shows Input Variables (1) grounding_input_variable_1, Output Variable grounding_output_variable, and Data Repositories (0) with the note that all repositories are used when none is selected; the test-run panel asks for grounding_input_variable_1](../sap-ai/images/orchestration-grounding-module.png)
+
+7. Put both grounding variables into the template:
+
+```text
+User query: {{?grounding_input_variable_1}}
+Context from document grounding: {{?grounding_output_variable}}
+```
+
+8. Ask questions. Answers now come from the grounded documents.
+
+- **Limits (SAP Help, *Service Plans*):** a tenant can have at most **5 tenant-wide generic secrets** and **50 resource groups**.
+- **Use a resource group with grounding on:**
+
+![Workspaces in SAP AI Launchpad: the AI API connection aicore-conn and its Resource Groups (3): default with Document Grounding Not Enabled, grounding and default1 with Document Grounding Enabled (the tenant ID pixelated)](../sap-ai/images/grounding-rg-status.png)
+
+- **Refresh:** re-indexed when documents change (class); daily (SAP Help).
+
+### 7.5 Which route?
+
+| | Code (LangChain + HANA) | No code (Launchpad grounding) |
+|---|---|---|
+| Best for | Your own app, full control of chunking and prompts | Trying RAG fast; business users testing prompts |
+| You manage | Splitting, vector table, retrieval, prompt | Bucket, secret, repository; SAP does chunking and vectors |
+| Masking and filters | Build them yourself | Orchestration modules, switched on |
+| Extra service | SAP HANA Cloud | Object store |
+
+- **Live data needs APIs, not grounding.** Reach the system through a Joule skill or an MCP tool.
+
+**Code or the grounding service?**
+
+- **Cost:** the code route keeps a HANA Cloud instance running. That's fine if the client already runs HANA; for a few documents and few users, the grounding service's pay-per-use pricing costs less.
+- **Control:** the grounding service is a black box. SAP picks the chunking, the embedding model and the store; you get API endpoints for search.
+  - In code you can tune every step: the retriever, the embedding model, re-ranking, or several retrieval rounds for one question.
+- **Images:** in code you pick the embedding model, and multimodal ones (the trainer named Google's) take images, audio and video; OpenAI's text embeddings don't. He believed the grounding service is text-only and would check; SAP Help lists JPEG and PNG among its formats.
+- **Fit:** most requests are simple "answer from these documents" cases (the trainer: 80 to 90%), which the service handles.
+- **Why RAG when models take a million tokens?** Sending a whole document with every API call costs far more than sending the matching chunks. Public chat apps may also keep what you paste.
+- **RAG and MCP do different jobs:** RAG adds context the model lacks, like an answer sheet; MCP gives it tools, like a calculator or a weather API.
+- **Deploying:** notebooks are for learning. Move the code into a Python app (for example `main.py`) and deploy it to Cloud Foundry with the CF CLI.
+
+### 7.6 Things to watch
+
+- **Re-index when documents change.** The code route re-runs `add_documents`. In the Launchpad, each repository shows its sync history, and you can trigger a sync by hand.
+- **Same embedding model for storing and asking.** Vectors from different models can't be compared.
+
+## 8. Setting up SAP AI Core: boosters and the generative AI hub
 
 1. Check the entitlements for your account by clicking `Entitlements` and searching for SAP AI Core.
    - Click `Configure Entitlements` > `Add Service Plans`.
@@ -644,9 +848,9 @@ r = requests.post(f"{base}/api/v1/translation/jobs",
 - As part of the SAP AI Core onboarding process, an orchestration deployment is automatically created in the default resource group.
   - This means you can start using orchestration in the Generative AI Hub right away—no need to create a separate deployment.
 
-## 8. Deploying and prompting a model in the generative AI hub
+## 9. Deploying and prompting a model in the generative AI hub
 
-### 8.1 Deploy an LLM in SAP AI Launchpad
+### 9.1 Deploy an LLM in SAP AI Launchpad
 
 1. Go to **ML Operations → Scenarios** and confirm **foundation-models** is listed for your AI Core workspace and resource group.
 
@@ -673,7 +877,7 @@ r = requests.post(f"{base}/api/v1/translation/jobs",
 
 ![Create Deployment: duration Standard, Review button](../sap-ai/images/ai-core-generative-ai/images/ail07.png)
 
-### 8.2 Prompting in SAP AI Launchpad
+### 9.2 Prompting in SAP AI Launchpad
 
 | Where | What you do |
 |---|---|
@@ -681,7 +885,7 @@ r = requests.post(f"{base}/api/v1/translation/jobs",
 | **Generative AI Hub → Prompt Management** | Click a prompt for its page: versions in the left pane, **Open in Prompt Editor**, **Delete**. Filter by date, collection or model (toggle the filter pane if hidden). |
 | **Generative AI Hub → Administration** | Type the user's email and press *Enter*. If data is found, **Delete** removes every prompt that user saved. |
 
-### 8.3 Prompting from Python
+### 9.3 Prompting from Python
 
 SDK config file (`~/.aicore/config.json`, values from your service key):
 
@@ -695,7 +899,7 @@ SDK config file (`~/.aicore/config.json`, values from your service key):
 }
 ```
 
-SDK query (the same lines for every task in 8.4; only `prompt` changes):
+SDK query (the same lines for every task in 9.4; only `prompt` changes):
 
 ```python
 from gen_ai_hub.proxy.langchain.init_models import init_llm
@@ -705,7 +909,7 @@ llm = init_llm("gpt-4", temperature=0.0, max_tokens=256)   # the tutorial also u
 print(llm.invoke(prompt).content)
 ```
 
-### 8.4 The prompt patterns
+### 9.4 The prompt patterns
 
 - **Summarise**
 - **Question answering**
@@ -714,9 +918,9 @@ print(llm.invoke(prompt).content)
 - **Zero-shot, multi-step**
 - **With an image**
 
-## 9. Evaluating models and prompts
+## 10. Evaluating models and prompts
 
-### 9.1 What evaluation is for
+### 10.1 What evaluation is for
 
 - how to use SAP AI Core Custom Evaluation to benchmark Large Language Models (LLMs) using Prompt Registry
 - benchmark Large Language Models (LLMs) in a Retrieval-Augmented Generation (RAG) scenario
@@ -741,7 +945,7 @@ print(llm.invoke(prompt).content)
   - 20 to 50 good questions to compare prompts; more only for release gates
   - two or three candidate models, not all of them
 
-### 9.2 Preparing Dataset Files
+### 10.2 Preparing Dataset Files
 
 - You prepare the **test dataset**: the questions every model answers during the evaluation
 
@@ -750,7 +954,7 @@ print(llm.invoke(prompt).content)
 | Part | Rule |
 |---|---|
 | Format | A **CSV** file |
-| Question column | One column per variable in your prompt template. The template in 9.5 uses `{{?question}}`, so the file needs a column named `question`. |
+| Question column | One column per variable in your prompt template. The template in 10.5 uses `{{?question}}`, so the file needs a column named `question`. |
 | Reference column | Optional. Add the expected answer only if you choose metrics that compare against one. |
 | Metrics that need a reference | BERT Score, BLEU, ROUGE, Exact Match, Pointwise Correctness |
 | Metrics that don't | Pointwise Instruction Following, Answer Relevance, Conciseness, Content Filter on Input and on Output, Language Match |
@@ -761,7 +965,7 @@ print(llm.invoke(prompt).content)
 aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<your-user-id>/testdata/medicalqna_dataset.csv
 ```
 
-### 9.3 Registering an Object Store Secret in AI Core
+### 10.3 Registering an Object Store Secret in AI Core
 
 - Open the **SAP AI Core Launchpad** and navigate to the **Administration** tab.
 - **Object Store** → **Add**
@@ -772,7 +976,7 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 - For **input artifacts**, you may create additional object store secrets with different names if needed.
 - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
 
-### 9.4 Upload and Register Dataset
+### 10.4 Upload and Register Dataset
 
 - After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core
 - **The folder layout the evaluation expects**
@@ -788,14 +992,14 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 
 - The dialog shows the **Constructed artifact URL**, `ai://<your secret>/genaiEvaluation/<your-user-id>`. It must name your secret and the folder that holds `testdata/`, not the CSV file itself.
 
-### 9.5 Create the Prompt Template
+### 10.5 Create the Prompt Template
 
 - **Configure Variables:** Scroll down to **Variable Definitions** and add entries for each variable:
   - `question`
   - Default Value: leave empty or set to `en` for fallback
 - **Save the Template**
 
-### 9.6 Create the evaluation: models and metrics
+### 10.6 Create the evaluation: models and metrics
 
 - Go to **Generative AI Hub → Optimization**.
 - Click **Create** to start a new evaluation configuration.
@@ -820,7 +1024,7 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_29.png)
 
-### 9.7 Create and Run Evaluation Execution
+### 10.7 Create and Run Evaluation Execution
 
 - After creating the Evaluation Configuration, the next step is to execute it.
 - Once the evaluation configuration is created, the system automatically triggers an evaluation execution.
@@ -830,7 +1034,7 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_41.png)
 
-### 9.8 View and Analyze Evaluation Results
+### 10.8 View and Analyze Evaluation Results
 
 - Once the evaluation workflow execution is completed, this step retrieves the aggregated evaluation metrics from the SAP AI Core service by specifying the run name.
 - Go to **Optimizations**
@@ -849,7 +1053,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 - The evaluation stores detailed instance-level results in `results.db`.
 
-### 9.9 Delete Evaluation Artifacts and Configurations
+### 10.9 Delete Evaluation Artifacts and Configurations
 
 **Delete Executions**
 - Go to **ML Operations → Executions**
@@ -862,7 +1066,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 - Select the configuration you created
 - Click **Delete**
 
-### 9.10 Variation: evaluate an orchestration configuration (SAP AI chapter 20)
+### 10.10 Variation: evaluate an orchestration configuration (SAP AI chapter 20)
 
 - **To compare several models:** create **one orchestration configuration per model** (same prompt, different model), then select all of them in the evaluation, or pass their IDs as `orchestrationRegistryIds` in Python (SAP AI 20.2.7). Each configuration becomes its own run, so you get one run per model.
 
@@ -894,7 +1098,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-comprehensive/img/image_46_01.png)
 
-### 9.11 Variation: grounding evaluation for RAG (SAP AI chapter 21)
+### 10.11 Variation: grounding evaluation for RAG (SAP AI chapter 21)
 
 - For using the document grounding service, your request must contain the document grounding label set to true. Therefore, existing resource groups without the label won't work.
 - **Dataset:** `emanual.csv`
@@ -919,9 +1123,9 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image080.png)
 
-**Upload Evaluation Files to Object Store and Register Artifact in AI Core:** as in 9.4.
+**Upload Evaluation Files to Object Store and Register Artifact in AI Core:** as in 10.4.
 
-**Create Orchestration Registry Configuration** (as in 9.10, plus grounding)
+**Create Orchestration Registry Configuration** (as in 10.10, plus grounding)
 - In **Grounding** section pass input variables, output variable, and in **Data repositories** add the selected pipeline created in previous step
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_ail_or1.png)
@@ -947,7 +1151,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_35.png)
 
-### 9.12 The metrics: how they are computed
+### 10.12 The metrics: how they are computed
 
 **Computed metrics** (code, no LLM call)
 
@@ -993,7 +1197,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 - Only the judge catches B's wrong number. So facts need a judge metric (Correctness, or a custom faithfulness metric); use ROUGE, BLEU and BERT Score for closeness of wording or meaning.
 
-### 9.13 Without reference answers
+### 10.13 Without reference answers
 
 - The key check for summaries is **faithfulness**, and it needs no reference:
   - Criteria: every fact appears in the resume; no invented skills, employers or years; all 5 fields covered.
@@ -1013,7 +1217,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 > **⚠️ A judge can't tell whether retrieval found the *right* passage**
 > - It only sees what was fetched. A plausible but wrong section can still score as "grounded".
 
-### 9.14 Adding your own metric
+### 10.14 Adding your own metric
 
 - **Through the API only.** AI Launchpad can select custom metrics but not create them
 
@@ -1058,11 +1262,111 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 | `modelConfiguration` | **The judge model**: your choice. SAP's examples use `gpt-5`, `gpt-4o` (this chapter's notebook) and `gemini-2.5-pro` |
 | `promptConfiguration` | What the judge is told: definition, criteria, rating rubric; examples can be added |
 
-## 10. Predicting from tables with SAP RPT-1
+## 11. Prompt optimization
+
+### 11.1 What it optimizes, and why
+
+- **Aim:** you have a prompt that works well on one model. Prompt optimization rewrites it so it also works well on **another** model, without hand-tuning
+- **What changes:** only the **prompt template** (its wording and instructions).
+- **What it optimizes against:**
+  - your dataset: 25 to 200 records, each an **input** with the **expected answer** (11.3);
+  - one metric (11.2), which it tries to maximize.
+- **How it runs:**
+  1. It scores your original prompt on the origin model, which gives the **baseline score**.
+  2. On each target model it tries prompt variants and scores each one against your expected answers.
+  3. It keeps the best-scoring variant and saves it as a **new prompt** in the Prompt Registry, one per target model.
+- **Why it's needed:** a prompt is quietly tuned to one model's habits. On another model the same prompt may add text around the JSON, rename keys, or judge urgency differently.
+- a run doesn't always improve the score. Compare the result with the baseline before you switch.
+
+**Two ways to use it**
+
+| | Move a prompt to another model | Build a prompt from a rough start |
+|---|---|---|
+| Starting prompt | One that already works | A rough one-liner with the variable (e.g. `{{?question}}`) |
+| Origin model | The model it works on: gives the baseline score | Optional |
+| Target model | The new model | The model you will actually use |
+| What you get | The same quality on the new model | A full, detailed prompt built from your data |
+| SAP example | SAP AI chapter 23: GPT-4o → Gemini 2.5 Pro | SAP AI chapter 26: a two-line prompt becomes one with tool schemas, normalization rules and strict JSON-only output, "you wrote none of it by hand" |
+
+- Either way the **baseline prompt is required** (a wizard field marked `*`); only the origin model is optional.
+- Either way **the data does the work**: the prompt is shaped to fit your expected answers, so they must cover the real cases.
+
+### 11.2 The two metric types: JSON_Match and Semantic Similarity
+
+| | JSON_Match | Semantic Similarity |
+|---|---|---|
+| Evaluation method | **Computed**: plain code, no LLM | **LLM-as-a-judge**: another LLM scores it |
+| SAP's description | "determines if the LLM's JSON output matches the golden JSON output" | "uses an LLM-as-a-judge to evaluate the semantic similarity of the model response relative to target golden …" |
+| What counts as right | Output JSON equals the expected JSON | Output **means** the same as the expected answer, even if worded differently |
+| Use it for | Classification and extraction with a fixed JSON shape (the tutorial's facility emails) | Free-text answers: short replies, summaries, explanations |
+| Example | Expected `"urgency": "high"`, got `"medium"` → not a match | Expected "Book a cleaning team this week", got "Please schedule cleaners within the next few days" → high similarity |
+| Cost and speed | Free and instant, same result every time | Extra LLM calls per record; scores can vary slightly between runs |
+| In the tutorial | Used: `json_exact_match` (Optimization Objective: maximize) | Not used |
+
+- Rule of thumb: if one exact answer is right, use **JSON_Match**; if several wordings are right, use **Semantic Similarity**.
+
+### 11.3 Prepare Dataset
+
+Each record must include:
+- input – the user message or text prompt
+- answer – the expected model response (in valid JSON format)
+
+```json
+[
+    {
+        "fields": {
+            "input": "Subject: Urgent Assistance Required for Specialized Cleaning Services\n\nDear ProCare 
+			Facility Solutions Support Team. Could you please arrange for a specialized cleaning team to 
+			visit our home at the earliest convenience? We would greatly appreciate it if this could be 
+			prioritized since we want to host a large party this week.\n\nThank you for your prompt 
+			attention to this matter. We look forward to your swift response and assistance.\n\nBest 
+			regards,\n[Sender]"
+        },
+        "answer": "{\"categories\": {\"routine_maintenance_requests\": false, 
+		\"customer_feedback_and_complaints\": false, \"training_and_support_requests\": false, 
+		\"quality_and_safety_concerns\": false, \"sustainability_and_environmental_practices\": false, 
+		\"cleaning_services_scheduling\": false, \"specialized_cleaning_services\": true, 
+		\"emergency_repair_services\": false, \"facility_management_issues\": false, 
+		\"general_inquiries\": false}, \"sentiment\": \"neutral\", \"urgency\": \"high\"}"
+    },
+  {...}
+]
+```
+
+### 11.4 Register Object Store Secret in AI Core
+
+As in 10.3.
+
+### 11.5 Register Dataset Artifact
+
+![Optimizations: registering the dataset artifact](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail01.png)
+
+### 11.6 Create the Prompt Template
+
+![Prompt Management: Templates, Create](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_007.png)
+
+### 11.7 Register an Optimization Configuration
+
+![Select a task type: Prompt Optimization or Evaluation](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail04.png)
+
+![Step 1, Select Test Input: baseline prompt, origin model GPT-4o, target model Gemini 2.5 Pro, dataset](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail05.png)
+
+![Step 2, Select Metric: Semantic Similarity (LLM-as-a-judge) or JSON_Match (computed)](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail06.png)
+
+![Step 3, Additional Configurations: the adapted prompt template name and version for each target model](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail07.png)
+
+![Step 4, Review](../sap-ai/images/ai-core-genaihub-prompt-optimization/img/image_ail08.png)
+
+### 11.8 Run the Prompt Optimization Execution
+
+- Once the prompt optimization execution completes successfully, the system generates an optimized version of your prompt and stores it in the Prompt Registry.
+- You can review the optimization results, inspect metrics, and compare the base and optimized prompts to understand how performance has improved.
+
+## 12. Predicting from tables with SAP RPT-1
 
 What RPT-1 is: 1.6.
 
-### 10.1 The Dataset
+### 12.1 The Dataset
 
 | Column | Role |
 |---|---|
@@ -1082,7 +1386,7 @@ TXN C18O8PW7      Small Business   Education   Europe           GBP         1276
 - Rows with known Days Late and Risk Score values are context rows — the model learns from these. Rows marked [PREDICT] are the prediction rows the model will fill in.
 - Context rows must appear before [PREDICT] rows.
 
-### 10.2 Deploy SAP RPT-1
+### 12.2 Deploy SAP RPT-1
 
 1. **Generative AI Hub → Model Library**
 
@@ -1101,7 +1405,7 @@ TXN C18O8PW7      Small Business   Education   Europe           GBP         1276
 - The full predict endpoint URL follows this pattern: `https://<AI_API_BASE_URL>/v2/inference/deployments/<DEPLOYMENT_ID>/predict`
 - SAP AI Launchpad does not currently provide a direct UI for sending RPT-1 predict payloads.
 
-### 10.3 Python SDK
+### 12.3 Python SDK
 
 1. **Install dependencies:** `pip install ai-core-sdk sap-ai-sdk-gen pandas tabulate`
 2. **Load credentials and create the AI Core client.**
@@ -1224,7 +1528,7 @@ Sample output:
 - **Regression** — `pred[TARGET_REG][0].prediction` returns the numeric value directly. No confidence score is returned for regression targets.
 - **Classification** — `pred[TARGET_CLS][0].prediction` returns the category label. `pred[TARGET_CLS][0].confidence` returns a score between 0 and 1 — higher means more certain
 
-### 10.4 Context rows: how many and which
+### 12.4 Context rows: how many and which
 
 - **How many context rows do you need?** SAP's experiments show that 1,000–2,000 randomly sampled rows are sufficient to outperform narrow AI models trained on millions of rows for most enterprise use cases. For many-class classification targets, use stratified sampling to ensure all classes appear in the context rows
 - sap-rpt-1-small accepts up to 2048 context rows and 100 columns — SAP recommends 500–2,000 rows for a balanced trade-off between prediction quality, inference speed, and cost. sap-rpt-1-large accepts up to 65536 context rows and 256 columns — SAP recommends 4,000–8,000 rows for complex enterprise use cases requiring highest accuracy.
@@ -1233,17 +1537,17 @@ Sample output:
 - If your data changes over time, weight sampling toward recent records
 - Use descriptive column names
 
-### 10.5 When predictions look wrong
+### 12.5 When predictions look wrong
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Low confidence scores (below 0.5) | Insufficient or unrepresentative context rows | Increase context rows; use stratified sampling for many-class targets |
 | All rows returning the same prediction | All context rows belong to one class | Ensure context rows contain examples of all possible target categories |
 
-### 10.6 Prepare the Parquet File
+### 12.6 Prepare the Parquet File
 
 - In SAP's tutorial this file is used by the JavaScript SDK (`predictParquet()`) and by Bruno (the `predict_parquet` request).
-- The Python SDK steps (10.3) read `payment-delay-data.xlsx` directly and send the rows as JSON, and AI Launchpad (10.2) has no prediction screen. Neither uses this file.
+- The Python SDK steps (12.3) read `payment-delay-data.xlsx` directly and send the rows as JSON, and AI Launchpad (12.2) has no prediction screen. Neither uses this file.
 
 ```python
 import pandas as pd
