@@ -1082,7 +1082,7 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 - Pausing for approval mid-stream: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.13
 - Tokens from subagents (`subgraphs=True`): [Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6
-- Turning streaming off for one model: [Chapter 3](03-models-messages-and-parameters.md), 3.9
+- Turning streaming off for one model: [Chapter 3](03-models-messages-and-parameters.md), 3.8
 
 ✅ *Verified on `langchain` 1.5.0 with the scripted streaming model (details at the end). A real model's reasoning stream was not run.*
 

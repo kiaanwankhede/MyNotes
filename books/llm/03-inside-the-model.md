@@ -208,7 +208,7 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 | **Free** | Ollama on your own machine; OpenRouter `:free` models such as NVIDIA Nemotron (the class demo) | Free tiers with limits, such as Gemini's API free tier |
 | **Paid** | Open models that someone else hosts for you (Groq, OpenRouter paid models) | GPT-5.x, Claude, Gemini paid plans |
 
-- "Free" open-weight models still cost someone money: you pay in hardware, or the host pays and limits you (OpenRouter's free tier: [Langchain, 3.3](../langchain/03-models-messages-and-parameters.md))
+- "Free" open-weight models still cost someone money: you pay in hardware, or the host pays and limits you (OpenRouter's free tier: [Langchain, 3.2](../langchain/03-models-messages-and-parameters.md))
 - In class the mentor said OpenRouter gives closed models for free. Check each model's page: the free list is usually open-weight models that someone else hosts. Price alone doesn't tell you whether you could download the model
 
 **How big is "open"?** The class opened Ollama's DeepSeek-R1 page:

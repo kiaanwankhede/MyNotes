@@ -51,6 +51,8 @@ Every chapter in every book follows this. The reader (`index.html`) and GitHub b
   - long code is split into steps: step, output, a few bullets on what to notice, then the next step
   - every output block comes from running the code. Where a key is needed, run it offline with a stand-in or scripted model and say so in the ✅ line ("the model's wording is scripted"); never write output by hand. Cut long output with `...` and say what was cut
   - no output block for code that only defines something (a schema, a class, a tool), for file contents, or in the Cheat sheet
+  - no output block when the only output would be a real model's wording (a pirate reply, a few-shot answer): a stand-in can't show that honestly. Say so in one bullet instead
+  - output that needs a live provider feature (server-side web search) may be the docs' own, in an output block followed by a line saying *from the LangChain docs, not run*
   - the reader styles ` ```output ` blocks (index.html) and skips them for syntax colouring; on GitHub they show as plain code blocks
 - Any current-state claim (versions, companies, framework landscape) is web-checked and sourced.
 - Emojis only as block markers and level badges, not sprinkled in text.

@@ -442,7 +442,7 @@ return Command(update={
 - **Can the supervisor call a subagent's tools?** No. An agent calls only the tools in its own list
   - That list can change at run time with middleware ([Chapter 7](07-middleware.md), 7.2), but a subagent's tools stay inside the subagent (13.6, the three layers)
 - **Which model should each request use, to save cost?** Decide in middleware: `request.override(model=...)` in a `wrap_model_call` hook, with any logic (rules, a cheap classifier)
-  - There is no single right rule. See [Chapter 3](03-models-messages-and-parameters.md), 3.3, and per handoff step [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.2
+  - There is no single right rule. See [Chapter 3](03-models-messages-and-parameters.md), 3.2, and per handoff step [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.2
 - **LangChain or CrewAI for multi-agent work?** Two views:
   - **Class view:** LangChain and LangGraph, for low-level control. Middleware sees and changes every model call, which is where cost, observability and execution are controlled. In CrewAI it is "possible, just harder to gauge"
   - **CrewAI's own docs:** a **crew** is a team of agents, each defined by a **role, goal and backstory**

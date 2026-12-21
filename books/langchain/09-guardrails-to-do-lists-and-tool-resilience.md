@@ -331,7 +331,7 @@ ToolRetryMiddleware(max_retries=3, tools=["api_tool"], retry_on=(ConnectionError
 ToolRetryMiddleware(retry_on=lambda e: getattr(e, "status_code", None) in (429, 503))
 ```
 
-  - The default (since `langchain` 1.3.16) retries model errors marked retryable and any error it cannot classify, but not model errors marked non-retryable ([Chapter 3](03-models-messages-and-parameters.md), 3.9)
+  - The default (since `langchain` 1.3.16) retries model errors marked retryable and any error it cannot classify, but not model errors marked non-retryable ([Chapter 3](03-models-messages-and-parameters.md), 3.8)
 
 > [!WARNING]
 > **An error `retry_on` rejects is not caught.** `on_failure` only applies once retries are used up.

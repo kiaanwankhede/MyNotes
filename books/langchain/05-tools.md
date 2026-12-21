@@ -757,7 +757,7 @@ def capture_screenshot() -> list[dict]:
     # ToolMessage.content_blocks: ['text', 'image']
 ```
 
-- **Multimodal returns:** the model must support the media you return (check its capabilities first). Block types: [Chapter 3](03-models-messages-and-parameters.md), 3.4 (multimodal input) and 3.5 (standard content blocks)
+- **Multimodal returns:** the model must support the media you return (check its capabilities first). Block types: [Chapter 3](03-models-messages-and-parameters.md), 3.3 (multimodal input) and 3.5 (standard content blocks)
 - MCP tools that return images or mixed content are converted the same way ([Chapter 12](12-mcp-in-langchain.md), 12.5)
 
 **Returning a `Command` to update state**
@@ -849,7 +849,7 @@ Rows not already covered above.
 | Can a parameter be called `config` or `runtime`? | No. Both are reserved. Defining the tool works; calling it fails at run time (5.6) |
 | Why a run-time error and not an error when the tool is defined? | The mentor: LangChain checks when the tool runs, because the same function may be used with other frameworks or decorators |
 | Do LangChain's ready-made tools (Tavily) have limits? | Yes, your key's limits. The mentor: about 1,000 free calls, then paid. Check the provider's current pricing |
-| Does a provider's web search run on my machine? | No. Server-side tools run on the provider's servers (Ch3, 3.5) |
+| Does a provider's web search run on my machine? | No. Server-side tools run on the provider's servers (Ch3, 3.4) |
 | How long does `InMemoryStore` keep data? | Until the process stops. It lives in RAM |
 | Besides the store, what is `runtime` for? | State, context, progress updates and execution info (5.9) |
 | Does `return_direct` save tokens? | Yes. The second model call, which would reword the result, is skipped |

@@ -150,7 +150,7 @@ ok
 
 > [!CAUTION]
 > **🔒 Keys and git**
-> - A key pushed to a public repo is found by bots within minutes. Deleting the commit is **not** enough: **revoke the key** and create a new one. See [Chapter 3](03-models-messages-and-parameters.md), section 3.2.
+> - A key pushed to a public repo is found by bots within minutes. Deleting the commit is **not** enough: **revoke the key** and create a new one.
 > - It happened in class 05. The mentor's own push was blocked because an OpenAI key sat in a committed `.env`; he then deleted the key. The screenshot below is from the class whiteboard.
 
 ![Class whiteboard: GitHub Desktop's "Push Blocked: Secret Detected" dialog. Secret Scanning found an OpenAI API key in a .env file at line 3 of the class repo, with Bypass and Ok buttons](images/whiteboard-github-push-blocked-secret-detected.png)
@@ -427,7 +427,7 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 ### Watch the agent work: streaming
 
 - `invoke` waits for the whole loop. `agent.stream(..., stream_mode="updates")` yields each step as it finishes: a one-tool run gives `model` → `tools` → `model`
-- Token streaming, the other stream modes and async (`astream`, `ainvoke`): [Chapter 3](03-models-messages-and-parameters.md), 3.6 and [Chapter 6](06-agents-and-memory.md), 6.8
+- Token streaming, the other stream modes and async (`astream`, `ainvoke`): [Chapter 3](03-models-messages-and-parameters.md), 3.5 and [Chapter 6](06-agents-and-memory.md), 6.8
 
 ✅ *Verified on `langchain` 1.5.0 with a scripted fake model: the `updates` stream produced `model`, `tools`, `model`.*
 

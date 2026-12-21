@@ -131,7 +131,7 @@ support_agent = create_agent(model, tools=all_tools, state_schema=SupportState,
 - **Why narrow the tools per step:** registering every tool costs nothing. Sending every tool's description on **every model call** does
   - The middleware sends only this step's tools: the same mechanism as dynamic tools in [Chapter 7](07-middleware.md), 7.2
 
-**A step can also choose its model.** Add a `model` to each entry, and override it together with the prompt and tools ([Chapter 3](03-models-messages-and-parameters.md), 3.3):
+**A step can also choose its model.** Add a `model` to each entry, and override it together with the prompt and tools ([Chapter 3](03-models-messages-and-parameters.md), 3.2):
 
 ```python
 STEP_CONFIG["warranty_collector"]["model"] = fast_model       # simple steps: a cheap model

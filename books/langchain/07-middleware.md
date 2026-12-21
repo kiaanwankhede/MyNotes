@@ -123,7 +123,7 @@ Request
 
 > [!WARNING]
 > **LangChain also has callbacks, and they are not middleware.**
-> - Callbacks (`BaseCallbackHandler`, like the usage logger in [Chapter 3](03-models-messages-and-parameters.md), 3.3) **watch**: logs, traces, token counts
+> - Callbacks (`BaseCallbackHandler`, like the usage logger in [Chapter 3](03-models-messages-and-parameters.md), 3.2) **watch**: logs, traces, token counts
 > - *Tested on 1.5.0:* a callback that raised in `on_chat_model_start` was only logged (`Error in Blocker.on_chat_model_start callback`), and the model was called anyway. With `raise_error = True` the exception stopped the run, but a callback still cannot change the request or answer in the model's place
 > - Middleware **controls**: a `before_model` hook replied "Blocked before the model." and the model was never called
 > - So rules, guardrails and limits go in middleware. Observation goes in callbacks
