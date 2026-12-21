@@ -22,24 +22,10 @@ They are **not competitors**. You use as many as the project needs.
 
 | Layer | What it is | Pick it when |
 |---|---|---|
-| **Deep Agents** | Batteries-included harness on top of `create_agent` | Long research or coding tasks; you want planning, files and subagents ready-made |
-| **LangChain** | `create_agent`: a minimal, highly configurable harness | Most tool-calling agents. **This book is built around it** |
-| **LangGraph** | Low-level orchestration framework | You must mix fixed (deterministic) steps with agentic ones, or need durable long runs |
-| **LangSmith** | Tracing, debugging and evaluation platform | Always, once you go past a demo. Works with agents from any of the three |
-
-- **LangGraph**
-  - Low-level foundation: branching, loops, persistence, durable execution
-  - Most agent builders do not touch it at first, because LangChain hides it until needed
-- **LangChain**
-  - `create_agent`: a configurable harness built **on top of** LangGraph
-  - You start from the primitives (model, tools, prompt, middleware) and add only what your use case needs
-- **Deep Agents**
-  - Built on top of `create_agent`
-  - Planning tools, a virtual file system, context compression and sub-agent spawning ready-made
-  - Comes in two forms, same harness (table below)
-- **LangSmith**
-  - Observability and evaluation platform, **not** something you build with
-  - Watches agents built with any of the above (it supports OpenTelemetry, so almost anything else too)
+| **Deep Agents** | Batteries-included harness on top of `create_agent`: planning tools, a virtual file system, context compression and subagents ready-made | Long research or coding tasks |
+| **LangChain** | `create_agent`: a minimal, highly configurable harness built **on top of** LangGraph. Start from the primitives (model, tools, prompt, middleware) and add only what you need | Most tool-calling agents. **This book is built around it** |
+| **LangGraph** | Low-level orchestration: branching, loops, persistence, durable execution. Most agent builders don't touch it at first, because LangChain hides it until needed | You must mix fixed (deterministic) steps with agentic ones, or need durable long runs |
+| **LangSmith** | Tracing, debugging and evaluation platform, **not** something you build with. Supports OpenTelemetry, so it can watch almost anything | Always, once you go past a demo. Works with agents from any of the three |
 
 Why LangChain sits on LangGraph: to get durable execution, human-in-the-loop and persistence for free.
 
@@ -66,41 +52,16 @@ Why LangChain sits on LangGraph: to get durable execution, human-in-the-loop and
 | **Built on LangGraph** | Durable execution, human-in-the-loop, persistence | [Ch 6](06-agents-and-memory.md), [Ch 11](11-runtime-and-human-in-the-loop.md) |
 | **Debug with LangSmith** | Traces, tool calls, state transitions, latency; evaluate quality | 2.2, [Ch 15](15-testing-agents-and-tracing.md) |
 
-### Deep Agents: managed or self-hosted
+### Deep Agents: two ways to run it
 
-| | **Managed Deep Agents** | **Deep Agents SDK** |
-|---|---|---|
-| Harness | The open-source Deep Agents harness | The same harness |
-| Who runs it | LangSmith: a managed Agent Server (threads, runs, streaming, an MCP endpoint) | You: you own the backend, store, checkpointer and server |
-| Entry point | `define_deep_agent(...)` returns a **definition**; the `mda` CLI hands it to the runtime | `create_deep_agent(...)` returns a **compiled agent** you run |
-| Extras | Sandbox, memory, identity, channels (e.g. Slack), schedules, OAuth connections and evals are **declared in files** | You build and operate each one |
-| Status (Nov 2026) | Public beta on LangSmith Cloud and Bring Your Own Cloud (BYOC) | Open source, pre-1.0 (`deepagents` 0.x) |
+- The same open-source harness comes **self-hosted** (the Deep Agents SDK, `create_deep_agent`) or **managed** (LangSmith runs it; public beta)
+- The comparison, the `mda` CLI and the beta caveats: [Deep Agents book](../deep-agents/README.md), "Two ways to run it"
 
-```bash
-uvx --from managed-deepagents mda init research-assistant   # new agent project folder
-cd research-assistant && uv sync
-uv run mda dev       # local Agent Server + LangSmith Studio
-uv run mda deploy    # hosted on LangSmith; prints the dashboard URL
-```
+### Inside LangChain: beyond agents
 
-- A managed agent is a **project folder**: `agent.py` (required), plus optional `instructions.md`, `skills/`, `tools/`, `middleware/`, `sandbox/`, `memory.py`, `channels/`, `schedules/`, `evals/`
-- You still need a model provider key and a LangSmith key in `.env`
-
-> [!WARNING]
-> Managed Deep Agents is in **beta**. Its CLI and project layout may change, and your traces and agent run on LangSmith's infrastructure (or your BYOC cloud). Check data-residency rules before you put customer data through it.
-
-### Inside LangChain: the component map
-
-- *Source: LangChain docs, `component-architecture.mdx`.*
-- **Input processing:** loaders and splitters make documents
-- **Embedding and storage:** embedding models, vector stores
-- **Retrieval:** retrievers find context for a query
-- **Generation:** chat models and tools
-- **Orchestration:** agents and memory tie these together
-- How they combine:
-  - **RAG** = retriever, then chat model with the found context
-  - **Agent** = loop of model and tool
-  - **Multi-agent** = supervisor plus specialists ([Ch 13](13-multi-agent-systems-and-subagents.md))
+- LangChain also ships the building blocks for RAG: document loaders, text splitters, embedding models, vector stores and retrievers (*source: LangChain docs, `component-architecture.mdx`*)
+- **RAG** = a retriever, then a chat model with the found context: [Deep Agents, Chapter 1](../deep-agents/01-retrieval-and-rag.md), and the RAG book to come
+- **Agent** = a loop of model and tools (this book). **Multi-agent** = a supervisor plus specialists ([Ch 13](13-multi-agent-systems-and-subagents.md))
 
 ## 2.2 Why LangSmith exists
 
@@ -109,59 +70,20 @@ uv run mda deploy    # hosted on LangSmith; prints the dashboard URL
 - LangSmith records a **trace**: every model call, tool call and decision, timestamped
 - It also shows latency and token cost per step
 - `print` shows only what you thought to check. A trace shows everything (diary vs flight recorder)
-
-Turn it on with two environment variables:
-
-```
-LANGSMITH_TRACING=true
-LANGSMITH_API_KEY=your-key-here
-```
-
-| Plan | Price | Traces included | Seats |
-|---|---|---|---|
-| Developer | Free | 5,000 base traces a month, then pay-as-you-go | 1 |
-| Plus | $39 per seat a month | 10,000 base traces a month, then pay-as-you-go | Unlimited |
-
-- Base traces are kept for **14 days**; extended traces (180 days) cost extra
-- The free tier is enough for learning. Paid tiers matter only for production traffic
-- Figures from the LangSmith pricing page, November 2026. Check before budgeting
-
-### LangSmith Engine: an agent that watches your agent
-
-- Tracing shows you what happened. **Engine** reads those traces for you and turns failures into tracked issues
-- It runs on each tracing project you connect, on a schedule:
-
-```mermaid
-flowchart LR
-    T[("Production traces<br/>+ feedback")] --> D["Detect<br/>errors · odd behaviour · silent wrong answers"]
-    D --> G["Diagnose<br/>root cause, using traces + your repo"]
-    G --> F["Propose fix<br/>a pull request to prompts or code"]
-    F --> K["Track<br/>attach new matching traces, build dataset examples"]
-    K -->|issue comes back| R[Reopen]
-```
-
-- Connecting a GitHub or GitLab repo is optional but gives better diagnoses. Engine opens PRs but **never merges** them
-- It learns from what you do (closing issues, "Incorrectly Flagged", priority changes)
-- Engine is **metered separately** from traces, in LangSmith usage units (LSUs, $1 each). The default org cap is 750 LSUs a month; at the cap, new runs pause
-- Fix validation (replaying traces against a fix) is beta and LangSmith Cloud only
+- Turn it on with `LANGSMITH_TRACING=true` and a `LANGSMITH_API_KEY`. Set-up, what a trace contains, plans and limits, and **LangSmith Engine** (it reads your traces and turns failures into tracked issues and fix PRs): [Chapter 15](15-testing-agents-and-tracing.md), 15.5
 
 > [!IMPORTANT]
 > **🏭 In production**
 > - Tracing is not optional once real users arrive: without it you cannot answer "why did the agent do that?"
 > - LangSmith is one option; many teams send traces to an OpenTelemetry-based tool they already run. Pick one before launch, not after the first incident
 > - Log the trace id next to every user-facing answer so support can jump straight to the run
-> - Treat Engine's PRs like a junior engineer's: review every one, and make sure its proposed dataset examples go into your eval set ([Ch 15](15-testing-agents-and-tracing.md)) so the fix stays fixed. Set the LSU cap deliberately, not by default
 > - *Added by Claude.*
 
-## 2.3 Agent and harness, in one sentence each
+## 2.3 Harness engineering
 
-> An agent is a model calling tools in a loop until a task is complete. A harness is everything around that loop.
-
-- The docs put it in three words: **Agent = Model + Harness**
-- **Model:** raw reasoning. It does not know what tools exist, has no behavioural instructions, cannot check anything outside its own knowledge
-- **Harness:** system prompt, tools, middleware, memory, context. It makes the model useful
-- `create_agent(model=..., tools=..., system_prompt=...)` configures the harness **around** a model. It never builds a model
+- **Agent = Model + Harness** ([Chapter 1](01-introduction-to-langchain.md), 1.2): an agent is a model calling tools in a loop until a task is complete; the harness is everything around that loop
 - Memory aid: **model = engine, harness = everything else, agent = the car you can drive**
+- `create_agent(model=..., tools=..., system_prompt=...)` configures the harness **around** a model. It never builds a model
 
 **Harness engineering** = how well you wrap a raw model. Parts to design:
 
@@ -183,7 +105,6 @@ flowchart LR
 
 - Order: **LangChain → LangGraph → Deep Agents**
 - Deep Agents is easy once the other two are solid
-- Starting at Deep Agents gives you results with no control (ordering delivery vs cooking)
 - LangChain is taught deeply because later frameworks (LangGraph, ADK, AutoGen, Amazon's agent SDK) get compared against it
 - Learn one framework well and the next one is faster, like a second programming language
 
@@ -225,15 +146,35 @@ Key ideas:
 - **ReAct** (Reason + Act): agents that reason and act. Still the shape of most real apps
 - **Low level = more control.** Closer to the machine, less abstraction. That is why LangGraph gives more control than LangChain
 
-**Spotting an outdated tutorial:**
+### Spotting an outdated tutorial
+
+Pre-v1 code imports things that v1 no longer has:
 
 ```python
-from langchain import AgentExecutor   # ImportError on v1.0+
+from langchain.agents import AgentExecutor
+```
+
+```output
+ImportError: cannot import name 'AgentExecutor' from 'langchain.agents' (.../site-packages/langchain/agents/__init__.py)
 ```
 
 - This is not your set-up. The code now deliberately lives in `langchain-classic`
-- Classic code still runs but is legacy and unmaintained
-- To keep old code running while you migrate: `uv add langchain-classic`
+- Classic code still runs but is legacy and unmaintained. To keep it running while you migrate: `uv add langchain-classic` and import from `langchain_classic`
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output).*
+
+**Old code → v1, side by side** (*added by Claude*). AI assistants and tutorials still produce pre-v1 code. Translate it like this:
+
+| You see (Classic) | Write instead (v1) |
+|---|---|
+| `initialize_agent(...)`, `AgentExecutor(agent, tools)` | `create_agent(model, tools, system_prompt=...)` |
+| `LLMChain(llm, prompt)` | `prompt \| model` (or call the model directly) |
+| `ConversationBufferMemory`, `memory=` | `checkpointer=InMemorySaver()` + `thread_id` |
+| `ConversationSummaryMemory` | `SummarizationMiddleware` ([Ch 7](07-middleware.md)) |
+| `output_parser=` / `PydanticOutputParser` | `with_structured_output(Model)` or `response_format=` ([Ch 4](04-structured-output.md)) |
+| `from langchain.llms import OpenAI` | `init_chat_model("openai:...")` or `from langchain_openai import ChatOpenAI` |
+| `from langgraph.prebuilt import create_react_agent` | `from langchain.agents import create_agent` |
+| callbacks for logging/limits | middleware ([Ch 7](07-middleware.md)–[10](10-shell-tools-and-custom-middleware.md)) |
 
 ## 2.6 Set up and check your environment
 
@@ -243,19 +184,30 @@ from langchain import AgentExecutor   # ImportError on v1.0+
 - **VS Code:** real projects with several files and a front end
 - Colab resets packages every session. Install once per session
 
-**Project set-up** (same basics as [Chapter 1](01-introduction-to-langchain.md), section 1.4):
-
-```bash
-uv init langchain-course
-cd langchain-course
-uv add langchain langchain-openai langchain-community langgraph python-dotenv
-uv add langchain-mcp-adapters langchain-chroma chromadb pypdf   # needed in later modules
-```
+**Project set-up:** as in [Chapter 1](01-introduction-to-langchain.md), 1.4. In Colab:
 
 ```python
-# Colab
-!pip install -q langchain langchain-openai langchain-community langgraph python-dotenv langchain-chroma chromadb
+!pip install -q langchain langchain-openai python-dotenv
 ```
+
+**Loading keys**
+
+```python
+import os
+from dotenv import load_dotenv
+load_dotenv()
+key = os.environ.get("OPENAI_API_KEY")
+print(key[:5] if key else "missing")      # first five characters only, never the whole key
+```
+
+```output
+sk-pr
+```
+
+- That is a `.env` holding a dummy `OPENAI_API_KEY=sk-proj-...`. With no key set, the same code prints `missing`
+- Prefer `.env` + `load_dotenv()` over typing the key into code
+- Colab: use the built-in **Secrets** manager (key icon), not a key in a cell
+- **Exact names matter.** LangChain looks for each provider's standard variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...). Rename it or switch provider without its variable and you get an authentication error
 
 **Pick your provider**
 
@@ -285,48 +237,47 @@ model = init_chat_model(
     "azure_openai:gpt-6.1-sol",
     azure_deployment=os.environ["AZURE_OPENAI_DEPLOYMENT_NAME"],
 )
+print(type(model).__name__, model.deployment_name)
 agent = create_agent(model=model, tools=[get_weather], system_prompt="You are a helpful assistant")
 ```
+
+```output
+AzureChatOpenAI my-gpt-deployment
+```
+
+- The deployment name reached the model. The key, endpoint and API version come from `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_ENDPOINT` and `OPENAI_API_VERSION`: with only the deployment name set, building the model failed with `Missing credentials`
 
 > [!WARNING]
 > **Always write the provider prefix.** A bare name is guessed from how it starts: `gpt-` → OpenAI, `claude` → Anthropic. A bare `gemini-...` is guessed as **Vertex AI**, not the Gemini API, with a deprecation warning. If you use an AI Studio key, write `google_genai:` or you get an authentication error.
 
-**Loading keys**
+What a bare name turns into, run as `bare.py` with the OpenAI and Anthropic keys set:
 
 ```python
-import os
-from dotenv import load_dotenv
-load_dotenv()
-key = os.environ.get("OPENAI_API_KEY")
-print(key[:5] if key else "missing")      # first five characters only, never the whole key
+from langchain.chat_models import init_chat_model
+
+for name in ["gpt-5.4-mini", "claude-sonnet-4-6", "gemini-2.5-flash"]:
+    try:
+        print(f"{name:18} -> {type(init_chat_model(name)).__name__}")
+    except ImportError as e:
+        print(f"{name:18} -> ImportError: {e}")
 ```
 
-- Prefer `.env` + `load_dotenv()` over typing the key into code
-- Colab: use the built-in **Secrets** manager (key icon), not a key in a cell
-- **Exact names matter.** LangChain looks for each provider's standard variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...). Rename it or switch provider without its variable and you get an authentication error
-
-**Sanity check** (the official overview example; if it runs, the environment is right):
-
-```python
-from langchain.agents import create_agent
-
-def get_weather(city: str) -> str:
-    """Get weather for a given city."""
-    return f"It's always sunny in {city}!"
-
-agent = create_agent(
-    model="openai:gpt-6.1-sol",          # swap for any row in the provider table
-    tools=[get_weather],
-    system_prompt="You are a helpful assistant",
-)
-result = agent.invoke({"messages": [{"role": "user", "content": "What's the weather in San Francisco?"}]})
-print(result["messages"][-1].content_blocks)   # [{'type': 'text', 'text': '...sunny in San Francisco!'}]
+```output
+gpt-5.4-mini       -> ChatOpenAI
+claude-sonnet-4-6  -> ChatAnthropic
+.../bare.py:5: DeprecationWarning: Inferred `model_provider='google_vertexai'` from 'gemini-2.5-flash'. This default will change to 'google_genai' in the next major release.To keep current behavior, pass `model_provider='google_vertexai'` (or use the prefix form, e.g. 'google_vertexai:gemini-2.5-flash'); for AI Studio / Gemini API, use 'google_genai' instead.
+  print(f"{name:18} -> {type(init_chat_model(name)).__name__}")
+gemini-2.5-flash   -> ImportError: Initializing ChatVertexAI requires the langchain-google-vertexai package. Please install it with `pip install langchain-google-vertexai`
 ```
 
-- `content_blocks` gives the answer in the standard, provider-neutral format ([Ch 3](03-models-messages-and-parameters.md))
+- `gpt-` and `claude` were guessed right. The bare `gemini-...` went to **Vertex AI**, with a warning, and failed because that package isn't installed
+- Building a model makes no call, but it does check the key: with no `OPENAI_API_KEY`, the first line fails with `Missing credentials`
+
+**Sanity check:** run the first agent from [Chapter 1](01-introduction-to-langchain.md), 1.5, changing only the model string to your provider's row. If it prints an answer, the environment is right.
+
 - Model names change often. The class used `openai:gpt-5.5`; the docs now show `openai:gpt-6.1-sol`. Use whatever your provider currently lists
 
-✅ *Verified: the sanity-check agent, the Azure `init_chat_model` call and the provider guessing (details at the end).*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) with dummy keys and no network call: the Azure model, the bare-name guessing and the key check.*
 
 **If it fails**
 
@@ -337,30 +288,10 @@ print(result["messages"][-1].content_blocks)   # [{'type': 'text', 'text': '...s
   - Wrong Python kernel in VS Code: pick the project's own `.venv` interpreter
   - Wrong provider guessed from a bare model name: add the prefix
 
-## 2.7 Open and closed source models
+## 2.7 Local, hosted and closed models
 
-- **Open source (open weights)**
-  - You get the weights: self-host and fine-tune
-  - Cost: often free, or just your hosting
-- **Closed source**
-  - Weights never provided, API only
-  - You pay the provider per use
-  - **Fine-tuning:** the mentor said a closed model can "never" be fine-tuned. *Web check, 2026-11-15:* some providers sell **hosted** fine-tuning, for example several Gemini models on Google Vertex AI. You get a private model to call, never the weights. OpenAI is winding its fine-tuning API down (closed to new users; new jobs reported to stop on 6 Jan 2027). In practice: if you must fine-tune, plan on open weights
-- Class examples: recent GPT-OSS releases (`gpt-oss`, `gpt-oss-safeguard`) are open-weight. Flagship GPT-5 line and Claude are closed and API-only
-- Running open weights locally is one provider row away: `ollama:<model>` in the table in 2.6
-
-**Free is not the same as open.** The class's two questions:
-
-- **Free or paid?** That is the price
-- **Open or closed?** That is whether you get the weights
-
-| | Open weights | Closed |
-|---|---|---|
-| **Free** | Ollama on your own machine; OpenRouter `:free` models such as NVIDIA Nemotron (the class demo) | Free tiers with limits, such as Gemini's API free tier |
-| **Paid** | Open models that someone else hosts for you (Groq, OpenRouter paid models) | GPT-5.x, Claude, Gemini paid plans |
-
-- "Free" open-weight models still cost someone money: you pay in hardware, or the host pays and limits you (OpenRouter's free tier, 3.3 in the next chapter)
-- In class the mentor said OpenRouter gives closed models for free. Check each model's page: the free list is usually open-weight models that someone else hosts. Price alone doesn't tell you whether you could download the model
+- Open vs closed and free vs paid are questions about the model, not about LangChain: [LLM, 4.6](../llm/03-inside-the-model.md) (choosing a model)
+- In LangChain the choice is one string:
 
 ```python
 from langchain.chat_models import init_chat_model
@@ -368,13 +299,17 @@ from langchain.chat_models import init_chat_model
 local  = init_chat_model("ollama:llama3.2")               # open weights, your hardware, no API key
 hosted = init_chat_model("openrouter:openrouter/free")    # free models someone else hosts, rate-limited
 closed = init_chat_model("openai:gpt-5.4-mini")          # closed, paid per token
+print(type(local).__name__, type(hosted).__name__, type(closed).__name__)
 ```
 
-**How big is "open"?** The class opened Ollama's DeepSeek-R1 page:
+```output
+ChatOllama ChatOpenRouter ChatOpenAI
+```
 
-- The full 671B model is a **404 GB** download (4-bit). You need that much disk space to download it, and roughly that much memory (RAM or GPU) to run it
-- *Added by Claude:* the smaller `deepseek-r1` tags (1.5B to 70B) are **distilled** models built on Qwen and Llama, not shrunken copies of the 671B model. They are cheaper to run, and noticeably less capable
-- Smaller models are cheaper and faster, but less smart. The mentor: "they will be behaving very badly" on hard tasks
+- Three different classes, one interface: everything later in this book works with any of them
+- Each needs its package (`langchain-ollama`, `langchain-openrouter`, `langchain-openai`). Building them makes no call, but OpenRouter and OpenAI check that their key is set (`OPENROUTER_API_KEY must be set`, `Missing credentials`)
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) with dummy keys; no model was called.*
 
 ## 2.8 FAQs
 
@@ -392,7 +327,6 @@ closed = init_chat_model("openai:gpt-5.4-mini")          # closed, paid per toke
 - **Anthropic or OpenAI? Paid or free?** Depends on use case, budget and needs
 - **Does the chat model manage chat history?** No. That is still your job
 - **LangSmith needed for the course?** No. The free tier is plenty
-- **Old code after upgrading to v1.0?** It does not break silently, but things like `AgentExecutor` raise `ImportError`. Install `langchain-classic`
 - **Is Deep Agents just LangGraph or LangChain with extra steps?** Neither. It is built on `create_agent`, one layer out, with planning, a virtual file system and sub-agents ready-made
 - **Do I need Managed Deep Agents to use Deep Agents?** No. The SDK is the same harness and you host it yourself; managed only takes the hosting off your hands
 
@@ -400,7 +334,7 @@ Asked in the teaching part of classes 07–08 (18–19 Jul):
 
 - **Is Claude's web app an AI or an agent?** An agent: a model plus memory, tools such as web search, and a system prompt you can't change (class 08)
 - **Is Deep Agents related to MCP?** No. Deep Agents is a harness for building agents; MCP is a protocol for connecting tools and data to them. *Added by Claude:* the two meet when an agent loads MCP tools ([Chapter 12](12-mcp-in-langchain.md))
-- **A model is a 404 GB download. Disk or RAM?** Both: disk to store it, and about as much RAM or GPU memory to run it (2.7)
+- **A model is a 404 GB download. Disk or RAM?** Both: disk to store it, and about as much RAM or GPU memory to run it ([LLM, 4.6](../llm/03-inside-the-model.md))
 - **What is a "base model"?** In class: any bare model before you add a harness. *Added by Claude:* in machine learning "base model" usually means a pretrained model **before** instruction tuning. Say "the bare model" in an interview to avoid the mix-up
 - **Do we need a Claude Pro subscription for this course?** No
 
@@ -409,9 +343,7 @@ Asked in the teaching part of classes 07–08 (18–19 Jul):
 1. Quick agent with lots of customisation? **`create_agent`** (or Deep Agents for batteries included)
 2. Agent misbehaved in production, what happened on that run? **LangSmith**
 3. An agent is a model calling ___ in a ___ until a task is complete. **Tools, loop**
-4. A tutorial uses `AgentExecutor`. What does that tell you? It **predates the Oct 2025 v1.0** unification into `create_agent`
-5. You want a deep agent but no servers to run. Which form? **Managed Deep Agents** (`mda deploy`)
-6. `create_agent(model="gemini-2.5-flash", ...)` fails to authenticate with an AI Studio key. Why? The bare name was guessed as **Vertex AI**. Write `google_genai:gemini-2.5-flash`
+4. `create_agent(model="gemini-2.5-flash", ...)` fails to authenticate with an AI Studio key. Why? The bare name was guessed as **Vertex AI**. Write `google_genai:gemini-2.5-flash`
 
 ## 2.10 Interview corner
 
@@ -453,43 +385,12 @@ Asked in the teaching part of classes 07–08 (18–19 Jul):
 
 </details>
 
-<details class="qa"><summary>5. Managed Deep Agents or the self-hosted Deep Agents SDK?</summary>
-
-- Same harness. Managed: LangSmith runs the server, threads, sandbox, schedules; you write a definition and `mda deploy`
-- SDK: `create_deep_agent` gives a compiled agent; you own backend, store, checkpointer and server
-- *Stronger answer:* decide on data residency, compliance and the team's ops capacity, not features. Managed is beta, so pin the CLI version and keep the agent code portable to the SDK
-
-</details>
-
-<details class="qa"><summary>9. A teammate says: "This model is free, so it's open source." What's wrong?</summary>
-
-- Price and weights are separate questions. Gemini's free tier is closed; an open model that someone else hosts can cost money
-- *Stronger answer:* ask three things before choosing: can we get the weights (self-host, fine-tune)? where does our data go (some free endpoints may train on prompts)? what are the limits (requests a day, context window)? Then pick for data control, cost at scale and capability
-
-</details>
-
 ### 🔴 Senior
 
-<details class="qa"><summary>6. Open vs closed models?</summary>
-
-- Open weights: self-host, fine-tune, you carry the hosting
-- Closed: API only, you pay per use
-- *Stronger answer:* the choice is usually about data control, cost at scale and capability
-
-</details>
-
-<details class="qa"><summary>7. When would you move from <code>create_agent</code> to a LangGraph <code>StateGraph</code>?</summary>
+<details class="qa"><summary>5. When would you move from <code>create_agent</code> to a LangGraph <code>StateGraph</code>?</summary>
 
 - When the flow needs explicit branches, loops or parallel steps you must control, or durable long-running steps
 - *Stronger answer:* keep `create_agent` for the tool loop and embed it as a node inside a `StateGraph`; you do not rewrite, you wrap
-
-</details>
-
-<details class="qa"><summary>8. LangSmith Engine proposes a fix as a PR. Would you let it ship?</summary>
-
-- Not unreviewed. It never merges on its own, and its diagnosis is only as good as the traces and repo access it has
-- Check the fix against the eval set, plus the dataset examples Engine builds from the failing traces
-- *Stronger answer:* treat it as a triage assistant. The win is turning silent failures into tracked, reproducible issues; keep humans on the merge, and cap its LSU spend
 
 </details>
 
@@ -503,24 +404,7 @@ Not in the course material. Established practice, but check current docs.
 - **Traces can contain sensitive data.** Prompts, tool arguments and outputs may include personal or confidential information. Decide what you send to a hosted tracing service, mask fields where you can, and check the retention and data-location terms
 - **Pin versions.** This ecosystem moved fast (v1.0 in late 2025). Commit `uv.lock`, and pin a major range such as `langchain>=1,<2`, so a fresh install does not break your project
 - **Keep tracing projects separate.** Use a different tracing project (or key) for experiments, staging and production so noise does not bury real runs
-- **The Gemini default is changing.** In `langchain` 1.5.0 a bare `gemini-...` name maps to Vertex AI, and the warning says the next major release switches it to `google_genai`. Code without a prefix will change behaviour on upgrade, so always write the prefix
-
-### Old code → v1, side by side (*added by Claude*)
-
-AI assistants and tutorials still produce pre-v1 code. Translate it like this:
-
-| You see (Classic) | Write instead (v1) |
-|---|---|
-| `initialize_agent(...)`, `AgentExecutor(agent, tools)` | `create_agent(model, tools, system_prompt=...)` |
-| `LLMChain(llm, prompt)` | `prompt \| model` (or call the model directly) |
-| `ConversationBufferMemory`, `memory=` | `checkpointer=InMemorySaver()` + `thread_id` |
-| `ConversationSummaryMemory` | `SummarizationMiddleware` ([Ch 7](07-middleware.md)) |
-| `output_parser=` / `PydanticOutputParser` | `with_structured_output(Model)` or `response_format=` ([Ch 4](04-structured-output.md)) |
-| `from langchain.llms import OpenAI` | `init_chat_model("openai:...")` or `from langchain_openai import ChatOpenAI` |
-| `from langgraph.prebuilt import create_react_agent` | `from langchain.agents import create_agent` |
-| callbacks for logging/limits | middleware ([Ch 7](07-middleware.md)–[10](10-shell-tools-and-custom-middleware.md)) |
-
-- If you must run old code unchanged: `pip install langchain-classic` and import from `langchain_classic`; migrate when you next touch it
+- **The Gemini default is changing.** In `langchain` 1.5.0 and 1.7.1 a bare `gemini-...` name maps to Vertex AI, and the warning says the next major release switches it to `google_genai`. Code without a prefix will change behaviour on upgrade, so always write the prefix
 
 ## Cheat sheet
 
@@ -529,9 +413,7 @@ AI assistants and tutorials still produce pre-v1 code. Translate it like this:
 | A tool-calling agent fast | LangChain `create_agent` |
 | Custom branching, durable steps | LangGraph `StateGraph` |
 | Long research or coding tasks with planning and files | Deep Agents (SDK: `create_deep_agent`) |
-| A deep agent with no servers to run | Managed Deep Agents: `mda init` → `mda dev` → `mda deploy` |
 | See and evaluate what happened | LangSmith (or an OpenTelemetry tool): `LANGSMITH_TRACING=true` |
-| Turn trace failures into issues and fix PRs | LangSmith Engine |
 | Switch provider | `uv add langchain-<provider>`, then change the `provider:model` string |
 | Azure OpenAI | `init_chat_model("azure_openai:...", azure_deployment=...)` |
 | Old `AgentExecutor` code | `langchain-classic`, then migrate |
@@ -543,12 +425,11 @@ AI assistants and tutorials still produce pre-v1 code. Translate it like this:
 - LangGraph = foundation, LangChain = harness on it, Deep Agents = on top of that, LangSmith = observability
 - Agent = model + harness: a model calling tools in a loop, and everything around that loop
 - The model sets the ceiling
-- Deep Agents comes managed (LangSmith hosts it, beta) or as the SDK (you host it); same harness
-- Trace with `LANGSMITH_TRACING=true`. Engine turns trace failures into issues and fix PRs; review them
+- Trace with `LANGSMITH_TRACING=true` ([Ch 15](15-testing-agents-and-tracing.md))
 - Outdated tutorial? Look for `AgentExecutor`
 - Any provider = one install line + one `provider:model` string. Always write the prefix
-- Sanity check = the overview agent. Restart the kernel after creating `.env`
-- Free or paid is the price; open or closed is the weights. Hosted fine-tuning of closed models exists in places, but you never get the weights
+- Sanity check = the 1.5 agent with your provider's model string. Restart the kernel after creating `.env`
+- Local, hosted or closed model: one `provider:model` string, same interface
 
 ## Practice
 
@@ -556,19 +437,20 @@ AI assistants and tutorials still produce pre-v1 code. Translate it like this:
 2. Run the sanity check with a second provider from the table in 2.6, changing only the install and the model string
 3. Turn on `LANGSMITH_TRACING=true` and read one trace from start to finish
 4. Learn the timeline well enough to spot an outdated tutorial
-5. Answer the six self-check questions without looking back
+5. Answer the four self-check questions without looking back
 
 ## How this chapter was checked
 
+- **Reorganised 2026-12-21** (one home per topic): the 2.1 bullets folded into the table; Managed Deep Agents vs SDK (with interview Q5) moved to the [Deep Agents book](../deep-agents/README.md); the component map cut to RAG pointers; the LangSmith env block, plans and LangSmith Engine (with interview Q8) moved to [Chapter 15](15-testing-agents-and-tracing.md), 15.5; 2.3 renamed "Harness engineering", its definition left to Ch 1.2; the Classic → v1 table moved from 2.11 into 2.5; the 2.6 project set-up and sanity-check agent replaced by pointers to Ch 1.4 and 1.5 (the RAG installs went); open vs closed, free vs open and the DeepSeek sizes (with interview Q6 and Q9) moved to [LLM, 4.6](../llm/03-inside-the-model.md); the FAQ bullet and two self-check questions that repeated other sections were removed. Interview questions are now 1 to 5
+- **Output blocks (2026-12-21):** run on `langchain` 1.5.0 and 1.7.1 (`langchain-openai` 1.8.11, `langchain-anthropic` 1.9.2, `langchain-ollama`, `langchain-openrouter`), identical output, with dummy keys and no network calls. Also found: building an OpenAI or OpenRouter model checks the key at once, and Azure fails with only the deployment name set. The old 2.5 import was wrong (`from langchain import AgentExecutor`); the pre-v1 path was `from langchain.agents import AgentExecutor`
 - **2026-12-21:** the class's food analogy (class 06 transcript, 12 Jul), the docs' rule of thumb and the production box moved here from Chapter 1, 1.3, unchanged
 - Imports and the `create_agent` signature checked on `langchain` 1.4.7; re-checked on `langchain` 1.5.0 (`langgraph` 1.2.22, `langchain-core` 1.8.0) in this update
-- **Sanity check:** ran the overview agent with a scripted fake chat model in place of `openai:gpt-6.1-sol` (no key, no network); it called `get_weather` and `content_blocks` returned a text block
 - **Provider table:** confirmed every prefix (`openai`, `anthropic`, `google_genai`, `bedrock_converse`, `openrouter`, `fireworks`, `baseten`, `ollama`, `huggingface`, `azure_openai`) is in `langchain` 1.5.0's provider list, and that the `langchain[...]` extras install the matching `langchain-<provider>` packages
 - **Provider guessing:** ran the guessing function: `claude-sonnet-4-6` → `anthropic`; `gemini-2.5-flash` → `google_vertexai` with a `DeprecationWarning`
 - **Azure snippet:** checked that `azure_openai` is a supported prefix and that `init_chat_model` passes extra keyword arguments such as `azure_deployment` on to the provider class; not run (needs `langchain-openai` and an Azure deployment)
-- **Not run:** any live model call, the `mda` CLI, LangSmith Engine. These come from the LangChain docs and pricing page (Sources)
+- **Not run:** any live model call
 - Dates and the class model name are class figures; the timeline's 2023–2025 items come from the docs' philosophy page
-- **Class transcripts (18–19 Jul, teaching part), added 2026-11-15:** the fine-tuning claim, free vs open, the DeepSeek-R1 size and the new FAQ answers. *Ran on `langchain` 1.5.0:* the three `init_chat_model` lines in 2.7 built `ChatOllama`, `ChatOpenRouter` and `ChatOpenAI` (with `langchain-ollama` and `langchain-openrouter` installed; no calls made). *Web-checked:* the Deep Agents launch reports (17–18 Mar 2026), hosted fine-tuning on Vertex AI and OpenAI's wind-down, the 404 GB DeepSeek-R1 download and its distilled smaller tags
+- **Class transcripts (18–19 Jul, teaching part), added 2026-11-15:** the fine-tuning claim, free vs open and the DeepSeek-R1 size (now in LLM 4.6) and the new FAQ answers. *Ran on `langchain` 1.5.0:* the three `init_chat_model` lines in 2.7 built `ChatOllama`, `ChatOpenRouter` and `ChatOpenAI` (with `langchain-ollama` and `langchain-openrouter` installed; no calls made). *Web-checked:* the Deep Agents launch reports (17–18 Mar 2026), hosted fine-tuning on Vertex AI and OpenAI's wind-down, the 404 GB DeepSeek-R1 download and its distilled smaller tags
 - The 2026 review added the diagrams, 🏭 In production boxes, graded interview layout, extra senior and design questions and the cheat sheet. These are Added by Claude: standard engineering practice
 - **Cheat sheet:** it is a table, so there was nothing to run
 
@@ -579,11 +461,8 @@ AI assistants and tutorials still produce pre-v1 code. Translate it like this:
 - Live-Class-2026, `classes_transcription_summary/07 - 18 Jul - LangChain Family & Harness Engineering.md`
 - Live-Class-2026, notebooks `01_landscape_student_notes.ipynb`, `Revision_Parts_1-4.ipynb` and the `langchain-course` folder (`Common FAQs`, `commands.txt`, `setup_check.ipynb`) in `Weekend 04 - 18-19 Jul/07-08 - .../`
 - LangChain docs: [LangChain overview](https://docs.langchain.com/oss/python/langchain/overview) (read 2026-11-15), `philosophy.mdx`, `component-architecture.mdx`
-- [Managed Deep Agents overview](https://docs.langchain.com/langsmith/managed-deep-agents-overview) and [quickstart](https://docs.langchain.com/langsmith/python/managed-deep-agents-quickstart); [Managed Deep Agents is now in public beta (LangChain blog)](https://langchain.com/blog/managed-deep-agents-is-now-in-public-beta)
-- [LangSmith Engine](https://docs.langchain.com/langsmith/engine) and the [LangSmith pricing FAQ](https://docs.langchain.com/langsmith/pricing-faq)
-- [LangSmith pricing](https://www.langchain.com/langsmith-pricing) (plans and trace limits, November 2026)
 - Class recording transcripts, 18 Jul 2026 (Class 07) and 19 Jul 2026 (Class 08), uploaded by you; teaching part only
-- Web checks, 2026-11-15: [Deep Agents launch report (Mar 2026)](https://ascii.co.uk/news/article/news-20260317-3e7156d1/langchain-releases-deep-agents-open-source-llm-agent-framewo); [Gemini supervised tuning on Vertex AI](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini-supervised-tuning); [OpenAI is winding down fine-tuning (Developers Digest, Oct 2026)](https://www.developersdigest.tech/blog/openai-fine-tuning-shutdown-alternatives); [DeepSeek-R1 on Ollama, sizes (Morph)](https://www.morphllm.com/ollama-deepseek-r1), [the smaller tags are distilled models (Open WebUI)](https://docs.openwebui.com/tutorials/integrations/deepseekr1-dynamic)
-- Section 2.11 and the 🏭 boxes are added by Claude and are not from these sources. So are the free-vs-open table, the distilled-model note, the "base model" note and interview question 9
+- Web check, 2026-11-15: [Deep Agents launch report (Mar 2026)](https://ascii.co.uk/news/article/news-20260317-3e7156d1/langchain-releases-deep-agents-open-source-llm-agent-framewo)
+- Section 2.11, the Classic → v1 table and the 🏭 boxes are added by Claude and are not from these sources. So is the "base model" note
 
 Previous: [Chapter 1](01-introduction-to-langchain.md) · Next: [Chapter 3, Models, messages and parameters](03-models-messages-and-parameters.md)

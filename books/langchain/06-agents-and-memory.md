@@ -225,12 +225,41 @@ def get_real_weather(city: str) -> str:
 from langgraph.checkpoint.memory import InMemorySaver
 
 checkpointer = InMemorySaver()
-agent_with_memory = create_agent(model=model, tools=[...], checkpointer=checkpointer)
+agent_with_memory = create_agent(model=model, tools=[get_saved_trips], checkpointer=checkpointer)
 
 config = {"configurable": {"thread_id": "mayank-session-1"}}
 agent_with_memory.invoke({"messages": [("user", "My name is Mayank")]}, config=config)
-agent_with_memory.invoke({"messages": [("user", "Who am I?")]}, config=config)
+reply = agent_with_memory.invoke({"messages": [("user", "Who am I?")]}, config=config)
+for m in reply["messages"]:
+    print(f"{type(m).__name__:13} {m.content!r}")
 ```
+
+```output
+HumanMessage  'My name is Mayank'
+AIMessage     'Nice to meet you, Mayank!'
+HumanMessage  'Who am I?'
+AIMessage     'You are Mayank.'
+```
+
+- The second call sent only "Who am I?", yet the result holds **all four messages**: the checkpointer loaded the first turn from thread `mayank-session-1`
+
+The same agent with a new `thread_id`:
+
+```python
+other = agent_with_memory.invoke({"messages": [("user", "Hello")]},
+                                 config={"configurable": {"thread_id": "mayank-session-2"}})
+print("messages in session 1:", len(reply["messages"]))
+print("messages in session 2:", len(other["messages"]))
+```
+
+```output
+messages in session 1: 4
+messages in session 2: 2
+```
+
+- Same `thread_id` → remembers. New `thread_id` → fresh start: session 2 holds only its own question and answer
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) against a local stand-in for the OpenAI API, with `get_saved_trips` from 6.3. The model's replies are scripted; the message lists are what the checkpointer really stored. This demo was Chapter 1's 1.6 until 2026-12-21.*
 
 - This is the official pattern from the docs. Nothing custom
 - **`thread_id`** is just a unique id so the checkpointer can find the right chat
@@ -1288,6 +1317,7 @@ requests.get(url, params=params, timeout=(3, 10)); r.raise_for_status()  # every
 
 ## How this chapter was checked
 
+- **2026-12-21:** 6.4's memory demo now shows its output (moved from Chapter 1, 1.6, where the same demo was taught): run on `langchain` 1.5.0 and 1.7.1 with identical output, against a local stand-in for the OpenAI API with scripted replies. `tools=[...]` became `tools=[get_saved_trips]` so the code runs
 - Run offline with a stand-in model on `langchain` 1.4.7: the full agent assembly (tools, middleware, checkpointer, store, context schema, name), per-run context reaching tools and middleware, `InMemoryStore` put, get and search with a tuple namespace, `get_state`, and the SQLite save and get tools
 - **Not run against a live model or real APIs:** Open-Meteo, Tavily, a Postgres saver, headless tools. Those are class statements
 - The TripMate real-tool code is in the Weekend 05 notebook (`Langchain_Till_Agents.ipynb`, cells 84–144), which class 11 ran. Sections 6.3 and 6.6 now use it. *(This line used to say the code was not in the sources; it was, in that notebook.)* The SQLite example in 6.3 is still my own, shorter version of the class's `save_trip` and `get_saved_trips`

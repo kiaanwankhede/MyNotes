@@ -925,6 +925,43 @@ with ls.tracing_context(
 - ✅ *Verified (details in "How this chapter was checked").*
 - *Source: LangChain docs, `observability.mdx` and its two snippets.*
 
+### Plans and limits
+
+*Moved here from Chapter 2, 2.2, on 2026-12-21.*
+
+| Plan | Price | Traces included | Seats |
+|---|---|---|---|
+| Developer | Free | 5,000 base traces a month, then pay-as-you-go | 1 |
+| Plus | $39 per seat a month | 10,000 base traces a month, then pay-as-you-go | Unlimited |
+
+- Base traces are kept for **14 days**; extended traces (180 days) cost extra
+- The free tier is enough for learning. Paid tiers matter only for production traffic
+- Figures from the LangSmith pricing page, November 2026. Check before budgeting
+
+### LangSmith Engine: an agent that watches your agent
+
+- Tracing shows you what happened. **Engine** reads those traces for you and turns failures into tracked issues
+- It runs on each tracing project you connect, on a schedule:
+
+```mermaid
+flowchart LR
+    T[("Production traces<br/>+ feedback")] --> D["Detect<br/>errors · odd behaviour · silent wrong answers"]
+    D --> G["Diagnose<br/>root cause, using traces + your repo"]
+    G --> F["Propose fix<br/>a pull request to prompts or code"]
+    F --> K["Track<br/>attach new matching traces, build dataset examples"]
+    K -->|issue comes back| R[Reopen]
+```
+
+- Connecting a GitHub or GitLab repo is optional but gives better diagnoses. Engine opens PRs but **never merges** them
+- It learns from what you do (closing issues, "Incorrectly Flagged", priority changes)
+- Engine is **metered separately** from traces, in LangSmith usage units (LSUs, $1 each). The default org cap is 750 LSUs a month; at the cap, new runs pause
+- Fix validation (replaying traces against a fix) is beta and LangSmith Cloud only
+
+> [!IMPORTANT]
+> **🏭 In production**
+> - Treat Engine's PRs like a junior engineer's: review every one, and make sure its proposed dataset examples go into your eval set (15.4) so the fix stays fixed. Set the LSU cap deliberately, not by default
+> - *Added by Claude.*
+
 ## 15.6 Questions from the class
 
 - None in the class material for this chapter. It comes from the LangChain docs only
@@ -1006,6 +1043,14 @@ with ls.tracing_context(
 
 </details>
 
+<details class="qa"><summary>10. LangSmith Engine proposes a fix as a PR. Would you let it ship?</summary>
+
+- Not unreviewed. It never merges on its own, and its diagnosis is only as good as the traces and repo access it has
+- Check the fix against the eval set, plus the dataset examples Engine builds from the failing traces
+- *Stronger answer:* treat it as a triage assistant. The win is turning silent failures into tracked, reproducible issues; keep humans on the merge, and cap its LSU spend
+
+</details>
+
 > [!TIP]
 > **🧩 Design question to practise:** *"Set up quality checks for a support agent that 5 engineers change every week."* Cover unit, integration and eval layers, where each runs, the dataset, and the release gate.
 
@@ -1030,6 +1075,7 @@ ev(outputs=result["messages"], reference_outputs=reference)["score"]
 model = init_chat_model("openai:gpt-4o-mini", max_tokens=256)        # cheap integration tests
 # vcr_config: filter_headers=[("authorization", "XXXX")], match_on=[..., "body"]
 judge = create_trajectory_llm_as_judge(model="openai:gpt-5.4-mini", prompt=TRAJECTORY_ACCURACY_PROMPT)
+# LangSmith Engine: failing traces → tracked issues + fix PRs; review every PR, cap LSUs (15.5)
 with ls.tracing_context(enabled=True, tags=["v1.0"], metadata={"user_id": "u1"}):   # trace one block
     agent.invoke(inp)          # route per call: tracing_context(address=ls.agent_address(id, "production"))
 ```
@@ -1061,6 +1107,7 @@ with ls.tracing_context(enabled=True, tags=["v1.0"], metadata={"user_id": "u1"})
 
 ## How this chapter was checked
 
+- **2026-12-21:** "Plans and limits" and "LangSmith Engine" (15.5), interview question 10 and the Engine cheat-sheet line moved here from Chapter 2, 2.2, unchanged. Not run: LangSmith Engine; the plans are from the pricing page (November 2026)
 - Run offline: the fake models, the pytest marker setup, and the four trajectory modes (with `agentevals` installed from the package registry)
 - **Not run:** a real LangSmith account (tracing was checked against a local stand-in server), LangSmith eval logging, a real LLM judge, any real model
 - Everything else comes from the LangChain docs pages named in each section
@@ -1092,6 +1139,8 @@ with ls.tracing_context(enabled=True, tags=["v1.0"], metadata={"user_id": "u1"})
 
 ## Sources and further reading
 
+- [LangSmith Engine](https://docs.langchain.com/langsmith/engine) and the [LangSmith pricing FAQ](https://docs.langchain.com/langsmith/pricing-faq)
+- [LangSmith pricing](https://www.langchain.com/langsmith-pricing) (plans and trace limits, November 2026)
 - LangChain docs, `src/oss/langchain/test/` (`index`, `unit-testing`, `integration-testing`, `evals`) and `observability.mdx` (github.com/langchain-ai/docs, MIT, commit 433a92c)
 - LangChain docs: [Test](https://docs.langchain.com/oss/python/langchain/test/index), [Unit testing](https://docs.langchain.com/oss/python/langchain/test/unit-testing), [Integration testing](https://docs.langchain.com/oss/python/langchain/test/integration-testing) and [Evals](https://docs.langchain.com/oss/python/langchain/test/evals), re-read in full 2026-11-15 from their source (`langchain-ai/docs` commit `04d4d4a`, plus the `integration-testing-max-tokens-py` snippet; docs.langchain.com was blocked from this environment). Used for 15.1 to 15.4
 - LangChain docs: [LangSmith Observability](https://docs.langchain.com/oss/python/langchain/observability), re-read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/observability.mdx` with `snippets/oss/observability-py.mdx` and `snippets/langsmith/agent-tracing-prerequisite.mdx`). Used for 15.5. `agent_address` and the precedence order come from the `langsmith` 0.14.17 SDK

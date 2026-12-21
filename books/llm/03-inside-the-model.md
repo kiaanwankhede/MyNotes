@@ -184,6 +184,39 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 - **Model tiers are different brains, priced by capability.** Web-checked: GPT-5.5 costs $5 / $30 per million tokens, GPT-5.4 mini $0.75 / $4.50. In Claude's line-up, Opus is the strongest and Haiku the fastest and cheapest. A cheap brain on a hard task fails
 - Keep the model id in config; re-run evals before switching (names and prices change every few months)
 
+### Open and closed, free and paid
+
+*Moved here from the Langchain book, Chapter 2, 2.7, on 2026-12-21 (class 07–08). The LangChain code for local, hosted and closed models stayed there.*
+
+- **Open source (open weights)**
+  - You get the weights: self-host and fine-tune
+  - Cost: often free, or just your hosting
+- **Closed source**
+  - Weights never provided, API only
+  - You pay the provider per use
+  - **Fine-tuning:** the mentor said a closed model can "never" be fine-tuned. *Web check, 2026-11-15:* some providers sell **hosted** fine-tuning, for example several Gemini models on Google Vertex AI. You get a private model to call, never the weights. OpenAI is winding its fine-tuning API down (closed to new users; new jobs reported to stop on 6 Jan 2027). In practice: if you must fine-tune, plan on open weights
+- Class examples: recent GPT-OSS releases (`gpt-oss`, `gpt-oss-safeguard`) are open-weight. Flagship GPT-5 line and Claude are closed and API-only
+- Running open weights locally is one provider row away in LangChain: `ollama:<model>` ([Langchain, 2.6 and 2.7](../langchain/02-langchain-family-and-harness-engineering.md))
+
+**Free is not the same as open.** The class's two questions:
+
+- **Free or paid?** That is the price
+- **Open or closed?** That is whether you get the weights
+
+| | Open weights | Closed |
+|---|---|---|
+| **Free** | Ollama on your own machine; OpenRouter `:free` models such as NVIDIA Nemotron (the class demo) | Free tiers with limits, such as Gemini's API free tier |
+| **Paid** | Open models that someone else hosts for you (Groq, OpenRouter paid models) | GPT-5.x, Claude, Gemini paid plans |
+
+- "Free" open-weight models still cost someone money: you pay in hardware, or the host pays and limits you (OpenRouter's free tier: [Langchain, 3.3](../langchain/03-models-messages-and-parameters.md))
+- In class the mentor said OpenRouter gives closed models for free. Check each model's page: the free list is usually open-weight models that someone else hosts. Price alone doesn't tell you whether you could download the model
+
+**How big is "open"?** The class opened Ollama's DeepSeek-R1 page:
+
+- The full 671B model is a **404 GB** download (4-bit). You need that much disk space to download it, and roughly that much memory (RAM or GPU) to run it
+- *Added by Claude:* the smaller `deepseek-r1` tags (1.5B to 70B) are **distilled** models built on Qwen and Llama, not shrunken copies of the 671B model. They are cheaper to run, and noticeably less capable
+- Smaller models are cheaper and faster, but less smart. The mentor: "they will be behaving very badly" on hard tasks
+
 ## 4.7 Questions from the class
 
 <details class="qa"><summary>"If I flip between Sonnet and Opus in the same chat, will my context window keep shifting?"</summary>
@@ -280,6 +313,16 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 
 </details>
 
+<details class="qa"><summary>7. Open vs closed models? And a teammate says "this model is free, so it's open source": what's wrong?</summary>
+
+- Open weights: self-host, fine-tune, you carry the hosting
+- Closed: API only, you pay per use
+- *Stronger answer:* the choice is usually about data control, cost at scale and capability
+- Price and weights are separate questions. Gemini's free tier is closed; an open model that someone else hosts can cost money
+- *Stronger answer:* ask three things before choosing: can we get the weights (self-host, fine-tune)? where does our data go (some free endpoints may train on prompts)? what are the limits (requests a day, context window)? Then pick for data control, cost at scale and capability
+
+</details>
+
 > [!TIP]
 > **🧩 Design question:** a bank chatbot over 400 product documents, tight budget, must be correct. Cover: RAG with citations, embedding model + vector index, small router + strong answerer, low temperature, "I don't know", groundedness evals, data residency.
 
@@ -312,6 +355,7 @@ chat_input = sum((2 * k - 1) * msg_tokens for k in range(1, turns + 1))   # hist
 
 ## How this chapter was checked
 
+- **2026-12-21:** "Open and closed, free and paid" (4.6) and interview question 7 moved here from the Langchain book, Chapter 2 (2.7 and its questions 6 and 9), unchanged. Its web checks (hosted fine-tuning, OpenAI's fine-tuning wind-down, the DeepSeek-R1 download and distilled tags) were made on 2026-11-15; sources below
 - **Code:** every Python block in this chapter run offline with Python 3.13: `call_cost` → 0.025; cosine 1.0 and 0.0; turn-by-turn input summing to 10,000; the softmax values shown
 - **Class transcripts:** the teaching part of the 4 Jul (class 03) and 5 Jul (class 04) recordings, read in full on 2026-11-15; the after-class doubt sessions were left out by your choice
 - **Web-checked (2026-11-15):** GPT-5.5's 1,050,000-token window and GPT-5.4 mini's 400K window (272K input) and $0.75 / $4.50 pricing on OpenAI's model pages; GPT-5.5 standard API pricing ($5 / $30 per million, released 23 April 2026); Claude Opus 5.5 and Sonnet 5.5 context windows (1M) and older Sonnet 4.5 (200K)
@@ -324,6 +368,7 @@ chat_input = sum((2 * k - 1) * msg_tokens for k in range(1, turns + 1))   # hist
 
 ## Sources and further reading
 
+- Moved with 4.6 "Open and closed" (2026-12-21): class 07–08 transcripts (18–19 Jul 2026); [Gemini supervised tuning on Vertex AI](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini-supervised-tuning); [OpenAI is winding down fine-tuning (Developers Digest, Oct 2026)](https://www.developersdigest.tech/blog/openai-fine-tuning-shutdown-alternatives); [DeepSeek-R1 on Ollama, sizes (Morph)](https://www.morphllm.com/ollama-deepseek-r1), [the smaller tags are distilled models (Open WebUI)](https://docs.openwebui.com/tutorials/integrations/deepseekr1-dynamic). Added by Claude: the free-vs-open table, the distilled-model note and interview question 7's stronger answers
 - Class recordings' transcripts, 4 Jul and 5 Jul 2026 (uploaded by you; teaching part only)
 - OpenAI model pages: [GPT-5.5](https://developers.openai.com/api/docs/models/gpt-5.5.md), [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini.md)
 - Live-Class-2026, classes 03–04 (summaries, transcripts) and the `Class-3-4.pdf` whiteboard in `Weekend 01 - 27-28 Jun/` (four figures in `images/`, re-read 2026-11-15)

@@ -1,6 +1,6 @@
 # Chapter 1: Introduction to LangChain
 
-*From a plain model to a working, remembering agent in about 20 lines.*
+*From a plain model to a working agent in about 20 lines.*
 
 ## 1.1 Why a framework
 
@@ -11,7 +11,7 @@
 |---|---|---|
 | Different providers | One SDK each, different message shapes | Change one string |
 | Tool schemas | Hand-written JSON | Built from your function |
-| Memory | Your own storage | Checkpointer + `thread_id` |
+| Memory | Your own storage | Checkpointer + `thread_id` ([Ch6](06-agents-and-memory.md)) |
 | Retries, approvals, limits | Your own code | Middleware ([Ch7](07-middleware.md)) |
 | Tracing | Print statements | LangSmith ([Ch15](15-testing-agents-and-tracing.md)) |
 
@@ -201,7 +201,7 @@ It's currently sunny in San Francisco.
 | `model` | `provider:model-name` string. Switch provider by changing the prefix | Model names change often. Check the provider's current list. The class used `openai:gpt-5.5`, the docs now show `openai:gpt-6.1-sol`, and this book uses the cheaper `gpt-5.4-mini`. `gpt-4o-mini`, used here before, is reported to leave OpenAI's API on 14 Jan 2027 |
 | `tools` | Plain Python functions. The JSON schema is built from **name, type hints and docstring** | A vague docstring = wrong tool choice |
 | `system_prompt` | Role and rules | Keep it specific and actionable |
-| `agent.invoke(...)` | Runs the whole loop, returns when the model stops asking for tools | It can loop. Set a step limit (1.8) |
+| `agent.invoke(...)` | Runs the whole loop, returns when the model stops asking for tools | It can loop. Set a step limit (1.7) |
 
 > [!WARNING]
 > **The model never sees your code.** It only sees the tool's name, parameters and docstring. A vague docstring is the top reason for wrong tool choices.
@@ -292,62 +292,13 @@ usage, 2nd call:      {'input_tokens': 177, 'output_tokens': 11, 'total_tokens':
 > **"Why is it slow?"** In class the agent took a while to answer.
 > - **The mentor's view:** LangChain adds work (ids, message objects, bookkeeping).
 > - **Measured, added by Claude:** with a fake model, a whole run with one tool round trip took about **3 ms** of LangChain time (median of 200 runs on `langchain` 1.5.0). The seconds you wait are the **two model calls**: network plus generation, and reasoning models such as `gpt-5.5` think before they answer.
-> - **So cut latency by:** making fewer model calls, picking a faster model, letting the model request tools in parallel, caching tool results ([Chapter 5](05-tools.md), 5.4) and streaming (1.8). Dropping the framework saves milliseconds, not seconds.
+> - **So cut latency by:** making fewer model calls, picking a faster model, letting the model request tools in parallel, caching tool results ([Chapter 5](05-tools.md), 5.4) and streaming (1.7). Dropping the framework saves milliseconds, not seconds.
 
 ✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) against a local stand-in for the OpenAI API, serving the class's token numbers. A real model's wording and ids will differ.*
 
-## 1.6 Memory
+- **Run it twice and it forgets you:** each `invoke` sees only the messages you pass in. Memory (a checkpointer plus a `thread_id`): [Chapter 6](06-agents-and-memory.md), 6.4
 
-- Each `invoke` sees **only the messages you pass in**
-- So "Hi, I am Mayank" in one call and "Who am I?" in the next: the agent does not know
-- Fix: a **checkpointer** (stores state) plus a **thread_id** (picks the conversation)
-
-```python
-from langgraph.checkpoint.memory import InMemorySaver
-
-agent = create_agent(
-    model="openai:gpt-5.4-mini",
-    tools=[get_weather],
-    system_prompt="You are a helpful assistant.",
-    checkpointer=InMemorySaver(),
-)
-
-config = {"configurable": {"thread_id": "chat-1"}}
-agent.invoke({"messages": [{"role": "user", "content": "Hi, I am Mayank"}]}, config)
-reply = agent.invoke({"messages": [{"role": "user", "content": "Who am I?"}]}, config)
-for m in reply["messages"]:
-    print(f"{type(m).__name__:13} {m.content!r}")
-```
-
-```output
-HumanMessage  'Hi, I am Mayank'
-AIMessage     'Nice to meet you, Mayank!'
-HumanMessage  'Who am I?'
-AIMessage     'You are Mayank.'
-```
-
-- The second call sent only "Who am I?", yet the result holds **all four messages**: the checkpointer loaded the first turn from thread `chat-1`
-
-Now the same agent with a new `thread_id`:
-
-```python
-other = agent.invoke({"messages": [{"role": "user", "content": "Hello"}]},
-                     {"configurable": {"thread_id": "chat-2"}})
-print("messages in chat-1:", len(reply["messages"]))
-print("messages in chat-2:", len(other["messages"]))
-```
-
-```output
-messages in chat-1: 4
-messages in chat-2: 2
-```
-
-- Same `thread_id` → remembers. New `thread_id` → fresh start: `chat-2` holds only its own question and answer
-- `InMemorySaver` is lost when the process ends. Durable savers, long-term memory and one thread per conversation: [Chapter 6](06-agents-and-memory.md). Keeping a long thread small: [Chapter 7](07-middleware.md)
-
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) against a local stand-in for the OpenAI API. The model's replies are scripted; the message lists are what the checkpointer really stored.*
-
-## 1.7 Trade-offs, and when not to use LangChain
+## 1.6 Trade-offs, and when not to use LangChain
 
 | You gain | You give up |
 |---|---|
@@ -418,15 +369,15 @@ Asked during the teaching part of the classes on 11 and 12 Jul. The after-class 
 | Will the tool-call id be the same if I ask the same question again? | No. The provider writes a new id every time (1.5) |
 | If the description is optional, how does the model know when to call the tool? | It guesses from the name, and may guess wrong. Write the docstring (1.5) |
 | Can we use Pydantic for the tool schema? | The mentor: yes, but then you must dump it to JSON yourself. *Added by Claude:* in LangChain, `@tool(args_schema=CityArgs)` takes a Pydantic model directly, field descriptions included ([Chapter 5](05-tools.md)) |
-| What if the model asks for a tool that doesn't exist? | The class: you get an error. *Tested in LangChain:* the harness answers with an error `ToolMessage` and the loop goes on (1.8) |
+| What if the model asks for a tool that doesn't exist? | The class: you get an error. *Tested in LangChain:* the harness answers with an error `ToolMessage` and the loop goes on (1.7) |
 | Can the model ask for several tools at once? | Yes, each with its own id. Claude searched FIFA and NBA results as two separate tool calls in the class demo |
-| Why a max-turns limit, and what is LangChain's default? | It stops runaway loops and made-up repeat calls; the mentor picked 4–5 by trying. LangChain's default is 9,999 steps, so set your own (1.8) |
+| Why a max-turns limit, and what is LangChain's default? | It stops runaway loops and made-up repeat calls; the mentor picked 4–5 by trying. LangChain's default is 9,999 steps, so set your own (1.7) |
 | Is there a TTL option on the `@tool` decorator? | No. Cache inside the tool, or in Redis ([Chapter 5](05-tools.md), 5.4) |
-| What is `config` doing in `invoke`? Is it always needed? | Only with a checkpointer: `thread_id` picks the conversation (1.6). It also carries `recursion_limit` |
+| What is `config` doing in `invoke`? Is it always needed? | Only with a checkpointer: `thread_id` picks the conversation ([Chapter 6](06-agents-and-memory.md), 6.4). It also carries `recursion_limit` |
 | How many messages can memory hold without a database? | A Python list holds as many as RAM allows, but the context window doesn't. Long threads must be trimmed or summarised ([Chapter 7](07-middleware.md)) |
 | Why learn the raw loop if the industry uses LangChain? | The mentor: companies pay for people who can control what happens inside an agent. Frameworks are quick to learn once the basics are clear |
 
-## 1.8 Added by Claude, not from the sources
+## 1.7 Added by Claude, not from the sources
 
 Not in the course material. Well-established practice, but check current docs before relying on it.
 
@@ -484,8 +435,7 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `ValueError: Checkpointer requires ... thread_id` | Agent has a checkpointer, call has no config | Pass `config={"configurable": {"thread_id": "..."}}` on **every** call |
-| Agent "forgets" between calls | No checkpointer, or a new `thread_id` each call | Add a checkpointer; reuse the same `thread_id` |
+| Agent "forgets" between calls | No checkpointer, or a new `thread_id` each call | [Chapter 6](06-agents-and-memory.md), 6.4 |
 | Model answers from memory instead of calling the tool | Vague tool name or docstring | Say *when* to use it in the docstring and in the system prompt |
 | Wrong tool chosen | Two tools with overlapping descriptions | Make descriptions mutually exclusive |
 | `GraphRecursionError` | Hit `recursion_limit` (model keeps calling tools) | Read the trace: usually a tool returns something the model can't use; fix it, don't just raise the limit |
@@ -495,12 +445,11 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 | `ToolMessage`: `Error: get_wether is not a valid tool` | The model misspelled or invented a tool name | Clear, distinct tool names; check the prompt doesn't mention a tool you removed |
 | "Prompt is too long" / context-length error | A tool returned a whole document, or the thread grew too long | Return small results from tools ([Chapter 5](05-tools.md), 5.4); trim history ([Chapter 7](07-middleware.md)) |
 
-✅ *Verified: the missing-`thread_id` message above is the exact text raised on `langchain` 1.5.0.*
 
 > [!TIP]
 > **Debugging habit:** when an agent misbehaves, print `result["messages"]` with `pretty_print()` (or open the LangSmith trace) **before** changing the prompt. The messages show whether the model asked for the wrong tool, the tool returned junk, or the model ignored a good result. Each needs a different fix.
 
-## 1.9 Interview corner
+## 1.8 Interview corner
 
 **What interviewers listen for:** you separate the **model** from the **harness**, you know the loop's stop condition, and you raise **cost, limits and security** without being asked.
 
@@ -537,14 +486,7 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 
 </details>
 
-<details class="qa"><summary>5. Why does an agent forget between runs, and how do you fix it?</summary>
-
-- Each `invoke` sees only what you pass in. Fix: checkpointer + `thread_id`
-- *Stronger answer:* the in-memory saver dies with the process, so production uses a database-backed one, with one thread per conversation
-
-</details>
-
-<details class="qa"><summary>6. What is <code>tool_call_id</code> for, and who creates it?</summary>
+<details class="qa"><summary>5. What is <code>tool_call_id</code> for, and who creates it?</summary>
 
 - The provider writes it into the model's tool request. The harness copies it into the `ToolMessage` that carries the result
 - It tells the model which result answers which request, which matters when it asks for several tools at once
@@ -552,7 +494,7 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 
 </details>
 
-<details class="qa"><summary>7. The model asks for a tool that doesn't exist. What happens in <code>create_agent</code>?</summary>
+<details class="qa"><summary>6. The model asks for a tool that doesn't exist. What happens in <code>create_agent</code>?</summary>
 
 - No crash. The harness returns an error `ToolMessage` ("… is not a valid tool, try one of [...]") and the loop continues, so the model can correct itself
 - *Stronger answer:* treat a rising rate of these errors as a signal: unclear tool names, overlapping descriptions, or a prompt that mentions a tool you removed. Track it in traces
@@ -561,14 +503,14 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 
 ### 🔴 Senior
 
-<details class="qa"><summary>8. Your agent answers correctly but costs 3x the estimate. Where do you look?</summary>
+<details class="qa"><summary>7. Your agent answers correctly but costs 3x the estimate. Where do you look?</summary>
 
 - Count model calls per task: every tool round trip is another call, and the whole history is resent each time
 - *Stronger answer:* check for repeated tool calls (loops), a growing thread, oversized tool outputs, and a too-large model; then cap steps, trim history, and route easy steps to a cheaper model ([Ch8](08-prebuilt-middleware-limits-fallback-and-pii.md), [Ch10](10-shell-tools-and-custom-middleware.md))
 
 </details>
 
-<details class="qa"><summary>9. Users say the agent is slow. Where does the time go, and what do you change?</summary>
+<details class="qa"><summary>8. Users say the agent is slow. Where does the time go, and what do you change?</summary>
 
 - Almost all of it is model calls. LangChain itself took about 3 ms per run in a test with a fake model
 - Count the model calls per answer: each tool round trip adds one, and reasoning models also think before they answer
@@ -576,7 +518,7 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 
 </details>
 
-<details class="qa"><summary>10. When would you not build an agent at all?</summary>
+<details class="qa"><summary>9. When would you not build an agent at all?</summary>
 
 - When the steps are known in advance: a workflow with fixed model calls is cheaper, faster and easier to test
 - One model call with `bind_tools` can pick the tool, and plain code runs it. No loop
@@ -584,7 +526,7 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 
 </details>
 
-<details class="qa"><summary>11. A teammate pushed an API key to GitHub. What do you do, in order?</summary>
+<details class="qa"><summary>10. A teammate pushed an API key to GitHub. What do you do, in order?</summary>
 
 - Revoke the key and issue a new one first; deleting the file or commit doesn't help, because bots scan pushes within minutes
 - Check the provider's usage for calls you didn't make, then remove the secret from history if the repo matters
@@ -598,10 +540,9 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 ## Cheat sheet
 
 ```python
-agent = create_agent(model="provider:model", tools=[fn], system_prompt="...",
-                     checkpointer=InMemorySaver())        # memory (dev only)
+agent = create_agent(model="provider:model", tools=[fn], system_prompt="...")
 agent.invoke({"messages": [{"role": "user", "content": "..."}]},
-             config={"configurable": {"thread_id": "t1"}, "recursion_limit": 25})
+             config={"recursion_limit": 25})
 # result["messages"]: Human → AI(tool call, id) → Tool(same id) → AI(answer)
 ai.usage_metadata                     # input_tokens / output_tokens, same keys for every provider
 ```
@@ -617,7 +558,6 @@ uv run python app.py           # always the project's .venv
 - You give `model`, `tools`, `system_prompt`. `invoke` runs the loop
 - Result = human → AI (tool call) → tool result (same id) → final AI. The provider writes the id, new every call
 - Tool descriptions come from name, type hints, **docstring**
-- Memory = **checkpointer + thread_id**. In-memory is lost when the process ends
 - `create_agent` defaults to 9,999 steps: set your own limit
 - Frameworks trade some visibility for a lot of plumbing. The latency and cost are in the model calls, so count them
 - Keys: `.env` in `.gitignore`, push protection is only a safety net, a leaked key is revoked first
@@ -626,10 +566,9 @@ uv run python app.py           # always the project's .venv
 
 1. New project with `uv add langchain langchain-openai langchain-anthropic`, plus `.env`, `.gitignore`, `.env.example`. Check whether `uv init`'s `.gitignore` already lists `.env`
 2. Build the weather agent. Print the messages and match each to a step of the hand-built loop
-3. Add `InMemorySaver` and `thread_id`. Show it remembers within a thread and forgets across threads
-4. Write a tool with a clear docstring, then make it vague and watch tool choice get worse
-5. Set `recursion_limit=3` and give the agent a task that needs more steps. Read the error
-6. Ask the same question twice and compare the tool-call ids
+3. Write a tool with a clear docstring, then make it vague and watch tool choice get worse
+4. Set `recursion_limit=3` and give the agent a task that needs more steps. Read the error
+5. Ask the same question twice and compare the tool-call ids
 
 ## How this chapter was checked
 
@@ -637,14 +576,14 @@ uv run python app.py           # always the project's .venv
 - **Run offline on `langchain` 1.5.0** (`langgraph` 1.2.22, `langchain-openai` 1.8.0, Python 3.13), with scripted fake chat models and a local stand-in for the OpenAI Chat Completions API (`OPENAI_BASE_URL` pointed at it). No API keys, no real model calls
 - **1.4:** a fresh `uv init` plus the three `uv add`s locked 49 packages, and `uv init`'s `.gitignore` listed `.venv` but not `.env`. A venv with `langchain` 0.3.27 raised the `create_agent` `ImportError`; `uv run` in the project printed `ok`
 - **1.5:** the printed trace (the token numbers are the class's, served by the stand-in), matching ids, `ToolMessage.name`, `finish_reason`, `usage_metadata`, `content_blocks`. Framework time: 200 runs with a fake model, median 3.3–3.7 ms
-- **1.7:** the single-call router made one model request and ran the tool from code
-- **1.8:** `agent.config` showed `recursion_limit: 9999`; a runaway fake model made 5,000 model calls before `GraphRecursionError` (13 with `recursion_limit=25`); the unknown-tool `ToolMessage` text
+- **1.6:** the single-call router made one model request and ran the tool from code
+- **1.7:** `agent.config` showed `recursion_limit: 9999`; a runaway fake model made 5,000 model calls before `GraphRecursionError` (13 with `recursion_limit=25`); the unknown-tool `ToolMessage` text
 - **Questions from the class:** the system prompt in both requests, `@tool(args_schema=...)`, and `init_chat_model("groq:...")` returning `ChatGroq` (`langchain-groq` 1.1.3)
-- **Every other code block** re-run on 1.5.0: memory per `thread_id`, streaming steps, the missing-`thread_id` error text, the cheat sheet
+- **Every other code block** re-run on 1.5.0: streaming steps, the cheat sheet
 - **Web-checked on 2026-11-15:** GitHub push protection defaults; the `gpt-4o-mini` API retirement date (14 Jan 2027) comes from third-party trackers, because OpenAI's deprecations page couldn't be reached from here
 - **Class transcripts** (11 and 12 Jul, teaching part only): the providers, `tool_call_id`, max turns, caching TTLs, the food analogy, the import error, "why is it slow", the career advice and the class questions. The pure-Python agent build and the doubt sessions were left out by your choice
 - The diagrams, tables and "In production" boxes were added in the 2026 book review; the framework landscape comes from the web sources below
-- **Reorganised 2026-12-21**, so later chapters are not previewed here: old 1.7 (the Gatsby agent and `find_lines`) and 1.8 (caching tool results) moved to [Chapter 5](05-tools.md), 5.4, with their tests, interview questions and practice items. 1.3 was cut to a pointer; its food analogy, rule of thumb and production box moved to [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1. The 1.6 boxes (covered in Ch 6 and 7) and the streaming example (Ch 3.6, 6.8) were cut to pointers. Old 1.9 to 1.11 are now 1.7 to 1.9. Interview Q5 was removed as a duplicate of Ch 2 Q1. The 1.7 single-call snippet now uses only `get_weather`, since `get_fx_rate` moved
+- **Reorganised 2026-12-21**, so later chapters are not previewed here: old 1.7 (the Gatsby agent and `find_lines`) and 1.8 (caching tool results) moved to [Chapter 5](05-tools.md), 5.4, with their tests, interview questions and practice items. Old 1.6 (Memory) moved to [Chapter 6](06-agents-and-memory.md), 6.4, which already taught the same demo; its output run went with it, and interview Q5 (a word-for-word duplicate of Ch 6 Q1) was removed. 1.3 was cut to a pointer; its food analogy, rule of thumb and production box moved to [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1. The streaming example was cut to a pointer (Ch 3.6, 6.8). Sections are now 1.1 to 1.8 (old 1.9 Trade-offs, 1.10 Added by Claude and 1.11 Interview corner became 1.6, 1.7 and 1.8). The interview question that duplicated Ch 2 Q1 was removed. The 1.6 single-call snippet now uses only `get_weather`, since `get_fx_rate` moved
 
 ## Sources and further reading
 
@@ -656,6 +595,6 @@ uv run python app.py           # always the project's .venv
 - GitHub: [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection), [push protection on by default for public repositories (2024)](https://github.blog/news-insights/product-news/keeping-secrets-out-of-public-repositories/)
 - `gpt-4o-mini` retirement: [GPT-4o and GPT-4.1 leave OpenAI's API on January 14, 2027 (DEV Community)](https://dev.to/gabrielanhaia/gpt-4o-and-gpt-41-leave-openais-api-on-january-14-2027-you-have-92-days-2n9b), [OpenAI API deprecations 2026–2027 (DEV Community)](https://dev.to/max_bob/openai-api-deprecations-2026-2027-every-shutdown-date-and-recommended-replacement-gpt-4o-2ffm). Confirm on [OpenAI's deprecations page](https://developers.openai.com/api/docs/deprecations)
 - Framework landscape: [Choosing an agent framework in late 2026 (Developers Digest)](https://www.developersdigest.tech/blog/choosing-an-agent-framework-late-2026), [Python AI agent frameworks: the 2026 comparison (Uvik)](https://uvik.net/python-ai-agent-frameworks/)
-- Section 1.8, the "In production" box and the senior interview questions are added by Claude and are not from the course sources. So are: the key-leak steps in 1.4, the measured framework time in 1.5, the workflow-or-agent rule in 1.7, and interview questions 6, 7 and 9 to 11
+- Section 1.7, the "In production" box and the senior interview questions are added by Claude and are not from the course sources. So are: the key-leak steps in 1.4, the measured framework time in 1.5, the workflow-or-agent rule in 1.6, and interview questions 5, 6 and 8 to 10
 
 Previous: [LLM, Chapter 6](../llm/02-the-agentic-loop-in-pure-python.md) · Next: [Chapter 2, LangChain family and harness engineering](02-langchain-family-and-harness-engineering.md)
