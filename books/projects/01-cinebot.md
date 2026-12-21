@@ -109,7 +109,7 @@ Run offline with a scripted stand-in model, `langchain` 1.4.7:
 | Upgrade | Why it impresses | Where it's taught |
 |---|---|---|
 | Real model + a 20-case eval set (book, sold out, VIP denied, cancel approved/rejected) | shows you **measure** agents, not just demo them | [Langchain Ch 15](../langchain/15-testing-agents-and-tracing.md) |
-| Streaming UI (Streamlit or FastAPI + SSE) with tool steps visible | users and reviewers see the agent think | [Langchain Ch 1](../langchain/01-introduction-to-langchain.md) |
+| Streaming UI (Streamlit or FastAPI + SSE) with tool steps visible | users and reviewers see the agent think | [Langchain Ch 6](../langchain/06-agents-and-memory.md), 6.8 |
 | Approval across two HTTP requests, stored in SQLite/Postgres | the real HITL pattern, survives restarts | [Langchain Ch 11](../langchain/11-runtime-and-human-in-the-loop.md) |
 | Idempotent `book_seats` with a DB unique constraint | answers the "two users, last seat" question with code | [Langchain Ch 5](../langchain/05-tools.md) |
 | Cost-per-conversation log line | proves production thinking | [Langchain Ch 10](../langchain/10-shell-tools-and-custom-middleware.md) |

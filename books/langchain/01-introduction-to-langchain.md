@@ -44,29 +44,11 @@ flowchart LR
 > [!TIP]
 > Say it this way in an interview: **"The model is stateless and can't act. Almost everything useful in an agent comes from the harness."**
 
-## 1.3 The LangChain family (short version)
+## 1.3 The LangChain family
 
-Full detail in [Chapter 2](02-langchain-family-and-harness-engineering.md). They are **layers, not rivals**.
-
-| Layer | What it is | Control | Pick it when |
-|---|---|---|---|
-| **Deep Agents** | Batteries-included harness: planning, virtual files, sub-agents | Low | Long research or coding tasks, fast start |
-| **LangChain** | `create_agent()`, a harness you configure with middleware | Medium | Most tool-calling agents. **This book starts here** |
-| **LangGraph** | Low-level graph: you define every step and branch | High | Custom flows, durable long runs |
-| **LangSmith** | Tracing and evals, not a builder | — | Always, once you go past a demo |
-
-- **Version note:** everything before LangChain v1 is now **LangChain Classic** (`langchain-classic`). Old tutorials with `AgentExecutor` or `LLMChain` are Classic. Mismatched code usually means a version difference
-- **The class's food analogy:**
-  - Deep Agents = ordering on Swiggy: ready fast, but you can't change how it is cooked
-  - LangChain = cooking at home: you choose the spice and the ingredients
-  - LangGraph = the raw vegetables: you control every step
-- **The docs' rule of thumb:** "Use deep agents when you want maximum capability with minimal setup; choose LangChain agents when you need fine-grained control." 1.7 shows the difference on one task
-
-> [!IMPORTANT]
-> **🏭 In production**
-> - Since v1.0 (October 2025), `create_agent` runs **on the LangGraph runtime**. Start with `create_agent`, and drop to a LangGraph `StateGraph` only when you need custom branching or durable multi-step control. Most production teams use both.
-> - LangChain's v1 announcement names Uber, JPMorgan, BlackRock, Cisco, LinkedIn and Klarna as production users.
-> - *Added by Claude; sources at the end of the chapter.*
+- Four layers, not rivals: **Deep Agents** (batteries included) → **LangChain** (`create_agent`, this book) → **LangGraph** (low-level graph) → **LangSmith** (tracing and evals)
+- Code with `AgentExecutor` or `LLMChain` is pre-v1 **LangChain Classic** (`langchain-classic`). Mismatched code usually means a version difference
+- The full comparison, the class's food analogy and when to pick each: [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1
 
 ## 1.4 Set up a project
 
@@ -151,7 +133,7 @@ print(result["messages"][-1].content_blocks)   # [{'type': 'text', 'text': ...}]
 | `model` | `provider:model-name` string. Switch provider by changing the prefix | Model names change often. Check the provider's current list. The class used `openai:gpt-5.5`, the docs now show `openai:gpt-6.1-sol`, and this book uses the cheaper `gpt-5.4-mini`. `gpt-4o-mini`, used here before, is reported to leave OpenAI's API on 14 Jan 2027 |
 | `tools` | Plain Python functions. The JSON schema is built from **name, type hints and docstring** | A vague docstring = wrong tool choice |
 | `system_prompt` | Role and rules | Keep it specific and actionable |
-| `agent.invoke(...)` | Runs the whole loop, returns when the model stops asking for tools | It can loop. Set a step limit (1.10) |
+| `agent.invoke(...)` | Runs the whole loop, returns when the model stops asking for tools | It can loop. Set a step limit (1.8) |
 
 > [!WARNING]
 > **The model never sees your code.** It only sees the tool's name, parameters and docstring. A vague docstring is the top reason for wrong tool choices.
@@ -222,7 +204,7 @@ ai.usage_metadata                       # {'input_tokens': 141, 'output_tokens':
 > **"Why is it slow?"** In class the agent took a while to answer.
 > - **The mentor's view:** LangChain adds work (ids, message objects, bookkeeping).
 > - **Measured, added by Claude:** with a fake model, a whole run with one tool round trip took about **3 ms** of LangChain time (median of 200 runs on `langchain` 1.5.0). The seconds you wait are the **two model calls**: network plus generation, and reasoning models such as `gpt-5.5` think before they answer.
-> - **So cut latency by:** making fewer model calls, picking a faster model, letting the model request tools in parallel, caching results (1.8) and streaming (1.10). Dropping the framework saves milliseconds, not seconds.
+> - **So cut latency by:** making fewer model calls, picking a faster model, letting the model request tools in parallel, caching tool results ([Chapter 5](05-tools.md), 5.4) and streaming (1.8). Dropping the framework saves milliseconds, not seconds.
 
 ✅ *Verified on `langchain` 1.5.0: message order, matching ids, `ToolMessage.name`, `finish_reason`, `usage_metadata`, `content_blocks` and `pretty_print` (details at the end).*
 
@@ -248,204 +230,11 @@ reply = agent.invoke({"messages": [{"role": "user", "content": "Who am I?"}]}, c
 ```
 
 - Same `thread_id` → remembers. New `thread_id` → fresh start
-
-> [!WARNING]
-> - `InMemorySaver` lives in the running process. Script ends → memory gone. Production needs a database-backed saver ([Chapter 6](06-agents-and-memory.md)).
-> - `checkpointer=checkpointer` raises `NameError` if you never created it. Create it first.
-
-> [!IMPORTANT]
-> **🏭 In production**
-> - One `thread_id` per **conversation**, never one per user for everything. Shared threads leak context between tasks.
-> - The thread grows on every turn, and so does the cost of each call. Plan for trimming or summarising ([Chapter 7](07-middleware.md)).
-> - *Added by Claude.*
+- `InMemorySaver` is lost when the process ends. Durable savers, long-term memory and one thread per conversation: [Chapter 6](06-agents-and-memory.md). Keeping a long thread small: [Chapter 7](07-middleware.md)
 
 ✅ *Verified: memory per `thread_id`.*
 
-## 1.7 Make the model check, not guess
-
-- Models sound sure even when wrong. Counting, lookups and maths should come from a **tool**, not from the model
-- Pattern: give a fetch tool, then tell the model not to guess
-- The example is the docs quickstart's research agent, which is also the class file `langchain_basics.py`. It asks three things about *The Great Gatsby* on Project Gutenberg:
-  - how many lines contain `Gatsby`
-  - the line number of the first line with `Daisy`
-  - a two-sentence synopsis
-
-The docs version:
-
-```python
-import urllib.request, urllib.error
-from langchain.tools import tool
-from langchain.chat_models import init_chat_model
-
-@tool
-def fetch_text_from_url(url: str) -> str:
-    """Fetch the text of a document from a URL."""
-    req = urllib.request.Request(url, headers={"User-Agent": "notes-demo/1.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            return resp.read().decode("utf-8", errors="replace")
-    except urllib.error.URLError as e:
-        return f"Fetch failed: {e}"
-
-SYSTEM_PROMPT = """You are a literary data assistant.
-
-## Capabilities
-- `fetch_text_from_url`: loads document text from a URL.
-
-Do not guess line counts or positions. Ground them in tool results.
-If an exact answer cannot be verified, return null and explain why."""
-
-model = init_chat_model("openai:gpt-5.4-mini", temperature=0.5, timeout=300, max_tokens=25000)
-```
-
-Three habits to copy:
-
-1. **Name each tool's purpose** in the system prompt, not only its docstring
-2. **Allow "I cannot verify this."** Otherwise the model invents a number
-3. **Return errors as text** (`"Fetch failed: ..."`) so the model can react instead of the run crashing
-
-`init_chat_model(...)` is the alternative to the model string. Use it to set `temperature`, `timeout` or `max_tokens` ([Chapter 3](03-models-messages-and-parameters.md)).
-
-> [!CAUTION]
-> This tool fetches **any** URL the model chooses. That opens two holes: **prompt injection** (the page contains fake instructions) and **SSRF** (the model is steered to internal addresses). `find_lines` below closes the second with an allow-list; more in 1.10.
-
-### What happens when you run it
-
-- **The tool returns the whole novel.** The docs warn: "This example sends the entire text of The Great Gatsby to the model and may take a minute or two to respond." The book is about 50,000 words, so tens of thousands of tokens on **every** model call that follows (*size added by Claude, approximate*)
-- **The mentor did not run it** in class: "lots of tokens … very costly"
-- **The docs' own sample output:**
-
-| Agent | Lines with `Gatsby` | First `Daisy` line | How |
-|---|---|---|---|
-| `create_agent` + `fetch_text_from_url` | `null` | `null` | It refused to guess: "LLMs cannot reliably perform exact line-counting or indexing over massive texts" |
-| `create_deep_agent`, same tool | 258 | 181 | Its harness saved the huge tool result to a file, then ran `grep` on it |
-
-- The docs also warn: "You may also get errors that the prompt is too long"
-- **The lesson:** the prompt was right to forbid guessing, but the agent had no way to count. Either give it a harness that can search files (Deep Agents, see the [Deep Agents book](../deep-agents/README.md)), or give it a tool that does the counting
-
-### The industrial fix: count in the tool, return a small answer
-
-*Added by Claude; tested offline (details at the end).*
-
-```python
-import functools, urllib.error, urllib.request
-from urllib.parse import urlparse
-from langchain.tools import tool
-
-ALLOWED_HOSTS = {"www.gutenberg.org"}            # SSRF guard: only hosts you trust
-
-@functools.lru_cache(maxsize=32)                  # one download per URL; errors are not cached
-def _download(url: str) -> str:
-    if urlparse(url).hostname not in ALLOWED_HOSTS:
-        raise ValueError(f"host not allowed: {url}")
-    req = urllib.request.Request(url, headers={"User-Agent": "notes-demo/1.0"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return resp.read(5_000_000).decode("utf-8", errors="replace")   # size cap
-
-@tool
-def find_lines(url: str, substring: str) -> dict:
-    """Count the lines of a text file that contain `substring` (case-sensitive).
-    Returns the count, the 1-based number of the first matching line and its text.
-    Use it for any question about counts or positions in a document."""
-    try:
-        lines = _download(url).splitlines()
-    except (ValueError, urllib.error.URLError) as e:
-        return {"error": str(e)}
-    hits = [n for n, line in enumerate(lines, start=1) if substring in line]
-    return {"total_lines": len(lines), "matching_lines": len(hits),
-            "first_match_line": hits[0] if hits else None,
-            "first_match_text": lines[hits[0] - 1].strip() if hits else None}
-```
-
-Then ask for a typed answer instead of free text:
-
-```python
-from pydantic import BaseModel, Field
-from langgraph.checkpoint.memory import InMemorySaver
-
-class GatsbyAnswer(BaseModel):
-    lines_with_gatsby: int | None = Field(description="From find_lines. null if not verified")
-    first_daisy_line: int | None = Field(description="From find_lines. null if not verified")
-    synopsis: str = Field(description="Two neutral sentences")
-    how_you_computed_counts: str
-
-agent = create_agent(
-    model=model,
-    tools=[find_lines],
-    system_prompt="You are a literary data assistant. Use `find_lines` for every count or "
-                  "line number. Never count by reading the text yourself.",
-    checkpointer=InMemorySaver(),
-    response_format=GatsbyAnswer,
-)
-result = agent.invoke({"messages": [{"role": "user", "content": content}]},   # the same questions
-                      config={"configurable": {"thread_id": "great-gatsby-lc"}})
-answer = result["structured_response"]    # a GatsbyAnswer object, not text to parse
-```
-
-| | Docs version: `fetch_text_from_url` | `find_lines` |
-|---|---|---|
-| What enters the context | The whole novel, on every later call | Under 200 characters of JSON |
-| Who counts | The model: unreliable, so it answers `null` | Python: exact |
-| Downloads | One per tool call | One per URL (`lru_cache`) |
-| Unsafe URLs | Fetched | Refused (`ALLOWED_HOSTS`) |
-| Final answer | Free text | A validated `GatsbyAnswer` |
-
-- `response_format` also fixes a gap in the class file. Its prompt asks for a `how_you_computed_counts` field, but nothing defines that field. With `GatsbyAnswer` the field exists and is validated
-- For an OpenAI model, `create_agent` used the provider's native structured output: every request carried a `json_schema` `response_format` ([Chapter 4](04-structured-output.md))
-- `content` in `agent.invoke` is the class's question text, the same one the docs use
-- **Design rule:** tools do the exact work (count, search, compute) and return **small, structured** results. The model plans, picks tools and writes the words
-- **What the class file got wrong**, besides the cost:
-  - `checkpointer` is used but never created, which raises a `NameError` (see 1.6)
-  - `deepagents` is imported but never used
-
-## 1.8 Caching tool results
-
-Cache time depends on **how fast the data changes**:
-
-| Data | Cache for | The class's example |
-|---|---|---|
-| Stock prices | Don't cache | "They change every second" |
-| Currency rates | Minutes | About 10 minutes |
-| Weather | Hours | Up to a day |
-| Static reference data | Days or longer | |
-
-- **TTL** (time-to-live) = how long a stored result may be reused
-- A cached wrong answer is worse than a slow right one
-- **Why it matters:** in class the same Tokyo question, asked twice, made a second tool call. Nothing was cached, and the model can't know your data is still fresh
-- `@tool` has no TTL option. Caching is your code, inside the tool
-
-```python
-import time
-from langchain.tools import tool
-
-_cache = {}
-
-def cached(key, ttl_seconds, fetch):
-    hit = _cache.get(key)
-    if hit and time.monotonic() - hit[0] < ttl_seconds:
-        return hit[1]
-    value = fetch()                              # if this raises, nothing is stored
-    _cache[key] = (time.monotonic(), value)
-    return value
-
-@tool
-def get_fx_rate(base: str, quote: str) -> str:
-    """Current exchange rate between two currency codes, e.g. base='USD', quote='INR'."""
-    key = ("fx", base.strip().upper(), quote.strip().upper())   # 'usd ' and 'USD' share one entry
-    try:
-        return cached(key, 600, lambda: call_rates_api(key[1], key[2]))   # 10 minutes
-    except Exception as e:
-        return f"Rate lookup failed: {e}"        # an error is returned, never cached
-```
-
-- **Normalise the key.** The model may write `usd`, `USD` or `USD `. Without normalising, each spelling is a separate cache miss
-- **Never cache a failure.** One API outage would otherwise be served for the next 10 minutes
-- `time.monotonic()`, not `time.time()`: a clock change can't make an old entry look fresh
-- **Several workers or servers:** a dict lives in one process. Use a shared cache such as Redis; `r.set("fx:USD:INR", value, ex=600)` expires the key by itself (the class's answer too: "we cache these things in Redis")
-
-✅ *Verified: the error was not cached, `usd ` and `USD` hit one entry, the entry expired after 600 s (fake clock), and the Redis `ex=600` call gave a TTL of 600 (`fakeredis`).*
-
-## 1.9 Trade-offs, and when not to use LangChain
+## 1.7 Trade-offs, and when not to use LangChain
 
 | You gain | You give up |
 |---|---|
@@ -464,7 +253,7 @@ def get_fx_rate(base: str, quote: str) -> str:
 ```python
 from langchain.chat_models import init_chat_model
 
-TOOLS = {t.name: t for t in [get_weather, get_fx_rate]}
+TOOLS = {t.name: t for t in [get_weather]}   # the @tool version from 1.5
 model = init_chat_model("openai:gpt-5.4-mini").bind_tools(list(TOOLS.values()))
 
 msg = model.invoke("Weather in Tokyo?")          # one model call
@@ -508,25 +297,22 @@ Asked during the teaching part of the classes on 11 and 12 Jul. The after-class 
 | Will the tool-call id be the same if I ask the same question again? | No. The provider writes a new id every time (1.5) |
 | If the description is optional, how does the model know when to call the tool? | It guesses from the name, and may guess wrong. Write the docstring (1.5) |
 | Can we use Pydantic for the tool schema? | The mentor: yes, but then you must dump it to JSON yourself. *Added by Claude:* in LangChain, `@tool(args_schema=CityArgs)` takes a Pydantic model directly, field descriptions included ([Chapter 5](05-tools.md)) |
-| What if the model asks for a tool that doesn't exist? | The class: you get an error. *Tested in LangChain:* the harness answers with an error `ToolMessage` and the loop goes on (1.10) |
+| What if the model asks for a tool that doesn't exist? | The class: you get an error. *Tested in LangChain:* the harness answers with an error `ToolMessage` and the loop goes on (1.8) |
 | Can the model ask for several tools at once? | Yes, each with its own id. Claude searched FIFA and NBA results as two separate tool calls in the class demo |
-| Why a max-turns limit, and what is LangChain's default? | It stops runaway loops and made-up repeat calls; the mentor picked 4–5 by trying. LangChain's default is 9,999 steps, so set your own (1.10) |
-| Is there a TTL option on the `@tool` decorator? | No. Cache inside the tool, or in Redis (1.8) |
+| Why a max-turns limit, and what is LangChain's default? | It stops runaway loops and made-up repeat calls; the mentor picked 4–5 by trying. LangChain's default is 9,999 steps, so set your own (1.8) |
+| Is there a TTL option on the `@tool` decorator? | No. Cache inside the tool, or in Redis ([Chapter 5](05-tools.md), 5.4) |
 | What is `config` doing in `invoke`? Is it always needed? | Only with a checkpointer: `thread_id` picks the conversation (1.6). It also carries `recursion_limit` |
 | How many messages can memory hold without a database? | A Python list holds as many as RAM allows, but the context window doesn't. Long threads must be trimmed or summarised ([Chapter 7](07-middleware.md)) |
 | Why learn the raw loop if the industry uses LangChain? | The mentor: companies pay for people who can control what happens inside an agent. Frameworks are quick to learn once the basics are clear |
 
-## 1.10 Added by Claude, not from the sources
+## 1.8 Added by Claude, not from the sources
 
 Not in the course material. Well-established practice, but check current docs before relying on it.
 
 - **Prompt injection**
-  - A fetched web page can contain text written to look like instructions
-  - Treat tool output as **data**, never as instructions
-  - Do not give an agent that reads the open web tools that can also send, delete or spend, without a human approval step ([Chapter 11](11-runtime-and-human-in-the-loop.md))
-- **SSRF (server-side request forgery)**
-  - If the model controls the URL, it can be steered to internal addresses
-  - In real systems, allow-list domains and block private IP ranges
+  - A fetched web page can contain text written to look like instructions. Treat tool output as **data**, never as instructions
+  - Do not give an agent that reads the open web tools that can also send, delete or spend, without a human approval step ([Chapter 11](11-runtime-and-human-in-the-loop.md)). A guardrail for it: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.1
+- **SSRF** (the model steered to internal URLs) and the allow-list fix: [Chapter 5](05-tools.md), 5.4
 - **Set your own step limit**
   - On `langchain` 1.5.0, `create_agent` sets `recursion_limit=9999` (LangGraph's own default is 10007)
   - One step is one node run, so a model call plus its tool run uses two steps
@@ -556,20 +342,8 @@ agent.invoke(
 
 ### Watch the agent work: streaming
 
-`invoke` waits for the whole loop. `stream` shows each step as it happens, which is what a chat UI and your debugging both need.
-
-```python
-for mode, chunk in agent.stream(
-    {"messages": [{"role": "user", "content": "Weather in Tokyo?"}]},
-    stream_mode=["updates"],          # one chunk per finished step
-):
-    for step, data in chunk.items():  # step is "model" or "tools"
-        data["messages"][-1].pretty_print()
-```
-
-- A one-tool run streams **three** steps: `model` (asks for the tool) → `tools` (runs it) → `model` (answers)
-- `stream_mode="messages"` streams the model's tokens instead, for a typing effect in the UI
-- `await agent.ainvoke(...)` / `agent.astream(...)` are the async versions for web servers (FastAPI)
+- `invoke` waits for the whole loop. `agent.stream(..., stream_mode="updates")` yields each step as it finishes: a one-tool run gives `model` → `tools` → `model`
+- Token streaming, the other stream modes and async (`astream`, `ainvoke`): [Chapter 3](03-models-messages-and-parameters.md), 3.6 and [Chapter 6](06-agents-and-memory.md), 6.8
 
 ✅ *Verified on `langchain` 1.5.0 with a scripted fake model: the `updates` stream produced `model`, `tools`, `model`.*
 
@@ -586,14 +360,14 @@ for mode, chunk in agent.stream(
 | Run crashes inside a tool | Tool raised an exception | Return an error string, or use tool-error middleware ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md)) |
 | `ImportError: cannot import name 'create_agent'` | The Python that ran the file has an old, pre-v1 LangChain | `uv run python file.py` (1.4) |
 | `ToolMessage`: `Error: get_wether is not a valid tool` | The model misspelled or invented a tool name | Clear, distinct tool names; check the prompt doesn't mention a tool you removed |
-| "Prompt is too long" / context-length error | A tool returned a whole document, or the thread grew too long | Return small results from tools (1.7); trim history ([Chapter 7](07-middleware.md)) |
+| "Prompt is too long" / context-length error | A tool returned a whole document, or the thread grew too long | Return small results from tools ([Chapter 5](05-tools.md), 5.4); trim history ([Chapter 7](07-middleware.md)) |
 
 ✅ *Verified: the missing-`thread_id` message above is the exact text raised on `langchain` 1.5.0.*
 
 > [!TIP]
 > **Debugging habit:** when an agent misbehaves, print `result["messages"]` with `pretty_print()` (or open the LangSmith trace) **before** changing the prompt. The messages show whether the model asked for the wrong tool, the tool returned junk, or the model ignored a good result. Each needs a different fix.
 
-## 1.11 Interview corner
+## 1.9 Interview corner
 
 **What interviewers listen for:** you separate the **model** from the **harness**, you know the loop's stop condition, and you raise **cost, limits and security** without being asked.
 
@@ -630,21 +404,14 @@ for mode, chunk in agent.stream(
 
 </details>
 
-<details class="qa"><summary>5. LangChain vs LangGraph vs Deep Agents vs LangSmith?</summary>
-
-- Deep Agents: batteries-included top layer · LangChain: configurable harness · LangGraph: low-level orchestration · LangSmith: observability, not a builder
-- *Stronger answer:* they are layers, not rivals. `create_agent` runs on LangGraph underneath
-
-</details>
-
-<details class="qa"><summary>6. Why does an agent forget between runs, and how do you fix it?</summary>
+<details class="qa"><summary>5. Why does an agent forget between runs, and how do you fix it?</summary>
 
 - Each `invoke` sees only what you pass in. Fix: checkpointer + `thread_id`
 - *Stronger answer:* the in-memory saver dies with the process, so production uses a database-backed one, with one thread per conversation
 
 </details>
 
-<details class="qa"><summary>9. What is <code>tool_call_id</code> for, and who creates it?</summary>
+<details class="qa"><summary>6. What is <code>tool_call_id</code> for, and who creates it?</summary>
 
 - The provider writes it into the model's tool request. The harness copies it into the `ToolMessage` that carries the result
 - It tells the model which result answers which request, which matters when it asks for several tools at once
@@ -652,7 +419,7 @@ for mode, chunk in agent.stream(
 
 </details>
 
-<details class="qa"><summary>10. The model asks for a tool that doesn't exist. What happens in <code>create_agent</code>?</summary>
+<details class="qa"><summary>7. The model asks for a tool that doesn't exist. What happens in <code>create_agent</code>?</summary>
 
 - No crash. The harness returns an error `ToolMessage` ("… is not a valid tool, try one of [...]") and the loop continues, so the model can correct itself
 - *Stronger answer:* treat a rising rate of these errors as a signal: unclear tool names, overlapping descriptions, or a prompt that mentions a tool you removed. Track it in traces
@@ -661,13 +428,6 @@ for mode, chunk in agent.stream(
 
 ### 🔴 Senior
 
-<details class="qa"><summary>7. A tool fetches any URL. What can go wrong, and how do you harden it?</summary>
-
-- Huge pages, hangs, failures → timeouts, size caps, errors returned as text
-- *Stronger answer:* prompt injection (treat output as data, no dangerous tools next to a web reader without approval) and SSRF (allow-list domains, block private IPs)
-
-</details>
-
 <details class="qa"><summary>8. Your agent answers correctly but costs 3x the estimate. Where do you look?</summary>
 
 - Count model calls per task: every tool round trip is another call, and the whole history is resent each time
@@ -675,7 +435,7 @@ for mode, chunk in agent.stream(
 
 </details>
 
-<details class="qa"><summary>11. Users say the agent is slow. Where does the time go, and what do you change?</summary>
+<details class="qa"><summary>9. Users say the agent is slow. Where does the time go, and what do you change?</summary>
 
 - Almost all of it is model calls. LangChain itself took about 3 ms per run in a test with a fake model
 - Count the model calls per answer: each tool round trip adds one, and reasoning models also think before they answer
@@ -683,15 +443,7 @@ for mode, chunk in agent.stream(
 
 </details>
 
-<details class="qa"><summary>12. The agent must give exact counts over a 300-page document. How do you design it?</summary>
-
-- Don't paste the document into the context and ask the model to count: it is slow and costly, and the answer is unreliable
-- A tool does the exact work (search, count, compute) and returns a small JSON result; `response_format` makes the final answer typed
-- *Stronger answer:* the docs' own run shows both sides. `create_agent` with a fetch-everything tool answered `null`. Deep Agents got 258 and 181 because its harness saved the big result to a file and ran `grep` on it. Either way, exact work happens in code
-
-</details>
-
-<details class="qa"><summary>13. When would you not build an agent at all?</summary>
+<details class="qa"><summary>10. When would you not build an agent at all?</summary>
 
 - When the steps are known in advance: a workflow with fixed model calls is cheaper, faster and easier to test
 - One model call with `bind_tools` can pick the tool, and plain code runs it. No loop
@@ -699,7 +451,7 @@ for mode, chunk in agent.stream(
 
 </details>
 
-<details class="qa"><summary>14. A teammate pushed an API key to GitHub. What do you do, in order?</summary>
+<details class="qa"><summary>11. A teammate pushed an API key to GitHub. What do you do, in order?</summary>
 
 - Revoke the key and issue a new one first; deleting the file or commit doesn't help, because bots scan pushes within minutes
 - Check the provider's usage for calls you didn't make, then remove the secret from history if the repo matters
@@ -719,7 +471,6 @@ agent.invoke({"messages": [{"role": "user", "content": "..."}]},
              config={"configurable": {"thread_id": "t1"}, "recursion_limit": 25})
 # result["messages"]: Human → AI(tool call, id) → Tool(same id) → AI(answer)
 ai.usage_metadata                     # input_tokens / output_tokens, same keys for every provider
-create_agent(..., response_format=MyModel)   # → result["structured_response"]
 ```
 
 ```bash
@@ -734,8 +485,6 @@ uv run python app.py           # always the project's .venv
 - Result = human → AI (tool call) → tool result (same id) → final AI. The provider writes the id, new every call
 - Tool descriptions come from name, type hints, **docstring**
 - Memory = **checkpointer + thread_id**. In-memory is lost when the process ends
-- Make the model **verify with tools** and allow "cannot verify". Better still: tools do the exact work and return small results; `response_format` types the answer
-- Cache by how fast the data changes; normalise keys; never cache errors
 - `create_agent` defaults to 9,999 steps: set your own limit
 - Frameworks trade some visibility for a lot of plumbing. The latency and cost are in the model calls, so count them
 - Keys: `.env` in `.gitignore`, push protection is only a safety net, a leaked key is revoked first
@@ -746,25 +495,22 @@ uv run python app.py           # always the project's .venv
 2. Build the weather agent. Print the messages and match each to a step of the hand-built loop
 3. Add `InMemorySaver` and `thread_id`. Show it remembers within a thread and forgets across threads
 4. Write a tool with a clear docstring, then make it vague and watch tool choice get worse
-5. Run the line-counting agent from 1.7 on a real text and check its numbers yourself with `grep -c`
-6. Set `recursion_limit=3` and give the agent a task that needs more steps. Read the error
-7. Run the docs version and the `find_lines` version of 1.7, and compare `usage_metadata["input_tokens"]` on the second model call
-8. Ask the same question twice and compare the tool-call ids. Then add the 1.8 cache so the second answer makes no API call
+5. Set `recursion_limit=3` and give the agent a task that needs more steps. Read the error
+6. Ask the same question twice and compare the tool-call ids
 
 ## How this chapter was checked
 
 - **Run offline on `langchain` 1.5.0** (`langgraph` 1.2.22, `langchain-openai` 1.8.0, Python 3.13), with scripted fake chat models and a local stand-in for the OpenAI Chat Completions API (`OPENAI_BASE_URL` pointed at it). No API keys, no real model calls
 - **1.4:** a fresh `uv init` plus the three `uv add`s locked 49 packages, and `uv init`'s `.gitignore` listed `.venv` but not `.env`. A venv with `langchain` 0.3.27 raised the `create_agent` `ImportError`; `uv run` in the project printed `ok`
 - **1.5:** the printed trace (the token numbers are the class's, served by the stand-in), matching ids, `ToolMessage.name`, `finish_reason`, `usage_metadata`, `content_blocks`. Framework time: 200 runs with a fake model, median 3.3–3.7 ms
-- **1.7:** `find_lines` against a local copy of a small text: counts matched `grep -c` and `grep -n`; a host outside `ALLOWED_HOSTS` was refused and not cached; a second question on the same URL reused the download. The `GatsbyAnswer` agent returned a `GatsbyAnswer` in `structured_response`, and every request carried a `json_schema` `response_format`. The real Gutenberg file and the docs' 258 / 181 were **not** checked: the site isn't reachable from the test machine
-- **1.8:** the `get_fx_rate` cache with a fake clock (error not cached, normalised key hit, expiry after 600 s); the Redis call with `fakeredis`
-- **1.9:** the single-call router made one model request and ran the tool from code
-- **1.10:** `agent.config` showed `recursion_limit: 9999`; a runaway fake model made 5,000 model calls before `GraphRecursionError` (13 with `recursion_limit=25`); the unknown-tool `ToolMessage` text
+- **1.7:** the single-call router made one model request and ran the tool from code
+- **1.8:** `agent.config` showed `recursion_limit: 9999`; a runaway fake model made 5,000 model calls before `GraphRecursionError` (13 with `recursion_limit=25`); the unknown-tool `ToolMessage` text
 - **Questions from the class:** the system prompt in both requests, `@tool(args_schema=...)`, and `init_chat_model("groq:...")` returning `ChatGroq` (`langchain-groq` 1.1.3)
 - **Every other code block** re-run on 1.5.0: memory per `thread_id`, streaming steps, the missing-`thread_id` error text, the cheat sheet
 - **Web-checked on 2026-11-15:** GitHub push protection defaults; the `gpt-4o-mini` API retirement date (14 Jan 2027) comes from third-party trackers, because OpenAI's deprecations page couldn't be reached from here
 - **Class transcripts** (11 and 12 Jul, teaching part only): the providers, `tool_call_id`, max turns, caching TTLs, the food analogy, the import error, "why is it slow", the career advice and the class questions. The pure-Python agent build and the doubt sessions were left out by your choice
-- The diagrams, tables and "In production" boxes were added in the 2026 book review; the framework landscape and production users come from the web sources below
+- The diagrams, tables and "In production" boxes were added in the 2026 book review; the framework landscape comes from the web sources below
+- **Reorganised 2026-12-21**, so later chapters are not previewed here: old 1.7 (the Gatsby agent and `find_lines`) and 1.8 (caching tool results) moved to [Chapter 5](05-tools.md), 5.4, with their tests, interview questions and practice items. 1.3 was cut to a pointer; its food analogy, rule of thumb and production box moved to [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1. The 1.6 boxes (covered in Ch 6 and 7) and the streaming example (Ch 3.6, 6.8) were cut to pointers. Old 1.9 to 1.11 are now 1.7 to 1.9. Interview Q5 was removed as a duplicate of Ch 2 Q1. The 1.7 single-call snippet now uses only `get_weather`, since `get_fx_rate` moved
 
 ## Sources and further reading
 
@@ -772,11 +518,10 @@ uv run python app.py           # always the project's .venv
 - Live-Class-2026, `classes_transcription_summary/06 - 12 Jul - Introduction to LangChain.md`
 - Live-Class-2026, code folder `Weekend 03 - 11-12 Jul/06 - 12 Jul - Introduction to LangChain/` (re-read in full 2026-11-15), including the `Agentic-Python.pdf` whiteboard (the push-protection screenshot in `images/`)
 - Class recording transcripts, 11 Jul 2026 (Class 05) and 12 Jul 2026 (Class 06), uploaded by you; teaching part only
-- LangChain docs, [Quickstart](https://docs.langchain.com/oss/python/langchain/quickstart): read in full from its source in the `langchain-ai/docs` GitHub repo on 2026-11-15 (the Gatsby example, its warning and its sample results)
+- LangChain docs, [Quickstart](https://docs.langchain.com/oss/python/langchain/quickstart): read in full from its source in the `langchain-ai/docs` GitHub repo on 2026-11-15 (the first agent in 1.5; its Gatsby example is now in [Chapter 5](05-tools.md), 5.4)
 - GitHub: [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection), [push protection on by default for public repositories (2024)](https://github.blog/news-insights/product-news/keeping-secrets-out-of-public-repositories/)
 - `gpt-4o-mini` retirement: [GPT-4o and GPT-4.1 leave OpenAI's API on January 14, 2027 (DEV Community)](https://dev.to/gabrielanhaia/gpt-4o-and-gpt-41-leave-openais-api-on-january-14-2027-you-have-92-days-2n9b), [OpenAI API deprecations 2026–2027 (DEV Community)](https://dev.to/max_bob/openai-api-deprecations-2026-2027-every-shutdown-date-and-recommended-replacement-gpt-4o-2ffm). Confirm on [OpenAI's deprecations page](https://developers.openai.com/api/docs/deprecations)
-- Production users and v1 runtime: [What is LangChain? A 2026 production engineer's guide (Future AGI)](https://futureagi.com/blog/what-is-langchain/), [LangChain vs LangGraph (Uvik)](https://uvik.net/blog/langchain-vs-langgraph/)
 - Framework landscape: [Choosing an agent framework in late 2026 (Developers Digest)](https://www.developersdigest.tech/blog/choosing-an-agent-framework-late-2026), [Python AI agent frameworks: the 2026 comparison (Uvik)](https://uvik.net/python-ai-agent-frameworks/)
-- Sections 1.10, the "In production" boxes and the senior interview questions are added by Claude and are not from the course sources. So are: the key-leak steps in 1.4, the measured framework time in 1.5, the `find_lines` fix in 1.7, the cache rules in 1.8, the workflow-or-agent rule in 1.9, and interview questions 9–14
+- Section 1.8, the "In production" box and the senior interview questions are added by Claude and are not from the course sources. So are: the key-leak steps in 1.4, the measured framework time in 1.5, the workflow-or-agent rule in 1.7, and interview questions 6, 7 and 9 to 11
 
 Previous: [LLM, Chapter 6](../llm/02-the-agentic-loop-in-pure-python.md) · Next: [Chapter 2, LangChain family and harness engineering](02-langchain-family-and-harness-engineering.md)

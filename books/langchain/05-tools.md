@@ -251,6 +251,191 @@ stock.invoke({"sku": "X9"})    # 'Error: SKU X9 not found. Ask the user for a va
 
 ✅ *Verified on `langchain-core` offline: the async tool returned `A-1: shipped` via `ainvoke`; `tool_call_schema` carried the docstring as description; `handle_tool_error=True` returned `SKU X9 not found`, and the function form returned the guided message shown.*
 
+### Let the tool do the exact work: the Gatsby case
+
+- Models sound sure even when wrong. Counting, lookups and maths should come from a **tool**, not from the model
+- Pattern: give a fetch tool, then tell the model not to guess
+- The example is the docs quickstart's research agent, which is also the class file `langchain_basics.py`. It asks three things about *The Great Gatsby* on Project Gutenberg:
+  - how many lines contain `Gatsby`
+  - the line number of the first line with `Daisy`
+  - a two-sentence synopsis
+
+The docs version:
+
+```python
+import urllib.request, urllib.error
+from langchain.tools import tool
+from langchain.chat_models import init_chat_model
+
+@tool
+def fetch_text_from_url(url: str) -> str:
+    """Fetch the text of a document from a URL."""
+    req = urllib.request.Request(url, headers={"User-Agent": "notes-demo/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            return resp.read().decode("utf-8", errors="replace")
+    except urllib.error.URLError as e:
+        return f"Fetch failed: {e}"
+
+SYSTEM_PROMPT = """You are a literary data assistant.
+
+## Capabilities
+- `fetch_text_from_url`: loads document text from a URL.
+
+Do not guess line counts or positions. Ground them in tool results.
+If an exact answer cannot be verified, return null and explain why."""
+
+model = init_chat_model("openai:gpt-5.4-mini", temperature=0.5, timeout=300, max_tokens=25000)
+```
+
+Three habits to copy:
+
+1. **Name each tool's purpose** in the system prompt, not only its docstring
+2. **Allow "I cannot verify this."** Otherwise the model invents a number
+3. **Return errors as text** (`"Fetch failed: ..."`) so the model can react instead of the run crashing
+
+`init_chat_model(...)` sets `temperature`, `timeout` and `max_tokens` ([Chapter 3](03-models-messages-and-parameters.md)).
+
+> [!CAUTION]
+> This tool fetches **any** URL the model chooses. That opens two holes: **prompt injection** (the page contains fake instructions) and **SSRF** (the model is steered to internal addresses). `find_lines` below closes the second with an allow-list. Prompt injection: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.1.
+
+#### What happens when you run it
+
+- **The tool returns the whole novel.** The docs warn: "This example sends the entire text of The Great Gatsby to the model and may take a minute or two to respond." The book is about 50,000 words, so tens of thousands of tokens on **every** model call that follows (*size added by Claude, approximate*)
+- **The mentor did not run it** in class: "lots of tokens … very costly"
+- **The docs' own sample output:**
+
+| Agent | Lines with `Gatsby` | First `Daisy` line | How |
+|---|---|---|---|
+| `create_agent` + `fetch_text_from_url` | `null` | `null` | It refused to guess: "LLMs cannot reliably perform exact line-counting or indexing over massive texts" |
+| `create_deep_agent`, same tool | 258 | 181 | Its harness saved the huge tool result to a file, then ran `grep` on it |
+
+- The docs also warn: "You may also get errors that the prompt is too long"
+- **The lesson:** the prompt was right to forbid guessing, but the agent had no way to count. Either give it a harness that can search files (Deep Agents, see the [Deep Agents book](../deep-agents/README.md)), or give it a tool that does the counting
+
+#### The industrial fix: count in the tool, return a small answer
+
+*Added by Claude; tested offline (details at the end).*
+
+```python
+import functools, urllib.error, urllib.request
+from urllib.parse import urlparse
+from langchain.tools import tool
+
+ALLOWED_HOSTS = {"www.gutenberg.org"}            # SSRF guard: only hosts you trust
+
+@functools.lru_cache(maxsize=32)                  # one download per URL; errors are not cached
+def _download(url: str) -> str:
+    if urlparse(url).hostname not in ALLOWED_HOSTS:
+        raise ValueError(f"host not allowed: {url}")
+    req = urllib.request.Request(url, headers={"User-Agent": "notes-demo/1.0"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return resp.read(5_000_000).decode("utf-8", errors="replace")   # size cap
+
+@tool
+def find_lines(url: str, substring: str) -> dict:
+    """Count the lines of a text file that contain `substring` (case-sensitive).
+    Returns the count, the 1-based number of the first matching line and its text.
+    Use it for any question about counts or positions in a document."""
+    try:
+        lines = _download(url).splitlines()
+    except (ValueError, urllib.error.URLError) as e:
+        return {"error": str(e)}
+    hits = [n for n, line in enumerate(lines, start=1) if substring in line]
+    return {"total_lines": len(lines), "matching_lines": len(hits),
+            "first_match_line": hits[0] if hits else None,
+            "first_match_text": lines[hits[0] - 1].strip() if hits else None}
+```
+
+Then ask for a typed answer instead of free text:
+
+```python
+from pydantic import BaseModel, Field
+from langchain.agents import create_agent
+from langgraph.checkpoint.memory import InMemorySaver
+
+class GatsbyAnswer(BaseModel):
+    lines_with_gatsby: int | None = Field(description="From find_lines. null if not verified")
+    first_daisy_line: int | None = Field(description="From find_lines. null if not verified")
+    synopsis: str = Field(description="Two neutral sentences")
+    how_you_computed_counts: str
+
+agent = create_agent(
+    model=model,
+    tools=[find_lines],
+    system_prompt="You are a literary data assistant. Use `find_lines` for every count or "
+                  "line number. Never count by reading the text yourself.",
+    checkpointer=InMemorySaver(),
+    response_format=GatsbyAnswer,
+)
+result = agent.invoke({"messages": [{"role": "user", "content": content}]},   # the same questions
+                      config={"configurable": {"thread_id": "great-gatsby-lc"}})
+answer = result["structured_response"]    # a GatsbyAnswer object, not text to parse
+```
+
+| | Docs version: `fetch_text_from_url` | `find_lines` |
+|---|---|---|
+| What enters the context | The whole novel, on every later call | Under 200 characters of JSON |
+| Who counts | The model: unreliable, so it answers `null` | Python: exact |
+| Downloads | One per tool call | One per URL (`lru_cache`) |
+| Unsafe URLs | Fetched | Refused (`ALLOWED_HOSTS`) |
+| Final answer | Free text | A validated `GatsbyAnswer` |
+
+- `response_format` also fixes a gap in the class file. Its prompt asks for a `how_you_computed_counts` field, but nothing defines that field. With `GatsbyAnswer` the field exists and is validated
+- For an OpenAI model, `create_agent` used the provider's native structured output: every request carried a `json_schema` `response_format` ([Chapter 4](04-structured-output.md))
+- `content` in `agent.invoke` is the class's question text, the same one the docs use
+- **Design rule:** tools do the exact work (count, search, compute) and return **small, structured** results. The model plans, picks tools and writes the words
+- **What the class file got wrong**, besides the cost:
+  - `checkpointer` is used but never created, which raises a `NameError`: create the saver first
+  - `deepagents` is imported but never used
+
+### Caching tool results
+
+Cache time depends on **how fast the data changes**:
+
+| Data | Cache for | The class's example |
+|---|---|---|
+| Stock prices | Don't cache | "They change every second" |
+| Currency rates | Minutes | About 10 minutes |
+| Weather | Hours | Up to a day |
+| Static reference data | Days or longer | |
+
+- **TTL** (time-to-live) = how long a stored result may be reused
+- A cached wrong answer is worse than a slow right one
+- **Why it matters:** in class the same Tokyo question, asked twice, made a second tool call. Nothing was cached, and the model can't know your data is still fresh
+- `@tool` has no TTL option. Caching is your code, inside the tool
+
+```python
+import time
+from langchain.tools import tool
+
+_cache = {}
+
+def cached(key, ttl_seconds, fetch):
+    hit = _cache.get(key)
+    if hit and time.monotonic() - hit[0] < ttl_seconds:
+        return hit[1]
+    value = fetch()                              # if this raises, nothing is stored
+    _cache[key] = (time.monotonic(), value)
+    return value
+
+@tool
+def get_fx_rate(base: str, quote: str) -> str:
+    """Current exchange rate between two currency codes, e.g. base='USD', quote='INR'."""
+    key = ("fx", base.strip().upper(), quote.strip().upper())   # 'usd ' and 'USD' share one entry
+    try:
+        return cached(key, 600, lambda: call_rates_api(key[1], key[2]))   # 10 minutes
+    except Exception as e:
+        return f"Rate lookup failed: {e}"        # an error is returned, never cached
+```
+
+- **Normalise the key.** The model may write `usd`, `USD` or `USD `. Without normalising, each spelling is a separate cache miss
+- **Never cache a failure.** One API outage would otherwise be served for the next 10 minutes
+- `time.monotonic()`, not `time.time()`: a clock change can't make an old entry look fresh
+- **Several workers or servers:** a dict lives in one process. Use a shared cache such as Redis; `r.set("fx:USD:INR", value, ex=600)` expires the key by itself (the class's answer too: "we cache these things in Redis")
+
+✅ *Verified: the error was not cached, `usd ` and `USD` hit one entry, the entry expired after 600 s (fake clock), and the Redis `ex=600` call gave a TTL of 600 (`fakeredis`).*
+
 ## 5.5 Argument schemas: `args_schema` and `Field()`
 
 Plain type hints work but tell the model little. A Pydantic schema gives descriptions, limits and defaults.
@@ -786,6 +971,21 @@ Rows not already covered above.
 
 </details>
 
+<details class="qa"><summary>12. A tool fetches any URL. What can go wrong, and how do you harden it?</summary>
+
+- Huge pages, hangs, failures → timeouts, size caps, errors returned as text
+- *Stronger answer:* prompt injection (treat output as data, no dangerous tools next to a web reader without approval) and SSRF (allow-list domains, block private IPs)
+
+</details>
+
+<details class="qa"><summary>13. An agent must give exact counts over a 300-page document. How do you design it?</summary>
+
+- Don't paste the document into the context and ask the model to count: it is slow and costly, and the answer is unreliable
+- A tool does the exact work (search, count, compute) and returns a small JSON result; `response_format` makes the final answer typed
+- *Stronger answer:* the docs' own run shows both sides. `create_agent` with a fetch-everything tool answered `null`. Deep Agents got 258 and 181 because its harness saved the big result to a file and ran `grep` on it. Either way, exact work happens in code
+
+</details>
+
 > [!TIP]
 > **🧩 Design question to practise:** *"Give an agent safe access to a company's ticketing system."* Cover which tools exist, their argument schemas, read vs write split, approval, and what the tool returns on error.
 
@@ -842,6 +1042,7 @@ def refund_policy() -> str:
 - Every bound tool is sent on every call (50 small tools ≈ 7,000 tokens): load only what the request needs
 - Policy text goes out verbatim through `return_direct`. The company owns what its bot says (*Moffatt v. Air Canada*)
 - `InMemorySaver` is a checkpointer, `InMemoryStore` is a store. Prefer the store you have to a new system
+- Tools do the exact work (count, search, compute) and return **small** results. Cache by how fast the data changes; never cache errors
 
 ## Practice
 
@@ -857,6 +1058,9 @@ def refund_policy() -> str:
 10. Write `set_language` returning a `Command`. Remove the `ToolMessage` and read the `ValueError`
 11. Give the model one `return_direct` tool and one normal tool in the same turn, and check which message ends the run
 12. Pass `{"location": 5}` to a dict-schema tool and to a Pydantic-schema tool, and compare
+13. Run the line-counting agent from 5.4 on a real text and check its numbers yourself with `grep -c`
+14. Run the docs version and the `find_lines` version, and compare `usage_metadata["input_tokens"]` on the second model call
+15. Add the 5.4 cache to a tool, ask the same question twice, and check the second answer makes no API call
 
 ## How this chapter was checked
 
@@ -879,6 +1083,9 @@ def refund_policy() -> str:
     - Cheat sheet additions ran inside an agent: `set_tier` set `tier` to `gold` (alongside two parallel `add_tag` calls → `['a', 'b']`), and `refund_policy` ended the run on its text. All new 5.x blocks were extracted from this file and run as written (the model swapped for the fake)
   - *Steering which tool, and how many (2026-11-15):* Checked on `langchain-openai` 1.8.0 (dummy key, no call): `tool_choice="any"` was sent as `"required"`, a tool name became `{"type": "function", "function": {"name": "get_weather"}}`, and `parallel_tool_calls=False` was passed through. A scripted model streamed the arguments as `{"lo`, `cation": "B`, `oston"}`; summing the chunks gave `get_weather {'location': 'Boston'}`. `get_weather.invoke(tool_call)` returned a `ToolMessage` with the call's id. **Not run:** a real model's parallel calls
   - *Class transcripts (25–26 Jul), added 2026-11-15, `langchain` 1.5.0, `langchain-openai` 1.8.0:* 50 booking tools with a Pydantic `args_schema` were bound and sent to a local stand-in server; the request's `tools` part was 559 characters for one tool and 27,990 for fifty (token figure is a ~4 characters per token estimate). The *Moffatt v. Air Canada* facts were web-checked; the mentor's Claude token counts were not
+- **Moved from Chapter 1 on 2026-12-21** (tested then on `langchain` 1.5.0, `langgraph` 1.2.22, `langchain-openai` 1.8.0, Python 3.13, with scripted fake models and a local stand-in for the OpenAI API; no keys):
+  - *Let the tool do the exact work (moved from Ch 1):* `find_lines` against a local copy of a small text: counts matched `grep -c` and `grep -n`; a host outside `ALLOWED_HOSTS` was refused and not cached; a second question on the same URL reused the download. The `GatsbyAnswer` agent returned a `GatsbyAnswer` in `structured_response`, and every request carried a `json_schema` `response_format`. The real Gutenberg file and the docs' 258 / 181 were **not** checked: the site isn't reachable from the test machine
+  - *Caching tool results (moved from Ch 1):* the `get_fx_rate` cache with a fake clock (error not cached, normalised key hit, expiry after 600 s); the Redis call with `fakeredis`
 - The 2026 review added the diagrams, 🏭 In production boxes, graded interview layout, extra senior and design questions and the cheat sheet. These are Added by Claude: standard engineering practice. Cheat-sheet APIs were checked against the installed `langchain` 1.4.7 signatures
 - **Cheat sheet:** ran a `ToolRuntime` tool inside an agent and confirmed `runtime.context.user_id` reached the tool; `bind_tools` was constructed, not called. Ran on `langchain` 1.4.7 with a scripted fake chat model (no API keys, no network), so no real model call was made.
 
@@ -897,6 +1104,8 @@ def refund_policy() -> str:
 - LangChain docs: [Short-term memory](https://docs.langchain.com/oss/python/langchain/short-term-memory), read 2026-11-15 from its source (commit `04d4d4a`), for the `ToolRuntime[Context, State]` typing and the `greet` steering example in 5.9
 - Class recording transcripts, 25 Jul 2026 (Class 09) and 26 Jul 2026 (Class 10), uploaded by you; teaching part only: the refund-policy demo, the Air Canada case, the tool-count and Claude observations, the store mix-up and the class questions
 - *Moffatt v. Air Canada*, 2024 BCCRT 149, web-checked 2026-11-15: [American Bar Association summary](https://www.americanbar.org/groups/business_law/resources/business-law-today/2024-february/bc-tribunal-confirms-companies-remain-liable-information-provided-ai-chatbot/), [CBS News](https://www.cbsnews.com/news/aircanada-chatbot-discount-customer)
-- Added by Claude: the tool-size measurement, the `InMemorySaver`/`InMemoryStore` warning, interview question 11, and the answers marked as such in the class-questions table
+- LangChain docs, [Quickstart](https://docs.langchain.com/oss/python/langchain/quickstart), read in full 2026-11-15: the Gatsby example, its warning and its sample results (5.4, moved from Chapter 1)
+- Live-Class-2026, `Weekend 03 - 11-12 Jul/06 - 12 Jul - Introduction to LangChain/langchain_basics.py`, and the class 06 recording transcript (12 Jul 2026): the Gatsby agent, the caching TTLs and the Redis answer in 5.4, moved from Chapter 1
+- Added by Claude: the `find_lines` fix and the cache rules in 5.4 (moved from Chapter 1), interview questions 12 and 13, the tool-size measurement, the `InMemorySaver`/`InMemoryStore` warning, interview question 11, and the answers marked as such in the class-questions table
 
 Previous: [Chapter 4](04-structured-output.md) · Next: [Chapter 6, Agents and memory](06-agents-and-memory.md)

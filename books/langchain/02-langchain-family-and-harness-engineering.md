@@ -45,6 +45,18 @@ Why LangChain sits on LangGraph: to get durable execution, human-in-the-loop and
 
 **Common mix-up:** LangFuse is **not** part of the LangChain family. It only shares "Lang" in the name. It is an independent open-source observability platform.
 
+- **The class's food analogy:**
+  - Deep Agents = ordering on Swiggy: ready fast, but you can't change how it is cooked
+  - LangChain = cooking at home: you choose the spice and the ingredients
+  - LangGraph = the raw vegetables: you control every step
+- **The docs' rule of thumb:** "Use deep agents when you want maximum capability with minimal setup; choose LangChain agents when you need fine-grained control." [Chapter 5](05-tools.md), 5.4 shows the difference on one task (the Gatsby agent)
+
+> [!IMPORTANT]
+> **🏭 In production**
+> - Since v1.0 (October 2025), `create_agent` runs **on the LangGraph runtime**. Start with `create_agent`, and drop to a LangGraph `StateGraph` only when you need custom branching or durable multi-step control. Most production teams use both.
+> - LangChain's v1 announcement names Uber, JPMorgan, BlackRock, Cisco, LinkedIn and Klarna as production users.
+> - *Added by Claude; sources at the end of the chapter.*
+
 ### What `create_agent` gives you: the four core benefits
 
 | Benefit | What it means for you | Where in this book |
@@ -548,6 +560,7 @@ AI assistants and tutorials still produce pre-v1 code. Translate it like this:
 
 ## How this chapter was checked
 
+- **2026-12-21:** the class's food analogy (class 06 transcript, 12 Jul), the docs' rule of thumb and the production box moved here from Chapter 1, 1.3, unchanged
 - Imports and the `create_agent` signature checked on `langchain` 1.4.7; re-checked on `langchain` 1.5.0 (`langgraph` 1.2.22, `langchain-core` 1.8.0) in this update
 - **Sanity check:** ran the overview agent with a scripted fake chat model in place of `openai:gpt-6.1-sol` (no key, no network); it called `get_weather` and `content_blocks` returned a text block
 - **Provider table:** confirmed every prefix (`openai`, `anthropic`, `google_genai`, `bedrock_converse`, `openrouter`, `fireworks`, `baseten`, `ollama`, `huggingface`, `azure_openai`) is in `langchain` 1.5.0's provider list, and that the `langchain[...]` extras install the matching `langchain-<provider>` packages
@@ -561,6 +574,7 @@ AI assistants and tutorials still produce pre-v1 code. Translate it like this:
 
 ## Sources and further reading
 
+- Production users and v1 runtime (2.1, moved from Chapter 1): [What is LangChain? A 2026 production engineer's guide (Future AGI)](https://futureagi.com/blog/what-is-langchain/), [LangChain vs LangGraph (Uvik)](https://uvik.net/blog/langchain-vs-langgraph/)
 - Live-Class-2026, `classes_summary/07 - 18 Jul - LangChain Family & Harness Engineering.md`
 - Live-Class-2026, `classes_transcription_summary/07 - 18 Jul - LangChain Family & Harness Engineering.md`
 - Live-Class-2026, notebooks `01_landscape_student_notes.ipynb`, `Revision_Parts_1-4.ipynb` and the `langchain-course` folder (`Common FAQs`, `commands.txt`, `setup_check.ipynb`) in `Weekend 04 - 18-19 Jul/07-08 - .../`
