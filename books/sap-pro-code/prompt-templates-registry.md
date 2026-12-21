@@ -216,9 +216,7 @@ except KeyError as error:
     print("refused:", error)
 ```
 
-Output:
-
-```text
+```output
 names ok
 ["invalid placeholder name: '2nd_email'", "invalid placeholder name: 'email__body'", "invalid placeholder name: 'body-'"]
 warning: values not used by the template: flat
@@ -286,9 +284,7 @@ for label, template in (("v1", v1), ("v3", v3)):
     print(label, hardening_findings(template) or "ok")
 ```
 
-Output:
-
-```text
+```output
 v1 ['system prompt contains a placeholder (the prompt optimizer requires none)', 'no output-format rule (for example: valid JSON only)', 'no explicit negative rules (scope, personal data, no chat)', 'no instruction for missing data', "user input 'customer_email' is not inside delimiters"]
 v3 ok
 ```

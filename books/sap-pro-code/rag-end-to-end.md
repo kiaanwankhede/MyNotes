@@ -61,9 +61,7 @@ for i, c in enumerate(chunks):
 print("chunks:", len(chunks), "| sections kept as metadata:", sorted({c.metadata["section"] for c in chunks}))
 ```
 
-Output:
-
-```text
+```output
 [0] 180 chars | 1 Purchase requisitions    | Every requisition above 5,000 EUR needs approval by the...
 [1]  49 chars | 1 Purchase requisitions    | are allowed only when the catalogue has no match....
 [2] 173 chars | 2 Goods receipt            | Damaged deliveries are recorded with movement type 101 ...
@@ -195,9 +193,7 @@ print("\n\n".join(f"Q ({plant}): {q}\nA: {answer(q, plant)}" for q, plant in que
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 Q (1000): How do I post a damaged delivery?
 A: Damaged deliveries are recorded with movement type 101 and stock type blocked. [1]  <- [1] policy-1000.md#2 (score 0.41)
 
@@ -261,9 +257,7 @@ print("hybrid :", [(cid, round(s, 4)) for cid, s in rrf(vector_ranking, keyword_
 print("top hit:", chunks[rrf(vector_ranking, keyword_ranking)[0][0]])
 ```
 
-Output:
-
-```text
+```output
 vector : ['c2', 'c1', 'c4']
 keyword: ['c1', 'c4', 'c3']
 hybrid : [('c1', 0.0325), ('c4', 0.032), ('c2', 0.0164), ('c3', 0.0159)]
@@ -381,9 +375,7 @@ print("rest_client.post sent:", json.dumps(sent[-1]), "->", reply)
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 create_pipeline sent: {"type": "S3", "configuration": {"destination": "s3-policies"}} -> p-1
 rest_client.post sent: {"type": "S3", "configuration": {"destination": "s3-policies", "s3": {"includePaths": ["/policies/plant-1000"]}, "cronExpression": "0 2 * * *"}} -> {'pipeline_id': 'p-2'}
 ```
@@ -468,9 +460,7 @@ for repo in search.results[0].results:
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 grounding sent: {"type": "document_grounding_service", "config": {"filters": [{"id": "policies", "data_repository_type": "vector", "search_config": {"max_chunk_count": 5}, "data_repositories": ["repo-1"]}], "placeholders": {"input": ["question"], "output": "context"}}}
 retrieved     : Damaged deliveries are recorded with movement type 101 and stock type blocked.
 answer        : Post it with movement type 101 into blocked stock.

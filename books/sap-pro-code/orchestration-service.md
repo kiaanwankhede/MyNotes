@@ -312,9 +312,7 @@ except OrchestrationError as error:
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 Endpoint:       orch-1/v2/completion
 Modules sent:   prompt_templating, filtering, masking
 Model saw:      PO 4500012345 arrives late. Contact MASKED_EMAIL_1
@@ -435,9 +433,7 @@ print(f"run_with_rate_limit_retries: '{result.final_result.choices[0].message.co
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 run_with_retries:            OrchestrationError 429 after 1 call(s)
 run_with_rate_limit_retries: 'delivery' after 3 calls
 ```

@@ -45,9 +45,7 @@ for dims in (256, 768, 1536, 3072):
           f"(plan about twice that in memory)")
 ```
 
-Output:
-
-```text
+```output
 text                              cosine  L2 (raw)  L2 (normalised)
 broken pallets at goods receipt    0.979     0.200            0.203
 late delivery, carrier delayed     0.760     0.671            0.692
@@ -127,9 +125,7 @@ print("got:", len(result.data), "vectors of length", len(result.data[0].embeddin
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 sent: {'input': '3 texts', 'model': 'text-embedding-3-small', 'dimensions': 256, 'encoding_format': 'base64'}
 got: 3 vectors of length 256 | norm 1.0 | tokens 21
 ```
@@ -380,9 +376,7 @@ for sql, params in statements:
     print("\n" + sql, "\n   parameters:", params)
 ```
 
-Output:
-
-```text
+```output
 Without your own table: Column PLANT does not exist
 
 INSERT INTO "PO_TEXTS" ("VEC_TEXT", "VEC_META", "VEC_VECTOR", "PLANT") VALUES (?, ?, ?, ?); 

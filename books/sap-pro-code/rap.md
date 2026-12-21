@@ -470,7 +470,7 @@ ENDCLASS.
 
 Result of the run:
 
-```text
+```output
 abaplint (ABAP 7.57): abaplint: 0 issue(s) found, 22 file(s) analyzed
 ZCL_PO_RELEASE_POLICY: ltc_release_policy->clean_new_order_is_allowed
 ZCL_PO_RELEASE_POLICY: ltc_release_policy->released_order_is_refused
@@ -889,9 +889,7 @@ if __name__ == "__main__":
             print(f"after '{bad.strip()}':", "; ".join(check(f"{tmp}/rap", "ddic")) or "NOT FOUND")
 ```
 
-Output:
-
-```text
+```output
 business object as written: no problems
 after 'FIELDS ( Suplier ) WITH VALUE': EML: Suplier is not an element of entity PurchaseOrder
 after 'TO failed-purchaseordr.': EML: failed-purchaseordr names no entity of the business object

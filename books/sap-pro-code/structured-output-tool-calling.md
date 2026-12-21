@@ -83,9 +83,7 @@ print("fixed:", json.dumps({k: {a: b for a, b in v.items() if a != "title"} for 
 print("required:", fixed["required"], "| additionalProperties:", fixed["additionalProperties"])
 ```
 
-Output:
-
-```text
+```output
 {"po_number": {"type": "string"}, "item": {"type": "number"}, "plant": {"type": "string", "nullable": true}, "view": {"type": "string"}}
 required: ['po_number', 'item']
 problem: int became 'number', so 2.5 is a valid item
@@ -171,9 +169,7 @@ for case in REPLIES:                              # the stand-in picks its reply
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 parsed   -> EmailTriage(vendor='100045', category='delivery', urgent=True)
 refused  -> refusal: I can't help with that request.
 cut off  -> LengthFinishReasonError: raise max_completion_tokens or shorten the schema
@@ -320,9 +316,7 @@ print("Sent once per turn: tool", first["tools"][0]["function"]["name"], "| stri
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 Q1: What is the status of PO 4500012345?
   tool get_po_status(4500012345) -> {'po_number': '4500012345', 'status': 'partially delivered', 'open_qty': 40, 'unit': 'PC'}
   answer: POAnswer(po_number='4500012345', status='partially delivered', next_step='Remind the supplier about the open 40 PC.')
@@ -412,9 +406,7 @@ def collect_tool_calls(stream) -> list[dict]:
 print(collect_tool_calls(stream))
 ```
 
-Output:
-
-```text
+```output
 [{'id': 'call_1', 'name': 'get_po_status', 'arguments': {'po_number': '4500012345'}}]
 ```
 

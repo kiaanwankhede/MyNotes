@@ -127,9 +127,7 @@ for name, problem in cases.items():
     print(f"{name:33} -> {choose_approach(problem)}")
 ```
 
-Output:
-
-```text
+```output
 Predict late customer payments    -> SAP-RPT (relational foundation model, no training)
 Spot sensor anomalies             -> task-specific model (HANA PAL or custom model on AI Core)
 Summarise supplier emails         -> LLM call, maybe with RAG (embedded, or a Joule skill if conversational)
@@ -279,9 +277,7 @@ def report(known: set[str]) -> None:
 report({"Python", "prompt engineering", "agent frameworks", "RAG and grounding"})   # change to your own
 ```
 
-Output:
-
-```text
+```output
 demand covered: 30%  (30 of 100 skill mentions)
   BTP platform                 asked in 11 of 12 ads -> Part 8
   generative AI hub            asked in  9 of 12 ads -> Part 3

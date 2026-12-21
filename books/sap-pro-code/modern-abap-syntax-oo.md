@@ -765,9 +765,7 @@ if __name__ == "__main__":
     print(f"{len(found)} statements: {sum(s.same for s in found)} same behaviour, {sum(not s.same for s in found)} to check")
 ```
 
-Output:
-
-```text
+```output
 line  2: READ TABLE lt_items INTO ls_line WITH KEY ebelp = lv_item.
      -> ASSIGN lt_items[ ebelp = lv_item ] TO FIELD-SYMBOL(<ls_line>).
         ASSIGN sets sy-subrc (0 or 4), so IF sy-subrc = 0 stays; use <ls_line> in the block - it points into the table, so writing to it changes the table

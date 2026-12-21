@@ -457,9 +457,7 @@ except ODataError as e:
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 namespace: com.sap.gateway.srvd.zpurchaseorder_api.v0001 | bound actions: ['release']
 orders of 0000100042: 2 -> [('4500000002', 'N'), ('4500000001', 'N')]
 4500000001 items: [('PAPER-A4', 4.4)]
@@ -776,9 +774,7 @@ if __name__ == "__main__":
             print(f"after '{label}':", "; ".join(check_service(f"{tmp}/rap", f"{tmp}/service")) or "NOT FOUND")
 ```
 
-Output:
-
-```text
+```output
 service layer as written: no problems
 after 'Suppliers;': metadata extension for ZC_PurchaseOrder: Suppliers is not an element
 after 'dataAction: 'releas', label: 'Release' } ]': metadata extension for ZC_PurchaseOrder: button for action 'releas', which the service doesn't offer

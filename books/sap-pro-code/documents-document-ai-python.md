@@ -172,9 +172,7 @@ print("calls:", " | ".join(f"{m} {p}" for m, p in calls))
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 upload: HTTP 429, retrying in 1s
 job 4f6c0d2e: DONE, 1 page, language ['de'], country DE
   documentNumber  RE-2026-2210                     raw 'RE-2026-2210'                     0.97
@@ -343,9 +341,7 @@ except Exception as error:
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 schema 5b2e9c1a | field sent as: {'setupType': 'static', 'setup': {'type': 'auto', 'priority': 1}, 'defaultExtractor': {}, 'formattingType': 'string'}
 upload options: {"clientId": "default", "documentType": "custom", "schemaId": "5b2e9c1a"}
 result: {'deliveryNoteNumber': 'LS-77120', 'purchaseOrderNumber': '4500012345', 'deliveryDate': '2026-12-17', 'senderName': 'Nordwind Logistics AG'} | 1 line item
@@ -485,9 +481,7 @@ for result in (clean, messy, dup):
         print(f"  - {issue}")
 ```
 
-Output:
-
-```text
+```output
 doc-1: POST | vendor 100042 (tax ID)
 doc-2: REVIEW | vendor 100077 (name 0.93)
   - low confidence 0.77: taxAmount=228.0 (page 2)
@@ -635,9 +629,7 @@ print(f"sent: {part['type']} part, {part['file']['file_data'][:28]}... ({len(par
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 RE-2026-2210 2026-12-12 Brightline Office Supplies GmbH | gross 535.5 EUR | 2 lines | tokens 1650+120
 checks: sums ok | unreadable: none
 sent: file part, data:application/pdf;base64,... (1072 chars for a 781-byte PDF) | response_format json_schema

@@ -487,9 +487,7 @@ print(git("diff", "-U0", "HEAD~1", "HEAD", "--", "src/check/zcl_po_checker.clas.
 remove(WORK)
 ```
 
-Output:
-
-```text
+```output
 --- main
 PASS  Install the pinned ABAP tools (local: pinned versions already installed)
 PASS  abaplint (syntax, CDS, behavior definitions, abapGit XML): abaplint: 0 issue(s) found, 49 file(s) analyzed
@@ -629,9 +627,7 @@ for label, damage in MISTAKES:
         print(f"{label}:", "; ".join(check(f"{tmp}/repo")) or "NOT FOUND")
 ```
 
-Output:
-
-```text
+```output
 repository as written: no problems
 a package folder without package.devc.xml: src/data: no package.devc.xml, so abapGit can't map the folder to a package
 an object split over two folders: src/check/zcl_po_checker.clas.abap: no zcl_po_checker.clas.xml next to it; all files of an object belong in one folder; src/check/zcl_po_checker.clas.testclasses.abap: no zcl_po_checker.clas.xml next to it; all files of an object belong in one folder; src/data/zcl_po_checker.clas.xml: the main source zcl_po_checker.clas.abap is missing

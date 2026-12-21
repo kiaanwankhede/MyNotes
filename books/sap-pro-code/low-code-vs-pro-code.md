@@ -149,9 +149,7 @@ for problem in action_problems(spec):
     print("-", problem)
 ```
 
-Output:
-
-```text
+```output
 - OpenAPI 3.1 is not supported: publish the spec as 3.0.x
 - POST /attachments (no operationId): multipart body not supported (no uploads, no $batch)
 - POST /attachments (no operationId): more than one success response
@@ -213,9 +211,7 @@ except ValueError as error:
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 token received: True
 trigger HTTP status: 202
 refused: payload 70018 bytes is over the 64 KB trigger limit: send IDs, not documents
