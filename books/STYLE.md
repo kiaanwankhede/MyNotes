@@ -14,6 +14,7 @@ Every chapter in every book follows this. The reader (`index.html`) and GitHub b
 | Diagram | a ` ```mermaid ` code block (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`) | Drawn diagram |
 | Interview answer | `<details class="qa"><summary>Question</summary>` + blank line + bullets + blank line + `</details>` | Click to reveal |
 | Verified | `✅ *Verified: what was run (details at the end).*` | One short line |
+| Output | a ` ```output ` code block right under the code that produced it | Dark box labelled OUTPUT |
 
 - A bold first line inside a callout becomes its title.
 - Leave a blank line after `<summary>…</summary>` and before `</details>`, or the bullets will not render.
@@ -25,7 +26,7 @@ Every chapter in every book follows this. The reader (`index.html`) and GitHub b
 3. **After this chapter you can** bullets
 4. Numbered concept sections (`## N.1 …`):
    - bullets, with no paragraph longer than two lines
-   - a short runnable snippet per concept
+   - a short runnable snippet per concept, followed by its **output** (see Rules)
    - at least **one Mermaid diagram per chapter** (a loop, a flow, a sequence or a state machine)
    - comparison **tables** where they help (options, trade-offs, "pick X when")
    - ⚠️ pitfalls, 🔒 security and 🏭 in-production boxes where they apply
@@ -44,6 +45,13 @@ Every chapter in every book follows this. The reader (`index.html`) and GitHub b
 - Keep section numbers stable where possible. If they change, update the master's "Where covered" in the same batch.
 - **Condensed on request stays condensed.** Where Hitesh had a chapter or a run of sections turned into one table (noted in its "How this page was checked", and usually in an HTML comment above the table), a later pass that re-reads the same lecture, notebook or tutorial adds new facts as bullets in the matching row. It never expands the table back into sections, and never re-adds the screenshots that left with it. Current cases: SAP AI 4.2 (orchestration modules), 5.3 (SDK calls) and 12.4 to 12.5 (prompting in Launchpad and from Python).
 - Class-specific sections ("Questions from the class" and the like) stay where they are, polished. They are not removed.
+- **Code shows its output** (Hitesh's request, 21 Dec 2026):
+  - every snippet that runs something is followed by a ` ```output ` block with what it prints or returns, intermediate steps included (`tool_calls`, `ToolMessage`s, state, stream chunks, the exact error)
+  - output never goes inside the code block as `# → value` comments; label the prints instead (`print("finish_reason:", ...)`) so each output line maps to its code line
+  - long code is split into steps: step, output, a few bullets on what to notice, then the next step
+  - every output block comes from running the code. Where a key is needed, run it offline with a stand-in or scripted model and say so in the ✅ line ("the model's wording is scripted"); never write output by hand. Cut long output with `...` and say what was cut
+  - no output block for code that only defines something (a schema, a class, a tool), for file contents, or in the Cheat sheet
+  - the reader styles ` ```output ` blocks (index.html) and skips them for syntax colouring; on GitHub they show as plain code blocks
 - Any current-state claim (versions, companies, framework landscape) is web-checked and sourced.
 - Emojis only as block markers and level badges, not sprinkled in text.
 

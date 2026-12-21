@@ -58,6 +58,30 @@ uv add langchain langchain-openai langchain-anthropic
 uv sync
 ```
 
+```output
+Initialized project `langchain-demo`
+Using CPython 3.13.18 interpreter at: /usr/local/bin/python3.13
+Creating virtual environment at: .venv
+Resolved 50 packages in 894ms
+Prepared 48 packages in 872ms
+Installed 48 packages in 62ms
+ + annotated-types==0.8.0
+ + anthropic==2.23.0
+ ...
+ + langchain==1.7.1
+ + langchain-anthropic==1.9.2
+ + langchain-core==1.9.6
+ + langchain-openai==1.8.11
+ + langgraph==1.3.5
+ ...
+Resolved 50 packages in 2ms
+Checked 48 packages in 0.52ms
+```
+
+- `uv add` creates `.venv`, installs everything and writes `uv.lock`. `uv sync` then only checks that `.venv` matches the lock
+- **`langgraph` comes in with `langchain`**: `create_agent` runs on it
+- *Run on 21 Dec 2026. The download lines and most of the 48 package lines are cut (`...`)*
+
 Create three files:
 
 | File | Holds | Commit it? |
@@ -72,22 +96,57 @@ OPENAI_API_KEY=
 ANTHROPIC_API_KEY=
 ```
 
-- Three installs pull in many dependencies: the class saw 45; on `langchain` 1.5.0 it was 49. That is normal, and `uv.lock` pins every one of them
+- Three installs pull in many dependencies: the class saw 45; on 21 Dec 2026 it was 48, with `langchain` 1.7.1. That is normal, and `uv.lock` pins every one of them
 - `pyproject.toml` already does the job of `requirements.txt`
 - You need **your own key** for each provider. LangChain is only the harness: it needs no key of its own
 - `uv init` writes a `.gitignore` that lists `.venv` but **not `.env`**. Add `.env` yourself before the first commit
 
 ```bash
 echo ".env" >> .gitignore
-uv run python langchain_agents.py   # runs with the project's .venv; no "activate" needed
+tail -3 .gitignore
+```
+
+```output
+# Virtual environments
+.venv
+.env
+```
+
+**Run your files with `uv run`.** A two-line check file, `check.py`:
+
+```python
+from langchain.agents import create_agent
+print("ok")
+```
+
+With a Python whose LangChain is pre-v1 (0.3.27 here):
+
+```bash
+python check.py
+```
+
+```output
+Traceback (most recent call last):
+  File ".../check.py", line 1, in <module>
+    from langchain.agents import create_agent
+ImportError: cannot import name 'create_agent' from 'langchain.agents' (.../site-packages/langchain/agents/__init__.py)
+```
+
+With the project's `.venv`, which `uv run` always uses:
+
+```bash
+uv run python check.py
+```
+
+```output
+ok
 ```
 
 > [!WARNING]
-> **`ImportError: cannot import name 'create_agent' from 'langchain.agents'` means the wrong Python ran your file.**
+> **`ImportError: cannot import name 'create_agent'` means the wrong Python ran your file.**
 > - In class, a plain `python langchain_agents.py` picked up a Python that had an old, pre-v1 LangChain installed. The class's message also suggested `create_react_agent`, an older API.
 > - The mentor fixed it by activating the venv: `source .venv/bin/activate` on Mac and Linux, `.venv\Scripts\activate` on Windows.
-> - `uv run python file.py` avoids the problem: it always uses the project's `.venv`.
-> - *Tested:* with `langchain` 0.3.27 the same `ImportError` appeared (on Python 3.13 without the "Did you mean" hint). `uv run` in the project printed `ok`.
+> - `uv run python file.py` avoids the problem, with no "activate" needed.
 
 > [!CAUTION]
 > **🔒 Keys and git**
@@ -108,6 +167,8 @@ uv run python langchain_agents.py   # runs with the project's .venv; no "activat
 
 ## 1.5 Your first agent
 
+**Step 1: build the agent and ask one question**
+
 ```python
 from langchain.agents import create_agent
 
@@ -124,9 +185,16 @@ agent = create_agent(
 result = agent.invoke(
     {"messages": [{"role": "user", "content": "Weather in San Francisco?"}]}
 )
-print(result["messages"][-1].content)          # the answer as text
-print(result["messages"][-1].content_blocks)   # [{'type': 'text', 'text': ...}], the docs' choice
+print(result["messages"][-1].content)
+print(result["messages"][-1].content_blocks)
 ```
+
+```output
+It's currently sunny in San Francisco.
+[{'type': 'text', 'text': "It's currently sunny in San Francisco."}]
+```
+
+- `.content` is the answer as plain text. `.content_blocks` is the same answer as typed blocks, the docs' choice
 
 | Argument | What it does | Watch out for |
 |---|---|---|
@@ -151,12 +219,31 @@ def get_weather(city: str) -> str:
 
 ### What comes back
 
+**Step 2: look at every message the run produced**
+
 ```python
 for m in result["messages"]:
     m.pretty_print()
 ```
 
-`result["messages"]` is the full conversation:
+```output
+================================ Human Message =================================
+
+Weather in San Francisco?
+================================== Ai Message ==================================
+Tool Calls:
+  get_weather (call_Xy12)
+ Call ID: call_Xy12
+  Args:
+    city: San Francisco
+================================= Tool Message =================================
+Name: get_weather
+
+It's always sunny in San Francisco!
+================================== Ai Message ==================================
+
+It's currently sunny in San Francisco.
+```
 
 ```mermaid
 sequenceDiagram
@@ -170,35 +257,36 @@ sequenceDiagram
 ```
 
 1. **`HumanMessage`:** the question
-2. **`AIMessage`:** empty text plus a **tool call** (`get_weather`, `{"city": "San Francisco"}`, an id)
-3. **`ToolMessage`:** the function's return value, with the **same id** as step 2
+2. **`AIMessage`:** empty text plus a **tool call** (`get_weather`, `city: San Francisco`, id `call_Xy12`)
+3. **`ToolMessage`:** the function's return value, with the **same id** as step 2. LangChain also stores the tool's `name`, which helps when you read logs
 4. **`AIMessage`:** the final answer
 
 - The model was called **twice**: once to ask for the tool, once to answer. **Every tool round trip is another paid model call**
-- The matching id tells the model which result belongs to which request. It matters when several tools are requested at once
 
-The class printed the whole result. The same run, replayed through a local stand-in for the OpenAI API with the class's token numbers:
-
-```text
-HumanMessage  'Weather in San Francisco?'
-AIMessage     content=''  tool_calls=[get_weather({'city': 'San Francisco'}), id='call_Xy12']
-              finish_reason='tool_calls'  usage: input 141, output 18, total 159
-ToolMessage   "It's always sunny in San Francisco!"  tool_call_id='call_Xy12'  name='get_weather'
-AIMessage     "It's currently sunny in San Francisco."  finish_reason='stop'  usage: input 177, output 11
-```
+**Step 3: the ids, the stop reason and the tokens**
 
 ```python
 ai, tool_msg = result["messages"][1], result["messages"][2]
-ai.tool_calls[0]["id"]                  # 'call_Xy12', written by the provider
-tool_msg.tool_call_id                   # 'call_Xy12', copied by the harness
-ai.response_metadata["finish_reason"]   # 'tool_calls' here; 'stop' on the final answer
-ai.usage_metadata                       # {'input_tokens': 141, 'output_tokens': 18, 'total_tokens': 159, ...}
+print("id from the provider:", ai.tool_calls[0]["id"])
+print("id copied by harness:", tool_msg.tool_call_id)
+print("finish_reason:       ", ai.response_metadata["finish_reason"])
+print("usage, 1st call:     ", ai.usage_metadata)
+print("usage, 2nd call:     ", result["messages"][3].usage_metadata)
 ```
 
-- **Who makes the id?** The provider, inside its reply. It is new on every call: in class, asking about Tokyo a second time produced a fresh id and a second tool call. The harness only copies it into the `ToolMessage`
-- The raw OpenAI tool message carries only the id and the content. LangChain's `ToolMessage` also stores the tool's `name`, which helps when you read logs
-- **Token counts:** OpenAI calls them `prompt_tokens` and `completion_tokens`. LangChain puts them in `usage_metadata` as `input_tokens` and `output_tokens`, with the **same keys for every provider**. Use them to work out cost
-- **The second call's input grew from 141 to 177 tokens:** the whole history, now including the tool result, is sent again
+```output
+id from the provider: call_Xy12
+id copied by harness: call_Xy12
+finish_reason:        tool_calls
+usage, 1st call:      {'input_tokens': 141, 'output_tokens': 18, 'total_tokens': 159, 'input_token_details': {}, 'output_token_details': {}}
+usage, 2nd call:      {'input_tokens': 177, 'output_tokens': 11, 'total_tokens': 188, 'input_token_details': {}, 'output_token_details': {}}
+```
+
+- **The two ids match.** The provider writes the id inside its reply; the harness only copies it into the `ToolMessage`. That is how the model knows which result answers which call, which matters when it asks for several tools at once
+- The id is **new on every call**: in class, asking about Tokyo a second time produced a fresh id and a second tool call
+- **`finish_reason`** is `tool_calls` on the first reply and `stop` on the final answer
+- **Token counts:** OpenAI calls them `prompt_tokens` and `completion_tokens`. LangChain puts them in `usage_metadata` as `input_tokens` and `output_tokens`, with the **same keys for every provider**
+- **Input grew from 141 to 177 tokens:** the whole history, now including the tool result, is sent again on the second call
 
 > [!NOTE]
 > **"Why is it slow?"** In class the agent took a while to answer.
@@ -206,7 +294,7 @@ ai.usage_metadata                       # {'input_tokens': 141, 'output_tokens':
 > - **Measured, added by Claude:** with a fake model, a whole run with one tool round trip took about **3 ms** of LangChain time (median of 200 runs on `langchain` 1.5.0). The seconds you wait are the **two model calls**: network plus generation, and reasoning models such as `gpt-5.5` think before they answer.
 > - **So cut latency by:** making fewer model calls, picking a faster model, letting the model request tools in parallel, caching tool results ([Chapter 5](05-tools.md), 5.4) and streaming (1.8). Dropping the framework saves milliseconds, not seconds.
 
-✅ *Verified on `langchain` 1.5.0: message order, matching ids, `ToolMessage.name`, `finish_reason`, `usage_metadata`, `content_blocks` and `pretty_print` (details at the end).*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) against a local stand-in for the OpenAI API, serving the class's token numbers. A real model's wording and ids will differ.*
 
 ## 1.6 Memory
 
@@ -227,12 +315,37 @@ agent = create_agent(
 config = {"configurable": {"thread_id": "chat-1"}}
 agent.invoke({"messages": [{"role": "user", "content": "Hi, I am Mayank"}]}, config)
 reply = agent.invoke({"messages": [{"role": "user", "content": "Who am I?"}]}, config)
+for m in reply["messages"]:
+    print(f"{type(m).__name__:13} {m.content!r}")
 ```
 
-- Same `thread_id` → remembers. New `thread_id` → fresh start
+```output
+HumanMessage  'Hi, I am Mayank'
+AIMessage     'Nice to meet you, Mayank!'
+HumanMessage  'Who am I?'
+AIMessage     'You are Mayank.'
+```
+
+- The second call sent only "Who am I?", yet the result holds **all four messages**: the checkpointer loaded the first turn from thread `chat-1`
+
+Now the same agent with a new `thread_id`:
+
+```python
+other = agent.invoke({"messages": [{"role": "user", "content": "Hello"}]},
+                     {"configurable": {"thread_id": "chat-2"}})
+print("messages in chat-1:", len(reply["messages"]))
+print("messages in chat-2:", len(other["messages"]))
+```
+
+```output
+messages in chat-1: 4
+messages in chat-2: 2
+```
+
+- Same `thread_id` → remembers. New `thread_id` → fresh start: `chat-2` holds only its own question and answer
 - `InMemorySaver` is lost when the process ends. Durable savers, long-term memory and one thread per conversation: [Chapter 6](06-agents-and-memory.md). Keeping a long thread small: [Chapter 7](07-middleware.md)
 
-✅ *Verified: memory per `thread_id`.*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) against a local stand-in for the OpenAI API. The model's replies are scripted; the message lists are what the checkpointer really stored.*
 
 ## 1.7 Trade-offs, and when not to use LangChain
 
@@ -257,16 +370,24 @@ TOOLS = {t.name: t for t in [get_weather]}   # the @tool version from 1.5
 model = init_chat_model("openai:gpt-5.4-mini").bind_tools(list(TOOLS.values()))
 
 msg = model.invoke("Weather in Tokyo?")          # one model call
+print("tool_calls:", msg.tool_calls)
 for call in msg.tool_calls:                       # your code runs the tool. No loop, no second call
-    print(TOOLS[call["name"]].invoke(call["args"]))
+    print("result:    ", TOOLS[call["name"]].invoke(call["args"]))
 ```
+
+```output
+tool_calls: [{'name': 'get_weather', 'args': {'city': 'Tokyo'}, 'id': 'call_Tk01', 'type': 'tool_call'}]
+result:     It's always sunny in Tokyo!
+```
+
+- The model only **chose** the tool and its arguments. Your code ran it, and nobody sent the result back, so there was **one** model call and no loop
 
 - *Added by Claude:* how to choose
   - **The steps are known in advance** (classify, then look up, then format) → a **workflow**: your code calls the model at fixed points. It is cheaper, faster and easier to test
   - **The model must decide the next step** from what it just learned → an **agent loop** (`create_agent`)
   - Interview line: **"Use the least autonomy that solves the problem."**
 
-✅ *Verified: the single-call version made exactly one model request and ran the tool from code.*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) against a local stand-in for the OpenAI API: the stand-in counted exactly one model request.*
 
 > [!IMPORTANT]
 > **🏭 In production: the landscape you will be asked about**
@@ -320,11 +441,23 @@ Not in the course material. Well-established practice, but check current docs be
   - A looping agent can run, and cost money, for a long time
 
 ```python
-agent.invoke(
-    {"messages": [{"role": "user", "content": "..."}]},
-    config={"recursion_limit": 25},   # the same runaway model stopped after 13 model calls
-)
+from langgraph.errors import GraphRecursionError
+
+try:
+    agent.invoke(
+        {"messages": [{"role": "user", "content": "Weather in Tokyo?"}]},
+        config={"recursion_limit": 25},
+    )
+except GraphRecursionError as e:
+    print(f"{type(e).__name__}: {e}")
 ```
+
+```output
+GraphRecursionError: Recursion limit of 25 reached without hitting a stop condition. You can increase the limit by setting the `recursion_limit` config key.
+For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT
+```
+
+- With a model that asks for a tool every time, the run stopped after **13 model calls** instead of thousands
 
 - In production, prefer `ModelCallLimitMiddleware` and `ToolCallLimitMiddleware` ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md)). They count model and tool calls directly, and can end the run gracefully instead of raising
 - **A tool name the model invents**
@@ -338,7 +471,7 @@ agent.invoke(
   - Make write, send and charge tools **idempotent** (safe to repeat), or guard them with approval
 - **`create_agent` is the current way to build agents in LangChain v1.** Older tutorials use other helpers
 
-✅ *Verified on `langchain` 1.5.0: `agent.config` showed `recursion_limit: 9999`; the runaway counts above; the unknown-tool `ToolMessage`.*
+✅ *Verified on `langchain` 1.5.0, and the limit re-checked on 1.7.1: `agent.config` showed `recursion_limit: 9999`; the runaway counts above; the unknown-tool `ToolMessage`.*
 
 ### Watch the agent work: streaming
 
@@ -500,6 +633,7 @@ uv run python app.py           # always the project's .venv
 
 ## How this chapter was checked
 
+- **Output blocks (added 2026-12-21):** every `output` block comes from running its code. Python snippets ran on `langchain` 1.5.0 and on 1.7.1 (`langgraph` 1.3.5, `langchain-openai` 1.8.11, Python 3.13) with identical output, against a local stand-in for the OpenAI Chat Completions API that counted requests and served scripted replies (the 1.5 token numbers are the class's). The `uv` output is from a real `uv init` / `uv add` / `uv sync` on 21 Dec 2026, which installed `langchain` 1.7.1. The `ImportError` came from a venv with `langchain` 0.3.27
 - **Run offline on `langchain` 1.5.0** (`langgraph` 1.2.22, `langchain-openai` 1.8.0, Python 3.13), with scripted fake chat models and a local stand-in for the OpenAI Chat Completions API (`OPENAI_BASE_URL` pointed at it). No API keys, no real model calls
 - **1.4:** a fresh `uv init` plus the three `uv add`s locked 49 packages, and `uv init`'s `.gitignore` listed `.venv` but not `.env`. A venv with `langchain` 0.3.27 raised the `create_agent` `ImportError`; `uv run` in the project printed `ok`
 - **1.5:** the printed trace (the token numbers are the class's, served by the stand-in), matching ids, `ToolMessage.name`, `finish_reason`, `usage_metadata`, `content_blocks`. Framework time: 200 runs with a fake model, median 3.3–3.7 ms
