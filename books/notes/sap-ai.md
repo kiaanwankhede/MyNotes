@@ -599,6 +599,75 @@ print(r.output_parsed.name)
 
 **Embeddings: text to vectors**
 
+**Images: a picture plus a question**
+- Create a prompt with an image URL and a text query, enabling the model to process and provide a response based on both visual and textual information.
+
+```python
+from gen_ai_hub.proxy.native.openai import chat
+import requests
+import base64
+import mimetypes
+
+def encode_image_from_url(image_url):
+    """Download and encode image to base64 format from URL."""
+    response = requests.get(image_url)
+    if response.status_code == 200:
+        return base64.b64encode(response.content).decode("utf-8")
+    else:
+        raise Exception(f"Failed to download image. Status code: {response.status_code}")
+
+def create_image_prompt(image_url, text_prompt, send_as="base64"):
+    """Create a prompt message for the model with the image data."""
+    if send_as == "url":
+        # Option A (SAP's original): send the public web link; the model provider downloads the image
+        image_ref = image_url
+    else:
+        # Option B: send the image itself, as a base64 data URL (for private or local images)
+        image_base64 = encode_image_from_url(image_url)
+        image_ref = f"data:{mimetypes.guess_type(image_url)[0]};base64,{image_base64}"
+    
+    # Create messages including both text and image input
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": text_prompt
+                },
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": image_ref  # option A: https://... link; option B: data:image/...;base64,...
+                    }
+                }
+            ]
+        }
+    ]
+    return messages
+
+def get_response_from_model(model_name, messages):
+    """Send messages to the model and return the response."""
+    kwargs = dict(model_name=model_name, messages=messages)
+    response = chat.completions.create(**kwargs)
+    return response.to_dict()["choices"][0]["message"]["content"]
+
+# Example usage
+image_url = "https://raw.githubusercontent.com/SAP-samples/ai-core-samples/main/09_BusinessAIWeek/images/sceneDetection.jpg"
+text_prompt = "Describe the image in one line."  # Prompt asking for the description
+model_name = "gpt-4o"  # Replace with the model that supports image input
+
+# Create prompt with image and text
+messages = create_image_prompt(image_url, text_prompt)               # option B: base64 (default)
+# messages = create_image_prompt(image_url, text_prompt, send_as="url")  # option A: web link
+
+# Get response from model
+response = get_response_from_model(model_name, messages)
+print(response)
+```
+
+- You can replace the image URL with any image of your choice and modify the text prompt to ask the model any question about that image based on your specific needs.
+
 ### 5.4 Run a saved orchestration from Python
 
 - `deployment_id`: The ID of a running orchestration deployment in the resource group
