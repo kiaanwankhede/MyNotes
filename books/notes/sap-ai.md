@@ -1359,9 +1359,205 @@ ai://batch-consumption/batch_output/<batch_id>/error.jsonl
 {"custom_id": "request-2", "response": {"body": {"choices": [{"message": {"content": "Agentic AI refers to systems that autonomously plan and execute sequences of actions to achieve a goal — using tools, APIs, or other AI models — with minimal human intervention. Unlike traditional AI that maps a single input to a single output, agentic systems maintain goals across multiple steps, adapt based on intermediate results, and interact with external environments."}}]}, "status_code": 200}, "error": null}
 ```
 
-## 11. Evaluating models and prompts
+## 11. Serving your own model: Ollama on SAP AI Core
 
-### 11.1 What evaluation is for
+### 11.1 Put the serving template in GitHub
+
+- In your GitHub Create a new repository, click Add file > Create new file.
+- Type `LearningScenarios/ollama.yaml` into the Name your file field. This will automatically create the folder workflows and a workflow named ollama.yaml inside it.
+
+```yaml
+apiVersion: ai.sap.com/v1alpha1
+kind: ServingTemplate
+metadata:
+  name: ollama
+  annotations:
+    scenarios.ai.sap.com/description: "Run a ollama server on SAP AI Core"
+    scenarios.ai.sap.com/name: "ollama"
+    executables.ai.sap.com/description: "ollama service"
+    executables.ai.sap.com/name: "ollama"
+  labels:
+    scenarios.ai.sap.com/id: "ollama"
+    ai.sap.com/version: "0.0.1"
+spec:
+  template:
+    apiVersion: "serving.kserve.io/v1beta1"
+    metadata:
+      annotations: |
+        autoscaling.knative.dev/metric: concurrency
+        autoscaling.knative.dev/target: 1
+        autoscaling.knative.dev/targetBurstCapacity: 0
+      labels: |
+        ai.sap.com/resourcePlan: infer.s
+    spec: |
+      predictor:
+        imagePullSecrets:
+        - name: <YOUR_DOCKER_SECRET>
+        minReplicas: 1
+        maxReplicas: 1
+        containers:
+        - name: kserve-container
+          image: docker.io/<YOUR_DOCKER_USER>/ollama:ai-core
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+```
+
+- Replace `<YOUR_DOCKER_SECRET>` with Default and replace `<YOUR_DOCKER_USER>` with your docker username
+
+### 11.2 Create a Docker account and generate a Docker access token and Install Docker
+
+- Select Security from the navigation bar and click New Access Token.
+
+![Docker Hub, Account Settings → Security → New Access Token](../sap-ai/images/ai-core-custom-llm/img/Picture5.png)
+
+- Create a file Dockerfile. Paste the following snippet in the file.
+
+```dockerfile
+# Specify the base layers (default dependencies) to use
+ARG BASE_IMAGE=ubuntu:22.04
+FROM ${BASE_IMAGE}
+
+# Update and install dependencies
+RUN apt-get update && \
+    apt-get install -y \
+    ca-certificates \
+    nginx \
+    curl && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install ollama
+RUN curl -fsSL https://ollama.com/install.sh | sh
+
+# Expose port and set environment variables for ollama
+ENV ollama_HOST=0.0.0.0
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+# Configure nginx for reverse proxy
+RUN echo "events { use epoll; worker_connections 128; } \
+    http { \
+        server { \
+                    listen 8080; \
+                        location ^~ /v1/api/ { \
+                            proxy_pass http://localhost:11434/api/; \
+                            proxy_set_header Host \$host; \
+                            proxy_set_header X-Real-IP \$remote_addr; \
+                            proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for; \
+                            proxy_set_header X-Forwarded-Proto \$scheme; \
+                        } \
+                        location ^~ /v1/chat/ { \
+                            proxy_pass http://localhost:11434/v1/chat/; \
+                            proxy_set_header Host \$host; \
+                            proxy_set_header X-Real-IP \$remote_addr; \
+                            proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for; \
+                            proxy_set_header X-Forwarded-Proto \$scheme; \
+                        } \
+                } \
+        }" > /etc/nginx/nginx.conf && \
+    chmod -R 777 /var/log/nginx /var/lib/nginx /run
+
+EXPOSE 8080
+
+# Create directory for user nobody SAP AI Core run-time
+RUN mkdir -p /nonexistent/.ollama && \
+    chown -R nobody:nogroup /nonexistent && \
+    chmod -R 770 /nonexistent
+#   chmod -R 777 /nonexistent/.ollama
+
+# Start nginx and ollama service
+CMD service nginx start && /usr/local/bin/ollama serve
+```
+
+```bash
+docker login -u <YOUR_DOCKER_USER> -p <YOUR_DOCKER_ACCESS_TOKEN>
+docker build --platform=linux/amd64 -t docker.io/<YOUR_DOCKER_USER>/ollama:ai-core .
+docker push docker.io/<YOUR_DOCKER_USER>/ollama:ai-core
+```
+
+### 11.3 Storing docker secrets to AI core
+
+AI Core Administration → Docker Registry Secrets → Add:
+
+```json
+{
+    ".dockerconfigjson": "{\"auths\":{\"YOUR_DOCKER_REGISTRY_URL\":{\"username\":\"YOUR_DOCKER_USERNAME\",\"password\":\"YOUR_DOCKER_ACCESS_TOKEN\"}}}"
+}
+```
+
+### 11.4 Onboarding GitHub and application on AI core
+
+As in 3.7, the declarative route, steps 2 and 3: Git Repositories → Add, then Applications → Create.
+
+### 11.5 Configuration and deployment
+
+- As in 9.1, with the scenario and executable `ollama`.
+- Once the deployment is running, you can access the LLM’s using ollama.
+
+### 11.6 Pulling Gemma inside Ollama deployment
+
+- **Token:** your SAP AI Core service key (BTP cockpit → Instances and Subscriptions → your SAP AI Core instance → Service Keys). Access Token URL = the key's `url` + `/oauth/token`; Client ID = `clientid`; Client Secret = `clientsecret`; grant type Client Credentials.
+- **Deployment URL:** AI Launchpad → ML Operations → Deployments → your Ollama deployment. Ollama's own API sits under `/v1` of it, as in SAP's calls (`{{deploymentUrl}}/v1/api/tags`).
+- **Resource group:** the one you deployed Ollama in, sent as the `AI-Resource-Group` header.
+
+```python
+import json
+import requests
+
+# Your values
+KEY = json.load(open("key.json"))          # the SAP AI Core service key (BTP cockpit → your AI Core instance → Service Keys)
+DEPLOYMENT_URL = "<deployment URL>"        # AI Launchpad → ML Operations → Deployments → your Ollama deployment
+RESOURCE_GROUP = "default"                 # the resource group you deployed Ollama in
+MODEL = "gemma:2b"
+
+# 1. Get the token (OAuth client credentials, from the service key)
+token = requests.post(KEY["url"] + "/oauth/token",
+                      data={"grant_type": "client_credentials"},
+                      auth=(KEY["clientid"], KEY["clientsecret"]), timeout=30)
+token.raise_for_status()
+headers = {"Authorization": f"Bearer {token.json()['access_token']}",
+           "AI-Resource-Group": RESOURCE_GROUP}
+ollama = DEPLOYMENT_URL + "/v1"            # Ollama's API sits under /v1 of the deployment URL
+
+# 2. Pull the model into the Ollama deployment (the download can take minutes)
+pull = requests.post(f"{ollama}/api/pull", headers=headers,
+                     json={"model": MODEL, "stream": False}, timeout=900)
+pull.raise_for_status()
+print("Pull:", pull.json()["status"])
+
+# 3. List the models now in the deployment
+tags = requests.get(f"{ollama}/api/tags", headers=headers, timeout=30)
+tags.raise_for_status()
+print("Models:", [m["name"] for m in tags.json()["models"]])
+
+# 4. Inference
+answer = requests.post(f"{ollama}/api/generate", headers=headers, json={
+    "model": MODEL,
+    "prompt": "What color is the sky at different times of the day? Respond in JSON",
+    "format": "json",      # JSON mode
+    "stream": False,       # one reply, not a stream
+}, timeout=300)
+answer.raise_for_status()
+print("Answer:", answer.json()["response"])
+```
+
+**The same in Postman**
+
+- Setting up AI core Auth Credentials
+
+![Postman: Authorization type OAuth 2.0, Configure New Token with grant type Client Credentials, Access Token URL, Client ID and Client Secret](../sap-ai/images/ai-core-custom-llm/img/setup_auth_creds.png)
+
+![Postman: POST {{deployment-url}}/v1/api/pull with the model to pull](../sap-ai/images/ai-core-custom-llm/img/pulling-model.png)
+
+- Once the model is pulled to AI core we can check the list of models deployed under ollama deployment via the following.
+
+![Postman: GET /v1/api/tags listing the models in the Ollama deployment](../sap-ai/images/ai-core-custom-llm/img/check-deployment.png)
+
+## 12. Evaluating models and prompts
+
+### 12.1 What evaluation is for
 
 - how to use SAP AI Core Custom Evaluation to benchmark Large Language Models (LLMs) using Prompt Registry
 - benchmark Large Language Models (LLMs) in a Retrieval-Augmented Generation (RAG) scenario
@@ -1386,7 +1582,7 @@ ai://batch-consumption/batch_output/<batch_id>/error.jsonl
   - 20 to 50 good questions to compare prompts; more only for release gates
   - two or three candidate models, not all of them
 
-### 11.2 Preparing Dataset Files
+### 12.2 Preparing Dataset Files
 
 - You prepare the **test dataset**: the questions every model answers during the evaluation
 
@@ -1395,7 +1591,7 @@ ai://batch-consumption/batch_output/<batch_id>/error.jsonl
 | Part | Rule |
 |---|---|
 | Format | A **CSV** file |
-| Question column | One column per variable in your prompt template. The template in 11.5 uses `{{?question}}`, so the file needs a column named `question`. |
+| Question column | One column per variable in your prompt template. The template in 12.5 uses `{{?question}}`, so the file needs a column named `question`. |
 | Reference column | Optional. Add the expected answer only if you choose metrics that compare against one. |
 | Metrics that need a reference | BERT Score, BLEU, ROUGE, Exact Match, Pointwise Correctness |
 | Metrics that don't | Pointwise Instruction Following, Answer Relevance, Conciseness, Content Filter on Input and on Output, Language Match |
@@ -1406,7 +1602,7 @@ ai://batch-consumption/batch_output/<batch_id>/error.jsonl
 aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<your-user-id>/testdata/medicalqna_dataset.csv
 ```
 
-### 11.3 Registering an Object Store Secret in AI Core
+### 12.3 Registering an Object Store Secret in AI Core
 
 - Open the **SAP AI Core Launchpad** and navigate to the **Administration** tab.
 - **Object Store** → **Add**
@@ -1417,7 +1613,7 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 - For **input artifacts**, you may create additional object store secrets with different names if needed.
 - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
 
-### 11.4 Upload and Register Dataset
+### 12.4 Upload and Register Dataset
 
 - After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core
 - **The folder layout the evaluation expects**
@@ -1433,14 +1629,14 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 
 - The dialog shows the **Constructed artifact URL**, `ai://<your secret>/genaiEvaluation/<your-user-id>`. It must name your secret and the folder that holds `testdata/`, not the CSV file itself.
 
-### 11.5 Create the Prompt Template
+### 12.5 Create the Prompt Template
 
 - **Configure Variables:** Scroll down to **Variable Definitions** and add entries for each variable:
   - `question`
   - Default Value: leave empty or set to `en` for fallback
 - **Save the Template**
 
-### 11.6 Create the evaluation: models and metrics
+### 12.6 Create the evaluation: models and metrics
 
 - Go to **Generative AI Hub → Optimization**.
 - Click **Create** to start a new evaluation configuration.
@@ -1465,7 +1661,7 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_29.png)
 
-### 11.7 Create and Run Evaluation Execution
+### 12.7 Create and Run Evaluation Execution
 
 - After creating the Evaluation Configuration, the next step is to execute it.
 - Once the evaluation configuration is created, the system automatically triggers an evaluation execution.
@@ -1475,7 +1671,7 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_41.png)
 
-### 11.8 View and Analyze Evaluation Results
+### 12.8 View and Analyze Evaluation Results
 
 - Once the evaluation workflow execution is completed, this step retrieves the aggregated evaluation metrics from the SAP AI Core service by specifying the run name.
 - Go to **Optimizations**
@@ -1494,7 +1690,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 - The evaluation stores detailed instance-level results in `results.db`.
 
-### 11.9 Delete Evaluation Artifacts and Configurations
+### 12.9 Delete Evaluation Artifacts and Configurations
 
 **Delete Executions**
 - Go to **ML Operations → Executions**
@@ -1507,7 +1703,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 - Select the configuration you created
 - Click **Delete**
 
-### 11.10 Variation: evaluate an orchestration configuration (SAP AI chapter 20)
+### 12.10 Variation: evaluate an orchestration configuration (SAP AI chapter 20)
 
 - **To compare several models:** create **one orchestration configuration per model** (same prompt, different model), then select all of them in the evaluation, or pass their IDs as `orchestrationRegistryIds` in Python (SAP AI 20.2.7). Each configuration becomes its own run, so you get one run per model.
 
@@ -1539,7 +1735,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-comprehensive/img/image_46_01.png)
 
-### 11.11 Variation: grounding evaluation for RAG (SAP AI chapter 21)
+### 12.11 Variation: grounding evaluation for RAG (SAP AI chapter 21)
 
 - For using the document grounding service, your request must contain the document grounding label set to true. Therefore, existing resource groups without the label won't work.
 - **Dataset:** `emanual.csv`
@@ -1564,9 +1760,9 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image080.png)
 
-**Upload Evaluation Files to Object Store and Register Artifact in AI Core:** as in 11.4.
+**Upload Evaluation Files to Object Store and Register Artifact in AI Core:** as in 12.4.
 
-**Create Orchestration Registry Configuration** (as in 11.10, plus grounding)
+**Create Orchestration Registry Configuration** (as in 12.10, plus grounding)
 - In **Grounding** section pass input variables, output variable, and in **Data repositories** add the selected pipeline created in previous step
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_ail_or1.png)
@@ -1592,7 +1788,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_35.png)
 
-### 11.12 The metrics: how they are computed
+### 12.12 The metrics: how they are computed
 
 **Computed metrics** (code, no LLM call)
 
@@ -1638,7 +1834,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 - Only the judge catches B's wrong number. So facts need a judge metric (Correctness, or a custom faithfulness metric); use ROUGE, BLEU and BERT Score for closeness of wording or meaning.
 
-### 11.13 Without reference answers
+### 12.13 Without reference answers
 
 - The key check for summaries is **faithfulness**, and it needs no reference:
   - Criteria: every fact appears in the resume; no invented skills, employers or years; all 5 fields covered.
@@ -1658,7 +1854,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 > **⚠️ A judge can't tell whether retrieval found the *right* passage**
 > - It only sees what was fetched. A plausible but wrong section can still score as "grounded".
 
-### 11.14 Adding your own metric
+### 12.14 Adding your own metric
 
 - **Through the API only.** AI Launchpad can select custom metrics but not create them
 
@@ -1703,11 +1899,11 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 | `modelConfiguration` | **The judge model**: your choice. SAP's examples use `gpt-5`, `gpt-4o` (this chapter's notebook) and `gemini-2.5-pro` |
 | `promptConfiguration` | What the judge is told: definition, criteria, rating rubric; examples can be added |
 
-## 12. Predicting from tables with SAP RPT-1
+## 13. Predicting from tables with SAP RPT-1
 
 What RPT-1 is: 1.6.
 
-### 12.1 The Dataset
+### 13.1 The Dataset
 
 | Column | Role |
 |---|---|
@@ -1727,7 +1923,7 @@ TXN C18O8PW7      Small Business   Education   Europe           GBP         1276
 - Rows with known Days Late and Risk Score values are context rows — the model learns from these. Rows marked [PREDICT] are the prediction rows the model will fill in.
 - Context rows must appear before [PREDICT] rows.
 
-### 12.2 Deploy SAP RPT-1
+### 13.2 Deploy SAP RPT-1
 
 1. **Generative AI Hub → Model Library**
 
@@ -1746,7 +1942,7 @@ TXN C18O8PW7      Small Business   Education   Europe           GBP         1276
 - The full predict endpoint URL follows this pattern: `https://<AI_API_BASE_URL>/v2/inference/deployments/<DEPLOYMENT_ID>/predict`
 - SAP AI Launchpad does not currently provide a direct UI for sending RPT-1 predict payloads.
 
-### 12.3 Python SDK
+### 13.3 Python SDK
 
 1. **Install dependencies:** `pip install ai-core-sdk sap-ai-sdk-gen pandas tabulate`
 2. **Load credentials and create the AI Core client.**
@@ -1869,7 +2065,7 @@ Sample output:
 - **Regression** — `pred[TARGET_REG][0].prediction` returns the numeric value directly. No confidence score is returned for regression targets.
 - **Classification** — `pred[TARGET_CLS][0].prediction` returns the category label. `pred[TARGET_CLS][0].confidence` returns a score between 0 and 1 — higher means more certain
 
-### 12.4 Context rows: how many and which
+### 13.4 Context rows: how many and which
 
 - **How many context rows do you need?** SAP's experiments show that 1,000–2,000 randomly sampled rows are sufficient to outperform narrow AI models trained on millions of rows for most enterprise use cases. For many-class classification targets, use stratified sampling to ensure all classes appear in the context rows
 - sap-rpt-1-small accepts up to 2048 context rows and 100 columns — SAP recommends 500–2,000 rows for a balanced trade-off between prediction quality, inference speed, and cost. sap-rpt-1-large accepts up to 65536 context rows and 256 columns — SAP recommends 4,000–8,000 rows for complex enterprise use cases requiring highest accuracy.
@@ -1878,17 +2074,17 @@ Sample output:
 - If your data changes over time, weight sampling toward recent records
 - Use descriptive column names
 
-### 12.5 When predictions look wrong
+### 13.5 When predictions look wrong
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Low confidence scores (below 0.5) | Insufficient or unrepresentative context rows | Increase context rows; use stratified sampling for many-class targets |
 | All rows returning the same prediction | All context rows belong to one class | Ensure context rows contain examples of all possible target categories |
 
-### 12.6 Prepare the Parquet File
+### 13.6 Prepare the Parquet File
 
 - In SAP's tutorial this file is used by the JavaScript SDK (`predictParquet()`) and by Bruno (the `predict_parquet` request).
-- The Python SDK steps (12.3) read `payment-delay-data.xlsx` directly and send the rows as JSON, and AI Launchpad (12.2) has no prediction screen. Neither uses this file.
+- The Python SDK steps (13.3) read `payment-delay-data.xlsx` directly and send the rows as JSON, and AI Launchpad (13.2) has no prediction screen. Neither uses this file.
 
 ```python
 import pandas as pd
