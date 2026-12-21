@@ -2321,3 +2321,101 @@ Quick suggestions to improve fit
 - Create a simple portfolio or GitHub with any projects and list recent trainings to demonstrate growth.
 ```
 
+### 15.4 Variation: with the orchestration service (SAP AI chapter 44)
+
+The same steps as 15.1 to 15.3, with these differences:
+
+1. **Prepare the execution flow template:** build an orchestration configuration in AI Launchpad (as in section 4), then retrieve the orchestration configuration for later use in your custom ABAP AI application. Switch to the JSON view and copy the content
+
+![Switch to JSON view](../sap-ai/images/abap-islm-orchestration-service-consumption/imgs/configureLP_12_switchToViewJSON.png)
+
+2. **Create an Intelligent Scenario** (as in 15.1). In order to consume SAP AI Core's Orchestration Service features, ISLM requires an execution flow template. Add the execution flow template
+
+![Upload the Execution Flow Template to the INTS](../sap-ai/images/abap-islm-orchestration-service-consumption/imgs/uploadExecutionFlowTemplate.png)
+
+3. Check the orchestration modules are configured as expected, namely the data masking, input and output filtering, and the output translation should be visible in your intelligent model
+
+4. **Prompt templates:**
+
+![Add prompt templates](../sap-ai/images/abap-islm-orchestration-service-consumption/imgs/intm_add_model_templates.png)
+
+   - Provide a template for the system prompt
+
+![Prompt template holding the system prompt](../sap-ai/images/abap-islm-orchestration-service-consumption/imgs/intm_add_system_prompt_template.png)
+
+   - Provide a template for the user prompt
+
+![Prompt template holding the user input prompt](../sap-ai/images/abap-islm-orchestration-service-consumption/imgs/intm_add_user_prompt_template.png)
+
+5. Safe the intelligent model draft
+
+![Safe INTM draft](../sap-ai/images/abap-islm-orchestration-service-consumption/imgs/intm_save_draft_after_prompt_templates.png)
+
+6. Navigate back to the intelligent scenario and publish it
+
+![Publish the intelligent scenario](../sap-ai/images/abap-islm-orchestration-service-consumption/imgs/ints_publish.png)
+
+7. **Deploy and Activate the Intelligent Scenario:** as in 15.2.
+8. **The ABAP class** uses the orchestration API: the templating with the two prompt templates, then `execute( )->orchestration_result( )->completion( )`. Run it as in 15.3.
+
+```abap
+CLASS zdemo_islm_orch DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+  INTERFACES if_oo_adt_classrun.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+    DATA: user_message TYPE string,
+          system_role  TYPE string.
+
+    CONSTANTS:
+      ints    TYPE islm_de_sbs_is_name VALUE 'ZDEMO_INTS_ORCH'.
+ENDCLASS.
+
+CLASS zdemo_islm_orch IMPLEMENTATION.
+  METHOD if_oo_adt_classrun~main.
+    user_message = |Dear Joe, I'm Jane Doe, and I'm interested in joining your AI team. I have a basic understanding of computers | &&
+                   |and I'm excited about AI.| &&
+                   |Key highlights of my profile:| &&
+                   |Completed an online course on basic computer skills (2015)| &&
+                   |Familiar with Microsoft Office and Google Suite | &&
+                   |Enjoy working with people and have experience in customer service | &&
+                   |Willing to learn and take on new challenges | &&
+                   |I'm looking for a new opportunity and think your team might be a good fit. Please find my resume attached. | &&
+                   |Best regards,| &&
+                   |Jane Doe | &&
+                   |(jane.doe@email.com, 555-901-2345)|.
+    system_role = |Briefly summarize the user input, i.e. give a personal description, | &&
+                  |summarize and rate if this person | &&
+                  |fits into our team of AI enthusiats.|.
+
+    TRY.
+
+        DATA(api) = cl_aic_islm_orch_api_factory=>get( )->create_instance( islm_scenario = ints ).
+
+        api->configure_templating( )->add_user_message( user_message ).
+        api->configure_templating( )->add_assistant_message( system_role ).
+        api->configure_templating( )->add_prompt_template( template_id  = 'ISLM_USERINPUT'
+                                                           message_type = aic_prompt_message_type=>user_message ).
+        api->configure_templating( )->add_prompt_template( template_id  = 'ISLM_SYSTEMPROMPT'
+                                                           message_type = aic_prompt_message_type=>system_role ).
+
+        FINAL(response) = api->execute( )->orchestration_result( )->completion( ).
+
+        out->write( response ).
+
+      CATCH cx_aic_api_factory INTO DATA(cx_factory).
+        out->write( cx_factory->get_longtext( ) ).
+      CATCH cx_aic_orchestration_api INTO DATA(cx_orch).
+        out->write( cx_orch->get_longtext( ) ).
+      CATCH cx_aic_orch_api_aicore_int INTO DATA(cx_orch_int).
+        out->write( cx_orch_int->get_longtext( ) ).
+
+    ENDTRY.
+  ENDMETHOD.
+
+ENDCLASS.
+```
