@@ -336,6 +336,36 @@ POST pfn/predict | task: classification
 | **TabPFN-3.5 Plus** | Very large tables (up to 1M rows, 2,000 columns), high-cardinality IDs, free-text columns |
 | Both | SAP: "mix and match" by accuracy, latency, cost and explainability; compare on your own test set |
 
+**TabPFN as a tool for an agent** (SAP tutorial *Add Prior Labs TabPFN-3.5 Plus on SAP AI Core to your AI Agent*)
+
+The pattern: the tabular model does the numbers, the LLM only explains them.
+
+1. The user asks for predictions and a report.
+2. The LLM calls a tool that posts to TabPFN's `/predict`: once per target, for example `DELAY_DAYS` (regression) and `LATE` (classification).
+3. The LLM turns the predictions into the report.
+
+```python
+# Not run here: SAP's tutorial pattern, shortened. call_tabpfn builds x_train / y_train / x_test as above.
+from langchain.agents import create_agent
+from langchain.tools import tool
+
+@tool
+def run_tabpfn_predictions() -> str:
+    """Run TabPFN-3.5 Plus predictions for shipment delay days (DELAY_DAYS) and on-time status (LATE).
+    Returns a JSON string with predictions for all test rows."""
+    return call_tabpfn(payload)          # the docstring is what the LLM reads to decide when to call it
+
+system_prompt = """You are a senior e-commerce logistics analyst.
+Summarise the TabPFN predictions in an operations report.
+You rely exclusively on the model predictions provided — never estimate or adjust values yourself."""
+
+forecast_agent = create_agent(model=model, tools=[run_tabpfn_predictions], system_prompt=system_prompt)
+```
+
+- **The prompt line that matters:** "rely exclusively on the model predictions — never estimate or adjust values yourself". Without it, an LLM may "correct" numbers it finds odd.
+- **Keep linked targets out of the features.** The tutorial leaves `DELAY_DAYS` out when predicting `LATE`: a delay of 0 means on time, so it would give the answer away. This is the same leakage rule as in 13.10.
+- **Interview line:** "a specialised model produces the figures and the LLM writes the explanation, so the LLM never invents numbers."
+
 ## 13.7 Getting SAP data in
 
 | Prediction | Context data (examples) | Target |
@@ -362,6 +392,48 @@ POST pfn/predict | task: classification
 | **HANA Cloud SQL** | SAP Learning names a SQL route to RPT from HANA Cloud | Pointer only; see SAP Learning |
 | **sap-rpt-1-oss** (Hugging Face) | The open research model (formerly ConTextTab) to run yourself | Research use only; best with an 80 GB GPU |
 | **TabPFN open weights** (`pip install tabpfn`) | Run TabPFN locally | Weights for 2.5 to 3.5 are non-commercial; production needs Prior Labs' commercial terms |
+
+**Tabular orchestration in practice** (SAP tutorial *Tabular AI Orchestration in SAP AI Core*)
+
+AI Core retrieves the context rows for you from a registered dataset, so the request carries only the rows to predict. It is RAG for tables.
+
+- **Three pieces in AI Core:**
+  - a `tabular-orchestration` deployment. It is a *virtual* deployment, but it still counts against your deployment quota.
+  - the **Context Registry**, which knows where your data lives;
+  - the tabular model, for example `sap-rpt-1.5-large`.
+- **Register three objects in this order** (each one asynchronously):
+  1. a **data destination**: where the data lives (the tutorial uses SAP HANA Data Lake Files);
+  2. a **tabular artifact**: which file, plus its CSN schema;
+  3. a **scenario configuration**: the name your predictions refer to.
+- **Data lake access is by certificate.**
+  - `401 … may not be registered in HDL`: an administrator must register your resource group's certificate subject pattern in HANA Cloud Central.
+  - `400`: you are authorised, but the path is wrong.
+
+```json
+{
+  "modelName": "sap-rpt-1.5-large",
+  "scenarioConfigName": "<your scenario configuration>",
+  "predictionConfig": {"targetColumns": [
+    {"name": "Location", "predictionPlaceholder": "[PREDICT]", "taskType": "classification"}]},
+  "columns": {"Car Brand": ["Hyundai", "Maruti"], "Price": ["330399", "350199"],
+              "Location": ["[PREDICT]", "[PREDICT]"]},
+  "contextSelectionConfig": {"strategy": "random", "numRows": 100}
+}
+```
+
+- **Only columns listed in `targetColumns` are filled.** A `[PREDICT]` anywhere else is silently ignored.
+
+| `contextSelectionConfig.strategy` | What it does | Note |
+|---|---|---|
+| `random` | Random rows from the dataset (the default) | `numRows` sets how many |
+| `heuristic` | Picks rows similar to the query rows | Needs `indexColumn`, **inside** `contextSelectionConfig` |
+| `auto` | The service chooses | — |
+| `none` | No retrieval | You send at least two context rows yourself |
+
+- **`topK`** in a target column returns several candidate values per cell.
+- **The response** gives each prediction with a confidence. `metadata.num_rows` shows how many context rows were actually retrieved.
+- **Judge a strategy by comparing it with `random`.** Weak retrieval tends to return the dataset's most common value with low confidence; good retrieval gives more varied predictions with higher confidence. If it doesn't beat `random`, retrieval isn't helping for that query set.
+- **Endpoint:** SAP's tutorial posts to `<deployment URL>/predict` (`/v2/inference/deployments/<id>/predict`), while the table above names `/v1/predict`. Check which one your tenant's deployment accepts.
 
 ## 13.9 In production
 
@@ -466,6 +538,7 @@ POST pfn/predict | task: classification
 
 ## How this chapter was checked
 
+- **Added on 21 Dec 2026, at Hitesh's request,** from SAP's tutorials *Tabular AI Orchestration in SAP AI Core* and *Add Prior Labs TabPFN-3.5 Plus on SAP AI Core to your AI Agent* (SAP AI chapters 28 and 29, read in full): tabular orchestration in 13.8, TabPFN as an agent tool in 13.6. Their code was not run here; the JSON example parses. The tutorial's `/predict` path and this chapter's `/v1/predict` are both kept, with a note.
 - **Read in full on 20 Dec 2026:**
   - SAP Help, generative AI guide:
     - *SAP-RPT-1* and its example payloads, *SAP-RPT-1.5*, *SAP-RPT-1.6*, *SAP RPT 1.6 Explainability*
@@ -510,6 +583,8 @@ POST pfn/predict | task: classification
 
 **SAP tutorial, learning, product**
 - SAP Developer Center, *Strategic Prediction with SAP RPT-1*: https://developers.sap.com/tutorials/ai-core-genaihub-sap-rpt-model-usage
+- SAP Developer Center, *Tabular AI Orchestration in SAP AI Core* (the tabular orchestration part of 13.8): https://developers.sap.com/tutorials/ai-core-tabular-ai-orchestration
+- SAP Developer Center, *Add Prior Labs TabPFN-3.5 Plus on SAP AI Core to your AI Agent* (the agent part of 13.6): https://developers.sap.com/tutorials/ai-core-prior-labs-langgraph
 - SAP Learning, *Introducing the SAP-RPT Model*: https://learning.sap.com/courses/ai-powered-data-modeling-with-sap-hana-cloud/introducing-the-sap-rpt-model_a1aaa7e4-4cbf-4fd8-b021-1a4fba64e5fc
 - SAP, *SAP-RPT*: https://www.sap.com/products/artificial-intelligence/sap-rpt.html
 - SAP, *Tabular AI*: https://www.sap.com/products/artificial-intelligence/tabular-ai.html
