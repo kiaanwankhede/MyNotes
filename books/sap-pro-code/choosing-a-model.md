@@ -247,7 +247,7 @@ generation pattern: 0.02239 CU per request, 44.78 CU per month
 | `max_completion_tokens` | — | — | Required for Anthropic models |
 
 - Vertex AI (Gemini) models ignore `timeout` and `max_retries`.
-- The Python SDK adds `run_with_retries(...)`: exponential backoff with jitter on 429 and server errors, honouring `Retry-After`.
+- The Python SDK adds `run_with_retries(...)`: exponential backoff with jitter, honouring `Retry-After`. In 7.6.0 it retries only a 429 that comes without SAP's JSON error body; chapter 8 shows the gap and a small fix.
 
 **Fallbacks** (SAP Help, *Orchestration with Fallbacks*, V2 only)
 - Give `config.modules` as a **list**; the first entry has the highest priority.
@@ -283,9 +283,20 @@ backup = ModuleConfig(prompt_templating=PromptTemplatingModuleConfig(
 service = OrchestrationService(config=OrchestrationConfig(modules=[primary, backup]))
 result = service.run_with_retries(placeholder_values={"customer_email": "..."}, max_retries=3)
 print(result.final_result.choices[0].message.content)
+print("answered by:", result.final_result.model, "| retries:", result.retries)
+for failure in result.intermediate_failures or []:                     # models that failed before the answer
+    print("fallback after:", failure.code, failure.location, "-", failure.message)
 ```
 
-*Not run: these need an AI Core key and an orchestration deployment. The list-of-modules shape is from SAP Help (whose example also gives each entry its own modules, such as content filtering on the primary only); the Python follows the SDK's API reference (a list of `ModuleConfig`, `run_with_retries`), which has no complete fallback example of its own. A fallback model must pass the same evaluation as the primary, and in SAP's own example the fallback runs without the content filter: decide deliberately whether that is acceptable.*
+```output
+The email has no text to classify.
+answered by: mistralai--mistral-small-instruct | retries: 0
+fallback after: 429 LLM Module - Rate limit exceeded for gpt-4o.
+```
+
+✅ *Verified: run with `sap-ai-sdk-gen` 7.6.0 against a local stand-in for SAP AI Core, not a real tenant. The stand-in plays the fallback: the first model "fails" with 429 and the second answers; the answer and the failure text are scripted (details at the end).*
+
+*The list-of-modules shape is from SAP Help (whose example also gives each entry its own modules, such as content filtering on the primary only); the Python follows the SDK's API reference (a list of `ModuleConfig`, `run_with_retries`), which has no complete fallback example of its own. A fallback model must pass the same evaluation as the primary, and in SAP's own example the fallback runs without the content filter: decide deliberately whether that is acceptable.*
 
 **Streaming:** better perceived speed for chat; set the chunk size (default 100 characters) with the cost note from 5.5 in mind.
 
@@ -441,7 +452,11 @@ flowchart TD
   - Video: SAP Developers, *Good to Know – SAP AI Launchpad Model Library* (1 min, May 2025)
 - **Not read:** SAP Note 3437766 (SAP for Me login required); the SAP-RPT, SAP-ABAP and TabPFN provider sub-pages (chapters 13 and 25).
 - **Run with Python 3.12:** `model_shortlist.py` (illustrative values in SAP's response shape) and `genai_cost.py` (reproduces SAP's example: 0.00488 GenAI tokens, 232.25 and 418.55 CU).
-- **Not run:** the discovery, fallback and SDK calls (no AI Core tenant here).
+- **Run against a local stand-in for SAP AI Core (21 Dec 2026):** the fallback block in 5.6 with `sap-ai-sdk-gen` 7.6.0, with three labelled prints added to show the retries and the fallback.
+  - The request the SDK sent had `config.modules` as a list of two entries, in the order given, matching the JSON in 5.6. The backup got the defaults `version: latest` and `max_retries: 2`.
+  - The stand-in made the first model fail with 429 and answered with the second; that failure and the answer are scripted. The real fallback runs inside SAP's orchestration service.
+- **Corrected on 21 Dec 2026:** `run_with_retries` retries only a 429 without SAP's JSON error body (found in chapter 8), not "429 and server errors" as this chapter first said.
+- **Not run against SAP AI Core:** the discovery, fallback and SDK calls (no tenant here).
 - **Differences in SAP's pages, handled above:** two discovery-response examples with different field types; executable lists that don't match across pages; a prompt-caching statement contradicted by its child page; "deprecated" versus "retirement date" not defined apart.
 
 ## Sources and further reading
