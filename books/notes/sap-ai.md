@@ -2419,3 +2419,206 @@ CLASS zdemo_islm_orch IMPLEMENTATION.
 
 ENDCLASS.
 ```
+
+### 15.5 Variation: with grounding (SAP AI chapter 45)
+
+The same steps as 15.4, with these differences:
+
+1. **Prepare the Execution Flow Template** (as in 15.4).
+2. **Create an Intelligent Scenario** (as in 15.1), then in its model:
+   - Navigate to the Execution Flow Template tab and click on Upload.
+   - In order to use grounding, add a data repository of type Vector, which enables the option to add grounding templates to the INTM.
+
+![Add Grounding Items](../sap-ai/images/abap-islm-orchestration-grounding-consumption/imgs/Create_INTS_6_Add_Vector.png)
+
+   - Configure the grounding item, i.e. set the search configuration to 1 and use Max Document Count.
+
+![Configure vector grounding details](../sap-ai/images/abap-islm-orchestration-grounding-consumption/imgs/Create_INTS_7_Vector_Config.png)
+
+3. Navigate to the Model Settings tab and add two prompt templates
+
+![Add prompt template](../sap-ai/images/abap-islm-orchestration-grounding-consumption/imgs/Create_INTS_8_Add_Prompt_Template.png)
+
+   - Add a prompt template for the user prompt `USERPROMPT`, choose Display Template Information to Yes, and add the prompt specification as: `Based on {ISLM_UserInput}, briefly summarize, i.e. give a personal description, summarize and rate if this person fits into our team of AI enthusiats.`
+
+![Configure a template for the user prompt](../sap-ai/images/abap-islm-orchestration-grounding-consumption/imgs/Create_INTS_9_Add_USERPROMPT.png)
+
+   - Add a prompt template for the system prompt `SYSTEMPROMPT`, choose Display Template Information to Yes, and add the prompt specification as `Respect the guidelines given from {ISLM_GROUNDING_OUTPUT}.`
+
+![Configure a template for the system prompt](../sap-ai/images/abap-islm-orchestration-grounding-consumption/imgs/Create_INTS_10_Add_SYSTEMPOMPT.png)
+
+4. Add a grounding template, which is used as input for the grounding module, i.e. adds a query for the grounding documents
+
+![Configure a grounding template](../sap-ai/images/abap-islm-orchestration-grounding-consumption/imgs/Create_INTS_11_Add_Grounding.png)
+
+   - For the `GROUNDING_QUERY`, specify the prompt as `Select the right grounding document for application evaluation based on the organization type {ISLM_OrgType}`
+
+![Configure the grounding query template](../sap-ai/images/abap-islm-orchestration-grounding-consumption/imgs/Create_INTS_12_Add_GroundingQuery.png)
+
+   - There are pre-defined variables like `ISLM_GROUNDING_OUTPUT` and pre-defined dynamic parameters formatted like `ISLM_abc`, where `abc` can be chosen (case-sensitive) according to custom needs. The usage of `ISLM_GROUNDING_OUTPUT` in one of the prompts is mandatory, leading to orchestration execution errors if omitted.
+
+5. Safe the intelligent scenario model draft and navigate back to the intelligent scenario `ZDEMO_INTS_GROUNDING`. In the scenario covered in this tutorial, the application will be used to rate a job application given to organisation-specific ratings. The guidelines for these ratings are given by documents (txt files in our example), which are used to ground the large language model response. The files can be obtained from this repository. Navigate to the document tab, upload the grounding documents, and publish the INTS:
+
+     a. SW_DEV_CONSULTING: Gudilelines for Software Development Consulting
+     b. CONTROLLING: Guidelines for Controlling
+     c. HR: Guidelines for Human Ressources
+     d. SW_DEV_AI: Guidelines for Software Development focus on Artificial Intelligence
+     e. SW_DEV: Guidelines for Software Development (general)
+
+![Upload the Grounding documents](../sap-ai/images/abap-islm-orchestration-grounding-consumption/imgs/Create_INTS_13_Add_Grounding_Documents.png)
+
+6. Confirm the intelligent scenario to be published
+7. **Deploy and Activate the Intelligent Scenario** (as in 15.2).
+8. **Consume the Intelligent Scenario in a Simple ABAP Class:** run it as in 15.3.
+
+```abap
+CLASS zdemo_islm_grounding DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+  INTERFACES if_oo_adt_classrun.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+    DATA: user_message TYPE string,
+          system_role  TYPE string.
+
+    CONSTANTS:
+      ints           TYPE islm_de_sbs_is_name VALUE 'ZDEMO_INTS_GROUNDING',
+      grounding_hint TYPE string VALUE 'Software Development (AI Focus)'.
+ENDCLASS.
+
+CLASS zdemo_islm_grounding IMPLEMENTATION.
+  METHOD if_oo_adt_classrun~main.
+    user_message = |Dear Joe, I'm Jane Doe, and I'm interested in joining your AI team. I have a basic understanding of computers | &&
+                   |and I'm excited about AI.| &&
+                   |Key highlights of my profile:| &&
+                   |Completed an online course on basic computer skills (2015)| &&
+                   |Familiar with Microsoft Office and Google Suite | &&
+                   |Enjoy working with people and have experience in customer service | &&
+                   |Willing to learn and take on new challenges | &&
+                   |I'm looking for a new opportunity and think your team might be a good fit. Please find my resume attached. | &&
+                   |Best regards,| &&
+                   |Jane Doe | &&
+                   |(jane.doe@email.com, 555-901-2345)|.
+
+    TRY.
+
+        DATA(api) = cl_aic_islm_orch_api_factory=>get( )->create_instance( islm_scenario = ints ).
+
+        " Use the 'SYSTEMPROMPT' template as system prompt
+        api->configure_templating( )->add_prompt_template( template_id  = 'SYSTEMPROMPT'
+                                                           message_type = aic_prompt_message_type=>system_role ).
+
+        " Use the 'USERPROMPT' template as user prompt and add the user_massage as input parameter
+        api->configure_templating( )->add_prompt_template( template_id  = 'USERPROMPT'
+                                                           message_type = aic_prompt_message_type=>user_message ).
+        api->set_input_parameter( name  = 'ISLM_UserInput'
+                                  value = user_message ).
+
+        " configure the grounding, i.e. enable it and provide the input for the grounding query 
+        api->configure_grounding( )->add_grounding_template(
+            template_id         = 'GROUNDING_QUERY'
+            template_parameters = VALUE #( ( name  = 'ISLM_OrgType'
+                                             value = grounding_hint ) ) ).
+
+        FINAL(execute) = api->execute( ).
+        " For demo purpose only: check the grounding module's output, i.e. check
+        " which document has been retrieved by the grounding query
+        FINAL(grounding_output) = execute->grounding_result( )->output( ).
+
+        " run the LLM request using the full orchestration service pipeline
+        FINAL(response) = execute->orchestration_result( )->completion( ).
+
+        " provide results as console output
+        out->write( '***Grounding result:***' ).
+        out->write( grounding_output ).
+
+        out->write( '***AI Response:***' ).
+        out->write( response ).
+
+      CATCH cx_aic_api_factory INTO DATA(cx_factory).
+        out->write( cx_factory->get_longtext( ) ).
+      CATCH cx_aic_orchestration_api INTO DATA(cx_orch).
+        out->write( cx_orch->get_longtext( ) ).
+    ENDTRY.
+  ENDMETHOD.
+
+ENDCLASS.
+```
+
+**Grounding result:**
+
+```json
+{
+  "organization_type": "Software Development (AI Focus)",
+  "rating_scale": {
+    "min": 1,
+    "max": 5,
+    "definitions": {
+      "1": "Very weak / insufficient evidence",
+      "2": "Below average",
+      "3": "Meets expectations",
+      "4": "Above average",
+      "5": "Exceptional"
+    }
+  },
+  "overall_rating_calculation": "Weighted average of all aspect scores",
+  "aspects": [
+    {
+      "name": "AI & Machine Learning Expertise",
+      "description": "Knowledge of ML algorithms, deep learning, data modeling, and AI theory.",
+      "weight": 0.40
+    },
+    {
+      "name": "Applied Research & Experimentation",
+      "description": "Ability to design experiments, evaluate models, and iterate based on results.",
+      "weight": 0.25
+    },
+    {
+      "name": "Engineering AI Systems",
+      "description": "Skills in deploying, scaling, and maintaining AI models in production systems.",
+      "weight": 0.20
+    },
+    {
+      "name": "Ethical & Critical Awareness",
+      "description": "Understanding of AI risks, bias, limitations, and responsible usage.",
+      "weight": 0.15
+    }
+  ]
+}
+```
+
+**AI Response:**
+
+```text
+## Candidate Summary: MASKED_PERSON
+
+**Personal Description:**
+MASKED_PERSON is a career changer with basic computer literacy and customer service background, seeking to transition into AI. Shows enthusiasm and willingness to learn but lacks technical foundation in AI/ML.
+
+**Key Strengths:**
+- Strong interpersonal skills from customer service experience
+- Demonstrated willingness to learn new technologies
+- Collaborative mindset ("enjoy working with people")
+
+**Key Gaps:**
+- No AI/ML technical knowledge or experience
+- Limited programming background
+- 9-year gap since last technical training (2015)
+
+## Ratings Assessment:
+
+**AI & Machine Learning Expertise:** 1/5 (Weight: 40%)
+- No evidence of ML algorithms, data modeling, or AI theory knowledge
+
+**Technical Implementation & Experimentation:** 1/5 (Weight: 25%)
+- No experience with model development, testing, or experimentation
+
+**Production & Deployment Skills:** 1/5 (Weight: 20%)
+- No systems experience or technical deployment capabilities
+
+**Ethical & Critical Awareness:** 2/5 (Weight: 15%)
+- Shows basic awareness through interest in joining AI team, but no demonstrated understanding
+```
