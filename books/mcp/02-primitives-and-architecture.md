@@ -291,7 +291,7 @@ def escalation(issue: str, tried: str, sentiment: str, next_step: str) -> str:
 Not in the course material. Established practice, but check current docs. Items marked *checked* were tested with `fastmcp` 4.1.4.
 
 - **Pin the FastMCP version.** ✅ *Verified:* the Inspector command changed between major versions. Pin it (for example `fastmcp>=3.4,<4`) or follow the current docs, so a fresh install does not break your notes
-- **Write tool descriptions for the model, not for yourself.** The description and input schema are all the model sees. Say what the tool does and when to use it, as with any tool ([Langchain, Chapter 5](../langchain/05-tools.md), 5.12)
+- **Write tool descriptions for the model, not for yourself.** The description and input schema are all the model sees. Say what the tool does and when to use it, as with any tool ([Langchain, Chapter 5](../langchain/05-tools.md), 5.11)
 - **On STDIO, standard output is the protocol channel.** Log to standard error, not standard output ([Chapter 4](04-operation-transports-and-shutdown.md), 4.8). ✅ *Verified:* `fastmcp` 4.1.4 sends a stray `print()` inside a tool to standard error, so the connection kept working. Other libraries and hand-written servers may not protect you. That case was not tested
 - **Keep servers small and named clearly.** One focused server per job makes it easier to approve, to trust and to trim
 - **Test servers without a model.** The small client in 2.9 lets you check tools, schemas and errors in seconds

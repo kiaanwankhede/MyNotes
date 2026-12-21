@@ -106,7 +106,7 @@ agent = create_agent(
   - **Weather:** Open-Meteo, a free, open-source API that needs no key
   - **Web search:** Tavily. It is a third-party service. LangChain only gives you an easy way to plug it in, so you do not rewrite the integration each time
   - **Save and get trips:** a SQLite table (`trips`) keyed by user id
-  - **Save and recall preferences:** long-term memory through `ToolRuntime.store` ([Chapter 5](05-tools.md), 5.10)
+  - **Save and recall preferences:** long-term memory through `ToolRuntime.store` ([Chapter 5](05-tools.md), 5.9)
   - **Premium concierge:** gated, premium members only ([Chapter 7](07-middleware.md))
 - **Why SQLite?** It is just a local mock-up of "a database". Any store works: Postgres, MongoDB, ChromaDB
 - **Why a database at all?** If the application restarts, data stored **outside** the process is still there
@@ -797,7 +797,7 @@ flowchart TD
 3. **Nothing in code stops it.** `create_agent` sets a step limit of 9,999, about 5,000 model calls. The prompt's "stop after 10 times" is a request, not a limit. With a model that never picks a schema tool and the step limit lowered to 25, the run raised `GraphRecursionError` after 13 model calls
 4. **The warning is not the cause.** It comes from LangChain serialising the `runtime` argument of tools such as `save_travel_style` (`PydanticSerializationUnexpectedValue … field_name='context'`). Tested: 2 warnings with a plain dataclass, 2 with a `BaseModel`, none for a tool without `runtime`. Each run finished and the store was written. A warning never retries anything
    - **To silence it,** give the argument your context type: `runtime: ToolRuntime[TravelerContext]`, not a bare `runtime: ToolRuntime`. Tested on the class's `save_travel_style`: 2 warnings bare, none typed, and the preference was saved both times
-5. **The premium gate never let anyone in.** `gate_premium_tools` reads `request.state`, and `is_premium_member` in the invoke input is dropped because the state schema has no such field. Tested: a premium user's model call never got `book_premium_concierge` ([Chapter 5](05-tools.md), 5.10)
+5. **The premium gate never let anyone in.** `gate_premium_tools` reads `request.state`, and `is_premium_member` in the invoke input is dropped because the state schema has no such field. Tested: a premium user's model call never got `book_premium_concierge` ([Chapter 7](07-middleware.md), 7.4)
 
 > [!WARNING]
 > **`@dataclass` on a `BaseModel` does not build.**

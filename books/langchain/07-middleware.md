@@ -24,7 +24,7 @@
   - Code outside the agent **cannot read the agent's live state or store**. For example, it cannot see the message count change mid-run
   - That visibility exists only **inside** the agent run, which is exactly what middleware gives you
 - **Design warning:** if you have 1,000 tools "in public" and load all of them for an authenticated user, the design is wrong. Do not build 1,000 tools in the first place
-- Not the same as dynamic tool **calling** (the model picking among the tools it sees). See [Chapter 5](05-tools.md), 5.10
+- Not the same as dynamic tool **calling** (the model picking among the tools it sees). See [Chapter 5](05-tools.md), 5.9
 
 ### Registering a tool at run time
 
@@ -180,7 +180,30 @@ agent.invoke({"messages": [("user", "Show my account")], "authenticated": False}
   - The class wrote `request.tools = [...]` and returned `request`. In current LangChain, assigning to `request.tools` still works but is **deprecated**. Use `request.override(tools=...)` and `return handler(request)`
   - The class snippets were simplified (a bare function). The real hook is decorated with `@wrap_model_call` and takes `(request, handler)`
 
-**By context or store.** Use `request.runtime.context` (a user id, feature flags, a plan) instead of state. The VIP example is in [Chapter 5](05-tools.md), 5.10.
+**By context or store.** Use `request.runtime.context` (a user id, feature flags, a plan) instead of state. CineBot's VIP tool, hidden from everyone who is not a VIP (moved here from [Chapter 5](05-tools.md), 5.9):
+
+```python
+from dataclasses import dataclass
+from langchain.agents import create_agent
+from langchain.agents.middleware import wrap_model_call
+
+@dataclass
+class Ctx:
+    is_vip: bool
+
+@wrap_model_call
+def gate_vip_tools(request, handler):
+    if not request.runtime.context.is_vip:
+        request = request.override(tools=[t for t in request.tools if t.name != "vip_lounge_booking"])
+    return handler(request)
+
+agent = create_agent(model=model, tools=[vip_lounge_booking, check_showtimes],
+                     middleware=[gate_vip_tools], context_schema=Ctx)
+agent.invoke({"messages": [...]}, context=Ctx(is_vip=False))   # VIP tool is not on the model's menu
+```
+
+- Mentioning VIP status in the prompt does not make the VIP tool available. Only the context does
+- **Context or state?** The class first read the flag from `request.state` and passed `is_vip_member=True` in the `invoke` input, which was ignored (the live bug below). Pass it as **context**, as here, or declare it in a state schema
 
 **The live bug in class.** The VIP middleware read `is_vip_member` from state, but passing `is_vip_member=True` into `invoke()` was ignored. It always read `False`.
 
@@ -638,7 +661,7 @@ Not in the course material. Established practice, but check current docs.
 - **Summaries drop exact facts** (ids, amounts, dates). Keep must-not-lose facts in the system prompt, the state or the store
 - **The summarising model sees the whole history**, so it also sees any personal data in it
 - **Fewer tools per call means fewer input tokens per call.** Filtering tools is a cost control as well as a safety control
-- **Gate twice.** Hide the tool with middleware, and check permission again inside the tool ([Chapter 5](05-tools.md), 5.12)
+- **Gate twice.** Hide the tool with middleware, and check permission again inside the tool ([Chapter 5](05-tools.md), 5.11)
 
 ## Cheat sheet
 
@@ -679,6 +702,7 @@ agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), cfg)   # late
 
 ## How this chapter was checked
 
+- **2026-12-21:** the context-based VIP gating code in 7.4 moved here from Chapter 5 (old 5.10), unchanged; its output will come with this chapter's own pass
 - Run offline with a stand-in model on `langchain` 1.4.7:
   - tool filtering with state schema and with context, and the deprecated `request.tools` assignment
   - summarization: the summary message and its `lc_source`, the invalid `"token"` and the valid `"tokens"`

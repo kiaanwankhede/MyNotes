@@ -8,7 +8,6 @@
 
 - A model cannot know `get_weather()` exists just because it is in the same file
 - **Binding** = telling the model which tools exist and what each does
-- Binding only makes the model **aware**. It never connects the model to live execution
 
 ```python
 def get_weather(location: str) -> str:
@@ -17,9 +16,16 @@ def get_weather(location: str) -> str:
 
 model_with_tools = model.bind_tools([get_weather])                 # 1. bind
 response = model_with_tools.invoke("What is the weather in Delhi?")  # 2. model decides
-print(response.tool_calls)                                         # 3. inspect its decision
-# [{'name': 'get_weather', 'args': {'location': 'Delhi'}, 'id': '...'}]
+print(repr(response.content))                                      # 3. inspect its decision
+print(response.tool_calls)
 ```
+
+```output
+''
+[{'name': 'get_weather', 'args': {'location': 'Delhi'}, 'id': 'call_10', 'type': 'tool_call'}]
+```
+
+- The ids in these boxes are the stand-in's; a real provider writes its own
 
 On `.invoke()` the model reads the message plus every bound tool's schema, then either:
 
@@ -52,10 +58,18 @@ More points:
 | `parallel_tool_calls=False` | At most one tool call per turn (OpenAI, Anthropic) | Calls depend on each other, or side effects must happen in order |
 
 ```python
-model.bind_tools([get_weather], tool_choice="any")
-model.bind_tools([get_weather], tool_choice="get_weather")
-model.bind_tools([get_weather], parallel_tool_calls=False)
+for setting in ({"tool_choice": "any"}, {"tool_choice": "get_weather"}, {"parallel_tool_calls": False}):
+    bound = model.bind_tools([get_weather], **setting)
+    print(setting, "->", {k: bound.kwargs[k] for k in ("tool_choice", "parallel_tool_calls") if k in bound.kwargs})
 ```
+
+```output
+{'tool_choice': 'any'} -> {'tool_choice': 'required'}
+{'tool_choice': 'get_weather'} -> {'tool_choice': {'type': 'function', 'function': {'name': 'get_weather'}}}
+{'parallel_tool_calls': False} -> {'parallel_tool_calls': False}
+```
+
+- What each setting becomes in the request LangChain sends to OpenAI
 
 - Most tool-calling models make **parallel calls by default** when the requests are independent:
 
@@ -84,9 +98,23 @@ sequenceDiagram
 ```python
 gathered = None
 for chunk in model_with_tools.stream("What's the weather in Boston?"):
+    for piece in chunk.tool_call_chunks:
+        print(f"name={piece['name']!r:15} args={piece['args']!r}")
     gathered = chunk if gathered is None else gathered + chunk
-print(gathered.tool_calls)     # [{'name': 'get_weather', 'args': {'location': 'Boston'}, 'id': ...}]
+print(gathered.tool_calls)
 ```
+
+```output
+name='get_weather'   args=''
+name=None            args='{"lo'
+name=None            args='cation": "B'
+name=None            args='oston"}'
+[{'name': 'get_weather', 'args': {'location': 'Boston'}, 'id': 'call_10', 'type': 'tool_call'}]
+```
+
+- The arguments arrive as broken JSON; only the summed message has parsed `tool_calls`
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random message ids) against a local stand-in for the OpenAI API, which plays the model: it chooses the tool calls and writes the final words; the tools, LangChain's messages and the state are real.*
 
 ## 5.2 Returning the result: `ToolMessage`
 
@@ -102,7 +130,7 @@ The steps between "call this tool" and the final answer:
 ### Two audiences for one result
 
 ```python
-from langchain_core.messages import ToolMessage
+from langchain.messages import ToolMessage
 
 tool_message = ToolMessage(
     content="It was the best of times, it was the worst of times.",
@@ -112,6 +140,11 @@ tool_message = ToolMessage(
 )
 print("What the MODEL sees:", tool_message.content)
 print("What your APP can use:", tool_message.artifact)
+```
+
+```output
+What the MODEL sees: It was the best of times, it was the worst of times.
+What your APP can use: {'document_id': 'doc_123', 'page': 0}
 ```
 
 - `.content` goes to the model. `.artifact` is for your application
@@ -135,7 +168,7 @@ sequenceDiagram
 Do it once so `create_agent` feels like a shortcut, not magic.
 
 ```python
-from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
+from langchain.messages import HumanMessage, AIMessage, ToolMessage
 
 def get_weather(location: str) -> str:
     """Get the weather at a location."""
@@ -152,15 +185,44 @@ question = HumanMessage("Set the password to admin123")
 response = model_with_tools.invoke([question])
 
 requested_call = response.tool_calls[0]                                   # 1. the REQUEST. Nothing has run
+print("1. request:", requested_call["name"], requested_call["args"])
 tool_result = TOOLS[requested_call["name"]](**requested_call["args"])      # 2. run the tool the model asked for
+print("2. result: ", tool_result)
 tool_message = ToolMessage(content=tool_result, tool_call_id=requested_call["id"])   # 3. EXACT id from the request
+print("3. message:", repr(tool_message))
 
 conversation = [question, AIMessage(content="", tool_calls=[requested_call]), tool_message]   # 4. send all back
-print(model.invoke(conversation).content)
+print("4. answer: ", model.invoke(conversation).content)
 ```
 
+```output
+1. request: set_password {'new_pass': 'admin123'}
+2. result:  Password changed
+3. message: ToolMessage(content='Password changed', id='lc_143f7034-0761-4cde-b69a-6502aeb1ef28', tool_call_id='call_10')
+4. answer:  Done. Your password has been changed.
+```
+
+- The final answer is the stand-in's wording; the request, the tool run and the `ToolMessage` are real
+
 - Request, run, wrap, send back = the loop from the LLM book
-- **Shortcut:** a `@tool` invoked with the whole tool call returns the `ToolMessage` for you, id included: `tools_by_name[call["name"]].invoke(call)`
+- **Shortcut, for `@tool` objects only** (not the plain functions above): invoke the tool with the whole tool call and it returns the `ToolMessage` for you, id and name included:
+
+```python
+from langchain.tools import tool
+
+@tool
+def set_password(new_pass: str) -> str:
+    """Set a new password."""
+    return "Password changed"
+
+call = response.tool_calls[0]              # {'name': 'set_password', 'args': {...}, 'id': ..., 'type': 'tool_call'}
+print(repr(set_password.invoke(call)))
+```
+
+```output
+ToolMessage(content='Password changed', name='set_password', id='lc_29c7ada4-11bf-44d0-a23a-a1636da142d6', tool_call_id='call_10')
+```
+
 - **Look the tool up by the name the model gave** (`TOOLS[...]`). The class notebook called `get_weather(**args)` even when the model asked for `set_password`, which raises `TypeError: get_weather() got an unexpected keyword argument 'new_pass'`
 
 > [!CAUTION]
@@ -175,12 +237,22 @@ print(model.invoke(conversation).content)
 - If you can write a function that calls an API or a database, you can make it a tool
 
 ```python
-from langchain_core.tools import tool
+from langchain.tools import tool
 
 @tool
 def check_showtimes(movie_title: str) -> str:
     """Get available showtimes for a given movie."""
     return "Interstellar: 7:00 PM, 9:30 PM"
+
+print(check_showtimes.name)
+print(check_showtimes.description)
+print(check_showtimes.args)
+```
+
+```output
+check_showtimes
+Get available showtimes for a given movie.
+{'movie_title': {'title': 'Movie Title', 'type': 'string'}}
 ```
 
 - **Function name** becomes the tool name. **Docstring** becomes its description
@@ -198,9 +270,40 @@ Override both without touching the function (useful when wrapping someone else's
 def reserve(movie: str, seats: int) -> str:
     """A short internal docstring."""
     return f"Reserved {seats} seat(s) for {movie}"
+
+print(reserve.name, "|", reserve.description)
 ```
 
-**What the `Args:` block does.** The class notebook's tools list `Args:` in the docstring, saying it sharpens what the model knows about each argument. *Checked:* by default the whole docstring, `Args:` block included, becomes the **description text**, and the argument schema carries **no** per-argument description. With **`@tool(parse_docstring=True)`** the `Args:` entries move into the schema: `{'movie_title': {'description': 'The exact title of the movie to check', ...}}`. Use it for tools with more than one argument.
+```output
+book_seats | Book or reserve a seat. Use whenever a customer wants to book.
+```
+
+**What the `Args:` block does.** The class notebook's tools list `Args:` in the docstring, saying it sharpens what the model knows about each argument. By default the whole docstring, `Args:` block included, becomes the **description text**, and the argument schema carries **no** per-argument description. With **`parse_docstring=True`** the `Args:` entries move into the schema:
+
+```python
+def check_seats(movie_title: str, show_time: str) -> str:
+    """Check free seats for a show.
+
+    Args:
+        movie_title: The exact title of the movie to check
+        show_time: Show time in 24-hour format, e.g. '21:30'
+    """
+    return "12 seats free"
+
+plain  = tool(check_seats)
+parsed = tool(check_seats, parse_docstring=True)
+print("plain: ", plain.args["movie_title"])
+print("parsed:", parsed.args["movie_title"])
+print("parsed description:", repr(parsed.description))
+```
+
+```output
+plain:  {'title': 'Movie Title', 'type': 'string'}
+parsed: {'description': 'The exact title of the movie to check', 'title': 'Movie Title', 'type': 'string'}
+parsed description: 'Check free seats for a show.'
+```
+
+- Plain: no description on the argument. Parsed: each argument carries its line from `Args:`, and the tool description keeps only the summary. Use it for tools with more than one argument
 
 - Ready-made tools exist. Class example: web search through Tavily (`from langchain_tavily import TavilySearch`, install the package and set an API key)
 
@@ -217,21 +320,41 @@ def reserve(movie: str, seats: int) -> str:
 ### Test a tool alone, before giving it to an agent (*added by Claude*)
 
 ```python
-fetch_order.invoke({"order_id": "A-1"})                 # run it like the agent would
-fetch_order.tool_call_schema.model_json_schema()        # exactly what the model will see
+@tool
+def fetch_order(order_id: str) -> str:
+    """Look up an order by its id (e.g. 'A-123'). Use for any order-status question."""
+    return f"{order_id}: shipped"
+
+print(fetch_order.invoke({"order_id": "A-1"}))                 # run it like the agent would
+print(fetch_order.tool_call_schema.model_json_schema())        # exactly what the model will see
+
+agent = create_agent(model, tools=[fetch_order, check_showtimes])
+print(list(agent.get_graph().nodes["tools"].data._tools_by_name))   # which tools the agent was built with
 ```
+
+```output
+A-1: shipped
+{'description': "Look up an order by its id (e.g. 'A-123'). Use for any order-status question.", 'properties': {'order_id': {'title': 'Order Id', 'type': 'string'}}, 'required': ['order_id'], 'title': 'fetch_order', 'type': 'object'}
+['fetch_order', 'check_showtimes']
+```
+
+- The last line reads a private attribute (`_tools_by_name`): fine for debugging, not for production code
 
 - Most "the agent is dumb" bugs are a tool returning junk or a schema the model can't read. Check both in isolation first, then in the loop
 
 ### Async tools and tool errors (*added by Claude*)
 
 ```python
+import asyncio
+from langchain.tools import tool
+from langchain_core.tools import StructuredTool, ToolException
+
 @tool
 async def fetch_order(order_id: str) -> str:
     """Look up an order by its id (e.g. 'A-123'). Use for any order-status question."""
     return await orders_api.get(order_id)               # non-blocking I/O
 
-from langchain_core.tools import StructuredTool, ToolException
+print(asyncio.run(fetch_order.ainvoke({"order_id": "A-1"})))   # in a notebook: await fetch_order.ainvoke(...)
 
 def lookup_stock(sku: str) -> str:
     """Find stock for a SKU."""
@@ -241,7 +364,12 @@ stock = StructuredTool.from_function(
     lookup_stock,
     handle_tool_error=lambda e: f"Error: {e}. Ask the user for a valid SKU.",
 )
-stock.invoke({"sku": "X9"})    # 'Error: SKU X9 not found. Ask the user for a valid SKU.'
+print(stock.invoke({"sku": "X9"}))
+```
+
+```output
+A-1: shipped
+Error: SKU X9 not found. Ask the user for a valid SKU.
 ```
 
 - `async def` tools run with `agent.ainvoke` / `astream`; when the model asks for several tools in one turn, async lets their network calls overlap
@@ -249,7 +377,9 @@ stock.invoke({"sku": "X9"})    # 'Error: SKU X9 not found. Ask the user for a va
 - `handle_tool_error=True` returns the exception text as-is; a function lets you add guidance for the model
 - For agent-wide handling of *unexpected* errors, use the tool-error middleware ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md))
 
-✅ *Verified on `langchain-core` offline: the async tool returned `A-1: shipped` via `ainvoke`; `tool_call_schema` carried the docstring as description; `handle_tool_error=True` returned `SKU X9 not found`, and the function form returned the guided message shown.*
+- `tool` and `ToolRuntime` import from `langchain.tools`; `StructuredTool` and `ToolException` only from `langchain_core.tools`
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random message ids); no model needed. Earlier: `handle_tool_error=True` returned the bare `SKU X9 not found`.*
 
 ### Let the tool do the exact work: the Gatsby case
 
@@ -345,7 +475,22 @@ def find_lines(url: str, substring: str) -> dict:
     return {"total_lines": len(lines), "matching_lines": len(hits),
             "first_match_line": hits[0] if hits else None,
             "first_match_text": lines[hits[0] - 1].strip() if hits else None}
+
+url = "https://www.gutenberg.org/files/64317/64317-0.txt"     # the copy the docs use
+print(find_lines.invoke({"url": url, "substring": "Gatsby"}))
+print(find_lines.invoke({"url": url, "substring": "Daisy"}))
+print(find_lines.invoke({"url": "http://169.254.169.254/latest/meta-data/", "substring": "x"}))
 ```
+
+```output
+{'total_lines': 6407, 'matching_lines': 258, 'first_match_line': 6, 'first_match_text': 'The Great Gatsby'}
+{'total_lines': 6407, 'matching_lines': 184, 'first_match_line': 181, 'first_match_text': 'Buchanans. Daisy was my second cousin once removed, and I’d known Tom'}
+{'error': 'host not allowed: http://169.254.169.254/latest/meta-data/'}
+```
+
+- **258 and 181: exactly the docs' Deep Agents answer**, counted by Python in milliseconds, from a download of the real file on 21 Dec 2026
+- The third call tried the cloud metadata address, the classic SSRF target. The allow-list refused it before any request
+- **Pin your source.** Gutenberg's other copy of the same book (`cache/epub/64317/pg64317.txt`, a different header and licence text) gives 260 and 207. Same question, same tool, different file, different numbers
 
 Then ask for a typed answer instead of free text:
 
@@ -371,7 +516,16 @@ agent = create_agent(
 result = agent.invoke({"messages": [{"role": "user", "content": content}]},   # the same questions
                       config={"configurable": {"thread_id": "great-gatsby-lc"}})
 answer = result["structured_response"]    # a GatsbyAnswer object, not text to parse
+print(answer.lines_with_gatsby, answer.first_daisy_line)
+print(answer.synopsis)
 ```
+
+```output
+258 181
+Nick Carraway watches his neighbour Jay Gatsby try to win back Daisy Buchanan. The dream ends in death and disillusion.
+```
+
+- The stand-in played the model: it called `find_lines` twice, then copied the tool's numbers into the answer and wrote the synopsis. The counts are real, from the tool; the synopsis is the stand-in's
 
 | | Docs version: `fetch_text_from_url` | `find_lines` |
 |---|---|---|
@@ -419,6 +573,14 @@ def cached(key, ttl_seconds, fetch):
     _cache[key] = (time.monotonic(), value)
     return value
 
+api_calls = 0
+def call_rates_api(base, quote):                 # stand-in for a real rates API
+    global api_calls
+    api_calls += 1
+    if quote == "XXX":
+        raise ConnectionError("rates API timed out")
+    return f"1 {base} = 84.2 {quote}"
+
 @tool
 def get_fx_rate(base: str, quote: str) -> str:
     """Current exchange rate between two currency codes, e.g. base='USD', quote='INR'."""
@@ -427,21 +589,37 @@ def get_fx_rate(base: str, quote: str) -> str:
         return cached(key, 600, lambda: call_rates_api(key[1], key[2]))   # 10 minutes
     except Exception as e:
         return f"Rate lookup failed: {e}"        # an error is returned, never cached
+
+print(get_fx_rate.invoke({"base": "usd ", "quote": "inr"}))
+print(get_fx_rate.invoke({"base": "USD", "quote": "INR"}))   # same key: served from the cache
+print(get_fx_rate.invoke({"base": "USD", "quote": "XXX"}))
+print(get_fx_rate.invoke({"base": "USD", "quote": "XXX"}))   # the error was not cached: tried again
+print("API calls:", api_calls)
 ```
+
+```output
+1 USD = 84.2 INR
+1 USD = 84.2 INR
+Rate lookup failed: rates API timed out
+Rate lookup failed: rates API timed out
+API calls: 3
+```
+
+- Two calls for INR, one API call: the second was served from the cache, though the model wrote `usd ` and `USD` differently. The failing call reached the API both times, because the error was not stored
 
 - **Normalise the key.** The model may write `usd`, `USD` or `USD `. Without normalising, each spelling is a separate cache miss
 - **Never cache a failure.** One API outage would otherwise be served for the next 10 minutes
 - `time.monotonic()`, not `time.time()`: a clock change can't make an old entry look fresh
 - **Several workers or servers:** a dict lives in one process. Use a shared cache such as Redis; `r.set("fx:USD:INR", value, ex=600)` expires the key by itself (the class's answer too: "we cache these things in Redis")
 
-✅ *Verified: the error was not cached, `usd ` and `USD` hit one entry, the entry expired after 600 s (fake clock), and the Redis `ex=600` call gave a TTL of 600 (`fakeredis`).*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random message ids); no model needed. Earlier: the entry expired after 600 s (fake clock), and the Redis `ex=600` call gave a TTL of 600 (`fakeredis`).*
 
 ## 5.5 Argument schemas: `args_schema` and `Field()`
 
 Plain type hints work but tell the model little. A Pydantic schema gives descriptions, limits and defaults.
 
 ```python
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from typing import Literal
 
 class SeatBookingInput(BaseModel):
@@ -454,8 +632,21 @@ def book_seats(movie_title: str, seat_count: int, preferred_row: str) -> str:
     """Book seats for a movie."""
     return f"Booked {seat_count} seat(s) for {movie_title} in the {preferred_row} row"
 
-print(book_seats.args)    # shows descriptions, the "greater than 0" limit and the default
+print(book_seats.args)
+print(book_seats.invoke({"movie_title": "Dune", "seat_count": 2}))
+try:
+    book_seats.invoke({"movie_title": "Dune", "seat_count": 0})
+except ValidationError as e:
+    print(str(e).splitlines()[2])
 ```
+
+```output
+{'movie_title': {'description': 'Exact movie title', 'title': 'Movie Title', 'type': 'string'}, 'seat_count': {'description': 'Number of seats', 'exclusiveMinimum': 0, 'title': 'Seat Count', 'type': 'integer'}, 'preferred_row': {'default': 'middle', 'enum': ['front', 'middle', 'back'], 'title': 'Preferred Row', 'type': 'string'}}
+Booked 2 seat(s) for Dune in the middle row
+  Input should be greater than 0 [type=greater_than, input_value=0, input_type=int]
+```
+
+- `args` carries each description, the `exclusiveMinimum: 0` limit and the default. `seat_count=0` was rejected before the function ran
 
 - **Rule 1:** schema field names must match the function's parameter names **exactly**. No automatic mapping
 - **Rule 2:** plain Python does not check types at runtime. Pydantic adds the enforcement
@@ -481,7 +672,13 @@ def get_weather(location: str, units: str = "celsius") -> str:
     """Get current weather for a city."""
     return f"22 degrees {units} in {location}"
 
-print(get_weather.args)   # the dict's properties, exactly as written
+print(get_weather.args)                      # the dict's properties, exactly as written
+print(get_weather.invoke({"location": 5}))   # not a string, but it runs
+```
+
+```output
+{'location': {'type': 'string', 'description': 'City name'}, 'units': {'type': 'string', 'enum': ['celsius', 'fahrenheit']}}
+22 degrees celsius in 5
 ```
 
 > [!WARNING]
@@ -493,29 +690,56 @@ print(get_weather.args)   # the dict's properties, exactly as written
 
 ## 5.6 Two names you cannot use: `config` and `runtime`
 
+- `config` and `runtime` are names LangChain uses itself. Both tools below **define without any error**:
+
 ```python
 @tool
-def get_weather(location: str, config: str) -> str:
+def weather_a(location: str, config: str) -> str:
     """Get weather for a location."""
+    return f"config={config!r}"
+
+@tool
+def weather_b(location: str, runtime: str) -> str:
+    """Get weather for a location."""
+    return f"runtime={runtime!r}"
+
+for t, extra in ((weather_a, {"config": "x"}), (weather_b, {"runtime": "x"})):
+    print(t.name, "args:", list(t.args))
+    try:
+        print("   direct call:", t.invoke({"location": "Pune", **extra}))
+    except TypeError as e:
+        print("   direct call: TypeError:", e)
 ```
 
-- This **defines without any error**. It fails only when called inside an agent
-- `config` and `runtime` are **reserved** parameter names LangChain uses itself
+```output
+weather_a args: ['location', 'config']
+   direct call: TypeError: weather_a() missing 1 required positional argument: 'config'
+weather_b args: ['location', 'runtime']
+   direct call: runtime='x'
+```
+
+- **`config`** is in `args`, so the model sees it and may fill it in. But LangChain strips a `config` argument from every call, so the function never gets one: `TypeError`, called directly or by an agent (where the error stops the run)
+- **`runtime: str`** works when you call the tool yourself. Inside an agent it breaks, because the agent fills `runtime` itself:
+
+```python
+agent = create_agent(model, tools=[weather_b])
+result = agent.invoke({"messages": [{"role": "user", "content": "Weather in Pune?"}]})
+print(repr(result["messages"][2].content))
+```
+
+```output
+"Error invoking tool 'weather_b' with kwargs {'location': 'Pune', 'runtime': 'x'} with error:\n \n Please fix the error and try again."
+```
+
+- An empty error, so the model gets nothing to fix
+- **Only `runtime: ToolRuntime` is safe:** LangChain hides it from the model and passes the runtime in (5.8)
 - Why no error at definition? The class explanation: LangChain cannot know how the function will be used, and the same function might run in another framework where those names are not reserved
-- Calling it directly, I got `TypeError: gw() missing 1 required positional argument: 'config'`, matching the answer key
+- Class demo: "Is Interstellar showing tonight, can you book two seats?" gave empty `content` and `tool_calls` with `book_seats` (movie Interstellar, two seats, middle row) **plus a `config` value the model tried to fill in**, a live reminder of why that name is off limits
 - Fix: use a different name
-- Unconfirmed in class: whether nesting `config` or `runtime` inside a schema gets around the restriction
-- ✅ *Verified (details in "How this chapter was checked").*
 
-## 5.7 Binding versus running, once more
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random message ids) against a local stand-in for the OpenAI API, which plays the model: it chooses the tool calls and writes the final words; the tools, LangChain's messages and the state are real.*
 
-- The most misunderstood point: after `bind_tools` the model **can never run a tool itself**. It can only **request** a call
-- Class demo: "Is Interstellar showing tonight, can you book two seats?" gave empty `content` and `tool_calls` with `book_seats` (movie Interstellar, two seats, middle row) plus a `config` value the model tried to fill in, a live reminder of why that name is off limits
-- Something must read the request, run the function and send back the result. That something is the agent harness ([Chapter 6](06-agents-and-memory.md))
-
-- **Seeing which tools an agent was built with:** *checked* on `langchain` 1.4.7, `agent.get_graph().nodes["tools"].data._tools_by_name.keys()` listed the registered tools. `_tools_by_name` is a private attribute, so use it for debugging only
-
-## 5.8 Four kinds of tool
+## 5.7 Four kinds of tool
 
 - **Custom function:** your own `@tool` function
 - **Built-in LangChain tool:** pre-built, such as Tavily web search
@@ -524,7 +748,7 @@ def get_weather(location: str, config: str) -> str:
 
 The server-side kind is the odd one out: when a chat product searches the web, that is not on your machine and not a tool you control.
 
-## 5.9 `ToolRuntime`: what the tool sees that the model does not
+## 5.8 `ToolRuntime`: what the tool sees that the model does not
 
 - The model only sees the arguments a tool declares (its own reflection in a mirror)
 - The tool itself can see more, through a `runtime` parameter
@@ -535,9 +759,16 @@ from langchain.tools import ToolRuntime
 @tool
 def get_weather(location: str, runtime: ToolRuntime) -> str:
     """Get weather for a location."""
+    return f"Sunny in {location}"
+
+print(get_weather.args)
 ```
 
-- Print `.args`: only `location` appears. LangChain hides `runtime` by recognising the `ToolRuntime` annotation on the parameter named `runtime` (checked: confirmed)
+```output
+{'location': {'title': 'Location', 'type': 'string'}}
+```
+
+- Only `location`: LangChain hides `runtime` by recognising the `ToolRuntime` annotation
 
 What `runtime` holds (checked: these 9 fields on `langchain` 1.5.0):
 
@@ -550,7 +781,7 @@ What `runtime` holds (checked: these 9 fields on `langchain` 1.5.0):
 | **`execution_info`** | thread ID, run ID, attempt number | logs, behaving differently on a retry |
 | **`server_info`** | assistant ID, graph ID, authenticated user, when running on LangSmith Agent Server. `None` locally | data scoped to one assistant or user |
 | **`config`** | the `RunnableConfig` | callbacks, tags, metadata |
-| **`tool_call_id`** | the id of this tool call | the `ToolMessage` inside a `Command` (5.10), log correlation |
+| **`tool_call_id`** | the id of this tool call | the `ToolMessage` inside a `Command` (5.9), log correlation |
 | **`tools`** | **every** tool registered on the agent. In 1.5.0, not in the docs table | debugging only |
 
 - `execution_info` and `server_info` need `langgraph>=1.1.5` (or `deepagents>=0.5.0`)
@@ -569,10 +800,18 @@ def get_last_user_message(runtime: ToolRuntime) -> str:
             return message.content
     return "No user messages found"
 
-print(get_last_user_message.args)   # {}  (the model sees no arguments at all)
+print(get_last_user_message.args)            # the model sees no arguments at all
+agent = create_agent(model, tools=[get_last_user_message])
+result = agent.invoke({"messages": [{"role": "user", "content": "What did I just say?"}]})
+print(result["messages"][2].content)          # the ToolMessage
 ```
 
-✅ *Verified on 1.5.0: inside an agent the tool returned the user's text. `execution_info` gave the thread id and attempt 1, and `server_info` was `None` (details at the end).*
+```output
+{}
+What did I just say?
+```
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random message ids) against a local stand-in for the OpenAI API, which plays the model: it chooses the tool calls and writes the final words; the tools, LangChain's messages and the state are real. Earlier, on 1.5.0: `execution_info` gave the thread id and attempt 1, and `server_info` was `None` (details at the end).*
 
 - **Typing it:** `ToolRuntime[Context, State]`, context type first. `ToolRuntime[None, MyState]` when there is no context schema
 - **Steering with a `Command` that holds only a `ToolMessage`:** a tool that is called too early can answer "call `update_user_info` first" without changing any state (docs, Short-term memory)
@@ -581,6 +820,7 @@ print(get_last_user_message.args)   # {}  (the model sees no arguments at all)
 from langchain.messages import ToolMessage
 from langgraph.types import Command
 # CustomContext holds user_id; CustomState(AgentState) adds user_name: str
+# update_user_info (docs) looks the user up and writes user_name with a Command
 
 @tool
 def greet(runtime: ToolRuntime[CustomContext, CustomState]) -> str | Command:
@@ -590,9 +830,23 @@ def greet(runtime: ToolRuntime[CustomContext, CustomState]) -> str | Command:
         return Command(update={"messages": [ToolMessage(
             "Please call the 'update_user_info' tool first.", tool_call_id=runtime.tool_call_id)]})
     return f"Hello {user_name}!"
+
+agent = create_agent(model, tools=[update_user_info, greet],
+                     context_schema=CustomContext, state_schema=CustomState)
+result = agent.invoke({"messages": [{"role": "user", "content": "Greet me"}]},
+                      context=CustomContext(user_id="user_123"))
+for m in result["messages"]:
+    if m.type == "tool":
+        print(f"{m.name:17} {m.content}")
 ```
 
-- *Checked:* the model called `greet` first and got the instruction, then `update_user_info` stored the name, and the second `greet` returned `Hello John Smith!`
+```output
+greet             Please call the 'update_user_info' tool first.
+update_user_info  Successfully looked up user information
+greet             Hello John Smith!
+```
+
+- The stand-in called `greet` too early and got the instruction, then `update_user_info` stored the name, and the second `greet` found it
 
 > [!WARNING]
 > **`runtime.tools` is not "what the model can see".** *Checked:* with middleware hiding a tool from the model, `runtime.tools` still listed it. It holds every registered tool, so never use it to make permission decisions.
@@ -614,7 +868,7 @@ def greet(runtime: ToolRuntime[CustomContext, CustomState]) -> str | Command:
 
 Every serious agent framework has some version of this. LangChain is the concrete example.
 
-## 5.10 A tool with memory, `return_direct` and gating
+## 5.9 A tool with memory, `return_direct` and gating
 
 **Memory with `runtime.store`**
 
@@ -638,7 +892,21 @@ def recall_favorite_genre(customer_id: str, runtime: ToolRuntime) -> str:
     return f"Your favorite genre is {result.value['value']}" if result else "No saved preference."
 
 agent = create_agent(model=model, tools=[save_favorite_genre, recall_favorite_genre], store=loyalty_store)
+
+first = agent.invoke({"messages": [{"role": "user", "content": "I'm C42 and I love horror movies"}]})
+later = agent.invoke({"messages": [{"role": "user", "content": "I'm C42. Which genre do I like?"}]})  # a new conversation
+print(first["messages"][2].content)
+print(later["messages"][2].content)
+print(loyalty_store.get(("C42", "preferences"), "favorite_genre").value)
 ```
+
+```output
+Got it! I'll remember you like horror movies.
+Your favorite genre is horror
+{'value': 'horror'}
+```
+
+- Two separate conversations (no checkpointer, no `thread_id`): the second found the genre because it lives in the **store**
 
 - Use a **tuple namespace**: `put((customer_id, "preferences"), key, value)`. The class write-up showed three loose arguments, but the reference notebook and assignment solution use the tuple form (store call checked)
 - `InMemoryStore` is a dictionary in RAM. Nothing survives a restart. Production uses a database-backed store such as Postgres (the docs name `PostgresStore`, `MongoDBStore` and `RedisStore`)
@@ -670,9 +938,21 @@ agent = create_agent(model=model, tools=[save_favorite_genre, recall_favorite_ge
 def refund_policy(x: str) -> str:
     """Return the refund policy text."""
     return "Refunds within 30 days."
+
+agent = create_agent(model, tools=[refund_policy])
+result = agent.invoke({"messages": [{"role": "user", "content": "Explain the refund policy in points"}]})
+print([type(m).__name__ for m in result["messages"]])
+print(result["messages"][-1].content)
+print("##", S.STATE["openai_calls"])
 ```
 
-(The class did not show the syntax. The flag exists on the tool object, checked.)
+```output
+['HumanMessage', 'AIMessage', 'ToolMessage']
+Refunds within 30 days.
+```
+
+- The run ended on the `ToolMessage`: the policy word for word, and the stand-in received only **one** model call
+- The class did not show the syntax
 
 - **The run ends with the tool's message.** `result["messages"][-1]` is the `ToolMessage`, not an `AIMessage` (checked). Code that reads "the last AI reply" must allow for this
 - **Parallel calls are all or nothing.** All tools in the step run first. The agent stops only if **every** tool called in that step has `return_direct=True`
@@ -686,50 +966,15 @@ flowchart TD
     Q -->|no, mixed or none| B[Back to the model with all ToolMessages]
 ```
 
-✅ *Verified on 1.5.0: one direct tool and two direct tools both ended on a `ToolMessage`. A direct tool plus a normal tool went back to the model (details at the end).*
+✅ *Earlier, on 1.5.0: one direct tool and two direct tools both ended on a `ToolMessage`; a direct tool plus a normal tool went back to the model (details at the end).*
 
 - A `return_direct` tool can also update state by returning a `Command`. See "What a tool can return" below
 
 **Gating a tool**
 
-- Telling the model "do not use this tool" in the system prompt relies on the model obeying
-- **Removing the tool before the call does not.** A tool not in the list is not available
-
-```python
-from dataclasses import dataclass
-from langchain.agents import create_agent
-from langchain.agents.middleware import wrap_model_call
-
-@dataclass
-class Ctx:
-    is_vip: bool
-
-@wrap_model_call
-def gate_vip_tools(request, handler):
-    if not request.runtime.context.is_vip:
-        request = request.override(tools=[t for t in request.tools if t.name != "vip_lounge_booking"])
-    return handler(request)
-
-agent = create_agent(model=model, tools=[vip_lounge_booking, check_showtimes],
-                     middleware=[gate_vip_tools], context_schema=Ctx)
-agent.invoke({"messages": [...]}, context=Ctx(is_vip=False))   # VIP tool is not on the model's menu
-```
-
+- Telling the model "do not use this tool" in the system prompt relies on the model obeying. **Removing the tool before the call does not**: a tool not in the list is not available
+- That is done in middleware (`wrap_model_call`), taught in [Chapter 7](07-middleware.md), 7.4, with this chapter's VIP example and the class's state-versus-context bug
 - Mentioning VIP status in the prompt does not make a VIP tool available either
-- This is middleware, the next class's topic ([Chapter 7](07-middleware.md))
-
-**Correction to the class version.** The class used `request.state.get("is_vip_member")` and the assignment passed `"is_premium_member": True` in the invoke input. I tested that: passing the flag in the input **does not work** unless the field exists in the agent's state, so the tool was always removed. Two versions work:
-
-- Pass it as **context** (code above), or
-- Declare it in a state schema and pass the schema to `create_agent(state_schema=...)`:
-
-```python
-from langchain.agents import AgentState
-
-class VipState(AgentState):
-    is_vip_member: bool
-# create_agent(..., state_schema=VipState)  then  invoke({"messages": [...], "is_vip_member": True})
-```
 
 ### What a tool can return
 
@@ -745,7 +990,6 @@ class VipState(AgentState):
 def get_weather_data(city: str) -> dict:
     """Get structured weather data for a city."""
     return {"city": city, "temperature_c": 22, "conditions": "sunny"}
-    # the ToolMessage content: '{"city": "Pune", "temperature_c": 22, "conditions": "sunny"}'
 
 @tool
 def capture_screenshot() -> list[dict]:
@@ -754,10 +998,21 @@ def capture_screenshot() -> list[dict]:
         {"type": "text", "text": "Screenshot of the current page:"},
         {"type": "image", "url": "https://example.com/page.png"},
     ]
-    # ToolMessage.content_blocks: ['text', 'image']
+
+weather = get_weather_data.invoke({"type": "tool_call", "id": "call_1", "name": "get_weather_data", "args": {"city": "Pune"}})
+shot = capture_screenshot.invoke({"type": "tool_call", "id": "call_2", "name": "capture_screenshot", "args": {}})
+print(repr(weather.content))
+print([block["type"] for block in shot.content_blocks])
 ```
 
-- **Multimodal returns:** the model must support the media you return (check its capabilities first). Block types: [Chapter 3](03-models-messages-and-parameters.md), 3.3 (multimodal input) and 3.5 (standard content blocks)
+```output
+'{"city": "Pune", "temperature_c": 22, "conditions": "sunny"}'
+['text', 'image']
+```
+
+- Invoked with a full tool call, each tool returned its `ToolMessage`: the dict became a JSON **string**, the list became a text block and an image block
+
+- **Multimodal returns:** the model must support the media you return (check its capabilities first). Block types: [Chapter 3](03-models-messages-and-parameters.md), 3.3 (multimodal input) and 3.4 (standard content blocks)
 - MCP tools that return images or mixed content are converted the same way ([Chapter 12](12-mcp-in-langchain.md), 12.5)
 
 **Returning a `Command` to update state**
@@ -779,7 +1034,15 @@ def set_language(language: str, runtime: ToolRuntime) -> Command:
                                  tool_call_id=runtime.tool_call_id)],
     })
 
-# create_agent(model, tools=[set_language], state_schema=LangState)
+agent = create_agent(model, tools=[set_language], state_schema=LangState)
+result = agent.invoke({"messages": [{"role": "user", "content": "Reply in Hindi from now on"}]})
+print(result["preferred_language"])
+print(result["messages"][2].content)
+```
+
+```output
+Hindi
+Language set to Hindi.
 ```
 
 - The new value is visible to later steps in the **same run** (and later turns, with a checkpointer)
@@ -793,7 +1056,23 @@ import operator
 
 class TagState(AgentState):
     tags: Annotated[list, operator.add]   # without the reducer: InvalidUpdateError
+
+@tool
+def add_tag(tag: str, runtime: ToolRuntime) -> Command:
+    """Tag the conversation."""
+    return Command(update={"tags": [tag],
+                           "messages": [ToolMessage(f"Tagged {tag}", tool_call_id=runtime.tool_call_id)]})
+
+agent = create_agent(model, tools=[add_tag], state_schema=TagState)
+result = agent.invoke({"messages": [{"role": "user", "content": "Tag this a and b"}]})   # two calls in one step
+print(result["tags"])
 ```
+
+```output
+['a', 'b']
+```
+
+- The stand-in asked for `add_tag` twice in one step; the reducer joined both writes
 
 - **`return_direct` + `Command`:** the tool updates state and the run ends. Same `ToolMessage` rule
 - **`Command(graph=Command.PARENT)`** writes to the parent graph instead (multi-agent handoffs). No `ToolMessage` is needed there, because control leaves this graph ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md))
@@ -804,7 +1083,7 @@ class TagState(AgentState):
 > - Two parallel `Command`s writing a plain `tags` field raised `InvalidUpdateError: Can receive only one value per step`
 > - With `Annotated[list, operator.add]` the result was `['a', 'b']`
 
-✅ *Verified on 1.5.0 with a scripted model: all four return types, the `Command` state update, the two failures above, and `return_direct` with a `Command` (details at the end).*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random message ids) against a local stand-in for the OpenAI API, which plays the model: it chooses the tool calls and writes the final words; the tools, LangChain's messages and the state are real. The two failures in the warning were checked earlier on 1.5.0 (details at the end).*
 
 ### Loading and calling tools
 
@@ -817,7 +1096,7 @@ class TagState(AgentState):
   - **Tools that appear mid-run,** such as a newly connected MCP server, must be loaded at run time
 - **The mentor's Claude observation:** a plain "hi" counted about 4,169 tokens; with many connectors switched on it rose to about 27,000–35,000. In his account the larger models load connector tools only when needed, while Haiku loaded them all. *Class observation, not checked here*
 - MCP is not an alternative to loading. It is a packaged set of tools. Loading is about which tools, from any source, are exposed
-- Two ways to load: filter tools registered up front (gating above, [Chapter 7](07-middleware.md) 7.4), or **register a tool at run time** with two middleware hooks ([Chapter 7](07-middleware.md), 7.2)
+- Two ways to load: filter tools registered up front ([Chapter 7](07-middleware.md), 7.4), or **register a tool at run time** with two middleware hooks ([Chapter 7](07-middleware.md), 7.2)
 
 ### Assignment questions on this chapter (Q18 to Q24)
 
@@ -851,7 +1130,7 @@ Rows not already covered above.
 | Do LangChain's ready-made tools (Tavily) have limits? | Yes, your key's limits. The mentor: about 1,000 free calls, then paid. Check the provider's current pricing |
 | Does a provider's web search run on my machine? | No. Server-side tools run on the provider's servers (Ch3, 3.4) |
 | How long does `InMemoryStore` keep data? | Until the process stops. It lives in RAM |
-| Besides the store, what is `runtime` for? | State, context, progress updates and execution info (5.9) |
+| Besides the store, what is `runtime` for? | State, context, progress updates and execution info (5.8) |
 | Does `return_direct` save tokens? | Yes. The second model call, which would reword the result, is skipped |
 | Is `runtime` what picks the right 5 of 50 tools? | No. Choosing which tools the model sees is middleware's job (`wrap_model_call`, gating above, [Chapter 7](07-middleware.md)) |
 
@@ -861,14 +1140,14 @@ Rows not already covered above.
 - Fundamentals first. Blogs and news give awareness, not a substitute for basics
 - You need not master every cloud or framework in a job post. Ecosystems differ in detail, not philosophy. Going deep on one transfers to the others
 
-*Source: `classes_transcription_summary/10`, the Q&A table. The other rows of that table are covered in 5.4 to 5.10.*
+*Source: `classes_transcription_summary/10`, the Q&A table. The other rows of that table are covered in 5.4 to 5.9.*
 
 ### Two whiteboard sketches (`Langchain-2-Updated.pdf`)
 
 - **Cost of a tool call.** The board says the model is used **at least twice**: once to choose the tool and its arguments, once to summarise the tool's output. It marks each step as about **500 tokens** and adds that the code should have the least moving parts, because simple systems scale
   - ✅ *Verified (details in "How this chapter was checked").*
   - The "500 tokens" figure is the sketch's illustration, not a measurement
-- **Refund policy.** The board sets a CineBot system prompt ("very helpful ... but we don't do refund") beside a "Refund Policy" box. My reading, from the sketch plus the class answer on `return_direct`: an exact rule such as a refund policy is safer as a tool whose output is returned directly (5.10) than as a line the model may reword
+- **Refund policy.** The board sets a CineBot system prompt ("very helpful ... but we don't do refund") beside a "Refund Policy" box. My reading, from the sketch plus the class answer on `return_direct`: an exact rule such as a refund policy is safer as a tool whose output is returned directly (5.9) than as a line the model may reword
 
 *Source: `Langchain-2-Updated.pdf`, text layer. The sketches have little text; the second item is my reading.*
 
@@ -879,7 +1158,7 @@ Rows not already covered above.
 > - Tools that write, send or charge must be idempotent or behind approval, because the model can call them twice
 > - *Added by Claude.*
 
-## 5.11 Interview corner
+## 5.10 Interview corner
 
 **What interviewers listen for:** you know the model only **requests** a tool and your code runs it, that the docstring is part of the prompt, and how you keep dangerous tools out of reach.
 
@@ -893,30 +1172,16 @@ Rows not already covered above.
 
 </details>
 
-<details class="qa"><summary>2. Why does <code>ToolMessage</code> need a <code>tool_call_id</code>?</summary>
-
-- Matches the result to the model's request
-- *Stronger answer:* essential when several tools are requested at once
-
-</details>
-
-<details class="qa"><summary>3. How does the model decide which tool to call?</summary>
-
-- From each tool's name, parameter schema and docstring
-- *Stronger answer:* the docstring is effectively prompt text. Say when to use it and when **not** to
-
-</details>
-
 ### 🟡 Intermediate
 
-<details class="qa"><summary>4. <code>content</code> vs <code>artifact</code> on a <code>ToolMessage</code>?</summary>
+<details class="qa"><summary>2. <code>content</code> vs <code>artifact</code> on a <code>ToolMessage</code>?</summary>
 
 - Content goes to the model. Artifact is for your app
 - *Stronger answer:* retrieval tools return the passage as content and the document id as artifact for citations
 
 </details>
 
-<details class="qa"><summary>5. How do you stop the model calling a tool it should not have?</summary>
+<details class="qa"><summary>3. How do you stop the model calling a tool it should not have?</summary>
 
 - Remove it from the tool list before the call (`wrap_model_call`), not just a prompt instruction
 - *Stronger answer:* do the same check again inside the tool, because defence in depth beats trust
@@ -925,27 +1190,27 @@ Rows not already covered above.
 
 ### 🔴 Senior
 
-<details class="qa"><summary>6. What is <code>ToolRuntime</code>?</summary>
+<details class="qa"><summary>4. What is <code>ToolRuntime</code>?</summary>
 
 - A parameter that gives the tool state, context, store and more, hidden from the model
 - *Stronger answer:* `context` is per-invocation and immutable. `store` is long-term. `state` is this conversation
 
 </details>
 
-<details class="qa"><summary>7. Why does <code>InMemoryStore</code> not suit production?</summary>
+<details class="qa"><summary>5. Why does <code>InMemoryStore</code> not suit production?</summary>
 
 - It lives in RAM and is lost on restart. Use a database-backed store
 
 </details>
 
-<details class="qa"><summary>8. Your agent has 60 tools and keeps picking the wrong one. How do you fix it?</summary>
+<details class="qa"><summary>6. Your agent has 60 tools and keeps picking the wrong one. How do you fix it?</summary>
 
 - Better names and docstrings that say when **not** to use a tool; remove overlapping tools
 - *Stronger answer:* show only relevant tools per request (`LLMToolSelectorMiddleware`, Ch9, or filtering in middleware, Ch7), or split into specialist subagents (Ch13)
 
 </details>
 
-<details class="qa"><summary>9. A tool must save the user's language for later turns. What does it return, and what can go wrong?</summary>
+<details class="qa"><summary>7. A tool must save the user's language for later turns. What does it return, and what can go wrong?</summary>
 
 - A `Command(update={...})` with the new field **and** a `ToolMessage` carrying `runtime.tool_call_id`
 - The field must exist in the agent's state schema
@@ -954,7 +1219,7 @@ Rows not already covered above.
 
 </details>
 
-<details class="qa"><summary>10. The model calls a <code>return_direct</code> tool and a normal tool in the same turn. What happens?</summary>
+<details class="qa"><summary>8. The model calls a <code>return_direct</code> tool and a normal tool in the same turn. What happens?</summary>
 
 - Both tools run
 - The agent does **not** stop: it goes back to the model with both `ToolMessage`s
@@ -962,7 +1227,7 @@ Rows not already covered above.
 
 </details>
 
-<details class="qa"><summary>11. Why serve a refund policy through a <code>return_direct</code> tool instead of letting the model answer?</summary>
+<details class="qa"><summary>9. Why serve a refund policy through a <code>return_direct</code> tool instead of letting the model answer?</summary>
 
 - The model rewords, summarises and adds "helpful" extras; with policy text that changes meaning
 - `return_direct=True` returns the tool's text as is and skips the second model call
@@ -971,14 +1236,14 @@ Rows not already covered above.
 
 </details>
 
-<details class="qa"><summary>12. A tool fetches any URL. What can go wrong, and how do you harden it?</summary>
+<details class="qa"><summary>10. A tool fetches any URL. What can go wrong, and how do you harden it?</summary>
 
 - Huge pages, hangs, failures → timeouts, size caps, errors returned as text
 - *Stronger answer:* prompt injection (treat output as data, no dangerous tools next to a web reader without approval) and SSRF (allow-list domains, block private IPs)
 
 </details>
 
-<details class="qa"><summary>13. An agent must give exact counts over a 300-page document. How do you design it?</summary>
+<details class="qa"><summary>11. An agent must give exact counts over a 300-page document. How do you design it?</summary>
 
 - Don't paste the document into the context and ask the model to count: it is slow and costly, and the answer is unreliable
 - A tool does the exact work (search, count, compute) and returns a small JSON result; `response_format` makes the final answer typed
@@ -989,7 +1254,7 @@ Rows not already covered above.
 > [!TIP]
 > **🧩 Design question to practise:** *"Give an agent safe access to a company's ticketing system."* Cover which tools exist, their argument schemas, read vs write split, approval, and what the tool returns on error.
 
-## 5.12 Added by Claude, not from the sources
+## 5.11 Added by Claude, not from the sources
 
 Not in the course material. Established practice, but check current docs.
 
@@ -1064,6 +1329,9 @@ def refund_policy() -> str:
 
 ## How this chapter was checked
 
+- **Reorganised 2026-12-21:** old 5.7 ("Binding versus running, once more") removed: its point is made in 5.1 to 5.3; its class demo moved to 5.6 and the registered-tools check to 5.4. The gating code and the class's state-versus-context correction left 5.9 for [Chapter 7](07-middleware.md), 7.4, which teaches that middleware. Interview questions 2 and 3 were removed as duplicates of Chapter 1's. Sections are now 5.1 to 5.11 (old 5.8 to 5.12 became 5.7 to 5.11)
+- **Output blocks (2026-12-21):** every `output` block comes from running its code on `langchain` 1.5.0 and 1.7.1 (`langchain-core` 1.9.6, `langchain-openai` 1.8.11), identical apart from random message ids, against a local stand-in for the OpenAI API that plays the model: scripted tool calls (also streamed in pieces), then a scripted final reply. Tools, `ToolMessage`s, the store, state updates and errors are real. `find_lines` downloaded the real Gutenberg file on 21 Dec 2026 and reproduced the docs' 258 and 181
+- **Found while running them:** `config` is stripped from every tool call (direct or in an agent), while `runtime: str` works directly but fails inside an agent with an empty error; `StructuredTool` and `ToolException` do not import from `langchain.tools`; Gutenberg serves two copies of the book with different counts (258/181 and 260/207)
 - Run offline for the additions: the `Args:` block with and without `parse_docstring=True`, `config` and `runtime` as plain arguments, and the registered-tools listing of a built agent
 - Run offline with a stand-in model on `langchain` 1.4.7: the manual tool loop from 5.3, `ToolMessage` content and artifact, `@tool` name and description override, `args_schema` output, the `config` parameter failure, `runtime` hidden from `.args`, `InMemoryStore` with a tuple namespace, `return_direct`, and gating with both context and a state schema (plus the failing bare-input version)
 - **Not run against a live model:** what a real model returns for `tool_calls`, Tavily, a real model reading an image tool result. Those are class or answer-key statements
@@ -1074,11 +1342,11 @@ def refund_policy() -> str:
   - *Tools docs page merge (2026-11-15), on `langchain` 1.5.0, `langchain-core` 1.8.0, `langgraph` 1.2.22, with a scripted `GenericFakeChatModel` (no keys, no network):*
     - 5.4: a tool without type hints defined, with schema `{'x': {'title': 'X'}}`
     - 5.5: the dict `args_schema` showed its properties in `.args`. `invoke({"location": 5})` ran (no validation); the Pydantic schema raised `ValidationError`
-    - 5.9: `ToolRuntime` dataclass fields listed (9, including `tools`). In an agent with a checkpointer: `get_last_user_message` returned `hello there`. `execution_info.thread_id` was `t-1`, `node_attempt` 1, `run_id` `None` (no tracing). `server_info` was `None`. `runtime.tools` listed a tool that middleware had hidden from the model
-    - 5.9 migration: `Annotated[dict, InjectedState]`, `Annotated[BaseStore, InjectedStore()]`, `Annotated[str, InjectedToolCallId]` and `get_runtime()` all worked and were hidden from `.args`. A bare `state: InjectedState` raised `PydanticInvalidForJsonSchema` on `.args`
-    - 5.10 returns: `str` → text; `dict` → JSON string; content-block list → `content_blocks` `['text', 'image']`. `Command` set `preferred_language`; the same without a `ToolMessage` raised `ValueError`. Parallel `Command`s on a plain list field raised `InvalidUpdateError`; with `operator.add` gave `['a', 'b']`
-    - 5.10 `return_direct`: one and two direct calls ended on the `ToolMessage` (3 and 4 messages); direct + normal went back to the model (5 messages, last an `AIMessage`). `return_direct` + `Command` set `last_order_status` and ended on the `ToolMessage`
-    - 5.9 `greet` steering (from the Short-term memory page): with a Pydantic `CustomContext(user_id="user_123")` and `CustomState.user_name`, a scripted model called `greet`, `update_user_info`, `greet`; the tool messages were the instruction, `Successfully looked up user information`, then `Hello John Smith!`
+    - 5.8: `ToolRuntime` dataclass fields listed (9, including `tools`). In an agent with a checkpointer: `get_last_user_message` returned `hello there`. `execution_info.thread_id` was `t-1`, `node_attempt` 1, `run_id` `None` (no tracing). `server_info` was `None`. `runtime.tools` listed a tool that middleware had hidden from the model
+    - 5.8 migration: `Annotated[dict, InjectedState]`, `Annotated[BaseStore, InjectedStore()]`, `Annotated[str, InjectedToolCallId]` and `get_runtime()` all worked and were hidden from `.args`. A bare `state: InjectedState` raised `PydanticInvalidForJsonSchema` on `.args`
+    - 5.9 returns: `str` → text; `dict` → JSON string; content-block list → `content_blocks` `['text', 'image']`. `Command` set `preferred_language`; the same without a `ToolMessage` raised `ValueError`. Parallel `Command`s on a plain list field raised `InvalidUpdateError`; with `operator.add` gave `['a', 'b']`
+    - 5.9 `return_direct`: one and two direct calls ended on the `ToolMessage` (3 and 4 messages); direct + normal went back to the model (5 messages, last an `AIMessage`). `return_direct` + `Command` set `last_order_status` and ended on the `ToolMessage`
+    - 5.8 `greet` steering (from the Short-term memory page): with a Pydantic `CustomContext(user_id="user_123")` and `CustomState.user_name`, a scripted model called `greet`, `update_user_info`, `greet`; the tool messages were the instruction, `Successfully looked up user information`, then `Hello John Smith!`
     - Headless: `tool(name=..., description=..., args_schema=...)` raised `TypeError: tool() got an unexpected keyword argument 'name'`; `langchain.tools` has no `HeadlessTool`
     - Cheat sheet additions ran inside an agent: `set_tier` set `tier` to `gold` (alongside two parallel `add_tag` calls → `['a', 'b']`), and `refund_policy` ended the run on its text. All new 5.x blocks were extracted from this file and run as written (the model swapped for the fake)
   - *Steering which tool, and how many (2026-11-15):* Checked on `langchain-openai` 1.8.0 (dummy key, no call): `tool_choice="any"` was sent as `"required"`, a tool name became `{"type": "function", "function": {"name": "get_weather"}}`, and `parallel_tool_calls=False` was passed through. A scripted model streamed the arguments as `{"lo`, `cation": "B`, `oston"}`; summing the chunks gave `get_weather {'location': 'Boston'}`. `get_weather.invoke(tool_call)` returned a `ToolMessage` with the call's id. **Not run:** a real model's parallel calls
@@ -1097,11 +1365,11 @@ def refund_policy() -> str:
 - Live-Class-2026, `Weekend 05 - 25-26 Jul/` overview and folder READMEs, `Langchain-Tools.ipynb` (two Mermaid diagrams only), and the `Assignment & Questions/` notebooks
 - Colab used in class (Student Reference, class 10): https://colab.research.google.com/drive/1KlOpWf5-KIwsA0UaqWH98eISyZZQphXD?usp=sharing
 - Live-Class-2026, notebooks `02_03_environment_models_messages_student_notes.ipynb` and `Revision_Parts_1-4.ipynb` in `Weekend 04 - 18-19 Jul/07-08 - .../Notebook For Reference/`
-- Section 5.12 is added by Claude and is not from these sources
+- Section 5.11 is added by Claude and is not from these sources
 - Live-Class-2026, `Student_Reference_Structured_Output_and_Tools.ipynb` and `Langchain_Till_Agents.ipynb` (Weekend 5). The `parse_docstring` and `runtime` findings are from testing
 - LangChain docs: [Models](https://docs.langchain.com/oss/python/langchain/models), section "Tool calling" (read 2026-11-15), for "Steering which tool, and how many" in 5.1 and the `tool.invoke(tool_call)` shortcut in 5.3
-- LangChain docs: [Tools](https://docs.langchain.com/oss/python/langchain/tools), read 2026-11-15 in full from its source, `langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/tools.mdx` plus its Python snippets in `src/snippets/code-samples/` (docs.langchain.com was blocked from this environment). Used for 5.4 names and type hints, 5.5 dict schema, the 5.9 runtime table and migration, "What a tool can return", the `return_direct` rules, and 7.2 runtime registration
-- LangChain docs: [Short-term memory](https://docs.langchain.com/oss/python/langchain/short-term-memory), read 2026-11-15 from its source (commit `04d4d4a`), for the `ToolRuntime[Context, State]` typing and the `greet` steering example in 5.9
+- LangChain docs: [Tools](https://docs.langchain.com/oss/python/langchain/tools), read 2026-11-15 in full from its source, `langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/tools.mdx` plus its Python snippets in `src/snippets/code-samples/` (docs.langchain.com was blocked from this environment). Used for 5.4 names and type hints, 5.5 dict schema, the 5.8 runtime table and migration, "What a tool can return", the `return_direct` rules, and 7.2 runtime registration
+- LangChain docs: [Short-term memory](https://docs.langchain.com/oss/python/langchain/short-term-memory), read 2026-11-15 from its source (commit `04d4d4a`), for the `ToolRuntime[Context, State]` typing and the `greet` steering example in 5.8
 - Class recording transcripts, 25 Jul 2026 (Class 09) and 26 Jul 2026 (Class 10), uploaded by you; teaching part only: the refund-policy demo, the Air Canada case, the tool-count and Claude observations, the store mix-up and the class questions
 - *Moffatt v. Air Canada*, 2024 BCCRT 149, web-checked 2026-11-15: [American Bar Association summary](https://www.americanbar.org/groups/business_law/resources/business-law-today/2024-february/bc-tribunal-confirms-companies-remain-liable-information-provided-ai-chatbot/), [CBS News](https://www.cbsnews.com/news/aircanada-chatbot-discount-customer)
 - LangChain docs, [Quickstart](https://docs.langchain.com/oss/python/langchain/quickstart), read in full 2026-11-15: the Gatsby example, its warning and its sample results (5.4, moved from Chapter 1)

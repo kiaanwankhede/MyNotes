@@ -1129,7 +1129,7 @@ Asked in the teaching part of classes 07–08 (18–19 Jul); the doubt sessions 
 
 - **Will a different model give the same answer?** No. Answers differ by model, and from run to run
 - **Can we compare several models' outputs?** Yes: same messages, a different model string, compare the replies
-- **OpenRouter or the provider's own API?** See the table in 3.3. If you always use one vendor, go direct
+- **OpenRouter or the provider's own API?** See the table in 3.2. If you always use one vendor, go direct
 - **How long should a system message be?** The mentor: detailed; Claude's own runs to thousands of tokens. *Added by Claude:* as long as it needs to be, but you pay for every token of it on every call ([Chapter 1](01-introduction-to-langchain.md) shows it resent on each step)
 - **Is streaming only for user experience?** Mostly: on long answers the user reads while the rest is generated. *Added by Claude:* it also lets you stop a bad answer early, and time-to-first-token becomes the number to watch
 - **Do all chunks of one streamed reply share an id?** The mentor wasn't sure. *Tested:* all chunks of one reply had the same id

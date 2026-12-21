@@ -331,7 +331,7 @@ agent.invoke({"messages": [("user", "Hello")], "model_call_count": 0, "user_id":
 
 ## 10.5 `wrap_model_call`: gating and dynamic model selection
 
-`wrap_model_call` was used once already for VIP gating ([Chapter 7](07-middleware.md), 7.4 and [Chapter 5](05-tools.md), 5.10). Here is a second, genuinely new use:
+`wrap_model_call` was used once already for VIP gating ([Chapter 7](07-middleware.md), 7.4). Here is a second, genuinely new use:
 
 ```python
 from langchain.chat_models import init_chat_model

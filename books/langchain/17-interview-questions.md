@@ -131,7 +131,7 @@
 
 - A prompt instruction depends on the model choosing to obey. Phrasing can get round it
 - Stronger: **`wrap_model_call` middleware filters the tool list** before the model sees it, from run-time state. The tool is not merely discouraged, it is not an option
-- *Checked:* with the filter, a non-VIP request offered only `standard_booking`. **A VIP request still got no VIP tool until `state_schema` declared the `is_vip_member` key**, because an undeclared key in the input is dropped ([Chapter 5](05-tools.md), 5.10 and [Chapter 7](07-middleware.md))
+- *Checked:* with the filter, a non-VIP request offered only `standard_booking`. **A VIP request still got no VIP tool until `state_schema` declared the `is_vip_member` key**, because an undeclared key in the input is dropped ([Chapter 7](07-middleware.md))
 
 </details>
 

@@ -124,7 +124,7 @@ priya,  priya2222  ----> RomCom, Horror
 - The id travels through `runtime.context.user_id`. The tool reads long-term preferences from the store. The user **never states either in the chat**
 - This is how a chat product "remembers" your name or preferences across sessions: it lives in a store, reached through runtime, separate from message history
 - **Why `ToolRuntime` and not a raw runtime?** LangChain hands each tool a **`ToolRuntime` parameter, deliberately passed**. It bundles the five components plus tool extras: **state, config and the tool call id**. The class said there is no other way to reach the store from a tool. There are two (both tested below), and `ToolRuntime` is still the one to use
-- The `runtime` parameter is **hidden from the model**. The tool's visible arguments stay empty (checked, see [Chapter 5](05-tools.md), 5.9)
+- The `runtime` parameter is **hidden from the model**. The tool's visible arguments stay empty (checked, see [Chapter 5](05-tools.md), 5.8)
 
 > **Pitfall (checked).** The class code wrote `runtime.store.get(("users"), user_id)`. `("users")` is **just a string**, not a tuple. With data stored under `("users",)` the lookup quietly returned `None`, and the tool answered "No preferences". A namespace must be a **tuple**: `("users",)`
 
@@ -273,11 +273,11 @@ From `context-engineering.mdx`. The idea: agents usually fail not because the mo
 |---|---|---|
 | System prompt | `@dynamic_prompt`, or `request.override(system_message=...)` | 11.8, [Ch 10](10-shell-tools-and-custom-middleware.md) 10.10 |
 | Messages sent to the model | `request.override(messages=...)` in `wrap_model_call` | below |
-| Tools the model sees | `request.override(tools=...)` | [Ch 7](07-middleware.md) 7.4, [Ch 5](05-tools.md) 5.10 |
+| Tools the model sees | `request.override(tools=...)` | [Ch 7](07-middleware.md) 7.4 |
 | Which model | `request.override(model=...)` | [Ch 10](10-shell-tools-and-custom-middleware.md) 10.5 |
 | Response format | `request.override(response_format=...)` | below, [Ch 4](04-structured-output.md) 4.4 |
-| What tools read | `ToolRuntime`: `runtime.state`, `.store`, `.context` | [Ch 5](05-tools.md) 5.9, 11.5 |
-| What tools write | `Command(update=...)`, `runtime.store.put(...)` | [Ch 5](05-tools.md) 5.10 |
+| What tools read | `ToolRuntime`: `runtime.state`, `.store`, `.context` | [Ch 5](05-tools.md) 5.8, 11.5 |
+| What tools write | `Command(update=...)`, `runtime.store.put(...)` | [Ch 5](05-tools.md) 5.9 |
 | Between steps | node hooks, `SummarizationMiddleware`, guardrails | [Ch 7](07-middleware.md), [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md) |
 
 **Transient vs persistent, in code.** A `wrap_model_call` change affects **one model call** and is not saved:
