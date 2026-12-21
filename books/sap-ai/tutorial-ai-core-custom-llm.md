@@ -281,119 +281,66 @@ Once the deployment is running, you can access the LLM’s using ollama.
 
 Now we need to import Gemma to our ollama pod before we can inference the model so here we would be using SAP AI API to call pull model call in Ollama.
 
-<details class="qa"><summary>Postman</summary>
-
-Setting up AI core Auth Credentials
-![image](images/ai-core-custom-llm/img/setup_auth_creds.png)
+One script does it all, in order: **get the token → pull the model → list the models → run an inference.** It replaces SAP's separate Postman and Jupyter Notebook parts.
 
 > [!NOTE]
-> **📍 Where these values come from: your SAP AI Core service key**
-> - BTP cockpit → Instances and Subscriptions → your SAP AI Core instance → Service Keys.
-> - **Grant type:** Client Credentials. **Access Token URL:** the key's `url` + `/oauth/token`. **Client ID:** `clientid`. **Client Secret:** `clientsecret`.
+> **📍 Where the values come from**
+> - **Token:** your SAP AI Core service key (BTP cockpit → Instances and Subscriptions → your SAP AI Core instance → Service Keys). Access Token URL = the key's `url` + `/oauth/token`; Client ID = `clientid`; Client Secret = `clientsecret`; grant type Client Credentials.
+> - **Deployment URL:** AI Launchpad → ML Operations → Deployments → your Ollama deployment. Ollama's own API sits under `/v1` of it, as in SAP's calls (`{{deploymentUrl}}/v1/api/tags`).
+> - **Resource group:** the one you deployed Ollama in, sent as the `AI-Resource-Group` header.
 
-adding Resource groups to headers
-![image](images/ai-core-custom-llm/img/setup-resource-group.png)
-
-making the Model to import to POD
-```json
-{
-    "name": "gemma:2b"
-}
-```
-
-![image](images/ai-core-custom-llm/img/pulling-model.png)
-
-Once the model is pulled to AI core we can check the list of models deployed under ollama deployment via the following.
-![image](images/ai-core-custom-llm/img/check-deployment.png)
-
-</details>
-
-<details class="qa"><summary>Jupyter Notebook</summary>
-
-**NOTE** - Before execution of the following code block, update the url, <ai-resource-group>, and <TOKEN> to the corresponding deployment url for the model in use.
-
-```
-import requests
+```python
 import json
+import requests
 
-url = "https://api.ai.prasfodeuonly.aws.ml.hana.ondemand.com/v2/inference/deployments/d78749e2ab8c3/v1/api/pull"
+# Your values
+KEY = json.load(open("key.json"))          # the SAP AI Core service key (BTP cockpit → your AI Core instance → Service Keys)
+DEPLOYMENT_URL = "<deployment URL>"        # AI Launchpad → ML Operations → Deployments → your Ollama deployment
+RESOURCE_GROUP = "default"                 # the resource group you deployed Ollama in
+MODEL = "gemma:2b"
 
-payload = json.dumps({
-  "model": "gemma:2b"
-})
-headers = {
-  'AI-Resource-Group': <ai-resource-group>,
-  'Content-Type': 'application/json',
-  'Authorization': 'Bearer <TOKEN>'
-}
+# 1. Get the token (OAuth client credentials, from the service key)
+token = requests.post(KEY["url"] + "/oauth/token",
+                      data={"grant_type": "client_credentials"},
+                      auth=(KEY["clientid"], KEY["clientsecret"]), timeout=30)
+token.raise_for_status()
+headers = {"Authorization": f"Bearer {token.json()['access_token']}",
+           "AI-Resource-Group": RESOURCE_GROUP}
+ollama = DEPLOYMENT_URL + "/v1"            # Ollama's API sits under /v1 of the deployment URL
 
-response = requests.request("POST", url, headers=headers, data=payload)
+# 2. Pull the model into the Ollama deployment (the download can take minutes)
+pull = requests.post(f"{ollama}/api/pull", headers=headers,
+                     json={"model": MODEL, "stream": False}, timeout=900)
+pull.raise_for_status()
+print("Pull:", pull.json()["status"])
 
-print(response.text)
+# 3. List the models now in the deployment
+tags = requests.get(f"{ollama}/api/tags", headers=headers, timeout=30)
+tags.raise_for_status()
+print("Models:", [m["name"] for m in tags.json()["models"]])
+
+# 4. Inference
+answer = requests.post(f"{ollama}/api/generate", headers=headers, json={
+    "model": MODEL,
+    "prompt": "What color is the sky at different times of the day? Respond in JSON",
+    "format": "json",      # JSON mode
+    "stream": False,       # one reply, not a stream
+}, timeout=300)
+answer.raise_for_status()
+print("Answer:", answer.json()["response"])
 ```
 
-```
-# Check the model list 
-endpoint = f"{inference_base_url}/api/tags"
-print(endpoint)
-
-response = requests.get(endpoint, headers=headers)
-print('Result:', response.text)
-```
-
-```
-completion_api_endpoint = f"{inference_base_url}/api/generate"
-
-#test ollama's completion api
-json_data = {
-  "model": model,
-  "prompt": "What color is the sky at different times of the day? Respond in JSON",
-  "format": "json", #JSON mode
-  "stream": False   #Streaming or not
-}
-
-response = requests.post(url=completion_api_endpoint, headers=headers, json=json_data)
-print('Result:', response.text)
-```
-
-</details>
+- **Pull** downloads the model into the running Ollama pod. SAP's Postman body uses `"name"`, its notebook `"model"`; current Ollama takes `model`.
+- **The answer** is in the reply's `response` field. With `"format": "json"` it is a JSON string.
+- 🔒 Keep `key.json` out of Git and chats: it holds the client secret for the whole AI Core instance.
 
 ## 17.9 Inferencing Gemma
 
-<details class="qa"><summary>Postman</summary>
+Step 4 of the script in 17.8. To try another model, change `MODEL` (for example `"llava-phi3"`, as in chapter 18) and run the script again: the pull adds it to the same Ollama deployment.
 
-```
-{
-  "model": "gemma:2b",
-  "prompt": "What color is the sky at different times of the day? Respond in JSON",
-  "format": "json",
-  "stream": false
-}
-```
+## How this chapter was checked
 
-![image](images/ai-core-custom-llm/img/infrence.png)
-
-</details>
-
-<details class="qa"><summary>Jupyter Notebook</summary>
-
-```
-completion_api_endpoint = f"{inference_base_url}/api/generate"
-chat_api_endpoint = f"{inference_base_url}/api/chat"
-openai_chat_api_endpoint = f"{deployment_url}/v1/chat/completions"
-
-#test ollama's completion api
-json_data = {
-  "model": model,
-  "prompt": "What color is the sky at different times of the day? Respond in JSON",
-  "format": "json", #JSON mode
-  "stream": False   #Streaming or not
-}
-
-response = requests.post(url=completion_api_endpoint, headers=headers, json=json_data)
-print('Result:', response.text)
-```
-
-</details>
+- **21 Dec 2026, at your request:** SAP's separate Postman and Jupyter Notebook parts in 17.8 and 17.9 were replaced by one Python script (token, pull, list, inference).
+- **Run:** Python 3.13 against a local stand-in for the token service, AI Core and Ollama. It checked that the token request uses the service key's client ID and secret with client credentials, that the three Ollama calls go to the deployment URL + `/v1/api/pull`, `/v1/api/tags` and `/v1/api/generate` with the bearer token and the resource-group header, and that the answers are read correctly. No real AI Core or Gemma call was made.
 
 Previous: [Tutorial: Retrieval Augmented Generation using generative-ai-hub-sdk and HANA vector search](tutorial-ai-core-genai-hana-vector.md) · Next: [Tutorial: Using small language models on SAP AI Core](tutorial-ai-core-custom-slm.md)
