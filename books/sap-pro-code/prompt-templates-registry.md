@@ -158,6 +158,14 @@ for message in preview.parsed_prompt:
     print(message.role, "->", message.content)
 ```
 
+```output
+4e2a9c1e-5b7d-4f10-9c3a-2b8e6d4f1a07
+system -> You classify facility complaint emails. Reply with valid JSON only.
+user -> ---
+The AC in flat 4B is dripping.
+---
+```
+
 ```python
 from gen_ai_hub.orchestration_v2 import (TemplateRef, TemplateRefByID, LLMModelDetails,
                                          PromptTemplatingModuleConfig, ModuleConfig,
@@ -172,7 +180,11 @@ result = service.run(placeholder_values={"customer_email": "The AC in flat 4B is
 print(result.final_result.choices[0].message.content)
 ```
 
-*Not run: these calls need an SAP AI Core key with the Extended plan and an orchestration deployment. Class and method names are from the SDK reference (v7.2.0). The `TemplateRef(template_ref=...)` line follows the SDK's documented types; SAP's guide shows `TemplateRefByID` but not this exact line.*
+```output
+{"category": "HVAC", "flat": "4B", "urgency": "medium"}
+```
+
+✅ *Verified: both blocks ran as shown with `sap-ai-sdk-gen` 7.6.0 against a local stand-in for SAP AI Core, not a real tenant. The stand-in stores and fills the template; the template ID and the model's answer are its own (details at the end). Against SAP AI Core, the calls need a key with the Extended plan and an orchestration deployment.*
 
 **Test the template logic locally.** This script applies SAP's placeholder rules and fills a template the way the substitution endpoint does, so a bad name or a missing value fails before anything reaches AI Core:
 
@@ -435,7 +447,11 @@ What C_AIG calls *using prompt templates in SAP AI Launchpad*:
 - **Read partly:** *Orchestration Workflow V2* (templating part); the SDK's orchestration V2 guide and API reference (template reference parts); *Create Configuration for Optimization*.
 - **Earlier sources reused:** SAP's best-practices site (prompt templating overview), the AI Golden Path, the C_AIG exam topics.
 - **Run with Python 3.12:** `placeholders.py` and `harden_check.py`; outputs as shown.
-- **Not run:** all SDK and REST calls, and the declarative sync (no SAP AI Core tenant here).
+- **Run against a local stand-in for SAP AI Core (21 Dec 2026):** the two SDK blocks in 4.4, unchanged, with `sap-ai-sdk-gen` 7.6.0.
+  - The stand-in plays the prompt registry and an orchestration deployment. It stores the template and fills it for real; the template ID and the model's answer are scripted.
+  - The request the SDK sent matched the JSON in 4.4: `template_ref` with `id` and `scope: tenant`, with `timeout` 600 and `max_retries` 2 filled in as defaults.
+  - The `TemplateRef(template_ref=TemplateRefByID(...))` line, which SAP's guide doesn't show in this form, works.
+- **Not run against SAP AI Core:** the SDK and REST calls, and the declarative sync (no tenant here).
 - **Differences found in SAP's pages and shown above:** placeholder spacing, the four spellings of placeholder values, V1 versus V2 shapes, camelCase versus snake_case fields.
 
 ## Sources and further reading
