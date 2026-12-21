@@ -286,6 +286,11 @@ Now we need to import Gemma to our ollama pod before we can inference the model 
 Setting up AI core Auth Credentials
 ![image](images/ai-core-custom-llm/img/setup_auth_creds.png)
 
+> [!NOTE]
+> **📍 Where these values come from: your SAP AI Core service key**
+> - BTP cockpit → Instances and Subscriptions → your SAP AI Core instance → Service Keys.
+> - **Grant type:** Client Credentials. **Access Token URL:** the key's `url` + `/oauth/token`. **Client ID:** `clientid`. **Client Secret:** `clientsecret`.
+
 adding Resource groups to headers
 ![image](images/ai-core-custom-llm/img/setup-resource-group.png)
 
