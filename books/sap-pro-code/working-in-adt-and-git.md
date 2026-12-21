@@ -835,4 +835,4 @@ metadata with the wrong serializer: src/service/zui_purchaseorder.srvd.xml: seri
 - abaplint: https://github.com/abaplint/abaplint
 - project "Piper", ABAP environment pipeline: https://www.project-piper.io/pipelines/abapEnvironment/introduction/
 
-Previous: [OData V4 services and Fiori elements from RAP](odata-v4-fiori-elements-rap.md)
+Previous: [OData V4 services and Fiori elements from RAP](odata-v4-fiori-elements-rap.md) · Next: [Custom code migration](custom-code-migration.md)

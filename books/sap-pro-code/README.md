@@ -42,7 +42,7 @@ Chapters are written part by part; the ones not yet written are listed here with
 20. [RAP](rap.md)
 21. [OData V4 services and Fiori elements from RAP](odata-v4-fiori-elements-rap.md)
 22. [Working in ADT and Git](working-in-adt-and-git.md)
-23. Custom code migration
+23. [Custom code migration](custom-code-migration.md)
 
 **Part 5: AI inside ABAP** 🟡
 24. ISLM and the ABAP AI SDK

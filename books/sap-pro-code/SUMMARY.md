@@ -29,3 +29,4 @@
 * [RAP](rap.md)
 * [OData V4 services and Fiori elements from RAP](odata-v4-fiori-elements-rap.md)
 * [Working in ADT and Git](working-in-adt-and-git.md)
+* [Custom code migration](custom-code-migration.md)
