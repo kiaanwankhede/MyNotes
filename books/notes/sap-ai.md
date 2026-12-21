@@ -1253,9 +1253,115 @@ print(llm.invoke(prompt).content)
 - **Zero-shot, multi-step**
 - **With an image**
 
-## 10. Evaluating models and prompts
+## 10. Batch consumption
 
-### 10.1 What evaluation is for
+### 10.1 Architecture: how a batch job runs
+
+1. **Collect the requests.** Here, four: a customer review (text), a product image as base64, a product image as a public URL, and a product description.
+2. **Put them in one JSON Lines file**, `input-batch-mixed.jsonl`: one line per request, each with its own `custom_id` (10.2).
+
+   A sample file, shortened from SAP's: four lines, four requests, no commas between lines, and a newline after the last line.
+
+```jsonl
+{"custom_id": "request-1", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-4.1", "messages": [{"role": "user", "content": "Give the sentiment (positive, neutral or negative) of this review: The headphones sound great and arrived on time."}]}}
+{"custom_id": "request-2", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-4.1", "messages": [{"role": "user", "content": [{"type": "text", "text": "Describe this product image."}, {"type": "image_url", "image_url": {"url": "data:image/png;base64,<base64_encoded_product_image>"}}]}]}}
+{"custom_id": "request-3", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-4.1", "messages": [{"role": "user", "content": [{"type": "text", "text": "Describe this product image."}, {"type": "image_url", "image_url": {"url": "https://your-public-cdn.com/product-image.png"}}]}]}}
+{"custom_id": "request-4", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-4.1", "messages": [{"role": "user", "content": "Extract the product name and price: UltraSound Pro Wireless Headphones, $149.99."}], "response_format": {"type": "json_schema", "json_schema": {"name": "Product", "strict": true, "schema": {"type": "object", "properties": {"product_name": {"type": "string"}, "price": {"type": "string"}}, "required": ["product_name", "price"], "additionalProperties": false}}}}}
+```
+
+   - Line 1 is plain text; line 2 sends an image as base64; line 3 sends an image as a public link; line 4 asks for structured output with `response_format`.
+   - Every line uses the same model, `gpt-4.1`: a batch file allows only one.
+
+3. **Upload the file to your object store**: Amazon S3, Azure Blob Storage, Google Cloud Storage or Alibaba Cloud OSS (10.3).
+4. **Create the batch job in SAP AI Core** (`POST /v1/batches`). It finds the file through an `ai://` address, which points at your registered object store secret.
+5. **SAP AI Core processes the requests in the background** (asynchronously), sending each one to the model provider (here azure-openai). You don't wait for an answer; you check the job's status until it is `COMPLETED`.
+6. **Collect the results** from the object store: one file, `output/<batch_id>/output.jsonl`, with one line per request. Lines can come back in any order, so match each to its input by `custom_id` (10.4).
+
+### 10.2 Prepare Your Input File
+
+- Batch jobs require a JSON Lines (`.jsonl`) file as input. Each line is a self-contained JSON object representing one inference request. Lines must not be separated by commas, and the file must end with a newline after the last line.
+
+**Required Fields Per Line**
+
+| Field | Description |
+|---|---|
+| `custom_id` | Unique identifier for the request. Used to match each response to its input. |
+| `method` | HTTP method. Only `POST` is supported. |
+| `url` | Inference endpoint. Only `/v1/chat/completions` is supported. |
+| `body` | Request body. Must include `model` and `messages`. Add `response_format` for structured output requests. |
+
+**Standard Text Input**
+
+```json
+{
+  "role": "user",
+  "content": "Your prompt text here."
+}
+```
+
+**Base64 Encoded Image Input**
+
+```json
+{
+  "role": "user",
+  "content": [
+    { "type": "text", "text": "Describe this image." },
+    { "type": "image_url", "image_url": { "url": "data:image/png;base64,<base64_string>" } }
+  ]
+}
+```
+
+**Image URL Input**
+
+```json
+{
+  "role": "user",
+  "content": [
+    { "type": "text", "text": "Describe this image." },
+    { "type": "image_url", "image_url": { "url": "https://your-public-cdn.com/image.png", "detail": "high" } }
+  ]
+}
+```
+
+### 10.3 Upload Your Input File to the Object Store
+
+- **Copy the file into the bucket:**
+
+```bash
+aws s3 cp input-batch-mixed.jsonl s3://<bucket>/<path-prefix>/batch_input/input-batch-mixed.jsonl --profile batch
+```
+
+- **Now write the same place as an `ai://` address.** The object store secret (here named `batch-consumption`) already holds the bucket and the path prefix, so you give only the secret name and the rest of the path:
+
+```text
+ai://<object_store_secret_name>/<file_path>/<file_name>.jsonl
+```
+
+### 10.4 Retrieve and Interpret Your Results
+
+- Once the batch status is `COMPLETED`, download the output file from your object store.
+
+```text
+ai://batch-consumption/batch_output/<batch_id>/output.jsonl
+```
+
+- If any individual requests failed, an error file is written alongside:
+
+```text
+ai://batch-consumption/batch_output/<batch_id>/error.jsonl
+```
+
+**Results: Batch Example 1**
+
+```jsonl
+{"custom_id": "request-1", "response": {"body": {"choices": [{"message": {"content": "SAP AI Core is a service within the SAP Business Technology Platform that enables lifecycle management of AI functions. Key capabilities include training and deploying AI models at scale, serving LLM inference via the Generative AI Hub, and providing observability for deployed AI workloads."}}]}, "status_code": 200}, "error": null}
+{"custom_id": "request-3", "response": {"body": {"choices": [{"message": {"content": "Valuable AI use cases for ProCare include: 1) Automated request triage using NLP to classify and route service requests by urgency and SLA. 2) Predictive maintenance to anticipate equipment failures. 3) Intelligent scheduling to assign technicians based on location and workload. 4) Sentiment analysis on customer communications to proactively identify dissatisfied clients."}}]}, "status_code": 200}, "error": null}
+{"custom_id": "request-2", "response": {"body": {"choices": [{"message": {"content": "Agentic AI refers to systems that autonomously plan and execute sequences of actions to achieve a goal — using tools, APIs, or other AI models — with minimal human intervention. Unlike traditional AI that maps a single input to a single output, agentic systems maintain goals across multiple steps, adapt based on intermediate results, and interact with external environments."}}]}, "status_code": 200}, "error": null}
+```
+
+## 11. Evaluating models and prompts
+
+### 11.1 What evaluation is for
 
 - how to use SAP AI Core Custom Evaluation to benchmark Large Language Models (LLMs) using Prompt Registry
 - benchmark Large Language Models (LLMs) in a Retrieval-Augmented Generation (RAG) scenario
@@ -1280,7 +1386,7 @@ print(llm.invoke(prompt).content)
   - 20 to 50 good questions to compare prompts; more only for release gates
   - two or three candidate models, not all of them
 
-### 10.2 Preparing Dataset Files
+### 11.2 Preparing Dataset Files
 
 - You prepare the **test dataset**: the questions every model answers during the evaluation
 
@@ -1289,7 +1395,7 @@ print(llm.invoke(prompt).content)
 | Part | Rule |
 |---|---|
 | Format | A **CSV** file |
-| Question column | One column per variable in your prompt template. The template in 10.5 uses `{{?question}}`, so the file needs a column named `question`. |
+| Question column | One column per variable in your prompt template. The template in 11.5 uses `{{?question}}`, so the file needs a column named `question`. |
 | Reference column | Optional. Add the expected answer only if you choose metrics that compare against one. |
 | Metrics that need a reference | BERT Score, BLEU, ROUGE, Exact Match, Pointwise Correctness |
 | Metrics that don't | Pointwise Instruction Following, Answer Relevance, Conciseness, Content Filter on Input and on Output, Language Match |
@@ -1300,7 +1406,7 @@ print(llm.invoke(prompt).content)
 aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<your-user-id>/testdata/medicalqna_dataset.csv
 ```
 
-### 10.3 Registering an Object Store Secret in AI Core
+### 11.3 Registering an Object Store Secret in AI Core
 
 - Open the **SAP AI Core Launchpad** and navigate to the **Administration** tab.
 - **Object Store** → **Add**
@@ -1311,7 +1417,7 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 - For **input artifacts**, you may create additional object store secrets with different names if needed.
 - If a user defined name (for eg: default) is not configured, orchestration runs will **fail** due to missing output target setup.
 
-### 10.4 Upload and Register Dataset
+### 11.4 Upload and Register Dataset
 
 - After creating the secret, upload your evaluation files to the S3 bucket and register them as an artifact in AI Core
 - **The folder layout the evaluation expects**
@@ -1327,14 +1433,14 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 
 - The dialog shows the **Constructed artifact URL**, `ai://<your secret>/genaiEvaluation/<your-user-id>`. It must name your secret and the folder that holds `testdata/`, not the CSV file itself.
 
-### 10.5 Create the Prompt Template
+### 11.5 Create the Prompt Template
 
 - **Configure Variables:** Scroll down to **Variable Definitions** and add entries for each variable:
   - `question`
   - Default Value: leave empty or set to `en` for fallback
 - **Save the Template**
 
-### 10.6 Create the evaluation: models and metrics
+### 11.6 Create the evaluation: models and metrics
 
 - Go to **Generative AI Hub → Optimization**.
 - Click **Create** to start a new evaluation configuration.
@@ -1359,7 +1465,7 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_29.png)
 
-### 10.7 Create and Run Evaluation Execution
+### 11.7 Create and Run Evaluation Execution
 
 - After creating the Evaluation Configuration, the next step is to execute it.
 - Once the evaluation configuration is created, the system automatically triggers an evaluation execution.
@@ -1369,7 +1475,7 @@ aws s3 cp DATASET/medicalqna_dataset.csv s3://<your-bucket>/genaiEvaluation/<you
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation/img/image_41.png)
 
-### 10.8 View and Analyze Evaluation Results
+### 11.8 View and Analyze Evaluation Results
 
 - Once the evaluation workflow execution is completed, this step retrieves the aggregated evaluation metrics from the SAP AI Core service by specifying the run name.
 - Go to **Optimizations**
@@ -1388,7 +1494,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 - The evaluation stores detailed instance-level results in `results.db`.
 
-### 10.9 Delete Evaluation Artifacts and Configurations
+### 11.9 Delete Evaluation Artifacts and Configurations
 
 **Delete Executions**
 - Go to **ML Operations → Executions**
@@ -1401,7 +1507,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 - Select the configuration you created
 - Click **Delete**
 
-### 10.10 Variation: evaluate an orchestration configuration (SAP AI chapter 20)
+### 11.10 Variation: evaluate an orchestration configuration (SAP AI chapter 20)
 
 - **To compare several models:** create **one orchestration configuration per model** (same prompt, different model), then select all of them in the evaluation, or pass their IDs as `orchestrationRegistryIds` in Python (SAP AI 20.2.7). Each configuration becomes its own run, so you get one run per model.
 
@@ -1433,7 +1539,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-comprehensive/img/image_46_01.png)
 
-### 10.11 Variation: grounding evaluation for RAG (SAP AI chapter 21)
+### 11.11 Variation: grounding evaluation for RAG (SAP AI chapter 21)
 
 - For using the document grounding service, your request must contain the document grounding label set to true. Therefore, existing resource groups without the label won't work.
 - **Dataset:** `emanual.csv`
@@ -1458,9 +1564,9 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image080.png)
 
-**Upload Evaluation Files to Object Store and Register Artifact in AI Core:** as in 10.4.
+**Upload Evaluation Files to Object Store and Register Artifact in AI Core:** as in 11.4.
 
-**Create Orchestration Registry Configuration** (as in 10.10, plus grounding)
+**Create Orchestration Registry Configuration** (as in 11.10, plus grounding)
 - In **Grounding** section pass input variables, output variable, and in **Data repositories** add the selected pipeline created in previous step
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_ail_or1.png)
@@ -1486,7 +1592,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 ![img](../sap-ai/images/ai-core-genaihub-evaluation-with-grounding/img/image_35.png)
 
-### 10.12 The metrics: how they are computed
+### 11.12 The metrics: how they are computed
 
 **Computed metrics** (code, no LLM call)
 
@@ -1532,7 +1638,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 
 - Only the judge catches B's wrong number. So facts need a judge metric (Correctness, or a custom faithfulness metric); use ROUGE, BLEU and BERT Score for closeness of wording or meaning.
 
-### 10.13 Without reference answers
+### 11.13 Without reference answers
 
 - The key check for summaries is **faithfulness**, and it needs no reference:
   - Criteria: every fact appears in the resume; no invented skills, employers or years; all 5 fields covered.
@@ -1552,7 +1658,7 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 > **⚠️ A judge can't tell whether retrieval found the *right* passage**
 > - It only sees what was fetched. A plausible but wrong section can still score as "grounded".
 
-### 10.14 Adding your own metric
+### 11.14 Adding your own metric
 
 - **Through the API only.** AI Launchpad can select custom metrics but not create them
 
@@ -1597,11 +1703,11 @@ GET_METRICS_ENDPOINT = f'/v2/lm/metrics?tagFilters=evaluation.ai.sap.com/child-o
 | `modelConfiguration` | **The judge model**: your choice. SAP's examples use `gpt-5`, `gpt-4o` (this chapter's notebook) and `gemini-2.5-pro` |
 | `promptConfiguration` | What the judge is told: definition, criteria, rating rubric; examples can be added |
 
-## 11. Predicting from tables with SAP RPT-1
+## 12. Predicting from tables with SAP RPT-1
 
 What RPT-1 is: 1.6.
 
-### 11.1 The Dataset
+### 12.1 The Dataset
 
 | Column | Role |
 |---|---|
@@ -1621,7 +1727,7 @@ TXN C18O8PW7      Small Business   Education   Europe           GBP         1276
 - Rows with known Days Late and Risk Score values are context rows — the model learns from these. Rows marked [PREDICT] are the prediction rows the model will fill in.
 - Context rows must appear before [PREDICT] rows.
 
-### 11.2 Deploy SAP RPT-1
+### 12.2 Deploy SAP RPT-1
 
 1. **Generative AI Hub → Model Library**
 
@@ -1640,7 +1746,7 @@ TXN C18O8PW7      Small Business   Education   Europe           GBP         1276
 - The full predict endpoint URL follows this pattern: `https://<AI_API_BASE_URL>/v2/inference/deployments/<DEPLOYMENT_ID>/predict`
 - SAP AI Launchpad does not currently provide a direct UI for sending RPT-1 predict payloads.
 
-### 11.3 Python SDK
+### 12.3 Python SDK
 
 1. **Install dependencies:** `pip install ai-core-sdk sap-ai-sdk-gen pandas tabulate`
 2. **Load credentials and create the AI Core client.**
@@ -1763,7 +1869,7 @@ Sample output:
 - **Regression** — `pred[TARGET_REG][0].prediction` returns the numeric value directly. No confidence score is returned for regression targets.
 - **Classification** — `pred[TARGET_CLS][0].prediction` returns the category label. `pred[TARGET_CLS][0].confidence` returns a score between 0 and 1 — higher means more certain
 
-### 11.4 Context rows: how many and which
+### 12.4 Context rows: how many and which
 
 - **How many context rows do you need?** SAP's experiments show that 1,000–2,000 randomly sampled rows are sufficient to outperform narrow AI models trained on millions of rows for most enterprise use cases. For many-class classification targets, use stratified sampling to ensure all classes appear in the context rows
 - sap-rpt-1-small accepts up to 2048 context rows and 100 columns — SAP recommends 500–2,000 rows for a balanced trade-off between prediction quality, inference speed, and cost. sap-rpt-1-large accepts up to 65536 context rows and 256 columns — SAP recommends 4,000–8,000 rows for complex enterprise use cases requiring highest accuracy.
@@ -1772,17 +1878,17 @@ Sample output:
 - If your data changes over time, weight sampling toward recent records
 - Use descriptive column names
 
-### 11.5 When predictions look wrong
+### 12.5 When predictions look wrong
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Low confidence scores (below 0.5) | Insufficient or unrepresentative context rows | Increase context rows; use stratified sampling for many-class targets |
 | All rows returning the same prediction | All context rows belong to one class | Ensure context rows contain examples of all possible target categories |
 
-### 11.6 Prepare the Parquet File
+### 12.6 Prepare the Parquet File
 
 - In SAP's tutorial this file is used by the JavaScript SDK (`predictParquet()`) and by Bruno (the `predict_parquet` request).
-- The Python SDK steps (11.3) read `payment-delay-data.xlsx` directly and send the rows as JSON, and AI Launchpad (11.2) has no prediction screen. Neither uses this file.
+- The Python SDK steps (12.3) read `payment-delay-data.xlsx` directly and send the rows as JSON, and AI Launchpad (12.2) has no prediction screen. Neither uses this file.
 
 ```python
 import pandas as pd
