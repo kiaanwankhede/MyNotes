@@ -2201,3 +2201,123 @@ print("Parquet file generated successfully!")
 ```
 
 - Parquet preserves column data types natively and is significantly more compact than CSV for large datasets. It is the required format for the `/predict_parquet` endpoint.
+
+## 15. ABAP AI scenarios with ISLM
+
+### 15.1 Create an Intelligent Scenario
+
+1. In the SAP Fiori launchpad of your SAP S/4 HANA system, choose the Intelligent Scenarios Fiori Application tile as depicted below. Alternatively, you may start in the SAP GUI and start transaction `F4469`
+
+![Open the Intelligent Scenarios Fiori App](../sap-ai/images/abap-islm-simple-genai-scenario/imgs/openINTSApp.png)
+
+2. Create a Side-by-Side intelligent scenario (INTS)
+
+![Create side-by-side Intelligent Scenario](../sap-ai/images/abap-islm-simple-genai-scenario/imgs/createINTSSBS.png)
+
+3. In the creation screen, first configure the intelligent scenario type Generative AI, which adjusts the Fiori creation screen. You can now provide the mandatory information for the INTS, e.g. the INTS name `ZDEMO_INTS`. Make sure to additionally provide the Usage Type.
+
+![Configure the Intelligent Scenario](../sap-ai/images/abap-islm-simple-genai-scenario/imgs/configureINTS.png)
+
+4. Click on Add Model, which opens the configuration of the Intelligent Scenario Model (INTM), which will be named `ZDEMO_INTM` in this tutorial.
+
+![Configure the Intelligent Scenario Model](../sap-ai/images/abap-islm-simple-genai-scenario/imgs/configureINTM.png)
+
+5. Finally, publish the intelligent scenario. This step registers the intelligent scenario in the ISLM framework
+
+![Publish the Intelligent Scenario](../sap-ai/images/abap-islm-simple-genai-scenario/imgs/publishINTS.png)
+
+- The intelligent scenario (and the intelligent model) are transportable ABAP development artefacts
+
+![Choose the ABAP package for the Intelligent Scenario](../sap-ai/images/abap-islm-simple-genai-scenario/imgs/selectPackage.png)
+
+### 15.2 Deploy and Activate the Intelligent Scenario
+
+1. Choose the Intelligent Scenario Management Fiori tile in your SAP Fiori launchpad as depicted below. Alternatively, you may start again from SAP GUI using transaction `F4470`
+
+![Open the Intelligent Scenario Management Fiori App](../sap-ai/images/abap-islm-simple-genai-scenario/imgs/openINTSManageApp.png)
+
+2. Choose the previously created and published intelligent scenario.
+3. Choose from the available trainings (there should be only one visible) and Deploy, which actually creates an LLM deployment on SAP AI Core
+4. Once the deployment status changes to Deployed, you can proceed by activating the LLM deployment. Choose the For All to activate it for the usage by all users
+
+![Deployment in status deployed; trigger activation of deployment](../sap-ai/images/abap-islm-simple-genai-scenario/imgs/activateINTS_statusDeployed.png)
+
+![Deployment in status deployed and activated](../sap-ai/images/abap-islm-simple-genai-scenario/imgs/activateINTS_final.png)
+
+### 15.3 Consume the Intelligent Scenario in a simple ABAP Class
+
+- Use ABAP Development Tools in Eclipse, for creating an ABAP class containing the following ABAP coding.
+
+```abap
+CLASS zdemo_islm_simple DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+  INTERFACES if_oo_adt_classrun.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+    DATA: user_message TYPE string,
+          system_role  TYPE string.
+
+    CONSTANTS:
+      ints    TYPE islm_de_sbs_is_name VALUE 'ZDEMO_INTS'.
+ENDCLASS.
+
+CLASS zdemo_islm_simple IMPLEMENTATION.
+  METHOD if_oo_adt_classrun~main.
+    user_message = |Dear Joe, I'm Jane Doe, and I'm interested in joining your AI team. I have a basic understanding of computers | &&
+                   |and I'm excited about AI.| &&
+                   |Key highlights of my profile:| &&
+                   |Completed an online course on basic computer skills (2015)| &&
+                   |Familiar with Microsoft Office and Google Suite | &&
+                   |Enjoy working with people and have experience in customer service | &&
+                   |Willing to learn and take on new challenges | &&
+                   |I'm looking for a new opportunity and think your team might be a good fit. Please find my resume attached. | &&
+                   |Best regards,| &&
+                   |Jane Doe | &&
+                   |(jane.doe@email.com, 555-901-2345)|.
+    system_role = |Briefly summarize the user input, i.e. give a personal description, | &&
+                  |summarize and rate if this person | &&
+                  |fits into our team of AI enthusiats.|.
+
+    TRY.
+        DATA(api) = cl_aic_islm_compl_api_factory=>get( )->create_instance( islm_scenario = ints ).
+        DATA(container) = api->create_message_container( ).
+        container->set_system_role( system_role = system_role ).
+        container->add_user_message( message = user_message ).
+
+        DATA(res) = api->execute_for_messages( messages = container )->get_completion( ).
+        out->write( res ).
+      CATCH cx_aic_api_factory INTO DATA(cx_factory).
+        out->write( cx_factory->get_longtext( ) ).
+      CATCH cx_aic_completion_api INTO DATA(cx_completion).
+        out->write( cx_completion->get_longtext( ) ).
+    ENDTRY.
+  ENDMETHOD.
+
+ENDCLASS.
+```
+
+- You can activate and run the ABAP Class, using Run as > ABAP Application (Console), resulting in an output on the ABAP console like
+
+```text
+Summary
+- Jane Doe: basic computer skills, completed an online course on basic computer skills (2015).
+- Familiar with Microsoft Office and Google Suite.
+- Experience in customer service and enjoys working with people.
+- Eager to learn, open to new challenges, seeking a new opportunity. Contact: jane.doe@email.com, 555-901-2345.
+
+Fit for an AI-enthusiast team (short rating)
+- Overall fit: Moderate — 3/5.
+  - Strengths: enthusiasm, customer-facing experience, collaboration skills, willingness to learn — valuable for community, project coordination, documentation, or client-facing roles on an AI team.
+  - Gaps: lacks technical AI/ML skills (no programming, data, or machine learning experience listed), which limits fit for core engineering or research roles.
+
+Quick suggestions to improve fit
+- Learn Python and basic data handling (pandas, NumPy).
+- Take introductory AI/ML courses (e.g., Coursera/fast.ai) and build small projects (chatbot, dataset exploration).
+- Contribute to documentation, testing, or community support to get into an AI team without heavy coding initially.
+- Create a simple portfolio or GitHub with any projects and list recent trainings to demonstrate growth.
+```
+
