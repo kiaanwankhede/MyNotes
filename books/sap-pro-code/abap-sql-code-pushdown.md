@@ -795,9 +795,7 @@ if __name__ == "__main__":
             print(f"  line {f.line:>2} {f.rule} {f.text}")
 ```
 
-Output:
-
-```text
+```output
 ECC report: 8 findings
   line  2 SQL02 SELECT *: name the columns you need
   line  2 SQL07 host variables without @: old syntax, no strict mode

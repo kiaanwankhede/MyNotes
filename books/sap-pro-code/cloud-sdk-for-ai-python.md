@@ -244,9 +244,7 @@ print("\n".join("   " + c for c in calls))
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 1. Deployments the SDK found (newest first):
    d-embed        text-embedding-3-small latest
    d-mini-latest  gpt-4o-mini            latest
@@ -489,9 +487,7 @@ for label, client in (("default client", chat), ("max_retries=4", OpenAI(max_ret
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 default client  -> RateLimitError after 3 attempts
 max_retries=4   -> RateLimitError after 5 attempts
 ```

@@ -136,9 +136,7 @@ for label, needs in (("RAG chat", rag_chat), ("invoice images", invoice_images))
         print(f"  {cost:.5f} per request  {name} {version} ({executable})")
 ```
 
-Output:
-
-```text
+```output
 RAG chat
   0.00088 per request  Mistral Small 2503 (aicore-mistralai)
   0.00141 per request  GPT-4o Mini 2024-07-18 (azure-openai)
@@ -201,9 +199,7 @@ per_request, month = monthly_cu(2_000, 500, 3500, 0.00112, 0.00320)
 print(f"generation pattern: {per_request} CU per request, {month} CU per month")
 ```
 
-Output:
-
-```text
+```output
 GenAI tokens per request: 0.00488
 model: 0.00929 CU per request, 232.25 CU per month
 with modules (186.3 CU): 418.55 CU per month

@@ -216,9 +216,7 @@ print(f"LATE accuracy {acc:.2f} vs baseline {base_acc:.2f} | late items caught: 
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 calls: 2 | context rows: 60 | top columns: {'VENDOR': 0.61, 'LEAD_DAYS': 0.22, 'MATL_GROUP': 0.09}
       PO_ITEM VENDOR LATE  conf LATE_true  DELAY  DELAY_DAYS
 4500000900-10   V102   No   1.0        No    0.0         0.0
@@ -307,9 +305,7 @@ for vendor, probs in zip(body["x_test"]["VENDOR"], reply["prediction"]):
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 POST pfn/predict | task: classification
   V102: No (83%)
   V105: Yes (79%)

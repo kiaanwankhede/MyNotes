@@ -315,9 +315,7 @@ print("\n".join("  " + line for line in seen))
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 create resource group -> 202
 resource groups: default, finance-invoice-ai
 refused: 'Finance AI': use 3-253 letters, digits, '.' or '-', starting and ending with a letter or digit
@@ -380,9 +378,7 @@ for scope, headers in SCOPES.items():
 print("base64 hides nothing:", base64.b64decode(body["data"]["password"]).decode())
 ```
 
-Output:
-
-```text
+```output
 POST /v2/admin/secrets
 {
   "name": "s4-odata-user",
@@ -513,9 +509,7 @@ print("delete:", r["message"])
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
   status PENDING  url -
   status PENDING  url -
   status RUNNING  url https://<deploymentUrl>

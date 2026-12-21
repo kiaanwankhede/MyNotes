@@ -119,9 +119,7 @@ for version in ("v1", "v2"):
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 v1 {'valid_json': 0.83, 'category': 0.83, 'urgent': 0.67, 'all_fields': 0.67}
    misses: ['#3 urgent: False != True', '#5 invalid JSON']
    gate: FAIL (valid_json 0.83 < 1.0; all_fields 0.67 < 0.8)
@@ -223,9 +221,7 @@ print(f"d3 vs d5: first order says {first}, swapped order says {second} -> {winn
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 judge scores: {'d1': 5, 'd2': 2, 'd3': 3, 'd4': 1, 'd5': 4}
 agreement with the purchaser: exact 80%, within one point 100%
 d3 vs d5: first order says A, swapped order says A -> no clear winner (position bias)
@@ -283,9 +279,7 @@ for case, r in zip(QUESTIONS, RUNS):
         print("citation miss :", case["q"], "-> right source retrieved, wrong one used: fix the prompt or rerank")
 ```
 
-Output:
-
-```text
+```output
 recall@1 0.50 | recall@3 0.75 | MRR 0.62 | citation accuracy 0.50
 citation miss : When is an invoice blocked for price differences? -> right source retrieved, wrong one used: fix the prompt or rerank
 retrieval miss: How are damaged goods handled in plant 2000? -> fix chunking, filters or add hybrid search (chapter 11)

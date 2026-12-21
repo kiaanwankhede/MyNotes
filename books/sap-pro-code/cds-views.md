@@ -498,7 +498,7 @@ ENDCLASS.
 
 Result of the full run:
 
-```text
+```output
 abaplint (ABAP 7.57): abaplint: 0 issue(s) found, 30 file(s) analyzed
 ZCL_CDS_SCAFFOLD_CHECK: ltc_generated_view->reads_with_new_names
 ZCL_CDS_VIEW_TESTS: ltc_purchase_order_item->joins_header_fields
@@ -574,9 +574,7 @@ if __name__ == "__main__":
     print(scaffold(open(source, encoding="utf-8").read(), view), end="")
 ```
 
-Output:
-
-```sql
+```output
 @AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: 'Demo purchase order items'
 define view entity ZI_DemoPoItem

@@ -232,9 +232,7 @@ for name, no, sev, rid, change, fix in findings:
 print(f"{len(findings)} findings, {sum(f[2] == 'must fix' for f in findings)} must fix, in 2 programs")
 ```
 
-Output:
-
-```text
+```output
 ZMM_STOCK_MOVES:3   must fix FLE-MATNR   the material number can have 40 characters
                                         -> type with the data element MATNR; in BAPIs use the *_LONG fields
 ZMM_STOCK_MOVES:4   review   MM-MATDOC-R reads are redirected to MATDOC by compatibility views
@@ -299,9 +297,7 @@ vendors = ["V101", "V103", "V101", "V105", "V103", "V101"]   # vendors from PO h
 print("distinct vendors without SORT:", len(dedupe_adjacent(vendors)), "| with SORT:", len(dedupe_adjacent(sorted(vendors))))
 ```
 
-Output:
-
-```text
+```output
 key order, no ORDER BY: [True, True, True, True]
 HANA, no ORDER BY      : [False, False, False, False]
 HANA, ORDER BY / SORT  : [True, True, True, True]
@@ -371,9 +367,7 @@ for kind, name in used:
     print(f"{kind} {name:24} {verdict}")
 ```
 
-Output:
-
-```text
+```output
 TABL KNA1                     notToBeReleased -> I_CUSTOMER (DDLS)
 TABL MARA                     notToBeReleased -> I_PRODUCT (DDLS), I_PRODUCTPROCUREMENT (DDLS), I_PRODUCTQM (DDLS), I_PRODUCTSALES (DDLS), I_PRODUCTSTORAGE_2 (DDLS)
 TABL MSEG                     notToBeReleased -> I_MATERIALDOCUMENTITEM_2 (DDLS)

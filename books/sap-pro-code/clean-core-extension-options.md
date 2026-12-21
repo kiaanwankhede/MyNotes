@@ -68,9 +68,7 @@ print("clean core share:", {lv: f"{100 * share[lv] // len(rated)}%" for lv in OR
 print("technical debt score:", debt)
 ```
 
-Output:
-
-```text
+```output
 ZCL_PO_SUMMARY   level A  ATC: no finding
 ZPO_CREATE_WRAP  level B  ATC: information
 ZR_VENDOR_LIST   level C  ATC: warning

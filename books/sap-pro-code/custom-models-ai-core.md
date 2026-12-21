@@ -154,9 +154,7 @@ print("output artifact files:", sorted(os.listdir(model_dir)))
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 trained on 480 rows: MAE 1.60 days vs baseline 2.52; model in <MODEL_DIR>
 PATCH /api/v1/metrics executionId=e7f3a1c2 metrics=[('mae_days', 1.596), ('baseline_mae_days', 2.519)]
 PATCH /api/v1/metrics executionId=e7f3a1c2 tags=[('algorithm', 'GradientBoostingRegressor')]
@@ -257,9 +255,7 @@ print("HTTP POST /v2/predict ->", r.status_code, r.json()["predictions"], "| sam
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 test client: [9.8, 0.4, 0.2] | unknown: [[], [], ['VENDOR=V999']]
 bad input -> 400 instance 0: missing or wrong type: ['MATL_GROUP', 'PLANT', 'ORDER_QTY', 'LEAD_DAYS']
 route without /v<n> -> 404
@@ -328,9 +324,7 @@ print(result[result["ACTION"] == "EXPEDITE"][["PO_ITEM", "VENDOR", "LEAD_DAYS", 
 print("result artifact files:", os.listdir(result_dir))
 ```
 
-Output:
-
-```text
+```output
 scored 40 items with the model (test MAE 1.596 days): 10 to expedite (> 5 days)
       PO_ITEM VENDOR  LEAD_DAYS  PRED_DELAY_DAYS
 4500000007-10   V105         38              5.3
@@ -439,9 +433,7 @@ broken["spec"]["inputs"]["artifacts"][0]["name"] = "delay-model"
 print("broken serving template:"); print("\n".join("  - " + x for x in check(broken)))
 ```
 
-Output:
-
-```text
+```output
 po-delay-train.yaml  WorkflowTemplate problems: none
 po-delay-batch.yaml  WorkflowTemplate problems: none
 po-delay-serve.yaml  ServingTemplate  problems: none
@@ -688,9 +680,7 @@ print("calls:", " | ".join(seen))
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 execution: PENDING -> RUNNING -> COMPLETED | last log line: trained on 480 rows: MAE 1.60 days vs baseline 2.52
 gate passed: MAE 1.596 vs baseline 2.519 | model artifact art-model-1 at ai://default/ex-1/delaymodel
 deployment: PENDING -> RUNNING
@@ -796,9 +786,7 @@ print("calls:", " | ".join(f"{m} {p.split('d5c1e0a7')[1]} rg={rg}" for m, p, rg 
 server.shutdown()
 ```
 
-Output:
-
-```text
+```output
 pull: success | models: ['gemma:2b']
 answer: {'po_number': '4500012345', 'reason': 'price variance', 'next_step': 'ask the buyer to confirm the price'} | tokens: 85
 calls: POST /v1/api/pull rg=llm-sandbox | GET /v1/api/tags rg=llm-sandbox | POST /v1/chat/completions rg=llm-sandbox
@@ -859,9 +847,7 @@ print(f"infer.m always on: {sum(always.values()):.0f} CU | scale to zero, 4 h/da
       f"(baseline share {scaled['baseline'] / sum(scaled.values()):.0%})")
 ```
 
-Output:
-
-```text
+```output
 SAP's example: {'basic': 117.0, 'infer.m': 155.2, 'storage': 3.0, 'baseline': 489.64} | total 764.84 CU
 storage line: SAP prints 1.5 CU, but 10,000 GB hours x 0.0003 = 3.0 CU
 two nodes for one hour -> node hours, baseline hours: (2, 1)
