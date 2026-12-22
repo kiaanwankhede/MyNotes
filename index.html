@@ -189,7 +189,12 @@ article td>ul{margin:.2em 0;padding-left:1.1em}
   .books{order:3;flex:1 1 100%;flex-wrap:wrap;gap:2px}
   .books button{padding:6px 10px}
   #chbtn{flex:1 1 0;max-width:none}
-  #chmenu{top:104px;right:12px;left:12px;width:auto;max-height:calc(100vh - 120px)}
+  #chmenu{top:calc(var(--hh,104px) + 4px);right:12px;left:12px;width:auto;max-height:calc(100vh - var(--hh,104px) - 16px)}
+  header{position:fixed;top:0;left:0;right:0;z-index:30;transition:transform .22s ease,box-shadow .22s}
+  header.away{transform:translateY(-100%)}
+  header.float{box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  main{padding-top:var(--hh,104px)}
+  #doc [id]{scroll-margin-top:12px}
   body{font-size:18.5px;line-height:1.72}
   article h1{font-size:1.8rem}
   article h2{font-size:1.4rem}
@@ -199,11 +204,13 @@ article td>ul{margin:.2em 0;padding-left:1.1em}
   .callout{padding:10px 12px 4px}
   article{padding:24px 18px 48px}
 }
-@media (prefers-reduced-motion:reduce){main{scroll-behavior:auto}#chbtn .car{transition:none}}
+@media (prefers-reduced-motion:reduce){main{scroll-behavior:auto}#chbtn .car{transition:none}header{transition:none}}
 .bkbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
 .bkbtn:hover{background:var(--accent-soft)}
+.icon-btn .ic,.bkbtn .ic{vertical-align:-3px}
 .brand{cursor:pointer;text-decoration:none;color:inherit}
 #bkmenu{position:fixed;z-index:70;top:54px;left:12px;width:min(360px,calc(100vw - 24px));max-height:75vh;overflow-y:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:10px}
+@media (max-width:760px){#bkmenu{top:calc(var(--hh,104px) + 4px);max-height:calc(100vh - var(--hh,104px) - 16px)}}
 #bkmenu[hidden]{display:none}
 #bkq{width:100%;box-sizing:border-box;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);margin-bottom:6px}
 .shelf{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 4px 4px}
@@ -285,9 +292,9 @@ article td>ul{margin:.2em 0;padding-left:1.1em}
 <div id="bkmenu" hidden></div>
   <button id="chbtn" class="icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="chmenu"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span class="lbl" id="chlbl">Chapters</span><svg class="car" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button>
   <button id="hlt" class="icon-btn" aria-pressed="false">★ Marked only</button>
-  <button id="chnote" class="icon-btn" aria-label="Notes for this chapter" hidden>📝 Notes</button>
-  <button id="cards" class="icon-btn" aria-label="Flashcards for this chapter" hidden>🃏<span class="cdlbl"> Cards</span></button>
-  <button id="ra" class="icon-btn" aria-label="Read this chapter aloud" hidden>🔊<span class="ralbl"> Listen</span></button>
+  <button id="chnote" class="icon-btn" aria-label="Notes for this chapter" hidden><svg class="ic" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5h-10.5z"/><path d="M12 2.5v3.5h3.5"/><path d="M8 10.5h5M8 13.5h3.5"/></svg> Notes</button>
+  <button id="cards" class="icon-btn" aria-label="Flashcards for this chapter" hidden><svg class="ic" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="10" height="12" rx="1.8"/><path d="M6.5 6v-1.2a1.8 1.8 0 0 1 1.8-1.8h7.4a1.8 1.8 0 0 1 1.8 1.8v8.4a1.8 1.8 0 0 1-1.8 1.8h-3.2"/></svg><span class="cdlbl"> Cards</span></button>
+  <button id="ra" class="icon-btn" aria-label="Read this chapter aloud" hidden><svg class="ic" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5h3l4.5-3.5v12l-4.5-3.5h-3z"/><path d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.8 5.2a6.8 6.8 0 0 1 0 9.6"/></svg><span class="ralbl"> Listen</span></button>
   <button id="hlset" class="icon-btn" aria-label="Highlights and sync settings">⚙<span class="dot local"></span></button>
   <button id="theme" class="icon-btn" aria-label="Switch colour theme">Dark</button>
 </header>
@@ -352,7 +359,7 @@ function parseHash(){
 }
 function renderBooks(){
   var b=bookOf(state.book), lib=(location.hash===''||location.hash==='#library'||location.hash==='#highlights'||location.hash==='#lines');
-  document.getElementById('books').innerHTML='<button class="bkbtn" id="bk" aria-haspopup="true" aria-expanded="false">\ud83d\udcda '+esc(lib&&location.hash!=='#highlights'?'Library':b.title)+' \u25be</button>';
+  document.getElementById('books').innerHTML='<button class="bkbtn" id="bk" aria-haspopup="true" aria-expanded="false"><svg class="ic" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h3.5v13h-3.5zM8 3.5h3.5v13h-3.5z"/><path d="M13 4.6l3.2-.9 3 12-3.2.9z"/></svg> '+esc(lib&&location.hash!=='#highlights'?'Library':b.title)+' \u25be</button>';
   document.getElementById('bkmenu').innerHTML='<input id="bkq" type="search" placeholder="Find a book" autocomplete="off"><div id="bklist"></div>';
   fillBk('');
 }
@@ -922,6 +929,24 @@ document.getElementById('main').addEventListener('scroll',function(){
   if(!lnRaf) lnRaf=requestAnimationFrame(function(){lnRaf=0; lnPill();});
 });
 window.addEventListener('hashchange',function(){ if(/^#s\d+$/.test(location.hash))return; show(); });
+/* Mobile: the top bar hides while you scroll down and comes back when you scroll up a little,
+   at the top of a chapter, and at its end. Open menus keep it in place. */
+(function(){
+  var mq=matchMedia('(max-width:760px)'), hd=document.querySelector('header'), mn=document.getElementById('main'), last=0, acc=0;
+  function setH(){document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px')}
+  if(window.ResizeObserver) new ResizeObserver(setH).observe(hd); setH();
+  function menuOpen(){return !document.getElementById('chmenu').hidden||!document.getElementById('bkmenu').hidden}
+  function show(on){hd.classList.toggle('away',!on); acc=0}
+  mn.addEventListener('scroll',function(){
+    var y=mn.scrollTop, d=y-last; last=y;
+    if(!mq.matches){hd.classList.remove('away','float');return}
+    hd.classList.toggle('float', y>4);
+    if(menuOpen()||y<hd.offsetHeight||mn.scrollHeight-mn.clientHeight-y<60){show(true);return}
+    acc=(d>0)===(acc>0)?acc+d:d;          // distance moved in one direction
+    if(acc>30)show(false); else if(acc<-30)show(true);
+  },{passive:true});
+  mq.addEventListener&&mq.addEventListener('change',function(){setH(); if(!mq.matches)hd.classList.remove('away','float')});
+})();
 function setMenu(open){var m=document.getElementById('chmenu');m.hidden=!open;document.getElementById('chbtn').setAttribute('aria-expanded',open)}
 document.getElementById('chbtn').addEventListener('click',function(e){e.stopPropagation();setMenu(document.getElementById('chmenu').hidden)});
 document.addEventListener('click',function(e){var m=document.getElementById('chmenu');if(!m.hidden&&!e.target.closest('#chmenu'))setMenu(false)});
