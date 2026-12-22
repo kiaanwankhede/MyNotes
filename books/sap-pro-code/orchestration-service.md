@@ -214,7 +214,8 @@ Masking hides personal data from the model. The service behind it is SAP Data Pr
 - **Output:** `target_language` can refer back to the language detected for an input entry, so the answer comes back in the user's own language.
 
 ```python
-# Not run here: German emails in, English to the model, German answer out
+# German emails in, English to the model, German answer out
+import json
 from gen_ai_hub.orchestration_v2 import (InputTranslationConfig, OutputTranslationConfig, SAPDocumentTranslationInput,
                                          SAPDocumentTranslationOutput, TranslationModuleConfig)
 
@@ -222,7 +223,31 @@ translation = TranslationModuleConfig(
     input=SAPDocumentTranslationInput(config=InputTranslationConfig(source_language="de-DE", target_language="en-US")),
     output=SAPDocumentTranslationOutput(config=OutputTranslationConfig(source_language="en-US", target_language="de-DE")))
 # then: ModuleConfig(prompt_templating=..., masking=..., filtering=..., translation=translation)
+print(json.dumps({"translation": translation.model_dump()}, indent=2))     # what the SDK puts into config.modules
 ```
+
+```output
+{
+  "translation": {
+    "input": {
+      "type": "sap_document_translation",
+      "config": {
+        "source_language": "de-DE",
+        "target_language": "en-US"
+      }
+    },
+    "output": {
+      "type": "sap_document_translation",
+      "config": {
+        "source_language": "en-US",
+        "target_language": "de-DE"
+      }
+    }
+  }
+}
+```
+
+✅ *Verified: built by the installed SDK (7.6.0), and a full request carried it unchanged as `config.modules.translation`. The translation itself happens in SAP's service and was not run (details at the end).*
 
 ## 8.7 Grounding and embeddings, in brief
 
@@ -331,9 +356,10 @@ Blocked:        400 | Filtering Module - Input Filter
 **Streaming:**
 
 ```python
-# Not run here: streaming; the config's stream setting must match the method you call
+# Streaming; the config's stream setting must match the method you call
 from gen_ai_hub.orchestration_v2 import GlobalStreamOptions, OrchestrationConfig, OrchestrationService
 
+email_text = "PO 4500012345 arrives late. Contact anna.k@example.com"
 stream_config = OrchestrationConfig(modules=config.modules,                       # modules as in the script above
                                     stream=GlobalStreamOptions(enabled=True, chunk_size=200))
 for chunk in OrchestrationService(config=stream_config).stream(placeholder_values={"email": email_text}):
@@ -341,17 +367,24 @@ for chunk in OrchestrationService(config=stream_config).stream(placeholder_value
         print(chunk.final_result.choices[0].delta.content or "", end="", flush=True)
 ```
 
+```output
+Category: delivery. The supplier says that purchase order 4500012345 will arrive late, but gives no new date. Reply to anna.k@example.com, ask for the new delivery date, and tell the plant that the goods receipt moves.
+```
+
+✅ *Verified: run against a local stand-in that streams in SAP's documented format; the answer is scripted. It arrived as three events: the module results, then the answer in two chunks (details at the end).*
+
 - SAP Help:
   - `chunk_size` defaults to 100 characters
   - the first chunk carries the module results, and the answer starts from the second
   - a stream ends with `data: [DONE]`, or with one error event and no `[DONE]`
 - **Streaming with output filtering costs more.** Each chunk is filtered separately: 500 characters in 5 chunks means 5 filter calls.
 - The SDK refuses a mismatch: a config with streaming on must use `stream()`, and one with streaming off must use `run()`.
+  - **The check needs a `stream` setting in the config.** With none (the default), `stream()` raises nothing: the request goes out, the answer comes back as normal JSON, and your loop gets no chunks (tested).
 
 **A saved configuration from the prompt registry:**
 
 ```python
-# Not run here: run a configuration saved in the prompt registry (from AI Launchpad or the API)
+# Run a configuration saved in the prompt registry (from AI Launchpad or the API)
 from gen_ai_hub.orchestration_v2 import (
     CompletionRequestConfigurationReferenceByNameScenarioVersionConfigRef as ConfigByName, OrchestrationService)
 
@@ -360,6 +393,12 @@ result = service.run(config_ref=ConfigByName(scenario="supplier-mail", name="tri
                      placeholder_values={"email": "PO 4500012345 arrives late."})   # keys must match exactly
 print(result.final_result.choices[0].message.content)
 ```
+
+```output
+delivery
+```
+
+✅ *Verified: run against a local stand-in that holds a configuration under this scenario, name and version; the answer is scripted (details at the end).*
 
 - **By ID** is fixed. **By scenario, name and version** gives the latest iteration of that version.
 - **Partial configurations** are possible: a saved config without a model, for example, with the missing part sent inline at run time.
@@ -476,7 +515,7 @@ V1 calls stopped working in October 2026, but much of SAP's own learning materia
 **The AIG02 helper, rewritten:**
 
 ```python
-# Not run here: the AIG02 email-triage helper, rewritten for V2
+# The AIG02 email-triage helper, rewritten for V2
 from gen_ai_hub.orchestration_v2 import (LLMModelDetails, ModuleConfig, OrchestrationConfig, OrchestrationService,
                                          PromptTemplatingModuleConfig, SystemMessage, Template, UserMessage)
 
@@ -488,7 +527,16 @@ def send_request(system_prompt: str, model: str = "gpt-4o-mini", **values) -> st
         model=LLMModelDetails(name=model, params={"max_completion_tokens": 300}))))
     result = service.run(config=config, placeholder_values=values)          # V1: template_values=[TemplateValue(...)]
     return result.final_result.choices[0].message.content                   # V1: result.module_results.llm...
+
+print(send_request("Give the email's urgency and sentiment as JSON.",
+                   input="The AC in flat 4B has been dripping since Monday. Please send someone today."))
 ```
+
+```output
+{"urgency": "high", "sentiment": "negative"}
+```
+
+✅ *Verified: run against the local stand-in; the answer is scripted (details at the end).*
 
 > [!WARNING]
 > **⚠️ Check SAP's V2 examples too**
@@ -609,8 +657,18 @@ def send_request(system_prompt: str, model: str = "gpt-4o-mini", **values) -> st
   - SAP AI Launchpad: *Orchestration*, *Build*, *Test* and *Save Your Orchestration Workflow*, *Data Masking*
 - **Inspected:** the orchestration code of the installed `sap-ai-sdk-gen` 7.6.0: deployment discovery, request building, error handling, `run_with_retries`.
 - **Run with Python 3.12 and the installed SDK:** `orchestration_pipeline.py` and `retry_429.py` against local stand-ins; outputs as shown. The JSON in 8.3 is the request the SDK actually sent.
+- **Run against a local stand-in for SAP AI Core (22 Dec 2026):** the four blocks in 8.6, 8.8 and 8.11, with `sap-ai-sdk-gen` 7.6.0.
+  - The stand-in follows SAP Help's V2 formats for responses, stream events and `config_ref`. The model's answers are scripted.
+  - Lines added so that each block runs and shows something:
+    - a print in 8.6, which only built settings
+    - `email_text` in the 8.8 streaming block, which failed with a `NameError` without it
+    - an example call in 8.11, which only defined the helper
+  - What the SDK sent, as the stand-in saw it:
+    - the 8.6 settings unchanged; they also match the `translation` part of SAP Help's own example
+    - `"stream": {"enabled": true, "chunk_size": 200}` next to `modules`
+    - `config_ref` with scenario, name and version, and no `config`
+  - Also tested: when `run()` and `stream()` refuse a config. That corrected the mismatch note in 8.8.
 - **Checked, not run:**
-  - the other blocks' imports resolve in 7.6.0
   - the tutorial's `parameters=` was rejected and both sets of class names were accepted, tested
   - real calls need an AI Core tenant
 - **Not documented anywhere read:** whether AI Core's real 429 replies carry a JSON body; the HTTP status of an output-filtered response (shown as a normal response).
