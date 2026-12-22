@@ -476,7 +476,42 @@ mw = ContextEditingMiddleware(edits=[ClearToolUsesEdit(trigger=100000, keep=3, p
 ### Deep Agents middleware inside a plain `create_agent`
 
 - Three of the docs' "built-in" middlewares live in `deepagents` (`uv add deepagents`). `create_deep_agent` already includes them; with `create_deep_agent` you add your own middleware through its customization API instead
-- [Chapter 6](06-agents-and-memory.md), 6.1 shows them in a full stack. The options below are from the Built-in middleware page
+
+> [!WARNING]
+> **Two classes called `SummarizationMiddleware`.** `deepagents.middleware.SummarizationMiddleware` needs a `backend` and offloads old history into it. `langchain.agents.middleware.SummarizationMiddleware` ([Ch 7](07-middleware.md), 7.5) does not. Check the import line before copying an example.
+
+- **All of them in one plain `create_agent`** (moved here from [Chapter 6](06-agents-and-memory.md), 6.1): a virtual filesystem, memory loaded from an `AGENTS.md` file, skills from a folder, a to-do list and subagents
+
+```python
+from langchain.agents import create_agent
+from langchain.agents.middleware import TodoListMiddleware
+from deepagents.backends import StateBackend
+from deepagents.middleware import FilesystemMiddleware, MemoryMiddleware, SkillsMiddleware
+from deepagents.middleware.subagents import SubAgentMiddleware
+
+backend = StateBackend()                       # files live in the agent's state
+agent = create_agent(
+    model="openai:gpt-6.1-sol",
+    tools=[search],
+    middleware=[
+        FilesystemMiddleware(backend=backend),                    # ls, read_file, write_file, edit_file, glob, grep...
+        MemoryMiddleware(backend=backend, sources=["./AGENTS.md"]),  # lasting instructions at startup
+        SkillsMiddleware(backend=backend, sources=["./skills/"]),    # domain know-how, loaded on demand
+        TodoListMiddleware(),                                     # planning
+        SubAgentMiddleware(backend=backend, subagents=[{
+            "name": "researcher",
+            "description": "Searches and returns a structured summary.",
+            "system_prompt": "Use the search tool to research the question and summarize key points.",
+            "tools": [search],
+        }]),
+    ],
+)
+```
+
+- Each subagent runs in its **own context**, so the main agent's window stays clean and work can run in parallel
+- `create_deep_agent(...)` pre-assembles this whole stack (plus summarization and prompt caching). Build it by hand with `create_agent` only when you want a **smaller** harness ([Ch 2](02-langchain-family-and-harness-engineering.md), 2.1)
+
+- The options below are from the Built-in middleware page
 
 **`FilesystemMiddleware`: a file system for context and memory**
 
@@ -657,6 +692,14 @@ agent.get_state(config).values["_rubric_status"]   # satisfied, needs_revision, 
 
 </details>
 
+<details class="qa"><summary>11. <code>create_deep_agent</code> or <code>create_agent</code> plus Deep Agents middleware?</summary>
+
+- `create_deep_agent`: the full stack pre-assembled (filesystem, summarization, subagents, prompt caching)
+- Hand-built: pick only the pieces you need, for a smaller prompt and fewer tools
+- *Stronger answer:* start hand-built for focused agents, since every extra tool and prompt section costs tokens and confuses tool choice; reach for the full stack for long, open-ended research or coding work
+
+</details>
+
 > [!TIP]
 > **🧩 Design question to practise:** *"Your agent calls a flaky third-party weather API that times out 5% of the time."* Cover retries, backoff, a cache (Ch 5.4), what the model sees when it finally fails, and a limit on total attempts.
 
@@ -721,6 +764,7 @@ middleware = [
 
 ## How this chapter was checked
 
+- **2026-12-21:** the full Deep Agents middleware stack (code and two bullets), the "two classes called `SummarizationMiddleware`" warning in 9.9 and interview question 11 (`create_deep_agent` or `create_agent` plus Deep Agents middleware) moved here from Chapter 6, 6.1, unchanged
 - Run offline for 9.9 on `langchain` 1.4.7: `ModelRetryMiddleware` (success after two failures, and both `on_failure` settings after three), `ContextEditingMiddleware` with `ClearToolUsesEdit` (older tool results replaced by the placeholder), and the two tools of `FilesystemFileSearchMiddleware`. The subagent and rubric-grading entries from the class diagram were **not** found in the installed version and were not run (they live in `deepagents`; run on 2026-11-15, below)
 - Run offline with a stand-in model on `langchain` 1.4.7:
   - to-do list: the `write_todos` tool, the `todos` state key, persistence on a second turn with a checkpointer

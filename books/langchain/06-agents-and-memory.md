@@ -4,13 +4,8 @@
 
 ## 6.1 Everything so far was already an agent
 
-> An agent is a model calling tools in a loop until a given task is complete. A harness is everything around that loop.
-
-- **Agent = model + harness.** Around the model you add tools, context, sub-agents, memory, skills, middleware: anything that helps you get the most from the model
+- **Agent = model + harness** ([Chapter 1](01-introduction-to-langchain.md), 1.2; harness engineering in [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.3). Models, messages, structured output and tools, chapters 3 to 5, are the parts it is built from
 - **The harness has one job:** get the model **the right context at the right time** for the task. Every harness feature serves that job
-- Models, messages, structured output and tools were never separate topics. They are the **components** an agent is built from
-- What changed in the last few years? Essentially one thing: we got an artificial brain (the LLM). The rest of software engineering is the same
-- So the real question is always: **how do I best harness this model?**
 
 ![Agent = model + harness (LangChain docs): the model sits inside a harness of system prompt, tools, context, memory, skills and subagents](images/agent_model_harness.svg)
 
@@ -45,43 +40,18 @@ agent = create_agent(
         HumanInTheLoopMiddleware(interrupt_on={"write_file": True}), # steering
     ],
 )
+print(list(agent.get_graph().nodes))
 ```
 
-✅ *Verified: this stack builds on `langchain` 1.5.0 (details at the end).*
-
-**Borrowing Deep Agents pieces.** The `deepagents` package (`uv add deepagents`) ships middleware you can drop into a plain `create_agent`: a virtual filesystem, memory loaded from an `AGENTS.md` file, skills from a folder, and subagents.
-
-```python
-from langchain.agents import create_agent
-from langchain.agents.middleware import TodoListMiddleware
-from deepagents.backends import StateBackend
-from deepagents.middleware import FilesystemMiddleware, MemoryMiddleware, SkillsMiddleware
-from deepagents.middleware.subagents import SubAgentMiddleware
-
-backend = StateBackend()                       # files live in the agent's state
-agent = create_agent(
-    model="openai:gpt-6.1-sol",
-    tools=[search],
-    middleware=[
-        FilesystemMiddleware(backend=backend),                    # ls, read_file, write_file, edit_file, glob, grep...
-        MemoryMiddleware(backend=backend, sources=["./AGENTS.md"]),  # lasting instructions at startup
-        SkillsMiddleware(backend=backend, sources=["./skills/"]),    # domain know-how, loaded on demand
-        TodoListMiddleware(),                                     # planning
-        SubAgentMiddleware(backend=backend, subagents=[{
-            "name": "researcher",
-            "description": "Searches and returns a structured summary.",
-            "system_prompt": "Use the search tool to research the question and summarize key points.",
-            "tools": [search],
-        }]),
-    ],
-)
+```output
+['__start__', 'model', 'tools', 'PIIMiddleware[email].before_model', 'PIIMiddleware[email].after_model', 'HumanInTheLoopMiddleware.after_model', '__end__']
 ```
 
-- Each subagent runs in its **own context**, so the main agent's window stays clean and work can run in parallel
-- `create_deep_agent(...)` pre-assembles this whole stack (plus summarization and prompt caching). Build it by hand with `create_agent` only when you want a **smaller** harness ([Ch 2](02-langchain-family-and-harness-engineering.md), 2.1)
+- Middleware with node hooks shows up as graph nodes (`PIIMiddleware[email].before_model`). The two retry middlewares wrap the model and tool calls, so they add no node of their own
 
-> [!WARNING]
-> **Two classes called `SummarizationMiddleware`.** `deepagents.middleware.SummarizationMiddleware` needs a `backend` and offloads old history into it. `langchain.agents.middleware.SummarizationMiddleware` ([Ch 7](07-middleware.md), 7.5) does not. Check the import line before copying an example.
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids); built, not run.*
+
+**Borrowing Deep Agents pieces.** The `deepagents` package ships middleware you can drop into a plain `create_agent`: a virtual filesystem, memory from an `AGENTS.md` file, skills and subagents. They are taught in [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.9; `create_deep_agent(...)` pre-assembles the whole stack ([Ch 2](02-langchain-family-and-harness-engineering.md), 2.1).
 
 ## 6.2 The agentic loop, restated
 
@@ -94,9 +64,8 @@ agent = create_agent(
 
 - This used to be called the **ReAct pattern**. "Agentic loop" is the more accurate name today
 - A tool's result **always goes back to the model**, never straight to the user. The user only sees the model's final reply
-- **The model is used at least twice per tool use:** once to choose the tool and its arguments, once to turn the tool result into an answer
-- **Only model calls cost tokens.** A tool running by itself, with no model call, does not
-- Exception: `return_direct` ([Chapter 5](05-tools.md), 5.10) skips the final model pass on purpose
+- Each tool round trip costs another model call; only model calls cost tokens ([Chapter 1](01-introduction-to-langchain.md), 1.5)
+- Exception: `return_direct` ([Chapter 5](05-tools.md), 5.9) ends the run on the tool's result, skipping the final model pass on purpose
 
 ## 6.3 Real tools: the TripMate project
 
@@ -115,7 +84,7 @@ Example written for these notes (not the class code), showing the save and get p
 
 ```python
 import sqlite3
-from langchain_core.tools import tool
+from langchain.tools import tool
 
 conn = sqlite3.connect("trips.db", check_same_thread=False)
 conn.execute("CREATE TABLE IF NOT EXISTS trips (user_id TEXT, destination TEXT, dates TEXT)")
@@ -132,7 +101,19 @@ def get_saved_trips(user_id: str) -> str:
     """List the trips saved for a user."""
     rows = conn.execute("SELECT destination, dates FROM trips WHERE user_id = ?", (user_id,)).fetchall()
     return "; ".join(f"{d} ({dt})" for d, dt in rows) or "No saved trips."
+
+print(save_trip.invoke({"user_id": "rohan_01", "destination": "Bali", "dates": "2026-09-01 to 2026-09-10"}))
+print(get_saved_trips.invoke({"user_id": "rohan_01"}))
+print(get_saved_trips.invoke({"user_id": "priya_02"}))
 ```
+
+```output
+Saved trip to Bali (2026-09-01 to 2026-09-10) for rohan_01.
+Bali (2026-09-01 to 2026-09-10)
+No saved trips.
+```
+
+- The `?` placeholders keep the model's arguments out of the SQL text, so a crafted `user_id` cannot change the query
 
 - The class version (Weekend 05 notebook, cells 95–97) adds a `trip_id INTEGER PRIMARY KEY AUTOINCREMENT` and a `status` column, and returns `Trip #<id> saved`. Keep the id: the modify and cancel schemas in 6.6 need a `trip_id`, so the model must be able to see it
 
@@ -160,7 +141,21 @@ def get_real_weather(city: str) -> str:
 ```
 
 - In class, `get_real_weather.invoke({"city": "Bengaluru"})` printed `Real current weather in Bengaluru, India: 24.9°C, wind 21.0 km/h.`
-- It works on a good day. What it does on a bad day (tested against a local stand-in for the two Open-Meteo endpoints):
+- It works on a good day. A bad day, tested against `meteo`, a small local stand-in for the two Open-Meteo endpoints that can answer normally, fail, or drop a field:
+
+```python
+for mode in ["ok", "outage", "missing"]:
+    meteo.MODE["value"] = mode
+    print(f"{mode:8} -> {get_real_weather.invoke({'city': 'Bengaluru'})}")
+```
+
+```output
+ok       -> Real current weather in Bengaluru, India: 24.9°C, wind 21.0 km/h.
+outage   -> Could not find a location matching 'Bengaluru'.
+missing  -> Real current weather in Bengaluru, India: None°C, wind None km/h.
+```
+
+- The outage here is a 500 with Open-Meteo's JSON error body. If the error comes back as an HTML page instead, the class tool does not even return text: `.json()` raises `JSONDecodeError` and the agent sees a crashed tool
 
 | The weather service… | The class tool returns | Why that hurts |
 |---|---|---|
@@ -200,7 +195,24 @@ def get_real_weather(city: str) -> str:
         return f"Weather service sent an unexpected reply ({type(e).__name__}). Do not guess the weather."
 ```
 
-✅ *Verified against the same stand-in: Bengaluru gave `Bengaluru, India: 24.9°C, wind 21.0 km/h`; the 500 gave `Weather service unavailable (HTTPError)…`; the missing field gave `…unexpected reply (KeyError)…`; the silent server gave `…(ReadTimeout)…` after 1.0 s (read timeout set to 1 s for the test).*
+The same four cases, plus a server that never answers:
+
+```python
+for mode in ["ok", "outage", "missing", "silent"]:
+    meteo.MODE["value"] = mode
+    print(f"{mode:8} -> {get_real_weather.invoke({'city': 'Bengaluru'})}")
+```
+
+```output
+ok       -> Bengaluru, India: 24.9°C, wind 21.0 km/h
+outage   -> Weather service unavailable (HTTPError). Do not guess the weather; tell the user.
+missing  -> Weather service sent an unexpected reply (KeyError). Do not guess the weather.
+silent   -> Weather service unavailable (ReadTimeout). Do not guess the weather; tell the user.
+```
+
+- The silent server was cut off by the 10-second read timeout; the class tool would still be waiting
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against the `meteo` stand-in, built from the reply shapes in the class notebook.*
 
 - **Every outside call gets a timeout.** One slow API otherwise blocks the whole run, and the user waits for nothing
 - **Tell an outage apart from a real "not found".** The model acts on the text you return: "check the spelling" and "the service is down, don't guess" lead to different replies
@@ -273,7 +285,18 @@ from langchain_core.utils.uuid import uuid7
 config = {"configurable": {"thread_id": str(uuid7())}}   # one new id per conversation
 ```
 
-- **Forget the `thread_id` and the call fails.** Once an agent has a checkpointer, every call needs one (class 11 made the same point). Tested on 1.5.0: `ValueError: Checkpointer requires one or more of the following 'configurable' keys: thread_id, checkpoint_ns, checkpoint_id`
+- **Forget the `thread_id` and the call fails.** Once an agent has a checkpointer, every call needs one (class 11 made the same point):
+
+```python
+try:
+    agent_with_memory.invoke({"messages": [("user", "Hi")]})      # no config, no thread_id
+except ValueError as e:
+    print("ValueError:", e)
+```
+
+```output
+ValueError: Checkpointer requires one or more of the following 'configurable' keys: thread_id, checkpoint_ns, checkpoint_id
+```
 - **`InMemorySaver` lives in RAM.** No time limit, but it ends when the Python process ends
 - A persistent saver (for example Postgres) follows the same pattern
 - **Deployed on LangSmith?** A checkpointer is provided for you. Locally you must pass one, or `thread_id` does nothing
@@ -298,17 +321,34 @@ from dataclasses import dataclass
 class Context:
     user_id: str
 
-agent = create_agent(model=model, tools=[...], context_schema=Context, checkpointer=InMemorySaver())
-agent.invoke(
-    {"messages": [{"role": "user", "content": "What's the weather in San Francisco?"}]},
-    config={"configurable": {"thread_id": str(uuid7())}},   # which conversation
+@tool
+def whoami(runtime: ToolRuntime[Context]) -> str:
+    """Return the id of the user who is asking."""
+    return runtime.context.user_id
+
+agent = create_agent(model=model, tools=[whoami], context_schema=Context, checkpointer=InMemorySaver())
+config = {"configurable": {"thread_id": str(uuid7())}}       # which conversation
+result = agent.invoke(
+    {"messages": [{"role": "user", "content": "Who am I?"}]},
+    config=config,
     context=Context(user_id="user-123"),                    # who is asking, this run
 )
+print(config["configurable"]["thread_id"])
+print(result["messages"][2].content)                         # what the tool read from context
+print(len(agent.get_state(config).values["messages"]), "messages saved in the thread")
 ```
+
+```output
+01a29c61-ff3c-77e5-bffc-f495636ade91
+user-123
+4 messages saved in the thread
+```
+
+- The id from `uuid7()` is random but time-ordered. The tool read `user-123` from the context, and the thread saved all four messages (question, tool call, tool result, answer)
 
 - They are usually passed **together**: the thread says which chat, the context says who and with what rights
 
-✅ *Verified: `uuid7`, and `thread_id` with `context` in one call (details at the end).*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real.*
 - Before and after, as drawn on the whiteboard:
   - **Without a saver:** `invoke`, result, `invoke2`: "Empty and nothing remembered"
   - **With a saver:** `invoke2` has all the previous messages
@@ -317,8 +357,17 @@ Look at what is saved for a thread:
 
 ```python
 state = agent_with_memory.get_state(config)
-print(state.values["messages"])    # the saved conversation
-print(state.next)                  # () when the run finished, otherwise the step it is paused at
+for m in state.values["messages"]:                # the saved conversation
+    print(f"{type(m).__name__:13} {m.content!r}")
+print("next:", state.next)                        # () when the run finished, otherwise the step it is paused at
+```
+
+```output
+HumanMessage  'My name is Mayank'
+AIMessage     'Nice to meet you, Mayank!'
+HumanMessage  'Who am I?'
+AIMessage     'You are Mayank.'
+next: ()
 ```
 
 - Full mechanics (state as checkpoints) belong to LangGraph and are covered there in depth
@@ -329,7 +378,6 @@ print(state.next)                  # () when the run finished, otherwise the ste
 - The state key must use the `add_messages` reducer; the default `AgentState` does.
 - Remove some: return `{"messages": [RemoveMessage(id=m.id) for m in messages[:2]]}` from a hook.
 - Remove all: `RemoveMessage(id=REMOVE_ALL_MESSAGES)` from `langgraph.graph.message`.
-- ✅ *Verified (details in "How this chapter was checked").*
 - Deleting is **permanent**: the checkpointer saves the shorter history. Trimming for one model call only is in [Chapter 7](07-middleware.md), 7.5
 
 ```python
@@ -347,12 +395,20 @@ def delete_old_messages(state: AgentState, runtime: Runtime) -> dict | None:
     return None
 
 agent = create_agent(model, tools=[], middleware=[delete_old_messages], checkpointer=InMemorySaver())
+config = {"configurable": {"thread_id": "1"}}
+for text in ["hi! I'm bob", "write a short poem about cats", "what's my name?"]:
+    result = agent.invoke({"messages": [("user", text)]}, config)
+    print([m.content for m in result["messages"]])
 ```
 
-- What the thread holds after each turn (checked, scripted model):
-  - `hi! I'm bob` → `[human "hi! I'm bob", ai "Hi Bob!"]`
-  - `write a short poem about cats` → `[human "write a short poem…", ai "cat poem"]`. The first turn is gone
-  - `what's my name?` → the model never sees "bob" again. Deleting is forgetting
+```output
+["hi! I'm bob", 'Hi Bob!']
+['write a short poem about cats', 'Cats nap in sunny spots.']
+["what's my name?", "I don't know your name."]
+```
+
+- After every turn the hook removed the two oldest messages, so the thread holds only the latest turn. By the third question "bob" was gone, and the model never saw it. Deleting is forgetting
+- The replies are the stand-in's; the thread contents are what the checkpointer kept
 
 > [!WARNING]
 > **The remaining history must still be valid for the provider.**
@@ -482,12 +538,19 @@ store.put(
         "my-key": "my-value",
     },
 )
-# get the "memory" by ID
-item = store.get(namespace, "a-memory")
-# search for "memories" within this namespace, filtering on content equivalence, sorted by vector similarity
-items = store.search(
+item = store.get(namespace, "a-memory")              # get the memory by its key
+items = store.search(                                # filter on content, rank by vector similarity
     namespace, filter={"my-key": "my-value"}, query="language preferences"
 )
+print(type(item).__name__, item.namespace, item.key)
+print(item.value["rules"])
+print([(type(i).__name__, i.key, round(i.score, 3)) for i in items])
+```
+
+```output
+Item ('my-user', 'chitchat') a-memory
+['User likes short, direct language', 'User only speaks English & python']
+[('SearchItem', 'a-memory', 1.0)]
 ```
 
 - `put(namespace, key, value)`: `value` is a dict, stored as one JSON document
@@ -549,10 +612,18 @@ def save_user_info(user_info: UserInfo, runtime: ToolRuntime[Context]) -> str:
 
 agent = create_agent("claude-sonnet-4-6", tools=[get_user_info, save_user_info],
                      store=store, context_schema=Context)
+print("before:", store.get(("users",), "user_123").value)
 agent.invoke({"messages": [{"role": "user", "content": "My name is John Smith"}]},
              context=Context(user_id="user_123"))   # whose information is updated
-item = store.get(("users",), "user_123")            # read the store directly, outside the agent
+print("after: ", store.get(("users",), "user_123").value)   # read the store directly, outside the agent
 ```
+
+```output
+before: {'name': 'John Smith', 'language': 'English'}
+after:  {'name': 'John Smith'}
+```
+
+- The stand-in played Claude: it read the user, then saved `{"name": "John Smith"}`. The `language` field is gone (the ⚠️ box below)
 
 - `user_id` comes from `context`, which your app sets. The model never chooses whose memory it touches
 - `runtime.store` is `None` when the agent was built without a store; the `assert` makes that a loud error
@@ -560,33 +631,6 @@ item = store.get(("users",), "user_123")            # read the store directly, o
 
 > [!WARNING]
 > **`put` replaces the whole document.** In the run above, `save_user_info` overwrote `{"name": "John Smith", "language": "English"}` with `{"name": "John Smith"}`, and `language` was gone. To update one field, `get` the old value, merge, then `put`. *(Found in testing; the docs do not mention it.)*
-
-### Long-term memory from a tool, scoped per user (*added by Claude*)
-
-```python
-from dataclasses import dataclass
-from langchain.agents import create_agent
-from langchain.tools import tool, ToolRuntime
-from langgraph.store.memory import InMemoryStore
-
-@dataclass
-class Ctx:
-    user_id: str                      # from your auth layer, never from the model
-
-@tool
-def save_preference(pref: str, runtime: ToolRuntime[Ctx]) -> str:
-    """Save a lasting user preference (language, tone, favourite tools)."""
-    runtime.store.put(("users", runtime.context.user_id), "prefs", {"text": pref})
-    return "saved"
-
-agent = create_agent(model="openai:gpt-4o-mini", tools=[save_preference],
-                     store=InMemoryStore(), context_schema=Ctx)
-agent.invoke({"messages": [{"role": "user", "content": "I like Python"}]},
-             context=Ctx(user_id="u42"))
-```
-
-- The **namespace** `("users", user_id)` is the isolation boundary; the `user_id` comes from `context`, so the model can't read or spoof it
-- Read it back in another conversation with `runtime.store.get(("users", user_id), "prefs")`, or `search(...)` when the store has an embedding index
 
 > [!CAUTION]
 > **🔒 Security: put the user in the namespace, not only in the key**
@@ -596,7 +640,27 @@ agent.invoke({"messages": [{"role": "user", "content": "I like Python"}]},
 > - With `("users", user_id)` as the namespace, every search is limited to that user's prefix
 > - *Added by Claude.*
 
-✅ *Verified offline with a scripted model: after the run, `store.get(("users", "u42"), "prefs").value` was `{'text': 'likes Python'}`.*
+```python
+from langgraph.store.memory import InMemoryStore
+
+shared = InMemoryStore()                                   # the docs' layout: one namespace for everyone
+shared.put(("users",), "u1", {"pref": "aisle seat"})
+shared.put(("users",), "u2", {"pref": "window seat"})
+print([item.key for item in shared.search(("users",))])
+
+per_user = InMemoryStore()                                 # the user inside the namespace
+per_user.put(("users", "u1"), "prefs", {"pref": "aisle seat"})
+per_user.put(("users", "u2"), "prefs", {"pref": "window seat"})
+print([item.namespace for item in per_user.search(("users", "u1"))])
+```
+
+```output
+['u1', 'u2']
+[('users', 'u1')]
+```
+
+- Under one shared namespace, a search returned both users. With the user inside the namespace, the search saw only `u1`. Read it back in another conversation with `runtime.store.get(("users", user_id), "prefs")`
+
 
 ### Swapping in durable backends
 
@@ -617,7 +681,27 @@ with PostgresSaver.from_conn_string(DB_URI) as saver, PostgresStore.from_conn_st
   - Semantic search on Postgres: `PostgresStore.from_conn_string(DB_URI, index=IndexConfig(embed=embed, dims=2))`
   - The docs' URI: `"postgresql://postgres:postgres@localhost:5432/postgres?sslmode=disable"`. *Added by Claude:* never put real credentials in code
   - Other checkpointer libraries: SQLite, Postgres, Azure Cosmos DB. Other stores, including Redis and MongoDB: the docs' [store integrations](https://docs.langchain.com/oss/python/integrations/long-term-memory) list
-- *Checked:* `SqliteSaver` for real. A thread saved through one saver was read back by a **new** saver and a **new** agent on the same file (a stand-in for a restart): the second agent saw `Hi! My name is Bob.`
+- **`SqliteSaver` for real:** a thread saved through one saver is read back by a **new** saver and a **new** agent on the same file, a stand-in for a restart:
+
+```python
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+cfg = {"configurable": {"thread_id": "bob-1"}}
+with SqliteSaver.from_conn_string("threads.db") as saver:
+    agent = create_agent(model, tools=[], checkpointer=saver)
+    agent.invoke({"messages": [("user", "Hi! My name is Bob.")]}, cfg)
+
+with SqliteSaver.from_conn_string("threads.db") as saver:     # a new saver and agent: as after a restart
+    agent = create_agent(model, tools=[], checkpointer=saver)
+    result = agent.invoke({"messages": [("user", "What's my name?")]}, cfg)
+print([m.content for m in result["messages"]])
+```
+
+```output
+['Hi! My name is Bob.', 'Hi Bob!', "What's my name?", 'Your name is Bob.']
+```
+
+- The second agent loaded the first turn from `threads.db`. Uses `langgraph-checkpoint-sqlite` (3.2.0 in this run)
 - *Not run:* Postgres (no server in the sandbox; `PostgresSaver` and `PostgresStore` were only imported or taken from the docs)
 
 ## 6.6 Putting it together: the full TripMate agent
@@ -640,17 +724,6 @@ with PostgresSaver.from_conn_string(DB_URI) as saver, PostgresStore.from_conn_st
 - `create_agent` also takes `interrupt_before`, `interrupt_after`, `debug` and `cache`. You will rarely need them: human approval is done with middleware ([Ch 11](11-runtime-and-human-in-the-loop.md))
 - `create_agent` returns a compiled LangGraph graph. That is why `invoke`, `stream`, `get_state` and checkpointers all work on it
 
-```python
-from pydantic import BaseModel
-
-class Answer(BaseModel):
-    summary: str
-    confidence: float
-
-agent = create_agent(model="openai:gpt-6.1-sol", tools=tools, response_format=Answer)
-result = agent.invoke({"messages": [{"role": "user", "content": "Summarize AI trends"}]})
-result["structured_response"]      # Answer(summary=..., confidence=...)
-```
 
 ### Agent state: what the run carries
 
@@ -668,19 +741,32 @@ class MyState(AgentState):
     call_count: int
 
 agent = create_agent(model="openai:gpt-6.1-sol", tools=[], state_schema=MyState)
+result = agent.invoke({"messages": [("user", "hi")], "user_id": "u42", "call_count": 0})
+print(result["user_id"], result["call_count"])
 ```
 
-| Put it in… | When the value… | Example |
-|---|---|---|
-| **State** (`state_schema`) | Changes during the run, and should be saved with the thread | A call counter, a flag set by a tool |
-| **Context** (`context_schema`) | Is fixed for the run, and comes from your app | User id, account tier |
-| **Store** | Must last across conversations | Preferences |
+```output
+u42 0
+```
+
+- The custom fields went in with the input and came out in the result. Without `state_schema` they would be dropped
+- State, context or store, side by side: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.7
 
 ### Name your agent
 
 - `name="research_assistant"` gives the agent an id
 - It matters most when this agent becomes a **subgraph** inside a multi-agent system: traces, streamed chunks and handoffs show which agent did what ([Ch 13](13-multi-agent-systems-and-subagents.md))
 - The name is copied onto the agent's replies (`AIMessage.name`). Use short `snake_case` names, because some providers restrict the characters allowed in that field
+
+```python
+agent = create_agent(model="openai:gpt-6.1-sol", tools=[], name="research_assistant")
+result = agent.invoke({"messages": [("user", "Summarize AI trends")]})
+print(result["messages"][-1].name)
+```
+
+```output
+research_assistant
+```
 
 ### The full TripMate agent
 
@@ -847,9 +933,27 @@ result = full_tripmate.invoke(
     context=TravelerContext(user_id="rohan_01", home_currency="INR", membership_tier="standard", is_premium_member=False),
 )
 reply = result.get("structured_response")    # GeneralReply(...), or None when the call limit ended the run
+print(repr(reply))
+print(result["messages"][-1].content)
 ```
 
-✅ *Verified with stand-in models: with `GeneralReply` in the `Union`, a model that took the exit finished in 2 calls with `GeneralReply(message='Bali: 24.9°C, …')`. A model that never picks a schema tool stopped at 10 calls, with the last message `Model call limits exceeded: run limit (10/10)` and `structured_response` `None`. The context gate sent `book_premium_concierge` to a premium user.*
+If the model takes the exit (here: one weather call, then `GeneralReply`):
+
+```output
+GeneralReply(message='Bali is 27.1°C with a light wind: good beach weather.')
+Returning structured response: message='Bali is 27.1°C with a light wind: good beach weather.'
+```
+
+If it never picks a schema tool, as in class:
+
+```output
+None
+Model call limits exceeded: run limit (10/10)
+```
+
+- The first run took 2 model calls. The second stopped at 10, with no structured answer, so your code must handle `None`
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real, with stubs for Tavily and the other TripMate tools. Earlier: the context gate sent `book_premium_concierge` to a premium user.*
 
 - **Better still, ask whether a chat agent needs `response_format` at all.** It suits agents whose every turn ends in that shape: an extractor, a classifier, a router. TripMate's turns don't. Keep it conversational, and extract a `NewTripRequest` with `with_structured_output` ([Chapter 4](04-structured-output.md), 4.2) once the user confirms a trip *(added by Claude)*
 - **Find the loop in the trace, not by guessing.** A LangSmith trace ([Chapter 15](15-testing-agents-and-tracing.md)) lists every model call and the tool it picked. Ten identical tool calls in a row tell the story at a glance
@@ -857,28 +961,29 @@ reply = result.get("structured_response")    # GeneralReply(...), or None when t
 
 ## 6.7 Headless tools
 
-Where does a tool run?
+- **Headless tools run on the user's device**, not your server: clipboard, location, payments, browser storage. Only the user's machine can do these (Amazon asks *your browser* for your location)
+- The tool's **definition** (name, description, argument schema) is registered on the server with your agent. The **implementation** lives only on the client, and runs after an **interrupt and resume** handshake
+- Compare: server-side tools run on the provider's servers, regular tools wherever your agent runs ([Chapter 5](05-tools.md), 5.7)
+- **Not in the Python package yet.** The Tools docs show a schema-only `tool(name=..., ...)`; it fails on both versions tested:
 
-- **Server-side (provider) tools:** run on the AI provider's servers (web search, code interpreter). You neither write nor run them
-- **Regular tools:** your own functions, running wherever your agent runs
-- **Headless tools:** run on the **user's device**: clipboard, location, payments
+```python
+from langchain.tools import tool
 
-Why headless tools exist:
+try:      # the docs' headless-tool form: a schema with no function body
+    get_location = tool(name="get_location", description="Get the user's current location.",
+                        args_schema={"type": "object", "properties": {}})
+except TypeError as e:
+    print("TypeError:", e)
+```
 
-- Payment, clipboard, geolocation, browser storage: the server has **no way** to do these. Only the user's machine can
-- Example: Amazon needs your location. It runs in **your browser**, gets the location and sends it back. The server in another country cannot read it
-- The idea is not AI-specific. An agent now needs to trigger these client-side abilities when appropriate
-
-How it works:
-
-- The tool **definition** (name, description, argument schema) is registered **on the server** with your agent
-- The **implementation** is registered only on the **client**
-- It runs after a short **interrupt and resume** handshake
+```output
+TypeError: tool() got an unexpected keyword argument 'name'
+```
 
 ## 6.8 Streaming an agent
 
 - *Source: LangChain docs, `streaming.mdx` and `event-streaming.mdx`.*
-- **Two APIs.** `agent.stream()` with stream modes is the lower layer. For new apps the docs now recommend event streaming (`stream_events(..., version="v3")`, below), which the package still marks experimental
+- **Two APIs.** `agent.stream()` with stream modes is the lower layer. For new apps the docs recommend event streaming (`stream_events(..., version="v3")`, below). `langgraph` 1.2.x marks v3 experimental (a `LangChainBetaWarning` on every call); in `langgraph` 1.3.5, installed with `langchain` 1.7.1, the warning is gone
 - `agent.stream(input, stream_mode=...)` modes:
   - `updates`: one chunk per step, keyed by node (`model`, `tools`).
     - If several nodes run in the same step, each one's update arrives as its own chunk
@@ -898,11 +1003,18 @@ def get_weather(city: str) -> str:
     """Weather."""
     get_stream_writer()(f"Looking up {city}")   # custom update
     return "sunny"
+
+agent = create_agent(model, tools=[get_weather])
+inp = {"messages": [("user", "Weather in SF?")]}
 for c in agent.stream(inp, stream_mode="custom", version="v2"):
-    print(c["type"], c["data"])   # custom Looking up SF
+    print(c["type"], c["data"])
+```
+
+```output
+custom Looking up SF
 ```
 - A tool that calls `get_stream_writer()` cannot be run outside a LangGraph run.
-- **Event streaming (v3, experimental)**: `stream = agent.stream_events(input, version="v3")`.
+- **Event streaming (v3)**: `stream = agent.stream_events(input, version="v3")`.
   - Returns a run object with typed **projections**: read each one on its own instead of unpacking `(mode, data)` tuples. Full detail below
   - Async code can read several projections together with `asyncio.gather`.
 - **Why stream at all:** `invoke` returns only at the end. With several tool calls, users need progress before that. A simple progress feed from full-state snapshots:
@@ -925,23 +1037,43 @@ for snapshot in stream.values:                 # full state after each step
         print(f"Calling tools: {[tc['name'] for tc in latest.tool_calls]}")
 ```
 
-- ✅ *Verified (details in "How this chapter was checked").*
+```output
+User: Search for AI news and summarize the findings
+Agent: [{'type': 'tool_call', 'id': 'call_10', 'name': 'search', 'args': {'query': 'AI news'}}]
+Agent: [{'type': 'text', 'text': 'Three AI stories today: a new open model, a chip deal and a safety report.', 'index': 0}]
+```
+
+- **This is the docs' example, and it misprints.** In v3 a message's `.content` is a list of blocks, so the tool-call step is not empty: it prints as `Agent: [...]` and the "Calling tools" branch never runs. The answer prints as a raw list too
+- Fixed: check `tool_calls` first, and print `.text`:
+
+```python
+from langchain.messages import AIMessage, HumanMessage
+
+stream = agent.stream_events(
+    {"messages": [{"role": "user", "content": "Search for AI news and summarize the findings"}]},
+    version="v3",
+)
+for snapshot in stream.values:
+    latest = snapshot["messages"][-1]
+    if isinstance(latest, HumanMessage):
+        print(f"User: {latest.text}")
+    elif isinstance(latest, AIMessage) and latest.tool_calls:      # check tool calls first
+        print(f"Calling tools: {[tc['name'] for tc in latest.tool_calls]}")
+    elif isinstance(latest, AIMessage):
+        print(f"Agent: {latest.text}")                             # .text, not .content
+```
+
+```output
+User: Search for AI news and summarize the findings
+Calling tools: ['search']
+Agent: Three AI stories today: a new open model, a chip deal and a safety report.
+```
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real.*
 
 ### Event streaming (v3): projections and rules
 
-- **Docs vs package:**
-  - The docs recommend v3 "for most application and frontend use cases"
-  - The package marks it experimental: every call raised `LangChainBetaWarning: The v3 streaming protocol on Pregel is experimental.` (tested on `langgraph` 1.2.22)
-
-```mermaid
-flowchart LR
-    R["stream_events(input, version='v3')"] --> M["each model call → stream.messages<br/>.text · .reasoning · .tool_calls · .output"]
-    R --> T["each tool run → stream.tool_calls<br/>input · output_deltas · output · error"]
-    R --> V["each step → stream.values"]
-    R --> O["end of run → stream.output"]
-    R --> N["nested runs → stream.subagents · stream.subgraphs"]
-    R --> X["your transformers → stream.extensions"]
-```
+- The docs recommend v3 "for most application and frontend use cases". `langgraph` 1.2.x raises `LangChainBetaWarning: The v3 streaming protocol on Pregel is experimental.` on every call; `langgraph` 1.3.5 no longer does
 
 | Projection | What you get |
 |---|---|
@@ -960,12 +1092,18 @@ flowchart LR
 stream = agent.stream_events(input, version="v3")
 for message in stream.messages:
     print(f"[{message.node}] ", end="")
-    for delta in message.text:                 # live: 'It ', 'is ', 'sunny ' ...
-        print(delta, end="", flush=True)
-    final_text = str(message.text)             # the whole text
+    for delta in message.text:                 # live text pieces
+        print(delta, end="|", flush=True)
     calls = message.tool_calls.get()           # parsed tool calls, [] if none
-    usage = message.output.usage_metadata      # tokens live on the final AIMessage
+    print(" tool calls:", [(c["name"], c["args"]) for c in calls])
 ```
+
+```output
+[model]  tool calls: [('get_weather', {'city': 'SF'})]
+[model] It| is| sunny| in| SF| tool calls: []
+```
+
+- Two model calls: the first wrote only a tool call (no text), the second streamed its text in pieces. `str(message.text)` gives the whole text, and `message.output.usage_metadata` the tokens
 
 - **Tool calls have two views:** `message.tool_calls` streams the **arguments** as the model writes them; `stream.tool_calls` follows the **execution** after the tool starts
 - Each argument chunk holds the call's `id`, `name` and **only the new part** of `args` (needs `langchain-core>=1.6.13`; older versions repeat all args so far)
@@ -975,30 +1113,36 @@ for message in stream.messages:
 > **In sync code, read projections together, not one after another.**
 > - *Checked on 1.5.0:* a full loop over `stream.messages` left a later `stream.tool_calls` loop **empty**, and the reverse order did the same
 > - The docs' own "Tool calls" example uses two loops in a row, so its lifecycle loop printed nothing
-> - Use `stream.interleave("messages", "tool_calls", "values")` (sync) or `asyncio.gather` over `astream_events` (async). Both returned every item
+> > - Use `stream.interleave("messages", "tool_calls", "values")` (sync) or `asyncio.gather` over `astream_events` (async). Both returned every item
 
 ```python
-for name, item in stream.interleave("messages", "tool_calls", "values"):
-    if name == "messages":
-        print(str(item.text))
-    elif name == "tool_calls":
-        print(item.tool_name, item.input)
-    elif name == "values":
-        print(len(item["messages"]))
+stream = agent.stream_events(input, version="v3")
+n_messages = sum(1 for _ in stream.messages)
+n_tools = sum(1 for _ in stream.tool_calls)        # read second, after the first loop
+print("one loop after another:", n_messages, "model calls,", n_tools, "tool runs")
+
+stream = agent.stream_events(input, version="v3")
+counts = {"messages": 0, "tool_calls": 0}
+for name, item in stream.interleave("messages", "tool_calls"):
+    counts[name] += 1
+print("interleave:            ", counts["messages"], "model calls,", counts["tool_calls"], "tool runs")
+print(repr(stream.output["messages"][-1].content))
 ```
+
+```output
+one loop after another: 2 model calls, 0 tool runs
+interleave:             2 model calls, 1 tool runs
+[{'type': 'text', 'text': 'It is sunny', 'index': 0}]
+```
+
+- Still true on 1.7.1: the second loop found **no** tool run. `interleave` saw both. The last line is the next warning: the final `.content` is a list
 
 > [!WARNING]
-> **The final message's `.content` is a list in v3.** *Checked:* `stream.output["messages"][-1].content` was `[{'type': 'text', 'text': 'done', 'index': 0}]`, while `invoke()` gave `'done'`. Read `.text`, which works for both.
+> **The final message's `.content` is a list in v3** (the output above), while `invoke()` gives a string. Read `.text`, which works for both.
 
-**Raw events** for channels without a projection, or for debugging:
+- Raw protocol events (`for event in stream`) cover every channel, for debugging
 
-```python
-for event in stream:
-    print(event["method"], event["params"]["namespace"], event["params"]["data"])
-# methods seen: messages, values, tools ("tool-started", "tool-finished")
-```
-
-✅ *Verified on `langchain` 1.5.0 with a scripted model that streams text word by word and tool arguments in 4-character pieces (details at the end).*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real.*
 
 ### `stream()` patterns: tool calls, reasoning, completed messages
 
@@ -1034,6 +1178,18 @@ for chunk in agent.stream({"messages": [input_message]},
                     print(f"Tool response: {message.content_blocks}")
 ```
 
+```output
+[{'name': 'get_weather', 'args': '', 'id': 'call_10', 'index': 0, 'type': 'tool_call_chunk'}]
+[{'name': None, 'args': '{"ci', 'id': None, 'index': 0, 'type': 'tool_call_chunk'}]
+[{'name': None, 'args': 'ty": "Bosto', 'id': None, 'index': 0, 'type': 'tool_call_chunk'}]
+[{'name': None, 'args': 'n"}', 'id': None, 'index': 0, 'type': 'tool_call_chunk'}]
+Tool calls: [{'name': 'get_weather', 'args': {'city': 'Boston'}, 'id': 'call_10', 'type': 'tool_call'}]
+Tool response: [{'type': 'text', 'text': "It's sunny in Boston"}]
+Sunny| in| Boston|
+```
+
+- The live pieces came first (name and id, then the arguments in three pieces), then the parsed call, the tool's reply, and the answer streamed word by word
+
 - **Messages not in state** (a model called inside middleware, say) never reach `updates`. Two ways out:
 - **Way 1, add the chunks up yourself:** every model call ends with an empty chunk whose `chunk_position` is `"last"`
 
@@ -1046,7 +1202,14 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
         if token.chunk_position == "last":                  # this model call is complete
             if full_message.tool_calls:
                 print(f"Tool calls: {full_message.tool_calls}")
+            else:
+                print(f"Text: {full_message.text}")
             full_message = None
+```
+
+```output
+Tool calls: [{'name': 'get_weather', 'args': {'city': 'Boston'}, 'id': 'call_10', 'type': 'tool_call'}]
+Text: Sunny in Boston
 ```
 
 - **Way 2, send it on the `custom` channel** from where it is made, for example a guardrail middleware:
@@ -1061,6 +1224,8 @@ def safety_guardrail(state: AgentState, runtime) -> dict | None:
     get_stream_writer()(result)                # arrives as chunk["type"] == "custom"
     return None
 ```
+
+- *Not run here: it needs a second model as the judge. An earlier run with a scripted judge sent `{'evaluation': 'safe'}` on `custom` (details at the end)*
 
 **Reasoning tokens** (the model must have reasoning switched on, [Chapter 3](03-models-messages-and-parameters.md)):
 
@@ -1077,6 +1242,7 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 - Providers' formats (Anthropic `thinking` blocks, OpenAI reasoning summaries) are normalised to `"reasoning"` blocks (docs)
   - *Checked:* an Anthropic-style `{'type': 'thinking', ...}` block became `{'type': 'reasoning', 'reasoning': ...}` when the message carried `model_provider="anthropic"` metadata (real providers set it). Without that metadata it stayed `non_standard`
 - With v3 the same thing is `message.reasoning` (table above)
+- *Not run here: the stand-in sends no reasoning blocks. An earlier run with a scripted reasoning model printed the `[thinking]` lines (details at the end)*
 
 **Elsewhere:**
 
@@ -1084,7 +1250,7 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 - Tokens from subagents (`subgraphs=True`): [Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6
 - Turning streaming off for one model: [Chapter 3](03-models-messages-and-parameters.md), 3.8
 
-✅ *Verified on `langchain` 1.5.0 with the scripted streaming model (details at the end). A real model's reasoning stream was not run.*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real, which streams tool-call arguments in pieces and text word by word. A real model's reasoning stream was not run.*
 
 
 ## 6.9 Questions from the class
@@ -1134,13 +1300,7 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 </details>
 
-<details class="qa"><summary>4. What are headless tools?</summary>
-
-- Tools whose definition lives on the server but whose code runs on the user's device (clipboard, location, payments), via interrupt and resume
-
-</details>
-
-<details class="qa"><summary>5. <code>thread_id</code> vs <code>context</code>?</summary>
+<details class="qa"><summary>4. <code>thread_id</code> vs <code>context</code>?</summary>
 
 - `thread_id` (in `config`) picks the conversation the checkpointer loads and saves
 - `context` is per-run data (user id, tier, flags) that tools and middleware read via `runtime.context`
@@ -1148,7 +1308,7 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 </details>
 
-<details class="qa"><summary>6. What does a harness actually do, and what areas does it cover?</summary>
+<details class="qa"><summary>5. What does a harness actually do, and what areas does it cover?</summary>
 
 - Gets the model the right context at the right time
 - Six areas: execution environment, context management, planning and delegation, fault tolerance, guardrails, steering
@@ -1158,27 +1318,27 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 ### 🔴 Senior
 
-<details class="qa"><summary>7. What is <code>context_schema</code> for?</summary>
+<details class="qa"><summary>6. What is <code>context_schema</code> for?</summary>
 
 - Declares the per-run data you pass to tools and middleware (`runtime.context`)
 - *Stronger answer:* context is per invocation and immutable. It is the right place for user id and plan, not message history
 
 </details>
 
-<details class="qa"><summary>8. When would you add a cache?</summary>
+<details class="qa"><summary>7. When would you add a cache?</summary>
 
 - When the same expensive call repeats and the answer stays valid for a while (weather, currency rates)
 
 </details>
 
-<details class="qa"><summary>9. Design memory for an assistant used by 10,000 users.</summary>
+<details class="qa"><summary>8. Design memory for an assistant used by 10,000 users.</summary>
 
 - A database checkpointer keyed by `thread_id`, one thread per conversation; a store namespaced per user for durable facts
 - *Stronger answer:* trim or summarise long threads, encrypt and expire personal data, and add a "forget me" path
 
 </details>
 
-<details class="qa"><summary>10. A value must reach a tool. Do you put it in state, context or the store?</summary>
+<details class="qa"><summary>9. A value must reach a tool. Do you put it in state, context or the store?</summary>
 
 - **Context:** fixed for the run and set by your app (user id, tier)
 - **State:** changes during the run and should be saved with the thread (a counter, a flag a tool sets)
@@ -1187,24 +1347,16 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 </details>
 
-<details class="qa"><summary>11. <code>create_deep_agent</code> or <code>create_agent</code> plus Deep Agents middleware?</summary>
-
-- `create_deep_agent`: the full stack pre-assembled (filesystem, summarization, subagents, prompt caching)
-- Hand-built: pick only the pieces you need, for a smaller prompt and fewer tools
-- *Stronger answer:* start hand-built for focused agents, since every extra tool and prompt section costs tokens and confuses tool choice; reach for the full stack for long, open-ended research or coding work
-
-</details>
-
-<details class="qa"><summary>12. Your chat UI streams the model's tokens, but tool progress never shows. Why?</summary>
+<details class="qa"><summary>10. Your chat UI streams the model's tokens, but tool progress never shows. Why?</summary>
 
 - With v3 in sync code, the UI probably loops over `stream.messages` and then over `stream.tool_calls`
-- The first loop consumes the run; the second finds nothing (checked on 1.5.0)
+- The first loop consumes the run; the second finds nothing (checked on 1.5.0 and 1.7.1)
 - Fix: `stream.interleave("messages", "tool_calls")`, or async `astream_events` with `asyncio.gather`
 - *Stronger answer:* also show argument chunks from `message.tool_calls` so the user sees the call forming, and read text with `.text`, because v3's final `.content` is a list of blocks
 
 </details>
 
-<details class="qa"><summary>13. With <code>stream()</code>, how do you show a tool call forming and then the parsed call and its result?</summary>
+<details class="qa"><summary>11. With <code>stream()</code>, how do you show a tool call forming and then the parsed call and its result?</summary>
 
 - `stream_mode=["messages", "updates"]` with `version="v2"`
 - `messages` chunks carry `tool_call_chunks` (name and id first, then the args in pieces)
@@ -1213,7 +1365,7 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 </details>
 
-<details class="qa"><summary>14. Store each user's memory under <code>("users",)</code> with the user id as key, or under <code>("users", user_id)</code>?</summary>
+<details class="qa"><summary>12. Store each user's memory under <code>("users",)</code> with the user id as key, or under <code>("users", user_id)</code>?</summary>
 
 - Both work for `get`: one record per user either way
 - `search` takes a namespace **prefix**, so under `("users",)` one search returns every user's records
@@ -1222,7 +1374,7 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 </details>
 
-<details class="qa"><summary>15. Your agent has a <code>response_format</code>, keeps calling tools, and the bill climbs. Why, and what do you change?</summary>
+<details class="qa"><summary>13. Your agent has a <code>response_format</code>, keeps calling tools, and the bill climbs. Why, and what do you change?</summary>
 
 - With `ToolStrategy`, every model call is sent with `tool_choice` "required", so the model can never just answer
 - The run ends only when it calls a schema tool. A question that fits no schema has no exit, and `create_agent`'s step limit is 9,999
@@ -1231,7 +1383,7 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 </details>
 
-<details class="qa"><summary>16. What does a tool that calls a public API need before you give it to an agent?</summary>
+<details class="qa"><summary>14. What does a tool that calls a public API need before you give it to an agent?</summary>
 
 - A timeout on every request (`requests` has none by default), so one slow service cannot hang the run
 - A clear difference between "not found" and "service down", because the model acts on the text you return
@@ -1289,7 +1441,7 @@ requests.get(url, params=params, timeout=(3, 10)); r.raise_for_status()  # every
 - `store`, `context_schema`, `middleware`, `name` go into `create_agent` alongside tools and the checkpointer
 - `thread_id` = which conversation. `context` = who is asking, this run. State = what changes during the run (`state_schema`)
 - `name` matters when the agent becomes a subgraph in a multi-agent system
-- Headless tools: defined on the server, run on the user's device
+- Headless tools: defined on the server, run on the user's device (not in the Python package yet)
 - A checkpointer without a `thread_id` in the config raises a `ValueError`
 - A real-API tool needs a timeout, a clear "service down" vs "not found", and strict parsing (6.3)
 - `ToolStrategy` forces a tool call on every model call. A message that fits no schema has no exit: add a general reply schema or keep `response_format` off chat agents, and cap calls in code (6.6)
@@ -1317,6 +1469,9 @@ requests.get(url, params=params, timeout=(3, 10)); r.raise_for_status()  # every
 
 ## How this chapter was checked
 
+- **Reorganised 2026-12-21:** the agent definition in 6.1 now points to Ch 1.2 and Ch 2.3; the Deep Agents middleware block, its "two `SummarizationMiddleware` classes" warning and interview question 11 moved to [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.9, which teaches them; 6.2's two cost bullets point to Ch 1.5; the `response_format` snippet (Ch 4) and the state / context / store table (Ch 11.7) left 6.6; the "scoped per user" store example was folded into the 🔒 box after the docs' example; 6.7 was cut to the concept and a real run of the docs' API; the v3 raw-events dump and the projection diagram were removed. Interview question 4 (headless) went with 6.7's detail
+- **Output blocks (2026-12-21):** run on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5, `langgraph-checkpoint-sqlite` 3.2.0), identical apart from random ids, against local stand-ins for the OpenAI and Anthropic APIs that play the model (scripted tool calls, streamed in pieces, then scripted wording) and `meteo`, a stand-in for the two Open-Meteo endpoints with normal, outage, missing-field and silent modes
+- **Found while running them:** the docs' v3 "why stream" example misprints (v3 `.content` is a list of blocks, so the tool-call step prints as text and the final answer as a list); `langgraph` 1.3.5 no longer marks v3 experimental; the sequential-loop trap in v3 still holds on 1.7.1; the class weather tool crashes with `JSONDecodeError` when an error page is HTML; the headless-tool API is still missing in `langchain` 1.7.1
 - **2026-12-21:** 6.4's memory demo now shows its output (moved from Chapter 1, 1.6, where the same demo was taught): run on `langchain` 1.5.0 and 1.7.1 with identical output, against a local stand-in for the OpenAI API with scripted replies. `tools=[...]` became `tools=[get_saved_trips]` so the code runs
 - Run offline with a stand-in model on `langchain` 1.4.7: the full agent assembly (tools, middleware, checkpointer, store, context schema, name), per-run context reaching tools and middleware, `InMemoryStore` put, get and search with a tuple namespace, `get_state`, and the SQLite save and get tools
 - **Not run against a live model or real APIs:** Open-Meteo, Tavily, a Postgres saver, headless tools. Those are class statements

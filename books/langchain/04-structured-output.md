@@ -211,7 +211,7 @@ customer_name='Comfort' issue_category='delivery' urgency='low' needs_human=Fals
 
 - Raw message in, validated `SupportTicket` out
 - No `if/else` for message formats, no string parsing
-- Template syntax: [Chapter 3](03-models-messages-and-parameters.md), section 3.8
+- Template syntax: [Chapter 3](03-models-messages-and-parameters.md), section 3.7
 
 ## 4.6 CineBot: three replies, three shapes, then one
 
