@@ -104,7 +104,7 @@ AICORE_RESOURCE_GROUP = finance-invoice-ai
 **In code,** when one app needs two resource groups:
 
 ```python
-# Not run here: credentials in code, for example a second resource group in the same app
+# Credentials in code, for example a second resource group in the same app
 from gen_ai_hub.proxy import GenAIHubProxyClient
 from gen_ai_hub.proxy.native.openai import OpenAI
 
@@ -114,7 +114,14 @@ hr_proxy = GenAIHubProxyClient(base_url=AI_API_URL + "/v2", auth_url=XSUAA_URL +
 hr_openai = OpenAI(proxy_client=hr_proxy)
 reply = hr_openai.chat.completions.create(model_name="gpt-4o-mini",
                                           messages=[{"role": "user", "content": "Summarise skill gaps for role R-17."}])
+print(reply.choices[0].message.content)
 ```
+
+```output
+Role R-17 lacks two skills: SAP S/4HANA Finance and supplier negotiation.
+```
+
+✅ *Verified: run against a local stand-in for SAP AI Core, not a real tenant; the model's answer is scripted (details at the end).*
 
 - Every SDK class takes `proxy_client=...`. Without it, the SDK builds one from the sources above.
 - Extra headers for every call: `get_proxy_client("gen-ai-hub").set_headers_addition(headers={...})`.
@@ -301,7 +308,7 @@ Requests the stand-in received:
 **OpenAI: the Responses API (added in 6.10) and typed answers:**
 
 ```python
-# Not run here (needs AI Core); imports and parameters checked against sap-ai-sdk-gen 7.6.0
+# Responses API and typed output through the SDK's OpenAI client
 from pydantic import BaseModel
 from gen_ai_hub.proxy.native.openai import chat, responses
 
@@ -319,12 +326,17 @@ result = chat.completions.parse(model_name="gpt-4o-mini", response_format=Invoic
 print(result.choices[0].message.parsed)              # an InvoiceCheck object, not text
 ```
 
+```output
+ME21N is the SAP GUI transaction for creating a purchase order.
+invoice='4711' valid=False reason='The amount is 0.00 EUR, so there is nothing to pay.'
+```
+
 - `parse` returns a Pydantic object instead of text. Chapter 9 covers structured output and tool calling properly.
 
 **Gemini and Claude:**
 
 ```python
-# Not run here: needs the [google] and [amazon] extras and deployments of these models
+# Needs the [google] and [amazon] extras and deployments of these models
 from gen_ai_hub.proxy import get_proxy_client
 from gen_ai_hub.proxy.native.google_genai import Client
 from gen_ai_hub.proxy.native.amazon import Session
@@ -339,6 +351,13 @@ reply = claude.converse(messages=[{"role": "user", "content": [{"text": question
                         inferenceConfig={"maxTokens": 300, "temperature": 0.2})
 print(reply["output"]["message"]["content"][0]["text"])
 ```
+
+```output
+Vendor 100045 was late on two deliveries this quarter, by 3 and 9 days.
+Vendor 100045 delivered late twice this quarter: once by 3 days, once by 9.
+```
+
+✅ *Verified: both blocks ran against a local stand-in for SAP AI Core that answers in OpenAI's, Google's and Amazon's own formats; the answers are scripted (details at the end).*
 
 **Provider quirks** (SAP's README and the SDK code)
 
@@ -362,7 +381,7 @@ print(reply["output"]["message"]["content"][0]["text"])
 **One chain, three providers:**
 
 ```python
-# Not run here: one chain, three providers (needs the [all] extra and three deployments)
+# One chain, three providers (needs the [all] extra and three deployments)
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from gen_ai_hub.proxy.langchain import init_llm
@@ -375,6 +394,20 @@ for model in ("gpt-4o-mini", "gemini-2.5-flash", "anthropic--claude-4-sonnet"):
     chain = prompt | init_llm(model, max_tokens=10) | StrOutputParser()
     print(model, "->", chain.invoke({"email": email}))
 ```
+
+```output
+gpt-4o-mini -> quality
+gemini-2.5-flash -> quality
+...\site-packages\gen_ai_hub\proxy\langchain\amazon.py:263: UserWarning: WARNING! client_params is not default parameter.
+                client_params was transferred to model_kwargs.
+                Please confirm that client_params is what you intended.
+  return ChatBedrock(
+anthropic--claude-4-sonnet -> quality
+```
+
+- The `UserWarning` comes from the SDK's own LangChain wrapper for Bedrock in 7.6.0, when it builds `ChatBedrock`. The call still works. In the output, the path before `site-packages` is cut.
+
+✅ *Verified: run against a local stand-in for SAP AI Core, not a real tenant; the model's answer is scripted (details at the end).*
 
 > [!WARNING]
 > **⚠️ Old LangChain code in SAP's own examples**
@@ -396,12 +429,18 @@ for model in ("gpt-4o-mini", "gemini-2.5-flash", "anthropic--claude-4-sonnet"):
 - **LangChain streaming** looks the same for any model:
 
 ```python
-# Not run here: streaming with LangChain works the same for every provider
+# Streaming with LangChain works the same for every provider
 from gen_ai_hub.proxy.langchain import init_llm
 
 for chunk in init_llm("gemini-2.5-flash", max_tokens=300).stream("Explain three-way match in two sentences."):
     print(chunk.content, end="", flush=True)
 ```
+
+```output
+Three-way match compares the purchase order, the goods receipt and the invoice. The invoice is paid only when quantities and prices agree within the tolerances.
+```
+
+✅ *Verified: run against a local stand-in for SAP AI Core, not a real tenant; the model's answer is scripted (details at the end).*
 
 - **Batch services** (7.7) are the better tool when many requests can wait.
 
@@ -419,7 +458,7 @@ New in 7.2.0: the **LLM batch service** sends hundreds or thousands of requests 
 | Statuses | ends in COMPLETED, FAILED or CANCELLED; cancel goes through CANCELLING |
 
 ```python
-# Not run here: needs an object store secret and an input file in that store (chapter 6)
+# Needs an object store secret and an input file in that store (chapter 6)
 import time
 from gen_ai_hub.batch_service import BatchService
 
@@ -431,6 +470,12 @@ while (status := batch.get_status(job.id)).current_status not in {"COMPLETED", "
     time.sleep(60)
 print(status.current_status, "- results in invoices/2026-12/results/" + job.id + "/output.jsonl")
 ```
+
+```output
+COMPLETED - results in invoices/2026-12/results/6f1c2e0a-9b3d-4c5e-8a71-2d4b6c8e0f13/output.jsonl
+```
+
+✅ *Verified: run against a local stand-in for SAP AI Core; the stand-in reports `COMPLETED` at once, so the loop never waits (details at the end).*
 
 - `ai://<object store secret name>/<path>` addresses the store. Here `default` is the secret name from chapter 6.
 - **Cancel** works only on unfinished jobs. **Delete** works only on finished ones, and removes the job record, not the result files.
@@ -618,10 +663,15 @@ max_retries=4   -> RateLimitError after 5 attempts
   - SAP Community, *Using the Python SDK for SAP Data Tasks* (part 2) and part 1 of that series. Both are labelled "GenAI Assisted Content" and contain errors, so they were used only for practical tips.
 - **Installed and inspected:** `sap-ai-sdk-gen[all]==7.6.0` in a throwaway virtual environment. The SDK's own code was read for credential order, deployment discovery and selection, and `init_llm` routing.
 - **Run with Python 3.12 and the installed SDK:** `sdk_under_the_hood.py` and `retries_429.py` against local stand-ins; outputs as shown.
-- **Checked, not run:**
-  - every other Python block's imports resolve in 7.6.0, and the key signatures match (`responses.create`, `chat.completions.parse`, `Session.client`, `Client`, `BatchService.create`)
-  - the profile file block is valid JSON
-  - real calls need an AI Core tenant
+- **Run against a local stand-in for SAP AI Core (21 Dec 2026):** the six blocks in 7.2 and 7.4 to 7.7, with `sap-ai-sdk-gen[all]` 7.6.0. One print was added to the 7.2 block, which printed nothing.
+  - The stand-in answers each provider in its own format: OpenAI chat completions and the Responses API, Gemini `generateContent` and its streaming form, Bedrock `Converse` and `InvokeModel`, and the batch service. Every model answer is scripted, and the batch job reports `COMPLETED` at once.
+  - What the SDK sent, as the stand-in saw it:
+    - the 7.2 client put `hr-skills-ai` in the `AI-Resource-Group` header
+    - `parse` sent a strict JSON schema (`"strict": true`, `additionalProperties: false`) named after the Pydantic class
+    - `init_llm` sent Claude through `InvokeModel` in Anthropic's message format, not `Converse`
+    - `init_llm` sent `temperature` 0.0 and `top_p` 1.0 to all three models: its own defaults
+  - The `UserWarning` in 7.5 is printed by the SDK itself, as shown.
+- **Checked, not run:** the profile file block is valid JSON; real calls need an AI Core tenant.
 - **Differences in SAP's material, handled above:**
   - old package name in a tutorial and a course
   - LangChain 0.x imports
