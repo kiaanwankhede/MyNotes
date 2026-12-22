@@ -60,7 +60,7 @@ flowchart LR
 
 ## 16.3 The data model changes, before and after
 
-*Every ABAP block in this chapter is syntax-checked with abaplint 2.120.149: ABAP 7.57 for classic code, ABAP Cloud where marked. abaplint has no SAP dictionary, so it doesn't prove that a table or field exists. Those names come from SAP's pages listed at the end. Nothing ran on an SAP system.*
+*Every ABAP block in this chapter is syntax-checked with abaplint 2.120.149: ABAP 7.57 for classic code, ABAP Cloud where marked. abaplint has no SAP dictionary, so it doesn't prove that a table or field exists. Those names come from SAP's pages listed at the end. The blocks with output also ran in the abaplint transpiler, on small stand-in tables. Nothing ran on an SAP system.*
 
 **Inventory management:**
 - `MATDOC` holds material document header and item data, insert-only, and replaces `MKPF` and `MSEG`.
@@ -75,9 +75,25 @@ SELECT mblnr, mjahr, zeile, matnr, menge FROM mseg
 " Compiles and runs, but changes nothing: SAP Note 2206980 (as quoted by SAP on SAP Community)
 " calls such writes "without any effect" and says to remove them
 UPDATE mseg SET sgtxt = 'checked' WHERE mblnr = @p_mblnr AND mjahr = @p_mjahr.
+
+" Read the text back: the change is not there
+SELECT SINGLE sgtxt FROM mseg WHERE mblnr = @p_mblnr AND mjahr = @p_mjahr INTO @DATA(lv_text).
+WRITE: / |items read: { lines( lt_moves ) }|,
+       / |item text after the UPDATE: { lv_text }|.
 ```
 
+```output
+items read: 4
+item text after the UPDATE: goods receipt
+```
+
+✅ *Verified: run in the abaplint transpiler 2.15.6 on stand-in tables with made-up rows. The stand-in sends reads of `MSEG` to a view on `MATDOC` and writes to the old table, as SAP documents it (details at the end).*
+
 - **Writes:** the SAP note quoted on SAP's blog (Note 2206980, July 2017) says writes on `MKPF`, `MSEG` and the stock-quantity fields "shall be removed". Writes to master-data fields of the stock tables still work. Customer fields appended to `MATDOC` are written through class `CL_NSDM_STOCK`.
+- **Only ABAP SQL reads are redirected.** The ABAP keyword documentation lists what still uses the old table, whose content is usually no longer updated:
+  - writes, native SQL (`EXEC SQL`, ADBC) and AMDP
+  - DDIC and CDS views built on the table: your own DDIC view needs a replacement view of its own, and your own CDS view should read SAP's view directly
+- **Warnings:** the syntax check warns about each access to such a table, and SAP plans to forbid the writes in a later release.
 - **Custom fields:** a custom field on `MSEG` needs three things:
   - the `MSEG` append
   - the same field in a `MATDOC` include
@@ -92,20 +108,37 @@ UPDATE mseg SET sgtxt = 'checked' WHERE mblnr = @p_mblnr AND mjahr = @p_mjahr.
 ```abap
 " ECC: header goods movement status from the status table
 SELECT SINGLE wbstk FROM vbuk WHERE vbeln = @lv_vbeln INTO @DATA(lv_status_ecc).
+WRITE / |VBUK: sy-subrc { sy-subrc }, status "{ lv_status_ecc }"|.
 
 " S/4HANA: the field now sits in the document header (VBAK-WBSTK)
 SELECT SINGLE wbstk FROM vbak WHERE vbeln = @lv_vbeln INTO @DATA(lv_status).
+WRITE / |VBAK: sy-subrc { sy-subrc }, status "{ lv_status }"|.
 
 " Pricing results: PRCD_ELEMENTS instead of KONV, read only
 SELECT kposn, kschl, kbetr, kwert FROM prcd_elements
   WHERE knumv = @lv_knumv
   ORDER BY kposn, kschl
   INTO TABLE @DATA(lt_conditions).
+LOOP AT lt_conditions INTO DATA(ls_condition).
+  WRITE / |item { ls_condition-kposn } { ls_condition-kschl }: { ls_condition-kwert }|.
+ENDLOOP.
 
 " Document categories: SAP's constants instead of one-character literals
 LOOP AT lt_flow INTO DATA(ls_flow) WHERE vbtyp_n = if_sd_doc_category=>invoice.
+  WRITE / |invoice { ls_flow-vbeln }|.
 ENDLOOP.
 ```
+
+```output
+VBUK: sy-subrc 4, status ""
+VBAK: sy-subrc 0, status "C"
+item 000010 KF00: 25.00
+item 000010 PR00: 1200.00
+item 000020 PR00: 400.00
+invoice 0090000456
+```
+
+✅ *Verified: run in the abaplint transpiler on stand-in tables. The order dates from after the conversion, so `VBUK` has no row for it (details at the end).*
 
 - **Stale data trap:** after conversion, `VBUK`/`VBUP` can still contain the old data while new orders no longer update them (SAP KBA 3563944). A report that still reads them won't fail: old documents show frozen statuses, and new ones show none.
 - **`KONV` is kept only as a structure.** `V_KONV_CDS` is the read-only fallback, and SAP's cookbook to Note 2220005 covers the code changes.
@@ -139,8 +172,20 @@ DATA lv_matnr_old TYPE c LENGTH 18.
 " a *_LONG field (SAP Note 2215852, as quoted on SAP Community): fill MATERIAL_LONG
 DATA lv_matnr TYPE matnr.
 DATA ls_item TYPE bapiekpo.
+lv_matnr = 'PUMP-HOUSING-STAINLESS-DN80-PN16'.       " 32 characters
 ls_item-material_long = lv_matnr.
+
+lv_matnr_old = lv_matnr.                             " no error: the rest is cut off
+WRITE: / |18 characters: { lv_matnr_old }|,
+       / |MATERIAL_LONG: { ls_item-material_long }|.
 ```
+
+```output
+18 characters: PUMP-HOUSING-STAIN
+MATERIAL_LONG: PUMP-HOUSING-STAINLESS-DN80-PN16
+```
+
+✅ *Verified: run in the abaplint transpiler, with `MATNR` and `BAPIEKPO` as stand-ins (details at the end).*
 
 - **Switching it on:**
   - off by default after conversion and on new installs
@@ -316,7 +361,14 @@ SELECT mblnr, mjahr, zeile, matnr FROM mseg
   ORDER BY mblnr, mjahr, zeile                       " the fix: now the order is guaranteed
   INTO TABLE @DATA(lt_moves).
 READ TABLE lt_moves INTO DATA(ls_move) WITH KEY mblnr = p_mblnr BINARY SEARCH.
+WRITE / |sy-subrc { sy-subrc }: document { ls_move-mblnr }, item { ls_move-zeile }, { ls_move-matnr }|.
 ```
+
+```output
+sy-subrc 0: document 4900000103, item 0001, P-300
+```
+
+✅ *Verified: run in the abaplint transpiler on a stand-in `MSEG` whose rows are stored out of order. Without the `ORDER BY` line, the same read returned `sy-subrc` 8 for this document (details at the end).*
 
 ## 16.6 Finding released successors
 
@@ -406,6 +458,8 @@ SELECT * FROM i_materialdocumentitem_2
   INTO TABLE @DATA(lt_document_items)
   UP TO 100 ROWS.
 ```
+
+*Not run: both views exist only in an SAP system, and made-up rows would prove nothing.*
 
 ## 16.7 The move itself, in order
 
@@ -565,6 +619,11 @@ SELECT * FROM i_materialdocumentitem_2
   - field-level `VBFA` changes
 - **Run with Python 3.12:** `s4_prescan.py`, `implicit_order.py` and `released_successors.py`, outputs as shown.
 - **ABAP:** every block syntax-checked with abaplint 2.120.149 (ABAP 7.57; ABAP Cloud for 16.6), with no findings, after confirming the checker rejects a misplaced `ORDER BY` and statements not allowed in ABAP Cloud. Not run on an SAP system.
+- **Run on 22 and 23 Dec 2026:** the three ABAP blocks in 16.3 and the one in 16.5, in the abaplint transpiler 2.15.6 on SQLite.
+  - The tables, their rows, `MATNR`, `BAPIEKPO` and `IF_SD_DOC_CATEGORY` are small stand-ins, so the lists show what the code does, not SAP data.
+  - Reads of `MSEG` went to a view on `MATDOC`, and writes to `MSEG` itself. The old table still held a copy of the document, so the `UPDATE` returned `sy-subrc` 0 although the next read didn't show it.
+  - The `WRITE` lines, the example material number and the read after the `UPDATE` were added for this run.
+- **Read in full on 22 Dec 2026:** ABAP keyword documentation, *DDIC - Replacement Objects* and its example (what is redirected and what isn't).
 - **Differences in SAP's material, handled above:**
   - "eliminated" or "replaced" versus compatibility views
   - `KONV` "replaced" (AI answer in a blog) versus kept as a structure
@@ -581,6 +640,7 @@ SELECT * FROM i_materialdocumentitem_2
 - *Custom Code Migration*: https://help.sap.com/docs/ABAP_PLATFORM_NEW/b5670aaaa2364a29935f40b16499972d/f3b749efe0674d669fb1ecf9704fcfd3.html
 - *Custom Code Migration AI Assistant*: https://help.sap.com/docs/abap-ai/generative-ai-in-abap-cloud/custom-code-migration-ai-assistant
 - ABAP keyword documentation, *ABAP Release News*: https://help.sap.com/doc/abapdocu_latest_index_htm/latest/en-US/ABENNEWS.html
+- ABAP keyword documentation, *DDIC - Replacement Objects*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/ddic-replacement-objects
 - *Why ABAP Cloud?*: https://help.sap.com/docs/abap-cloud/abap-cloud/why-abap-cloud
 - ADT, *Finding Released APIs and Deprecated Objects*: https://help.sap.com/docs/abap-cloud/abap-development-tools-user-guide/finding-released-apis-and-deprecated-objects
 
