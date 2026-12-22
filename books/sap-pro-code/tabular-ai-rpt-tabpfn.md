@@ -341,9 +341,13 @@ The pattern: the tabular model does the numbers, the LLM only explains them.
 3. The LLM turns the predictions into the report.
 
 ```python
-# Not run here: SAP's tutorial pattern, shortened. call_tabpfn builds x_train / y_train / x_test as above.
+# SAP's tutorial pattern, shortened. call_tabpfn builds x_train / y_train / x_test as above;
+# payload is the table: past rows, plus the new rows with "[PREDICT]" in the target columns
 from langchain.agents import create_agent
 from langchain.tools import tool
+from gen_ai_hub.proxy.langchain import init_llm
+
+model = init_llm("gpt-4o-mini", max_tokens=800)      # the default, 256 tokens, is short for a report
 
 @tool
 def run_tabpfn_predictions() -> str:
@@ -356,8 +360,36 @@ Summarise the TabPFN predictions in an operations report.
 You rely exclusively on the model predictions provided — never estimate or adjust values yourself."""
 
 forecast_agent = create_agent(model=model, tools=[run_tabpfn_predictions], system_prompt=system_prompt)
+
+question = "Run the TabPFN predictions and write a concise operations summary."
+result = forecast_agent.invoke({"messages": [{"role": "user", "content": question}]})
+for message in result["messages"]:                   # question, tool call, tool result, report
+    message.pretty_print()
 ```
 
+```output
+================================ Human Message =================================
+
+Run the TabPFN predictions and write a concise operations summary.
+================================== Ai Message ==================================
+Tool Calls:
+  run_tabpfn_predictions (call_1)
+ Call ID: call_1
+  Args:
+================================= Tool Message =================================
+Name: run_tabpfn_predictions
+
+{"predictions": {"DELAY_DAYS": [{"PO_ITEM": "4500000902-10", "VENDOR": "V104", "DELAY_DAYS": 0.0}, {"PO_ITEM": "4500000903-10", "VENDOR": "V103", "DELAY_DAYS": 5.0}, {"PO_ITEM": "4500000905-10", "VENDOR": "V101", "DELAY_DAYS": 1.9}], "LATE": [{"PO_ITEM": "4500000902-10", "VENDOR": "V104", "LATE": "No"}, {"PO_ITEM": "4500000903-10", "VENDOR": "V103", "LATE": "Yes"}, {"PO_ITEM": "4500000905-10", "VENDOR": "V101", "LATE": "No"}]}}
+================================== Ai Message ==================================
+
+Operations report
+Predicted late: 4500000903-10 (vendor V103, average delay 5.0 days).
+Predicted on time: 4500000902-10 (vendor V104, average delay 0.0 days); 4500000905-10 (vendor V101, average delay 1.9 days).
+```
+
+✅ *Verified: LangChain's agent loop, the tool call and one `/predict` post per target ran for real against local stand-ins. 13.5's neighbour rule plays TabPFN on three of its items, and the report's wording is scripted (details at the end).*
+
+- **The two answers can look contradictory.** 4500000905-10 is predicted on time, yet with an average delay of 1.9 days. `LATE` is the likeliest class and `DELAY_DAYS` a mean, each from its own call.
 - **The prompt line that matters:** "rely exclusively on the model predictions — never estimate or adjust values yourself". Without it, an LLM may "correct" numbers it finds odd.
 - **Keep linked targets out of the features.** The tutorial leaves `DELAY_DAYS` out when predicting `LATE`: a delay of 0 means on time, so it would give the answer away. This is the same leakage rule as in 13.10.
 - **Interview line:** "a specialised model produces the figures and the LLM writes the explanation, so the LLM never invents numbers."
@@ -534,7 +566,7 @@ AI Core retrieves the context rows for you from a registered dataset, so the req
 
 ## How this chapter was checked
 
-- **Added on 21 Dec 2026, at Hitesh's request,** from SAP's tutorials *Tabular AI Orchestration in SAP AI Core* and *Add Prior Labs TabPFN-3.5 Plus on SAP AI Core to your AI Agent* (SAP AI chapters 28 and 29, read in full): tabular orchestration in 13.8, TabPFN as an agent tool in 13.6. Their code was not run here; the JSON example parses. The tutorial's `/predict` path and this chapter's `/v1/predict` are both kept, with a note.
+- **Added on 21 Dec 2026, at Hitesh's request,** from SAP's tutorials *Tabular AI Orchestration in SAP AI Core* and *Add Prior Labs TabPFN-3.5 Plus on SAP AI Core to your AI Agent* (SAP AI chapters 28 and 29, read in full): tabular orchestration in 13.8, TabPFN as an agent tool in 13.6. The agent code was first run on 22 Dec 2026 (below); the JSON example parses. The tutorial's `/predict` path and this chapter's `/v1/predict` are both kept, with a note.
 - **Read in full on 20 Dec 2026:**
   - SAP Help, generative AI guide:
     - *SAP-RPT-1* and its example payloads, *SAP-RPT-1.5*, *SAP-RPT-1.6*, *SAP RPT 1.6 Explainability*
@@ -557,6 +589,10 @@ AI Core retrieves the context rows for you from a registered dataset, so the req
   - `rpt_late_delivery.py` and `tabpfn_rest.py` against local stand-ins (the RPT stand-in uses a neighbour rule, not RPT)
   - SAP's `TargetColumn` example, which failed
   - outputs as shown
+- **Run against local stand-ins (22 Dec 2026):** the agent block in 13.6, with LangChain 1.5.3 and `sap-ai-sdk-gen` 7.6.0.
+  - **Real:** the agent loop, the tool call, and one `/predict` post per target. The table is split the way SAP's `call_tabpfn` does it: 60 past items and 3 new ones from 13.5, with no target column among the features.
+  - **Stand-ins:** 13.5's neighbour rule for TabPFN, and a model that asks for the tool, then fills a fixed text with the tool's numbers.
+  - **Added to the code:** `model`, which wasn't defined, and the last lines, which run the agent. Before, the block only set it up.
 - **Checked, not run:** the JSON blocks are valid. Real calls need AI Core with an Extended plan.
 - **Differences in SAP's material, handled above:**
   - 128 versus 512 query rows
