@@ -549,7 +549,7 @@ delete: Deployment deletion scheduled
 - Calling the models themselves is not in the core SDK: that is `sap-ai-sdk-gen` (chapter 7).
 
 ```python
-# Not run here: needs an AI Core service key. pip install sap-ai-sdk-core
+# pip install sap-ai-sdk-core; AI_API_URL, XSUAA_URL, CLIENT_ID and CLIENT_SECRET come from the service key
 from ai_core_sdk.ai_core_v2_client import AICoreV2Client
 
 client = AICoreV2Client(base_url=AI_API_URL + "/v2",          # SAP's tutorial: add /v2
@@ -564,6 +564,17 @@ for executable in client.executable.query(scenario_id="foundation-models").resou
     print(executable.id, executable.deployable)
 print(dir(client))             # the tutorial's advice: list what the client offers
 ```
+
+```output
+foundation-models
+orchestration
+azure-openai True
+aicore-mistralai True
+aicore-sap True
+['__class__', '__delattr__', ..., '__weakref__', 'applications', 'artifact', 'base_url', 'configuration', 'deployment', 'docker_registry_secrets', 'executable', 'execution', 'from_env', 'kpis', 'logger', 'meta', 'metrics', 'model', 'object_store_secrets', 'repositories', 'resource_groups', 'rest_client', 'scenario', 'secrets']
+```
+
+✅ *Verified: run with `sap-ai-sdk-core` 3.5.0 against a local stand-in for SAP AI Core, not a real tenant; its scenario and executable lists are scripted and shortened. The dunder names in the last line, between `__delattr__` and `__weakref__`, are cut (details at the end).*
 
 - These calls are the ones shown on the two PyPI pages and in SAP's tutorial.
 - SAP's public pages give no SDK example for creating, stopping or deleting deployments. Use `help()` and `dir()` on the client, as the tutorial suggests, or the REST calls above.
@@ -740,7 +751,10 @@ print(dir(client))             # the tutorial's advice: list what the client off
 - **Read partly:** Launchpad *Model Library* and *Chat*; the grounding secret pages (base64 only).
 - **Not read:** the AI Core API reference on the SAP Business Accelerator Hub (login required); an AI Core *roles and authorizations* page (not found in the current guide).
 - **Run with Python 3.12:** `try_aicore_rest.py` and `deploy_lifecycle.py` (with `aicore_rest.py`) against local stand-ins with simplified replies, and `secret_body.py`; outputs as shown.
-- **Checked, not run:** the SDK block parses and the configuration block is valid JSON; real calls need an AI Core service key.
+- **Run against a local stand-in for SAP AI Core (21 Dec 2026):** the `sap-ai-sdk-core` block in 6.7 with `sap-ai-sdk-core` 3.5.0, the service-key values pointing at the stand-in.
+  - The SDK fetched a token, sent `{"resourceGroupId": "finance-invoice-ai"}` to `/v2/admin/resourceGroups`, and put the resource group in the `AI-Resource-Group` header of the two lifecycle calls.
+  - The scenario and executable lists are the stand-in's, scripted and shortened.
+- **Checked, not run:** the configuration block is valid JSON; real calls need an AI Core service key.
 - **Differences in SAP's pages, handled above:** delete rules for deployments, the missing resource-group header, role-name spellings, free tier versus trial, old package names in the tutorial, and invalid JSON in several examples.
 
 ## Sources and further reading
