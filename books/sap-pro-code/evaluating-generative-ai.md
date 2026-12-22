@@ -408,7 +408,7 @@ The service fills `aicore_llm_prompt` and `aicore_llm_completion` itself.
 ## 12.7 From Python
 
 ```python
-# Not run here (needs AI Core, an S3 bucket and an orchestration deployment): SAP's evaluation service from Python
+# SAP's evaluation service from Python (needs AI Core, an S3 bucket and an orchestration deployment)
 from gen_ai_hub.evaluations import Dataset, EvaluationClient, EvaluationConfig, MetricConfig, MetricRef
 from gen_ai_hub.orchestration_v2 import LLMModelDetails, TemplateRef, TemplateRefByID
 
@@ -430,9 +430,30 @@ configs = [EvaluationConfig(
 
 for run in client.evaluate(configs):            # one evaluation run per config
     run.wait_for_completion(timeout=3600)
-    print(run.results().aggregations())         # also .completions() and .metrics() per row
+    result = run.results().aggregations().resources[0]      # printing this object shows metric names, no values
+    model = next(tag.value for tag in result.tags if tag.name == "evaluation.ai.sap.com/model")
+    for metric in result.metrics:                           # .completions() and .metrics() give the rows behind them
+        if metric.name.endswith(("count", "/mean")):        # ratings arrive as counts, numbers as means
+            print(f"{model:17} {metric.name:41} {metric.value:.2f}")
 ```
 
+```output
+['BERT Score', 'BLEU', 'ROUGE', 'JSON Schema Match', 'Content Filter on Input', 'Content Filter on Output', 'Exact Match', 'Language Match', 'Pointwise Instruction Following', 'Pointwise Correctness', 'Pointwise Answer Relevance', 'Pointwise Conciseness', 'Pointwise RAG Groundedness', 'Pointwise RAG Context Relevance', 'Pointwise RAG Context Precision', 'Pointwise RAG Completeness']
+gpt-4o-mini       completion_count                          6.00
+gpt-4o-mini       JSON Schema Match/1/count                 6.00
+gpt-4o-mini       Pointwise Instruction Following/5/count   6.00
+gpt-4o-mini       reply-actionability/mean                  3.00
+gemini-2.5-flash  completion_count                          6.00
+gemini-2.5-flash  JSON Schema Match/0/count                 1.00
+gemini-2.5-flash  JSON Schema Match/1/count                 5.00
+gemini-2.5-flash  Pointwise Instruction Following/1/count   1.00
+gemini-2.5-flash  Pointwise Instruction Following/5/count   5.00
+gemini-2.5-flash  reply-actionability/mean                  2.67
+```
+
+✅ *Verified: the SDK (7.6.0) and boto3 ran against local stand-ins for AI Core, S3 and the evaluation job, which scored the six emails of 12.3 by rule. The model answers are scripted, so the numbers say nothing about the two models (details at the end).*
+
+- **Ratings arrive as counts.** `JSON Schema Match/1/count` is the number of passes. Work out the pass rate or the average yourself, as SAP's tutorial script does. Numeric metrics arrive as `/mean`, `/stddev` and percentiles.
 - **The SDK does the plumbing:** it creates secrets, uploads the test set, builds the configuration, starts executions and reads results (`completions()`, `metrics()`, `aggregations()`).
 
 > [!WARNING]
@@ -440,6 +461,15 @@ for run in client.evaluate(configs):            # one evaluation run per config
 > - **`MetricConfig(name="accuracy")`**, the example in the SDK's own `EvaluationConfig` docstring, fails ("unexpected keyword argument 'name'"). Use `MetricConfig(reference=MetricRef(name=...))` or `MetricRef(id=...)`. Tested.
 > - **SAP's SDK docs example imports V1 classes** (`gen_ai_hub.orchestration.models.llm`), while the `EvaluationConfig` docstring says it uses orchestration V2 models. Use the V2 classes, as above.
 > - **The SDK's `setup()` creates S3 secrets only** (`SUPPORTED_OSS_TYPES = ["S3"]` in the code). The REST API also accepts OSS and Azure stores.
+
+> [!WARNING]
+> **⚠️ Six more, found by running it (7.6.0)**
+> - **Windows breaks the run.** The SDK joins its paths with backslashes, so the test set lands under a wrong key and the `testDataset` setting is no longer valid JSON. Use Linux, macOS, WSL or a container.
+> - **Some settings are ignored.** When all configs share the test set and the metrics, even a single config, the SDK drops `repetitions`, `test_row_count`, `tags` and `debug_mode`. The block above asks for 2 repetitions and gets 1: six completions per model, not twelve.
+> - **Two prompts in one `evaluate()` call:** only the first prompt is sent, so you compare it with itself. Make one call per prompt version.
+> - **A failed run raises no error** in `wait_for_completion()`. Check `run.get_current_status()` before you read results.
+> - **`setup()` starts a new orchestration deployment on every call** in any resource group except `default`. Set `AICORE_ORCHESTRATION_URL` to reuse an existing one.
+> - **`from_env()` needs separate `AICORE_*` variables,** with the bucket's keys as `AICORE_AWS_ACCESS_KEY_ID` and `AICORE_AWS_SECRET_ACCESS_KEY`. The plain AWS names, or everything in one `AICORE_SERVICE_KEY`, don't work.
 
 ## 12.8 In production
 
@@ -560,7 +590,13 @@ for run in client.evaluate(configs):            # one evaluation run per config
   - `rag_eval.py`
   - the `MetricConfig` docstring form, which failed
   - outputs as shown
-- **Checked, not run:** the evaluation-service block builds its `EvaluationConfig` objects; the JSON blocks are valid. Real runs need AI Core, an object store and an orchestration deployment.
+- **Run against local stand-ins (22 Dec 2026):** the evaluation block in 12.7, with `sap-ai-sdk-gen` 7.6.0 and boto3 1.43.
+  - **What stood in:** AI Core's API, an S3 server and a small evaluation job. The job read the test set the SDK uploaded and the configuration it created, then scored the six emails of 12.3 (with a `json_schema` column added) by rule. `gpt-4o-mini` gave the v2 answers of 12.3 and `gemini-2.5-flash` the v1 answers.
+  - **Paths:** on Windows the block failed as described in 12.7. The output comes from a run in which the SDK's own paths are joined with `/`, as on Linux.
+  - **Metric names** follow SAP's tutorial script, because no page I read shows a full reply.
+  - **Changed in the code:** the last loop, which used to print the metric names without any scores.
+  - Each of the six traps was tested on its own. What the real service does with a broken path wasn't.
+- **Checked, not run:** the JSON blocks are valid. Real runs need AI Core, an object store and an orchestration deployment.
 - **Not documented anywhere read:** dataset size limits, evaluation costs, code-based custom metrics.
 - **Differences in SAP's material, handled above:**
   - "reference needed" differs between SAP Help and the tutorial
@@ -569,6 +605,7 @@ for run in client.evaluate(configs):            # one evaluation run per config
   - SAP Help's configuration example has invalid JSON
   - output folder names differ between tutorials
   - SAP's course calls results "deterministic", while its own lesson shows runs varying
+  - SAP Help lists mean, standard deviation and percentiles for every metric; SAP's tutorial script reads rating counts for true/false and 1-to-5 metrics
 
 ## Sources and further reading
 

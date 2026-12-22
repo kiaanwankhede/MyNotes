@@ -417,7 +417,7 @@ print(collect_tool_calls(stream))
 ## 9.8 In LangChain
 
 ```python
-# Not run here: the same ideas in LangChain, through the SDK's ChatOpenAI (chapter 7)
+# The same ideas in LangChain, through the SDK's ChatOpenAI (chapter 7)
 from langchain_core.tools import tool
 from gen_ai_hub.proxy.langchain import ChatOpenAI
 
@@ -436,6 +436,13 @@ for call in reply.tool_calls:                        # args arrive already parse
     print(get_po_status.invoke(call))                # a ToolMessage with the matching tool_call_id
 ```
 
+```output
+vendor='100045' category='quality' urgent=True
+content='{"po_number": "4500012345", "status": "partially delivered"}' name='get_po_status' id='lc_1feae6dd-3d74-445c-b9e5-1e482ba21c55' tool_call_id='call_1'
+```
+
+✅ *Verified: run with langchain-openai 1.8.11 and sap-ai-sdk-gen 7.6.0 against a local stand-in for SAP AI Core. The model's typed answer and tool call are scripted; the tool itself ran. The `lc_…` ID is new on every run (details at the end).*
+
 | | OpenAI native | LangChain |
 |---|---|---|
 | Arguments | JSON string: parse it | `call["args"]`, already a dict |
@@ -443,7 +450,8 @@ for call in reply.tool_calls:                        # args arrive already parse
 | Force a tool | `tool_choice="required"` | `tool_choice="any"` |
 | Refusal | `message.refusal` | `ModelRefusalError`, or `parsing_error` with `include_raw=True` |
 
-- **Pass `method=` explicitly.** LangChain's own pages disagree about the default for `with_structured_output`: the integration page says function calling, the API reference says `json_schema`.
+- **Pass `method=` explicitly.** LangChain's own pages disagree about the default for `with_structured_output`: the integration page says function calling, the API reference says `json_schema`. In langchain-openai 1.8.11, tested here, it is `json_schema` with `strict` on.
+- **`bind_tools` is not strict by default.** The tool above went out without `strict`, so matching the schema is only best effort (OpenAI). Pass `strict=True` to get the schema rules of 9.2 (tested).
 - **Forcing a tool is risky.** LangChain warns that a forced call goes ahead even when no tool fits. That's dangerous if the tool changes data.
 
 ## 9.9 Making it safe for SAP data
@@ -563,7 +571,11 @@ for call in reply.tool_calls:                        # args arrive already parse
   - Already read for chapters 7 and 8: the SDK's orchestration and native pages
 - **Inspected:** `gen_ai_hub.orchestration_v2.models.tools` and `response_format` in the installed SDK 7.6.0.
 - **Run with Python 3.12 and the installed SDK:** `decorator_schema.py`, `native_parse.py` and `po_assistant.py` (the last two against local stand-ins), and `stream_tool_calls.py`; outputs as shown.
-- **Checked, not run:** the LangChain block's imports resolve and `with_structured_output` has the parameters used. Real calls need an AI Core tenant.
+- **Run against a local stand-in for SAP AI Core (22 Dec 2026):** the LangChain block in 9.8, with langchain-openai 1.8.11 and `sap-ai-sdk-gen` 7.6.0. Only its first comment changed; `EmailTriage` came from the script in 9.3.
+  - The model's typed answer and its tool call are scripted. The tool ran for real.
+  - What LangChain sent: a strict JSON schema in `response_format` for `EmailTriage`, then `"parallel_tool_calls": false` with a tool that had no `strict`.
+  - The LangChain column of the table was tested too: `tool_choice="any"` goes out as `required`. A refusal raises `OpenAIRefusalError`, which is a `ModelRefusalError`, or lands in `parsing_error` with `include_raw=True`.
+- **Not run:** real calls, which need an AI Core tenant.
 - **Differences in SAP's material, handled above:**
   - the *Structured Output* page uses the V1 key `templating_module_config`
   - mismatched `tool_call_id`s in the tool example

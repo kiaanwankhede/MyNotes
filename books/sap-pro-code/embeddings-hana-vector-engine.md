@@ -138,7 +138,7 @@ got: 3 vectors of length 256 | norm 1.0 | tokens 21
 **Through orchestration,** to anonymise personal data before it is embedded (chapter 8):
 
 ```python
-# Not run here: embeddings through orchestration, with personal data anonymised first (chapter 8)
+# Embeddings through orchestration, with personal data anonymised first (chapter 8)
 from gen_ai_hub.orchestration_v2 import (
     DPIStandardEntity, EmbeddingsInput, EmbeddingsInputType, EmbeddingsModelConfig, EmbeddingsModelDetails,
     EmbeddingsModelParams, EmbeddingsModuleConfigs, EmbeddingsOrchestrationConfig, MaskingMethod,
@@ -153,7 +153,16 @@ config = EmbeddingsOrchestrationConfig(modules=EmbeddingsModuleConfigs(
 result = OrchestrationService().embed(config=config, input=EmbeddingsInput(
     text=["Anna Kumar reported broken pallets: anna.k@example.com"], type=EmbeddingsInputType.DOCUMENT))
 vector = result.final_result.data[0].embedding
+print("embedded text:", result.intermediate_results["input_masking"]["data"]["masked_input"])    # a plain dict here
+print("vector length:", len(vector))
 ```
+
+```output
+embedded text: ['MASKED_PERSON reported broken pallets: MASKED_EMAIL']
+vector length: 256
+```
+
+✅ *Verified: run with sap-ai-sdk-gen 7.6.0 against a local stand-in that answers in the format of SAP's own recorded reply. Its masking is a simple pattern and the vector is a dummy (details at the end).*
 
 ## 10.3 The vector engine: types, tables, sizing
 
@@ -286,7 +295,7 @@ FROM PO_TEXTS ORDER BY SCORE DESC WITH HINT (NO_VECTOR_INDEX);
 **With hdbcli and plain SQL:**
 
 ```python
-# Not run here (needs a HANA Cloud instance): connect, load in batches, search with a filter
+# Connect, load in batches, search with a filter (needs a HANA Cloud instance)
 import os
 from hdbcli import dbapi
 
@@ -305,6 +314,13 @@ cursor.execute("""SELECT TOP 5 ID, TEXT, COSINE_SIMILARITY(EMB, TO_REAL_VECTOR(?
 for row in cursor.fetchall():
     print(row)
 ```
+
+```output
+(1, 'Pallets for PO 4500012345 arrived broken.', 0.9793791770935059)
+(2, 'Carrier delayed delivery to plant 1000.', 0.76023930311203)
+```
+
+✅ *Verified: SQLite ran this SQL in HANA's place, with `TO_REAL_VECTOR` and `COSINE_SIMILARITY` rewritten in Python. The vectors are the toy ones from 10.1, so the scores match 10.1 (details at the end).*
 
 - **Connection:**
   - HANA Cloud listens on port 443
@@ -404,7 +420,7 @@ CREATE HNSW VECTOR INDEX PO_TEXTS_COSINE_SIMILARITY_idx ON "PO_TEXTS" ("VEC_VECT
 **Embeddings, varied results and re-ranking, all inside HANA:**
 
 ```python
-# Not run here (needs HANA Cloud with NLP enabled): embeddings, MMR and reranking inside HANA
+# Embeddings, MMR and reranking inside HANA (needs HANA Cloud with NLP enabled)
 from langchain_hana import HanaDB, HanaInternalEmbeddings
 
 store = HanaDB(connection=conn, table_name="PO_TEXTS_INTERNAL",
@@ -419,6 +435,35 @@ ranked = store.similarity_search_with_score("damaged delivery", k=20,           
                                                            "model_id": "SAP_CER.20250701", "top_n": 3})
 ```
 
+**The SQL these calls send,** recorded the same way as above:
+
+```output
+SELECT COUNT(TO_NVARCHAR(VECTOR_EMBEDDING(?, 'QUERY', ?))) AS "CNT" FROM sys.DUMMY; 
+   parameters: ('test', 'SAP_NEB.20240715')
+
+CREATE TABLE "PO_TEXTS_INTERNAL"("VEC_TEXT" NCLOB, "VEC_META" NCLOB, "VEC_VECTOR" REAL_VECTOR ); 
+   parameters: None
+
+INSERT INTO "PO_TEXTS_INTERNAL" ("VEC_TEXT", "VEC_META", "VEC_VECTOR") VALUES (?, ?, VECTOR_EMBEDDING(?, 'DOCUMENT', ?) ); 
+   parameters: 2 rows, the first: ('Pallets for PO 4500012345 arrived broken.', '{"plant": "1000", "doc_type": "complaint"}', 'Pallets for PO 4500012345 arrived broken.', 'SAP_NEB.20240715')
+
+SELECT VECTOR_EMBEDDING(?, 'QUERY', ?) FROM sys.DUMMY; 
+   parameters: ('damaged delivery', 'SAP_NEB.20240715')
+
+SELECT TOP 20 "VEC_TEXT", "VEC_META", "VEC_VECTOR", COSINE_SIMILARITY("VEC_VECTOR", TO_REAL_VECTOR('[0.5, 0.25, 0.125]')) AS SCORE FROM "PO_TEXTS_INTERNAL" WHERE (JSON_VALUE(VEC_META, '$.plant') = TO_NVARCHAR(?)) AND (JSON_VALUE(VEC_META, '$.doc_type') IN (TO_NVARCHAR(?), TO_NVARCHAR(?))) order by SCORE DESC 
+   parameters: ('1000', 'complaint', 'claim')
+
+SELECT CROSS_ENCODE('test', 'test', ?) OVER() FROM SYS.DUMMY 
+   parameters: ('SAP_CER.20250701',)
+
+SELECT TOP 3 "VEC_TEXT", "VEC_META", "VEC_VECTOR", CROSS_ENCODE(TO_NVARCHAR("VEC_TEXT"), ?, ?) OVER() AS SCORE FROM ( SELECT TOP 20 "VEC_TEXT", "VEC_META", "VEC_VECTOR", COSINE_SIMILARITY("VEC_VECTOR", VECTOR_EMBEDDING(?, 'QUERY', ?)) AS SCORE FROM "PO_TEXTS_INTERNAL" order by SCORE DESC ) ORDER BY SCORE DESC 
+   parameters: ('damaged delivery', 'SAP_CER.20250701', 'damaged delivery', 'SAP_NEB.20240715')
+```
+
+✅ *Verified: run with langchain-hana 1.2.0 against the recording connection. HANA's models can't run here, so this shows the SQL, not search results (details at the end).*
+
+- **HANA makes the vectors:** `VECTOR_EMBEDDING` with `DOCUMENT` on insert and `QUERY` on search. Only the MMR search fetches the question's vector, because langchain-hana picks the varied results in Python.
+- **Test calls:** `HanaDB` tries the embedding model when it is created, so a wrong name or missing NLP fails at once. It also tries the reranker before every reranked search, which costs one more call each time.
 - **`max_marginal_relevance_search`** fetches `fetch_k` candidates, then picks `k` that are relevant but not near-duplicates.
 - **`rerank_config`** re-sorts results with HANA's cross-encoder (`CROSS_ENCODE`, which needs NLP enabled). It's slower but more precise; use it on the top 20, not the whole table.
 - The package also has `HanaReranker`, a self-query translator, and knowledge-graph classes (`HanaRdfGraph`).
@@ -551,9 +596,12 @@ ranked = store.similarity_search_with_score("damaged delivery", k=20,           
   - `sdk_embeddings.py`, with sap-ai-sdk-gen 7.6.0 against a stand-in
   - `hana_sql_trace.py`, with langchain-hana against a recording fake connection
   - outputs as shown
-- **Checked, not run:**
-  - the other Python blocks' imports resolve
-  - the SQL follows SAP Help's syntax but was not executed (no HANA instance here)
+- **Run against local stand-ins (22 Dec 2026):** the three blocks in 10.2 and 10.7 that need SAP systems. Their code is unchanged except for the first comments and two prints in 10.2.
+  - **10.2, orchestration:** the stand-in answers in the format of a request and reply that SAP recorded for its Java SDK's tests. SAP Help shows no response example. The SDK sent the text unmasked: masking happens in SAP's service.
+  - **10.7, `hdbcli`:** SQLite ran the block's own SQL. Only `COLUMN`, `COMMENT`, `REAL_VECTOR(256)` and `TOP 5` were translated. The rows are the driver's own row class.
+  - **10.7, in-database models:** the recording connection of `hana_sql_trace.py`, extended to answer the model checks and to return a short dummy vector for the question.
+  - Also tested: when langchain-hana makes its test calls, and that a failing model stops `HanaDB` from being created.
+- **Checked, not run:** the SQL blocks in 10.3 to 10.6 follow SAP Help's syntax but were not executed (no HANA instance here).
 - **Differences in the material, handled above:**
   - two sizing formulas (SAP Help: 12 + …; SAP's course: 8 + …), Help used
   - LangChain's index defaults and index name versus the 1.2.0 code
@@ -578,6 +626,7 @@ ranked = store.similarity_search_with_score("damaged delivery", k=20,           
 - SAP Learning, *Using the SAP HANA Cloud vector engine in data modeling*: https://learning.sap.com/courses/ai-powered-data-modeling-with-sap-hana-cloud/using-the-sap-hana-cloud-vector-engine-in-data-modeling_a4c0032d-b11e-4319-8faf-361b6d52c439
 - SAP Community, *Practical introduction to SAP HANA Cloud Vector Engine*: https://community.sap.com/t5/artificial-intelligence-blogs-posts/practical-introduction-to-sap-hana-cloud-vector-engine/ba-p/13659491
 - OpenAI, *Embeddings*: https://developers.openai.com/api/docs/guides/embeddings
+- GitHub, SAP Cloud SDK for AI (Java), recorded embeddings request and reply: https://github.com/SAP/ai-sdk-java/tree/main/orchestration/src/test/resources
 
 **Watch**
 - SAP, *Run semantic search on data with the SAP HANA Cloud Vector Engine* (2 min 33 s): https://www.sap.com/assetdetail/2026/02/96697f1f-417f-0010-bca6-c68f7e60039b.html
