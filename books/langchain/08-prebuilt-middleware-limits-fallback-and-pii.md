@@ -537,34 +537,37 @@ Three more switches (from the library signature, not explained in class 12):
 
 - `apply_to_input` (default `True`): clean user messages before the model
 - `apply_to_output` (default `False`): clean what the model replies
-  - It also cleans the **live stream** (needs `langchain>=1.3.2`), via a stream transformer
-  - That covers text deltas, tool-call args, tool outputs and state snapshots, before readers of `stream_events(version="v3")` see them ([Chapter 6](06-agents-and-memory.md), 6.8)
-  - Why it matters: `after_model` redaction happens after the model finishes, but streamed tokens reach the reader **while** it is still writing
-  - **How it catches a match split across deltas** (docs): it holds back the last **128 characters** of each text block, tool-call argument and tool output, then checks the held text plus the new delta
-  - So keep custom detector matches **at most 128 characters**: the start of a longer match can go out before the rest arrives
+  - **On a live stream this needs `langchain` 1.7.0 or later** (docs). `after_model` redaction happens after the model finishes, but streamed tokens reach the reader **while** it is still writing
+  - So 1.7 holds the reply back: the reader gets one finished, redacted message instead of words
 - `apply_to_tool_results` (default `False`): clean what tools return
 
-**`apply_to_output` on the live stream**, read with v3 event streaming:
+**`apply_to_output` on the live stream:**
 
 ```python
 from langchain.agents.middleware import PIIMiddleware
+from langchain.messages import AIMessage
 
 for flag in (False, True):
     agent = create_agent(model, tools=[], middleware=[
         PIIMiddleware("email", strategy="redact", apply_to_output=flag)])
-    stream = agent.stream_events({"messages": [("user", "How do I reach you?")]}, version="v3")
-    streamed = "".join(delta for message in stream.messages for delta in message.text)
-    print(f"apply_to_output={flag!s:5} streamed: {streamed}")
+    pieces = []
+    for part in agent.stream({"messages": [("user", "How do I reach you?")]}, stream_mode="messages", version="v2"):
+        token, metadata = part["data"]
+        if isinstance(token, AIMessage) and token.text:
+            pieces.append(token.text)                      # what the reader gets, piece by piece
+    print(f"apply_to_output={flag!s:5}", pieces)
 ```
 
 ```output
-apply_to_output=False streamed: Contact me at bob@example.com today
-apply_to_output=True  streamed: Contact me at [REDACTED_EMAIL] today
+apply_to_output=False ['Contact', ' me', ' at', ' bob@example.com', ' today']
+apply_to_output=True  ['Contact me at [REDACTED_EMAIL] today']
 ```
 
-- **With the classic `stream(stream_mode="messages")` it depends on the version** (checked): on `langchain` 1.5.0 the raw address still streamed out token by token (`' bob@example.com'`); on 1.7.1 the reader got one finished, redacted message instead of tokens. Read the v3 stream, or upgrade
+- `False` streams word by word, raw address included. `True` sends one finished message: safe, but nothing appears while the model writes
+- **On older versions the raw address goes out even with `True`** (checked on 1.5.0). Upgrade, or send the final message instead of the stream
+- **Tool-call arguments are not covered** (docs; checked on 1.7.1). An address the model puts into a tool call still streams raw
 
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model. On 1.5.0, v3 streaming also printed its "experimental" warning.*
+✅ *Output: run on `langchain` 1.7.1 against a local stand-in for the OpenAI API, which plays the model. On 1.5.0 the second line looks like the first.*
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -953,7 +956,7 @@ BookingVault()                           # 8.4: random tokens to the model, real
 - **Starter stack corrected (2026-12-22):** it listed the retry before the fallback, so the backup took over on the first error and nothing was retried. With the fallback first and `on_failure="error"` on the retry, a main model that was down got 3 tries, then the backup answered (why: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8)
 - **Found while running them:**
   - `ModelCallLimitExceededError` and `ToolCallLimitExceededError` are not exported from `langchain.agents.middleware`; the imports now name their modules
-  - `apply_to_output` with the classic `stream(stream_mode="messages")`: on 1.5.0 the raw email streamed out token by token; on 1.7.1 the provider still streamed, but the reader got one redacted `AIMessage`. v3 event streaming was redacted on both
+  - `apply_to_output` with the classic `stream(stream_mode="messages")`: on 1.5.0 the raw email streamed out token by token; on 1.7.1 the provider still streamed, but the reader got one redacted `AIMessage`. The example used the deprecated v3 event streaming until later that day ([Chapter 6](06-agents-and-memory.md), 6.8); it now uses `stream()`
   - `langchain-openai` 1.8.11 ships a beta `OpenAIClassifier` (`langchain_openai.decisions`), so the router example now runs; the docs' `TypeSafeClassifier` is still not installed
 - Run offline with a stand-in model on `langchain` 1.4.7:
   - model call limit: run limit, thread limit, `"end"` and `"error"`, and no thread limit without a checkpointer
@@ -963,11 +966,11 @@ BookingVault()                           # 8.4: random tokens to the model, real
 - **Not run against a live model:** a real provider outage and real tool-call choices. Class output was read from the notebook (cells 57 to 101)
 - The middlewares for to-do lists, tool selection, tool errors, tool retry and tool emulation are in [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md)
 - **Details by section** (moved here from the ✅ markers):
-  - *8.4 `apply_to_output` on the stream (2026-11-15):* `langchain` 1.5.0, a scripted streaming model replying `Contact me at bob@example.com today`. Deltas read through `stream.interleave("messages", "values")`: with the flag `Contact me at [REDACTED_EMAIL] today` (final state the same), without it the raw address. Tool-call args, tool outputs and snapshots were not checked separately
+  - *8.4 `apply_to_output` on the stream (2026-12-22):* on 1.7.1, with `apply_to_tool_results=True` as well, the tool's result was redacted on the stream and the arguments of the tool call were not. On 1.5.0 the reply, the result and the arguments all went out raw
   - *Built-in middleware page merge (2026-11-15), `langchain` 1.5.0, `langchain-core` 1.8.0, scripted models (no keys, no network):*
     - Refusals: a fake model replied with `[{'type': 'refusal', 'refusal': "I can't help with that."}]`. Without the middleware that was the final answer. With it: `ModelRefusalError` ("Model refused to produce the requested output: ..."); the thread then held only the user message, and the next turn worked. `[fallback, refusal]` gave the backup's answer; `[refusal, fallback]` raised. `reply_on_refusal` + fallback + refusal, both models refusing: `I cannot help with that request.`. `ModelRetryMiddleware(max_retries=2)` + refusal: 1 model call
     - Router: a scripted `BaseDecisionModel` subclass answering the `model_route` choice with `powerful`; a spy middleware saw only the `powerful` model; `result["model_route"].choice` was `powerful`; `LangChainBetaWarning` on construction. The docs' `TypeSafeClassifier` was not installed, so the docs' snippet itself was not run
-    - PII: `re.compile(...)` detector built fine and raised `TypeError: 're.Pattern' object is not callable` on the first `invoke`; function detectors returning `value` or `text` both redacted `123-45-6789`. The 128-character hold-back is a docs statement, not tested
+    - PII: `re.compile(...)` detector built fine and raised `TypeError: 're.Pattern' object is not callable` on the first `invoke`; function detectors returning `value` or `text` both redacted `123-45-6789`.
   - *`ToolCallLimitMiddleware`: the exit behaviours and the error:* Checked* with `tool_name="t1"`, `run_limit=1` and a model that asked twice: `continue` gave a final model answer; `end` ended with the message `'t1' tool call limit reached: run limit exceeded (2/1 calls).`; `error` raised `ToolCallLimitExceededError` with the same text
   - *Class 12 and 13 recordings (8–9 Aug), added 2026-11-15, `langchain` 1.5.0, `langchain-core` 1.8.0, `langchain-openai` 1.8.0, with a local stand-in for the OpenAI API (404 for `gpt-5.5-haiku`, 401 for a bad key, 429 and 503 for outages, every request body logged):*
     - 8.3 typo: no fallback raised `OpenAIModelNotFoundError` (404, `model_not_found`). With `ModelFallbackMiddleware(gpt-5-mini)` the run answered `answer from gpt-5-mini`, `response_metadata["model_name"]` `gpt-5-mini-2025-08-07`, 0 warnings, 0 log lines at WARNING or above and none mentioning a fallback at any level. A 401 primary also fell back silently. The source: `model_fallback.py` catches `Exception` (re-raising only `GraphBubbleUp`) and has no log call on the switch
@@ -986,7 +989,7 @@ BookingVault()                           # 8.4: random tokens to the model, real
 - Live-Class-2026, `Weekend 07 - 8-9 Aug/README.md` (the other files in that folder are copies of Weekend 06 files)
 - Section 8.9 and the corrections in 8.3 and 8.4 are from testing, not from the class sources
 - LangChain docs: [Built-in middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/middleware/built-in.mdx`; docs.langchain.com was blocked from this environment). Used for "Refusals" and "Choosing the model per run" in 8.3 and the PII additions in 8.4
-- LangChain docs: [Event streaming](https://docs.langchain.com/oss/python/langchain/event-streaming), "Register transformers on middleware" (read 2026-11-15 from its source, commit `04d4d4a`), for `apply_to_output` on the live stream in 8.4
+- LangChain docs: [Move from event streaming to `stream()`](https://docs.langchain.com/oss/python/migrate/event-streaming) (read 2026-12-22), for what `PIIMiddleware` redacts on a live stream in 8.4
 - Class recording transcripts, 8 Aug 2026 (class 12, teaching part 00:10–03:18) and 9 Aug 2026 (class 13, teaching part 00:00–03:11), uploaded by you; the doubt sessions after them were left out: the misspelled fallback demo, "more than five fallbacks", "every agent should have a fallback", the hash strategy and "I can unhash it"
 - Added by Claude: `fallback_on_outage`, `check_models` and the bullets around them in 8.3 (except the class's five-fallbacks rule), the token vault in 8.4, and interview questions 8–9
 

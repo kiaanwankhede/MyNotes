@@ -943,7 +943,6 @@ agent = create_agent(model, tools=[refund_policy])
 result = agent.invoke({"messages": [{"role": "user", "content": "Explain the refund policy in points"}]})
 print([type(m).__name__ for m in result["messages"]])
 print(result["messages"][-1].content)
-print("##", S.STATE["openai_calls"])
 ```
 
 ```output

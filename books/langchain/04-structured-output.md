@@ -505,7 +505,6 @@ try:
     provider_agent.invoke({"messages": [{"role": "user", "content": "Book 15 tickets for Mayank"}]})
 except StructuredOutputValidationError as e:
     print(type(e).__name__, "|", str(e).splitlines()[0])
-print("##", S.STATE["openai_calls"])
 ```
 
 ```output

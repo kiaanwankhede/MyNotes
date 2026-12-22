@@ -86,6 +86,7 @@ It is sunny in Pune.
 
 - **Node-style hooks** (`before_model`, `after_model`, `before_agent`, `after_agent`) get `(state, runtime)` and return a dict of updates, or `None` to change nothing. `log_size` ran before each model call and saw the history grow from 1 to 3 messages
 - **Wrap-style hooks** (`wrap_model_call`, `wrap_tool_call`) get `(request, handler)`. They decide whether, how and how often to call `handler`, and can change the request with `request.override(...)`. Chapter 7.4 filters tools this way
+  - Written with a plain `def` they work under `invoke` and `stream`, but crash under `ainvoke` and `astream`. The fix is in [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.6
 - The same hooks can live together in a **class** (`AgentMiddleware`), used at the end of 7.4. Everything else about writing middleware (all six hooks, ordering, jumps, your own state) is in [Chapter 10](10-shell-tools-and-custom-middleware.md)
 
 ✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model (its tool choices and wording are scripted; it calls the account or VIP tool only if it was offered); the middleware, state and tools are real.*
@@ -124,7 +125,6 @@ def block(state, runtime):
 
 agent = create_agent(model, tools=[], middleware=[block])
 print("middleware:", agent.invoke({"messages": [("user", "hi")]})["messages"][-1].content)
-print("##", S.STATE["openai_calls"])
 ```
 
 ```output

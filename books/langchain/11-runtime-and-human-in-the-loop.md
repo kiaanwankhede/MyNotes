@@ -893,7 +893,8 @@ for chunk in agent.stream(Command(resume=decisions), config=config,      # same 
 ```
 
 - *Checked:* two parallel `get_weather` calls came as **one** interrupt with two action requests. After the resume, both tools ran, Boston with the edited city
-**The same with v3 event streaming** (docs; [Chapter 6](06-agents-and-memory.md), 6.8):
+
+**The same with v3 event streaming** (docs). **Deprecated**, for reading old code only: use the `stream()` version above ([Chapter 6](06-agents-and-memory.md), 6.8)
 
 ```python
 stream = agent.stream_events({"messages": [{"role": "user", "content": "Delete old records"}]},

@@ -982,8 +982,8 @@ TypeError: tool() got an unexpected keyword argument 'name'
 
 ## 6.8 Streaming an agent
 
-- *Source: LangChain docs, `streaming.mdx` and `event-streaming.mdx`.*
-- **Two APIs.** `agent.stream()` with stream modes is the lower layer. For new apps the docs recommend event streaming (`stream_events(..., version="v3")`, below). `langgraph` 1.2.x marks v3 experimental (a `LangChainBetaWarning` on every call); in `langgraph` 1.3.5, installed with `langchain` 1.7.1, the warning is gone
+- *Source: LangChain docs, `streaming.mdx` and the migration page for event streaming.*
+- **Use `agent.stream()`.** The other API you may meet, `stream_events(..., version="v3")`, is deprecated ("Old code", at the end of 6.8)
 - `agent.stream(input, stream_mode=...)` modes:
   - `updates`: one chunk per step, keyed by node (`model`, `tools`).
     - If several nodes run in the same step, each one's update arrives as its own chunk
@@ -992,6 +992,7 @@ TypeError: tool() got an unexpected keyword argument 'name'
     - `metadata["langgraph_node"]` says which node produced it; `metadata["lc_agent_name"]` is the agent's `name=`
     - Read the chunk through `token.content_blocks`: text, `tool_call_chunk` pieces, reasoning
   - `custom`: anything a tool writes with `get_stream_writer()`.
+  - `tools`: when each tool starts, finishes or fails (needs `langgraph` 1.2.25 or later).
   - Pass a list to get several modes at once.
 - **`version="v2"`** (LangGraph 1.1+): every chunk is a dict with `type`, `ns`, `data`; no `(mode, data)` tuple unpacking.
   - `invoke(..., version="v2")` returns `GraphOutput` with `.value` (state) and `.interrupts` (empty tuple if none).
@@ -1014,47 +1015,22 @@ for c in agent.stream(inp, stream_mode="custom", version="v2"):
 custom Looking up SF
 ```
 - A tool that calls `get_stream_writer()` cannot be run outside a LangGraph run.
-- **Event streaming (v3)**: `stream = agent.stream_events(input, version="v3")`.
-  - Returns a run object with typed **projections**: read each one on its own instead of unpacking `(mode, data)` tuples. Full detail below
-  - Async code can read several projections together with `asyncio.gather`.
 - **Why stream at all:** `invoke` returns only at the end. With several tool calls, users need progress before that. A simple progress feed from full-state snapshots:
 
 ```python
 from langchain.messages import AIMessage, HumanMessage
 
-stream = agent.stream_events(
+@tool
+def search(query: str) -> str:
+    """Search the web."""
+    return "a new open model; a chip deal; a safety report"
+
+news_agent = create_agent(model, tools=[search])
+for part in news_agent.stream(
     {"messages": [{"role": "user", "content": "Search for AI news and summarize the findings"}]},
-    version="v3",
-)
-for snapshot in stream.values:                 # full state after each step
-    latest = snapshot["messages"][-1]
-    if latest.content:
-        if isinstance(latest, HumanMessage):
-            print(f"User: {latest.content}")
-        elif isinstance(latest, AIMessage):
-            print(f"Agent: {latest.content}")
-    elif latest.tool_calls:
-        print(f"Calling tools: {[tc['name'] for tc in latest.tool_calls]}")
-```
-
-```output
-User: Search for AI news and summarize the findings
-Agent: [{'type': 'tool_call', 'id': 'call_10', 'name': 'search', 'args': {'query': 'AI news'}}]
-Agent: [{'type': 'text', 'text': 'Three AI stories today: a new open model, a chip deal and a safety report.', 'index': 0}]
-```
-
-- **This is the docs' example, and it misprints.** In v3 a message's `.content` is a list of blocks, so the tool-call step is not empty: it prints as `Agent: [...]` and the "Calling tools" branch never runs. The answer prints as a raw list too
-- Fixed: check `tool_calls` first, and print `.text`:
-
-```python
-from langchain.messages import AIMessage, HumanMessage
-
-stream = agent.stream_events(
-    {"messages": [{"role": "user", "content": "Search for AI news and summarize the findings"}]},
-    version="v3",
-)
-for snapshot in stream.values:
-    latest = snapshot["messages"][-1]
+    stream_mode="values", version="v2",
+):
+    latest = part["data"]["messages"][-1]                          # the full state after each step
     if isinstance(latest, HumanMessage):
         print(f"User: {latest.text}")
     elif isinstance(latest, AIMessage) and latest.tool_calls:      # check tool calls first
@@ -1069,80 +1045,9 @@ Calling tools: ['search']
 Agent: Three AI stories today: a new open model, a chip deal and a safety report.
 ```
 
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real.*
+- Read `.text`, not `.content`: for some models and settings `.content` is a list of blocks, and it prints as one
 
-### Event streaming (v3): projections and rules
-
-- The docs recommend v3 "for most application and frontend use cases". `langgraph` 1.2.x raises `LangChainBetaWarning: The v3 streaming protocol on Pregel is experimental.` on every call; `langgraph` 1.3.5 no longer does
-
-| Projection | What you get |
-|---|---|
-| `stream.messages` | one stream per model call; `.text` deltas, `.reasoning`, `.tool_calls.get()`, `.output` (final `AIMessage`), `.node` |
-| `message.reasoning` | reasoning deltas, only if the model emits reasoning blocks ([Ch 3](03-models-messages-and-parameters.md)) |
-| `message.tool_calls` | tool-call **argument chunks** while the model writes the call; `.get()` gives the parsed calls |
-| `stream.tool_calls` | tool run lifecycle (`tool_name`, `input`, `output_deltas`, `output`, `error`) |
-| `stream.values` / `stream.output` | a state snapshot after each step / the final state |
-| `stream.subagents` / `stream.subgraphs` | named inner agents / every nested graph ([Ch 13](13-multi-agent-systems-and-subagents.md), 13.6) |
-| `stream.extensions` | projections from your own transformers ([Ch 10](10-shell-tools-and-custom-middleware.md), 10.11) |
-| `for event in stream` | raw protocol events: every channel, full envelope |
-
-**Reading a projection (sync):** iterate it for live deltas; read it once more for the final value.
-
-```python
-stream = agent.stream_events(input, version="v3")
-for message in stream.messages:
-    print(f"[{message.node}] ", end="")
-    for delta in message.text:                 # live text pieces
-        print(delta, end="|", flush=True)
-    calls = message.tool_calls.get()           # parsed tool calls, [] if none
-    print(" tool calls:", [(c["name"], c["args"]) for c in calls])
-```
-
-```output
-[model]  tool calls: [('get_weather', {'city': 'SF'})]
-[model] It| is| sunny| in| SF| tool calls: []
-```
-
-- Two model calls: the first wrote only a tool call (no text), the second streamed its text in pieces. `str(message.text)` gives the whole text, and `message.output.usage_metadata` the tokens
-
-- **Tool calls have two views:** `message.tool_calls` streams the **arguments** as the model writes them; `stream.tool_calls` follows the **execution** after the tool starts
-- Each argument chunk holds the call's `id`, `name` and **only the new part** of `args` (needs `langchain-core>=1.6.13`; older versions repeat all args so far)
-  - *Checked on 1.8.0:* `'{"ci'`, `'ty":'`, `' "Bo'`, `'ston'`, `'"}'`, then `.get()` → `{'city': 'Boston'}`
-
-> [!WARNING]
-> **In sync code, read projections together, not one after another.**
-> - *Checked on 1.5.0:* a full loop over `stream.messages` left a later `stream.tool_calls` loop **empty**, and the reverse order did the same
-> - The docs' own "Tool calls" example uses two loops in a row, so its lifecycle loop printed nothing
-> > - Use `stream.interleave("messages", "tool_calls", "values")` (sync) or `asyncio.gather` over `astream_events` (async). Both returned every item
-
-```python
-stream = agent.stream_events(input, version="v3")
-n_messages = sum(1 for _ in stream.messages)
-n_tools = sum(1 for _ in stream.tool_calls)        # read second, after the first loop
-print("one loop after another:", n_messages, "model calls,", n_tools, "tool runs")
-
-stream = agent.stream_events(input, version="v3")
-counts = {"messages": 0, "tool_calls": 0}
-for name, item in stream.interleave("messages", "tool_calls"):
-    counts[name] += 1
-print("interleave:            ", counts["messages"], "model calls,", counts["tool_calls"], "tool runs")
-print(repr(stream.output["messages"][-1].content))
-```
-
-```output
-one loop after another: 2 model calls, 0 tool runs
-interleave:             2 model calls, 1 tool runs
-[{'type': 'text', 'text': 'It is sunny', 'index': 0}]
-```
-
-- Still true on 1.7.1: the second loop found **no** tool run. `interleave` saw both. The last line is the next warning: the final `.content` is a list
-
-> [!WARNING]
-> **The final message's `.content` is a list in v3** (the output above), while `invoke()` gives a string. Read `.text`, which works for both.
-
-- Raw protocol events (`for event in stream`) cover every channel, for debugging
-
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real.*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real.*
 
 ### `stream()` patterns: tool calls, reasoning, completed messages
 
@@ -1152,12 +1057,21 @@ interleave:             2 model calls, 1 tool runs
 | tokens as they are written, including tool-call pieces | `"messages"` |
 | your own progress lines from tools or middleware | `"custom"` |
 | live pieces **and** the finished, parsed messages | `["messages", "updates"]` |
+| tokens **and** the moment each tool starts and finishes | `["messages", "tools"]` |
 | the whole state after every step | `"values"` |
 
 **Tool calls: live pieces plus completed calls.** `messages` gives the partial JSON; `updates` gives the parsed call and the tool's result once they exist.
 
 ```python
 from langchain.messages import AIMessage, AIMessageChunk, ToolMessage
+
+@tool
+def get_weather(city: str) -> str:
+    """Get the weather."""
+    return f"It's sunny in {city}"
+
+agent = create_agent(model, tools=[get_weather])
+input_message = {"role": "user", "content": "Weather in Boston?"}
 
 for chunk in agent.stream({"messages": [input_message]},
                           stream_mode=["messages", "updates"], version="v2"):
@@ -1189,6 +1103,31 @@ Sunny| in| Boston|
 ```
 
 - The live pieces came first (name and id, then the arguments in three pieces), then the parsed call, the tool's reply, and the answer streamed word by word
+
+**Tokens and tool progress in one loop.** `messages` never tells you that a tool has started. Add `tools` and branch on the type:
+
+```python
+for part in agent.stream({"messages": [input_message]}, stream_mode=["messages", "tools"], version="v2"):
+    if part["type"] == "tools":                                 # what the tools are doing
+        event = part["data"]
+        if event["event"] == "tool-started":
+            print(f"[{event['tool_name']} started: {event['input']}]")
+        elif event["event"] == "tool-finished":
+            print(f"[finished: {event['output'].text}]")
+    else:                                                       # what the model is writing
+        token, metadata = part["data"]
+        if isinstance(token, AIMessageChunk) and token.text:
+            print(token.text, end="|")
+```
+
+```output
+[get_weather started: {'city': 'Boston'}]
+[finished: It's sunny in Boston]
+Sunny| in| Boston|
+```
+
+- `messages` also yields each tool's finished `ToolMessage`. The `AIMessageChunk` check keeps the model's words only
+- A tool that raises sends `tool-error`, with the text in `event["message"]`, before the run stops (checked)
 
 - **Messages not in state** (a model called inside middleware, say) never reach `updates`. Two ways out:
 - **Way 1, add the chunks up yourself:** every model call ends with an empty chunk whose `chunk_position` is `"last"`
@@ -1241,7 +1180,6 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 - Providers' formats (Anthropic `thinking` blocks, OpenAI reasoning summaries) are normalised to `"reasoning"` blocks (docs)
   - *Checked:* an Anthropic-style `{'type': 'thinking', ...}` block became `{'type': 'reasoning', 'reasoning': ...}` when the message carried `model_provider="anthropic"` metadata (real providers set it). Without that metadata it stayed `non_standard`
-- With v3 the same thing is `message.reasoning` (table above)
 - *Not run here: the stand-in sends no reasoning blocks. An earlier run with a scripted reasoning model printed the `[thinking]` lines (details at the end)*
 
 **Elsewhere:**
@@ -1252,6 +1190,26 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 ✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real, which streams tool-call arguments in pieces and text word by word. A real model's reasoning stream was not run.*
 
+### Old code: `stream_events(version="v3")`
+
+- The docs used to recommend this API, and so did this page. It is **deprecated**: `langgraph` 1.3.5 warns "Deprecated in LangGraph V1.3 to be removed in V1.4" (checked)
+- **You may never see that warning.** Python shows it only for code in the script you start, not in a module that script imports. Run your app once with `python -W default` to find such calls (checked)
+- You will still meet it in older projects. It returned one object with a part for each kind of data. What to use now (docs):
+
+| Old (v3) | Now |
+|---|---|
+| `stream.messages`, `message.text` | `stream_mode="messages"`, `token.text` |
+| `message.tool_calls` / `message.reasoning` | `token.tool_call_chunks` / the `reasoning` blocks in `token.content_blocks` |
+| `stream.tool_calls`, `stream.interleave(...)` | `stream_mode=["messages", "tools"]` |
+| `stream.values`, `stream.output` | `stream_mode="values"`: every part, the last part |
+| `stream.interrupted`, `stream.interrupts` | `.interrupts` from `invoke(..., version="v2")` |
+| `stream.subagents`, `stream.subgraphs` | `subgraphs=True` and `part["ns"]` ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6) |
+| `stream.extensions`, `transformers=` | `get_stream_writer()` and `"custom"` ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.11) |
+
+- **Two bugs to look for in such code** (checked on both versions):
+  - A loop over `stream.messages`, then one over `stream.tool_calls`: the second loop is **empty**, so tool progress never shows
+  - `.content` is a list under v3, so `"YES" in message.content` is false even when the model said YES. `.text` is right
+- `astream_events()` on a chat **model** ([Chapter 3](03-models-messages-and-parameters.md), 3.5) is a different call and is not deprecated
 
 ## 6.9 Questions from the class
 
@@ -1349,10 +1307,10 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 
 <details class="qa"><summary>10. Your chat UI streams the model's tokens, but tool progress never shows. Why?</summary>
 
-- With v3 in sync code, the UI probably loops over `stream.messages` and then over `stream.tool_calls`
-- The first loop consumes the run; the second finds nothing (checked on 1.5.0 and 1.7.1)
-- Fix: `stream.interleave("messages", "tool_calls")`, or async `astream_events` with `asyncio.gather`
-- *Stronger answer:* also show argument chunks from `message.tool_calls` so the user sees the call forming, and read text with `.text`, because v3's final `.content` is a list of blocks
+- The UI reads `stream_mode="messages"` only. That carries the model's words and each finished tool result, not the moment a tool starts
+- Fix: `stream_mode=["messages", "tools"]` with `version="v2"`, one loop, and a branch on `part["type"]`. For your own progress lines, `get_stream_writer()` and `"custom"`
+- In an older project, look for `stream_events(version="v3")` read in two loops, `stream.messages` and then `stream.tool_calls`: the second one stays empty. That API is deprecated, so move to `stream()`
+- *Stronger answer:* also show the call forming from `token.tool_call_chunks`, and read text with `.text`, because `.content` can be a list of blocks
 
 </details>
 
@@ -1469,22 +1427,22 @@ requests.get(url, params=params, timeout=(3, 10)); r.raise_for_status()  # every
 
 ## How this chapter was checked
 
+- **Corrected 2026-12-22 (6.8, streaming):** this page taught `stream_events(version="v3")` and said that newer versions no longer warn about it. That was wrong: my test set-up was hiding the warning. The API is deprecated, so 6.8 now teaches `stream()`. The new examples ran on `langchain` 1.5.0 and 1.7.1 with identical output, warnings switched on. The `stream()` patterns now define their own agent, so each box comes from the code above it
 - **Reorganised 2026-12-21:** the agent definition in 6.1 now points to Ch 1.2 and Ch 2.3; the Deep Agents middleware block, its "two `SummarizationMiddleware` classes" warning and interview question 11 moved to Chapter 9, and on 2026-12-22 from there to [Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md), which teaches them; 6.2's two cost bullets point to Ch 1.5; the `response_format` snippet (Ch 4) and the state / context / store table (Ch 11.7) left 6.6; the "scoped per user" store example was folded into the 🔒 box after the docs' example; 6.7 was cut to the concept and a real run of the docs' API; the v3 raw-events dump and the projection diagram were removed. Interview question 4 (headless) went with 6.7's detail
 - **Output blocks (2026-12-21):** run on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5, `langgraph-checkpoint-sqlite` 3.2.0), identical apart from random ids, against local stand-ins for the OpenAI and Anthropic APIs that play the model (scripted tool calls, streamed in pieces, then scripted wording) and `meteo`, a stand-in for the two Open-Meteo endpoints with normal, outage, missing-field and silent modes
-- **Found while running them:** the docs' v3 "why stream" example misprints (v3 `.content` is a list of blocks, so the tool-call step prints as text and the final answer as a list); `langgraph` 1.3.5 no longer marks v3 experimental; the sequential-loop trap in v3 still holds on 1.7.1; the class weather tool crashes with `JSONDecodeError` when an error page is HTML; the headless-tool API is still missing in `langchain` 1.7.1
+- **Found while running them:** the class weather tool crashes with `JSONDecodeError` when an error page is HTML; the headless-tool API is still missing in `langchain` 1.7.1
 - **2026-12-21:** 6.4's memory demo now shows its output (moved from Chapter 1, 1.6, where the same demo was taught): run on `langchain` 1.5.0 and 1.7.1 with identical output, against a local stand-in for the OpenAI API with scripted replies. `tools=[...]` became `tools=[get_saved_trips]` so the code runs
 - Run offline with a stand-in model on `langchain` 1.4.7: the full agent assembly (tools, middleware, checkpointer, store, context schema, name), per-run context reaching tools and middleware, `InMemoryStore` put, get and search with a tuple namespace, `get_state`, and the SQLite save and get tools
 - **Not run against a live model or real APIs:** Open-Meteo, Tavily, a Postgres saver, headless tools. Those are class statements
 - The TripMate real-tool code is in the Weekend 05 notebook (`Langchain_Till_Agents.ipynb`, cells 84–144), which class 11 ran. Sections 6.3 and 6.6 now use it. *(This line used to say the code was not in the sources; it was, in that notebook.)* The SQLite example in 6.3 is still my own, shorter version of the class's `save_trip` and `get_saved_trips`
 - **Details by section** (moved here from the ✅ markers):
   - *Deleting messages with `RemoveMessage`:* Checked: an `after_model` hook with a checkpointer dropped the first two messages, so after two turns the thread held `['b', '2']`; the remove-all hook left `[]`.
-  - *6.8 Streaming an agent:* Checked (scripted model, langchain 1.4.7): the v2 chunk keys; `updates` gave `model, tools, model`; `values` gave 4 snapshots; `messages` gave tuples; `GraphOutput.interrupts` was `()`; `custom` printed both writer lines; v3 `stream.messages` gave text `It is sunny` and tool call `get_weather {'city': 'SF'}`. **Observed:** in sync code, reading `stream.messages` first left `stream.tool_calls` empty. Use `stream.interleave("messages", "tool_calls")` to get both in order (tested in Ch16), plus `stream.interrupted` and `stream.interrupts` for a paused run.
+  - *6.8 Streaming an agent:* Checked (scripted model, langchain 1.4.7): the v2 chunk keys; `updates` gave `model, tools, model`; `values` gave 4 snapshots; `messages` gave tuples; `GraphOutput.interrupts` was `()`; `custom` printed both writer lines.
   - *Update from the Agents docs page (2026-11-15), run on `langchain` 1.5.0 and `deepagents` 0.7.38 with a scripted fake chat model (no keys, no network):*
     - 6.1 middleware stack (`ModelRetryMiddleware`, `ToolRetryMiddleware`, `PIIMiddleware`, `HumanInTheLoopMiddleware`) compiled
     - 6.1 Deep Agents pieces inside `create_agent` built and ran; `FilesystemMiddleware` added `ls`, `read_file`, `write_file`, `edit_file`, `delete`, `glob`, `grep`, `execute`; `SubAgentMiddleware` added `task`
     - 6.4 `uuid7()` gave a time-ordered id; one call with `thread_id` and `context` let a tool read `user-123` and saved 4 messages to the thread
     - 6.6 `response_format=Answer` returned `Answer(summary='AI grows', confidence=0.8)`; `state_schema` + a `before_model` hook counted 2 model calls; `name="research_assistant"` appeared on the graph and on `AIMessage.name`
-    - 6.8 the `stream.values` loop printed User → Calling tools `['search']` → Agent
     - `create_agent` parameter list in 6.6 taken from its signature in `langchain` 1.5.0
     - **Not run:** live models, a LangSmith deployment (the automatic checkpointer is a docs statement), `MemoryMiddleware` and `SkillsMiddleware` with real `AGENTS.md` and `skills/` files
   - *Update from the Short-term memory docs page (2026-11-15), same versions and fake model:*
@@ -1498,14 +1456,7 @@ requests.get(url, params=params, timeout=(3, 10)); r.raise_for_status()  # every
     - `@after_agent(can_jump_to=["end"])` with `get_stream_writer()` sent `{'evaluation': 'safe'}` on `custom`
     - Reasoning: `content_blocks` of chunks holding `{'type': 'reasoning', ...}`, and of `{'type': 'thinking', ...}` with and without `model_provider="anthropic"`. The reasoning snippet, run as written on an agent whose model streamed two Anthropic-style `thinking` chunks then text, printed `[thinking] User wants weather. [thinking] No tool needed.It is sunny`. Not run: a real provider's reasoning stream
     - Every new 6.8 block was extracted from this file and run as written (model swapped for the scripted one)
-    - Docs slips: "Agent progress" describes `stream_mode="updates"` but its code uses v3 `interleave`; the guardrail streaming example uses `ToolMessage` without importing it
-  - *Update from the Event streaming docs page (2026-11-15), `langchain` 1.5.0, `langchain-core` 1.8.0, `langgraph` 1.2.22, with a scripted chat model whose `_stream` yields text word by word and tool-call args in 4-character `tool_call_chunks`:*
-    - `stream.messages`: deltas `['It ', 'is ', 'sunny ', 'in ', 'SF']`, `str(message.text)` `'It is sunny in SF'`, `.tool_calls.get()` on the tool-call message, `message.output.usage_metadata` `{'input_tokens': 12, 'output_tokens': 5, 'total_tokens': 17}`, `.node` `model`
-    - `message.tool_calls` chunks: `'{"ci'`, `'ty":'`, `' "Bo'`, `'ston'`, `'"}'`; `.get()` → `{'city': 'Boston'}`
-    - `stream.tool_calls` read alone: `get_weather {'city': 'Boston'}`, `output_deltas` empty (the tool returns at once), `output` the result, `error` `None`. After a full `stream.messages` loop it was empty; `stream.messages` after a full `stream.tool_calls` loop was empty too
-    - `interleave("messages", "tool_calls", "values")` gave values, messages, values, tool_calls, values, messages, values. `astream_events` + `asyncio.gather` gave both messages and the tool call
-    - v3 final `.content` was a list of blocks; `invoke()` gave a string. `LangChainBetaWarning` on every v3 call
-    - Raw events: methods `messages`, `values`, `tools` (`tool-started`, `tool-finished`), namespace `[]` at the root
+    - Docs slip: the guardrail streaming example uses `ToolMessage` without importing it
   - *Update from the Long-term memory docs page (2026-11-15), `langchain` 1.5.0, `langgraph` 1.2.22, with a scripted fake chat model (no keys, no network):*
     - Every new 6.5 block was extracted from this file and run as written (model swapped for the scripted one)
     - Store basics: `create_agent(..., store=store)` built. The docs' storage snippet ran; `get` returned an `Item` (not a "StoreValue"), `search` a list of `SearchItem` with `.score`
@@ -1539,9 +1490,9 @@ requests.get(url, params=params, timeout=(3, 10)); r.raise_for_status()  # every
 - Open-Meteo docs: [open-meteo.com/en/docs](https://open-meteo.com/en/docs) (the `current=` parameter; web-checked 2026-11-15, the site itself was blocked here)
 - PyPI: [langgraph-checkpoint-redis](https://pypi.org/project/langgraph-checkpoint-redis/) (Redis checkpointer and store, 0.6.0)
 - LangChain docs: [Agents](https://docs.langchain.com/oss/python/langchain/agents) (read in full 2026-11-15): agent anatomy, `AgentState`, invocation with `thread_id` and `context`, streaming, the harness capability areas. The three diagrams in `images/` are copied from this page
-- LangChain docs: `short-term-memory.mdx`, `streaming.mdx`, `event-streaming.mdx` (earlier batches)
+- LangChain docs: `short-term-memory.mdx`, `streaming.mdx` (earlier batches)
 - LangChain docs: [Streaming](https://docs.langchain.com/oss/python/langchain/streaming), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/streaming.mdx` and two snippet files; docs.langchain.com was blocked from this environment). Used for the stream-mode bullets and "`stream()` patterns" in 6.8
-- LangChain docs: [Event streaming](https://docs.langchain.com/oss/python/langchain/event-streaming), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/event-streaming.mdx`; docs.langchain.com was blocked from this environment). Used for "Event streaming (v3): projections and rules" in 6.8. The two ⚠️ boxes are from testing
+- LangChain docs: [Move from event streaming to `stream()`](https://docs.langchain.com/oss/python/migrate/event-streaming) (read 2026-12-22). Used for the `tools` mode and "Old code" in 6.8. The two bugs listed there are from testing
 - LangChain docs: [Short-term memory](https://docs.langchain.com/oss/python/langchain/short-term-memory), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/short-term-memory.mdx`; docs.langchain.com was blocked from this environment). Used for 6.4 (threads, when memory is saved, deleting and the valid-history warning) and 6.5 (the Postgres saver install and setup)
 - LangChain docs: [Long-term memory](https://docs.langchain.com/oss/python/langchain/long-term-memory), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/long-term-memory.mdx` and eight Python snippet files; docs.langchain.com was blocked from this environment). Used for the store sections of 6.5: namespace and key, put / get / search, the index, the read and write tools, and the Postgres store
 - Section 6.11, the SQLite example and the hardened weather tool in 6.3, the state / context / store table in 6.6, the "homework, solved" code and the bullets after it in 6.6, the per-user tool and 🔒 box in 6.5, and senior questions 10–11 and 14–16 are added by Claude and are not from these sources

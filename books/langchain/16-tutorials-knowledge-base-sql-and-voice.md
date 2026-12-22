@@ -117,6 +117,7 @@ agent = create_agent(
 )
 ```
 - Run with `agent.stream_events(input, config, version="v3")`, read with `stream.interleave("messages", "tool_calls")`
+  - **Deprecated:** in new code use `agent.stream()` with `stream_mode=["messages", "tools"]` ([Chapter 6](06-agents-and-memory.md), 6.8)
   - A paused run has `stream.interrupted == True` and `stream.interrupts[0].value["action_requests"]` (each has a `description`)
   - Resume with `Command(resume={"decisions": [{"type": "approve"}]})` on the same `thread_id`
 - ✅ *Verified (details in "How this chapter was checked").*
@@ -140,7 +141,7 @@ agent = create_agent(
 - The page builds the sandwich: browser microphone over a **WebSocket**, then Python: AssemblyAI (speech to text), a LangChain agent, Cartesia (text to speech)
 - Each stage is an **async generator** that passes upstream events through and adds its own, so work overlaps
 - **Speech to text events:** `stt_chunk` (partial) and `stt_output` (final, triggers the agent). Audio is sent while transcripts arrive (producer-consumer)
-- **Agent stage:** on `stt_output`, stream the reply with `astream_events(..., version="v3")` and yield each token from `stream.messages`
+- **Agent stage:** on `stt_output`, stream the reply with `astream_events(..., version="v3")` (deprecated: use `astream()` with `stream_mode="messages"`) and yield each token from `stream.messages`
   - One `thread_id` per call, plus a checkpointer, gives memory across turns
   - The prompt says: no emojis, special characters or markdown, because a speech engine reads the text
 - **Text to speech stage:** merge two concurrent streams (events going to the TTS service, audio coming back)
@@ -233,7 +234,7 @@ retriever.invoke("question")
 - Semantic search = split, embed, store, search; the retriever is the Runnable
 - SQL agent = three tools plus a strict prompt plus approval on the query tool
 - Voice sandwich = speech to text, agent, text to speech, each an async generator
-- `stream_events(version="v3")`: `interleave`, `interrupted`, `interrupts`
+- `stream_events(version="v3")` (`interleave`, `interrupted`, `interrupts`) is deprecated: `stream()` replaces it (6.8)
 - Fake components prove wiring, not quality
 
 ## Practice

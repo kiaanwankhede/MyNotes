@@ -340,6 +340,7 @@ result = supervisor_agent.invoke(Command(resume=resume), config)
 
 ### Streaming what each subagent says
 
+- **The v3 examples here are deprecated** ([Chapter 6](06-agents-and-memory.md), 6.8). For new code use "The same with `stream()`", below
 - With v3 event streaming ([Chapter 6](06-agents-and-memory.md), 6.8), a subagent's events flow at a **nested namespace** of the supervisor's stream
 - **`stream.subagents`** gives one handle per **named** inner `create_agent` run. The `name=` you pass is the label
   - Each handle has `.name`, `.cause` (the tool call that started it), and its own `.messages`, `.values`, `.tool_calls`, `.output`

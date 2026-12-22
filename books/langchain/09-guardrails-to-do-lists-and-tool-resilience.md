@@ -102,9 +102,15 @@ replace_by_id saved:    I can't provide that response.
 **Streaming shows the answer before the check runs,** even with the fixed version:
 
 ```python
-stream = agent.stream_events(question, {"configurable": {"thread_id": "2"}}, version="v3")     # the fixed guard
-print("the reader saw:", "".join(delta for message in stream.messages for delta in message.text))
-print("final answer:  ", stream.output["messages"][-1].text)
+seen = ""
+for part in agent.stream(question, {"configurable": {"thread_id": "2"}},          # the fixed guard
+                         stream_mode=["messages", "values"], version="v2"):
+    if part["type"] == "messages":
+        seen += part["data"][0].text                       # the words, while the model writes them
+    else:
+        final = part["data"]["messages"][-1].text          # the state after each step
+print("the reader saw:", seen)
+print("final answer:  ", final)
 ```
 
 ```output
@@ -113,7 +119,7 @@ final answer:   I can't provide that response.
 ```
 
 - The words went out while the answer was being written; the check only ran afterwards. If nobody may see an unsafe answer, don't stream it: check first, then send the final text
-- Read the judge's reply with `.text`. Under v3 streaming its `.content` is a **list** ([Chapter 6](06-agents-and-memory.md), 6.8), so the docs' `"UNSAFE" in result.content` is never true and the unsafe answer passes (checked)
+- Read the judge's reply with `.text`. Its `.content` can be a **list** of blocks (Claude with thinking, OpenAI's Responses API). Then the docs' `"UNSAFE" in result.content` is never true and the unsafe answer passes (checked with `output_version="v1"`)
 - The `nostream` tag hides the judge's own words. Without it the reader also sees `UNSAFE` (checked)
 
 ✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays both models (the answers and verdicts are scripted).*
@@ -1025,7 +1031,7 @@ glob_search '../*': No files found
 <details class="qa"><summary>11. Your output safety check passes every test, but a user still saw an unsafe answer. How?</summary>
 
 - The answer was **streamed**: the words reach the user while the model writes, and `after_agent` only runs at the end
-- Or the check never fired: under v3 streaming the judge's `.content` is a list, so a plain `"UNSAFE" in result.content` is false. Read `.text`
+- Or the check never fired: the judge's `.content` was a list of blocks, so a plain `"UNSAFE" in result.content` is false. Read `.text`
 - *Stronger answer:* don't stream answers that must be checked, replace the message by `id` so the saved chat is clean too, and test the check through the same streaming path your app uses
 
 </details>
@@ -1086,7 +1092,7 @@ middleware = [
 - **2026-12-22, one home per topic:** the Deep Agents middleware (stack, filesystem, subagents, rubric and old interview question 11) moved to [Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md). The shell and filesystem preview (old 9.8) removed, since [Chapter 10](10-shell-tools-and-custom-middleware.md) teaches the shell tool. "Added by Claude" (old 9.12) folded into the sections it repeated, and three class questions that the interview corner also asks removed. Old 9.9, 9.10 and 9.11 are now 9.8, 9.9 and 9.10
 - **Output blocks (2026-12-22):** run on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5, `langchain-openai` 1.8.11), identical output, against a local stand-in for OpenAI's chat and Decisions APIs. The stand-in scripts the model's tool calls, wording, selector picks, risk scores and HTTP errors. `ToolSearchMiddleware` ran on 1.7.1 only
 - **Corrected while running them:**
-  - 9.1: the docs' filter reads the first message of the chat, not the newest; the docs' safety check leaves the unsafe text in the saved chat and misses it under v3 streaming. This page repeated both. An `after_agent` check does run after a `before_agent` block; this page said it did not
+  - 9.1: the docs' filter reads the first message of the chat, not the newest; the docs' safety check leaves the unsafe text in the saved chat and misses it when the judge's `.content` is a list. This page repeated both, and streamed with the deprecated v3 API until later that day ([Chapter 6](06-agents-and-memory.md), 6.8). An `after_agent` check does run after a `before_agent` block; this page said it did not
   - 9.2: the list does not need a checkpointer within one run
   - 9.4: a wrong argument type never reaches `on_error`
   - 9.8: context editing does not lose the old results, they stay in the saved chat; the 10 MB limit of the file search does not apply with `ripgrep`; model retry inside or outside the fallback gives different behaviour
