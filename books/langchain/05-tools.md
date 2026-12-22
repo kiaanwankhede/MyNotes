@@ -1096,7 +1096,7 @@ print(result["tags"])
   - **Tools that appear mid-run,** such as a newly connected MCP server, must be loaded at run time
 - **The mentor's Claude observation:** a plain "hi" counted about 4,169 tokens; with many connectors switched on it rose to about 27,000–35,000. In his account the larger models load connector tools only when needed, while Haiku loaded them all. *Class observation, not checked here*
 - MCP is not an alternative to loading. It is a packaged set of tools. Loading is about which tools, from any source, are exposed
-- Two ways to load: filter tools registered up front ([Chapter 7](07-middleware.md), 7.4), or **register a tool at run time** with two middleware hooks ([Chapter 7](07-middleware.md), 7.2)
+- Two ways to load: filter tools registered up front ([Chapter 7](07-middleware.md), 7.4), or **register a tool at run time** with two middleware hooks ([Chapter 7](07-middleware.md), end of 7.4)
 
 ### Assignment questions on this chapter (Q18 to Q24)
 

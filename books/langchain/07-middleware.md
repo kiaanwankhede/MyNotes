@@ -25,55 +25,8 @@
   - That visibility exists only **inside** the agent run, which is exactly what middleware gives you
 - **Design warning:** if you have 1,000 tools "in public" and load all of them for an authenticated user, the design is wrong. Do not build 1,000 tools in the first place
 - Not the same as dynamic tool **calling** (the model picking among the tools it sees). See [Chapter 5](05-tools.md), 5.9
+- Tools that appear **mid-run** (from an MCP server, say) are registered at run time: end of 7.4, once the hooks are explained
 
-### Registering a tool at run time
-
-- Use it when tools appear during the run: loaded from an MCP server, built from user data, fetched from a registry
-- It needs **two hooks** (7.3 shows where they sit):
-  1. `wrap_model_call` adds the tool to the request, so the **model sees it**
-  2. `wrap_tool_call` hands over the tool object when the model calls it, so the agent **can run it**
-
-```python
-from langchain.tools import tool
-from langchain.agents import create_agent
-from langchain.agents.middleware import AgentMiddleware, ModelRequest, ToolCallRequest
-
-@tool
-def calculate_tip(bill_amount: float, tip_percentage: float = 20.0) -> str:
-    """Calculate the tip amount for a bill."""
-    tip = bill_amount * (tip_percentage / 100)
-    return f"Tip: ${tip:.2f}, Total: ${bill_amount + tip:.2f}"
-
-class DynamicToolMiddleware(AgentMiddleware):
-    def wrap_model_call(self, request: ModelRequest, handler):
-        # in real code: load from an MCP server, a database, ...
-        return handler(request.override(tools=[*request.tools, calculate_tip]))
-
-    def wrap_tool_call(self, request: ToolCallRequest, handler):
-        if request.tool_call["name"] == "calculate_tip":
-            return handler(request.override(tool=calculate_tip))
-        return handler(request)
-
-agent = create_agent(
-    model="openai:gpt-5-mini",
-    tools=[get_weather],                  # only the static tools
-    middleware=[DynamicToolMiddleware()],
-)
-agent.invoke({"messages": [("user", "Calculate a 20% tip on $85")]})
-# tool result: "Tip: $17.00, Total: $102.00"
-```
-
-- **Without `wrap_tool_call`** the run fails at the first model call, before any tool runs: `ValueError: Middleware added tools that the agent doesn't know how to execute. Unknown tools: ['calculate_tip']`
-- The error names a simpler fix for tools **known up front**: register them in `create_agent(tools=[...])`, or on the middleware's `tools` attribute, and filter (7.4)
-
-> [!WARNING]
-> **A pass-through `wrap_tool_call` turns that check off.**
-> - The agent checks for unknown tools only when **no** middleware has a `wrap_tool_call` hook
-> - *Checked on 1.5.0:* with an unrelated logging hook (`return handler(request)`) in the stack, there was no `ValueError`
-> - The model called the tool and got back `Error: calculate_tip is not a valid tool, try one of [get_weather].`
-> - If you add tools at run time, make sure some hook really supplies them
-
-✅ *Verified on `langchain` 1.5.0 with a scripted model: both hooks → the tip result; model hook only → the `ValueError`; model hook plus a logging hook → the error `ToolMessage` (details at the end).*
 
 ## 7.3 Middleware: cutting into the loop
 
@@ -87,8 +40,6 @@ flowchart TD
     AM -->|no tool calls| AA[after_agent]
 ```
 
-![Middleware hooks (LangChain docs): before_agent, before_model, wrap_model_call around the model, after_model, wrap_tool_call around the tools (back to before_model), after_agent](images/middleware_final.png)
-
 > Middleware provides a way to more tightly control what happens inside the agent.
 
 - **Not a separate runtime** (docs): the hooks run inside the compiled LangGraph graph that `create_agent` returns
@@ -96,18 +47,48 @@ flowchart TD
 
 - The loop is: request, model call, tool call, result. Middleware lets you **cut into the middle**: before the model, after the model, around a tool call
 - It is a universal idea across frameworks, not a LangChain quirk
-- The six hooks, in order, as drawn on the whiteboard:
+- The six hooks, in the order the diagram shows: `before_agent`, `before_model`, `wrap_model_call`, `after_model`, `wrap_tool_call`, `after_agent`
 
+### How to write a hook
+
+Two shapes cover everything in chapters 7 to 9. A function plus a decorator is enough:
+
+```python
+from langchain.agents import create_agent
+from langchain.agents.middleware import before_model, wrap_model_call
+
+@before_model
+def log_size(state, runtime) -> dict | None:          # node-style: sees the state, may return an update
+    print(f"[before_model]    {len(state['messages'])} messages so far")
+    return None                                      # None = change nothing
+
+@wrap_model_call
+def around_model(request, handler):                   # wrap-style: holds the model call itself
+    print(f"[wrap_model_call] the model will see {len(request.tools)} tool(s)")
+    response = handler(request)                       # run the model (or skip it, retry it, change the request)
+    print("[wrap_model_call] the model answered")
+    return response
+
+agent = create_agent(model, tools=[get_weather], middleware=[log_size, around_model])
+result = agent.invoke({"messages": [("user", "Weather in Pune?")]})
+print(result["messages"][-1].content)
 ```
-Request
-  → before_agent
-  → before_model
-  → wrap_model_call → [ Model Call ]
-  → after_model
-  → wrap_tool_call → [ Tool Executes ]
-  → after_agent
-  → Response
+
+```output
+[before_model]    1 messages so far
+[wrap_model_call] the model will see 1 tool(s)
+[wrap_model_call] the model answered
+[before_model]    3 messages so far
+[wrap_model_call] the model will see 1 tool(s)
+[wrap_model_call] the model answered
+It is sunny in Pune.
 ```
+
+- **Node-style hooks** (`before_model`, `after_model`, `before_agent`, `after_agent`) get `(state, runtime)` and return a dict of updates, or `None` to change nothing. `log_size` ran before each model call and saw the history grow from 1 to 3 messages
+- **Wrap-style hooks** (`wrap_model_call`, `wrap_tool_call`) get `(request, handler)`. They decide whether, how and how often to call `handler`, and can change the request with `request.override(...)`. Chapter 7.4 filters tools this way
+- The same hooks can live together in a **class** (`AgentMiddleware`), used at the end of 7.4. Everything else about writing middleware (all six hooks, ordering, jumps, your own state) is in [Chapter 10](10-shell-tools-and-custom-middleware.md)
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model (its tool choices and wording are scripted; it calls the account or VIP tool only if it was offered); the middleware, state and tools are real.*
 
 **Same idea, other names** (class 12 called them middleware, hooks or callbacks):
 
@@ -124,9 +105,36 @@ Request
 > [!WARNING]
 > **LangChain also has callbacks, and they are not middleware.**
 > - Callbacks (`BaseCallbackHandler`, like the usage logger in [Chapter 3](03-models-messages-and-parameters.md), 3.2) **watch**: logs, traces, token counts
-> - *Tested on 1.5.0:* a callback that raised in `on_chat_model_start` was only logged (`Error in Blocker.on_chat_model_start callback`), and the model was called anyway. With `raise_error = True` the exception stopped the run, but a callback still cannot change the request or answer in the model's place
-> - Middleware **controls**: a `before_model` hook replied "Blocked before the model." and the model was never called
+> - Middleware **controls**: it can change the request, filter tools, skip the model or answer in its place
 > - So rules, guardrails and limits go in middleware. Observation goes in callbacks
+
+```python
+from langchain_core.callbacks import BaseCallbackHandler
+
+class Blocker(BaseCallbackHandler):
+    def on_chat_model_start(self, serialized, messages, **kwargs):
+        raise ValueError("blocked by callback")
+
+reply = model.invoke("hi", config={"callbacks": [Blocker()]})
+print("callback:   the model still answered:", reply.text)
+
+@before_model(can_jump_to=["end"])
+def block(state, runtime):
+    return {"messages": [AIMessage("Blocked before the model.")], "jump_to": "end"}
+
+agent = create_agent(model, tools=[], middleware=[block])
+print("middleware:", agent.invoke({"messages": [("user", "hi")]})["messages"][-1].content)
+print("##", S.STATE["openai_calls"])
+```
+
+```output
+Error in Blocker.on_chat_model_start callback: ValueError('blocked by callback')
+callback:   the model still answered: Hello!
+middleware: Blocked before the model.
+```
+
+- The callback's exception was only logged, and the model answered anyway. The `before_model` hook replied itself, and the stand-in received only one request in total: the callback's
+- With `raise_error = True` on the handler, the exception stops the run, but a callback still cannot change the request or answer in the model's place (checked on 1.5.0)
 
 What middleware is used for (four groups):
 
@@ -172,8 +180,17 @@ agent = create_agent(
     middleware=[only_public_tools_if_unauthenticated],
     state_schema=AuthState,
 )
-agent.invoke({"messages": [("user", "Show my account")], "authenticated": False})
+for authenticated in (False, True):
+    result = agent.invoke({"messages": [("user", "Show my account")], "authenticated": authenticated})
+    print(f"authenticated={authenticated!s:5} -> tool used: {[m.name for m in result['messages'] if m.type == 'tool']}")
 ```
+
+```output
+authenticated=False -> tool used: ['public_search']
+authenticated=True  -> tool used: ['account_details']
+```
+
+- The stand-in calls `account_details` whenever it is offered. Unauthenticated, it was never on the menu
 
 - Reads from `request.state`. If not authenticated, give only tools whose name starts with `public_`
 - **Corrections to the class code:**
@@ -199,7 +216,14 @@ def gate_vip_tools(request, handler):
 
 agent = create_agent(model=model, tools=[vip_lounge_booking, check_showtimes],
                      middleware=[gate_vip_tools], context_schema=Ctx)
-agent.invoke({"messages": [...]}, context=Ctx(is_vip=False))   # VIP tool is not on the model's menu
+for vip in (False, True):
+    result = agent.invoke({"messages": [("user", "Book me the VIP lounge for Dune")]}, context=Ctx(is_vip=vip))
+    print(f"is_vip={vip!s:5} -> tool used: {[m.name for m in result['messages'] if m.type == 'tool']}")
+```
+
+```output
+is_vip=False -> tool used: ['check_showtimes']
+is_vip=True  -> tool used: ['vip_lounge_booking']
 ```
 
 - Mentioning VIP status in the prompt does not make the VIP tool available. Only the context does
@@ -211,6 +235,87 @@ agent.invoke({"messages": [...]}, context=Ctx(is_vip=False))   # VIP tool is not
 - Fix: a **custom state schema** that adds `is_vip_member` next to the built-in fields (such as the message list), passed as `state_schema=`
 - Once added, the same middleware read the flag and exposed the VIP tool. This is why "agents allow you to create a state"
 - Remember the claim to prove: **at run time**, not at start-up, you can change which tools the agent has
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model (its tool choices and wording are scripted; it calls the account or VIP tool only if it was offered); the middleware, state and tools are real.*
+
+### Registering a tool at run time
+
+- Use it when tools appear during the run: loaded from an MCP server, built from user data, fetched from a registry
+- It needs **two hooks** (7.3 shows where they sit):
+  1. `wrap_model_call` adds the tool to the request, so the **model sees it**
+  2. `wrap_tool_call` hands over the tool object when the model calls it, so the agent **can run it**
+
+```python
+from langchain.tools import tool
+from langchain.agents import create_agent
+from langchain.agents.middleware import AgentMiddleware, ModelRequest, ToolCallRequest
+
+@tool
+def calculate_tip(bill_amount: float, tip_percentage: float = 20.0) -> str:
+    """Calculate the tip amount for a bill."""
+    tip = bill_amount * (tip_percentage / 100)
+    return f"Tip: ${tip:.2f}, Total: ${bill_amount + tip:.2f}"
+
+class DynamicToolMiddleware(AgentMiddleware):
+    def wrap_model_call(self, request: ModelRequest, handler):
+        # in real code: load from an MCP server, a database, ...
+        return handler(request.override(tools=[*request.tools, calculate_tip]))
+
+    def wrap_tool_call(self, request: ToolCallRequest, handler):
+        if request.tool_call["name"] == "calculate_tip":
+            return handler(request.override(tool=calculate_tip))
+        return handler(request)
+
+agent = create_agent(
+    model="openai:gpt-5-mini",
+    tools=[get_weather],                  # only the static tools
+    middleware=[DynamicToolMiddleware()],
+)
+result = agent.invoke({"messages": [("user", "Calculate a 20% tip on $85")]})
+print(result["messages"][2].content)     # the ToolMessage
+```
+
+```output
+Tip: $17.00, Total: $102.00
+```
+
+- This uses the **class** form of middleware: one class holding two hooks ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.6)
+- **Without `wrap_tool_call`** the run fails at the first model call, before any tool runs. **With an unrelated pass-through `wrap_tool_call`**, it does not fail, and the tool silently can't run:
+
+```python
+class ModelHookOnly(AgentMiddleware):
+    def wrap_model_call(self, request, handler):
+        return handler(request.override(tools=[*request.tools, calculate_tip]))
+
+@wrap_tool_call
+def log_tools(request, handler):          # an unrelated pass-through hook, e.g. for logging
+    return handler(request)
+
+for stack in ([ModelHookOnly()], [ModelHookOnly(), log_tools]):
+    agent = create_agent(model, tools=[get_weather], middleware=stack)
+    try:
+        result = agent.invoke({"messages": [("user", "Calculate a 20% tip on $85")]})
+        print("ToolMessage:", result["messages"][2].content)
+    except ValueError as e:
+        print("ValueError:", str(e).splitlines()[0])
+```
+
+```output
+ValueError: Middleware added tools that the agent doesn't know how to execute.
+ToolMessage: Error: calculate_tip is not a valid tool, try one of [get_weather].
+```
+
+- The full `ValueError` also says `Unknown tools: ['calculate_tip']` and names the registered tools
+- The error names a simpler fix for tools **known up front**: register them in `create_agent(tools=[...])`, or on the middleware's `tools` attribute, and filter them as above
+
+> [!WARNING]
+> **A pass-through `wrap_tool_call` turns that check off.**
+> - The agent checks for unknown tools only when **no** middleware has a `wrap_tool_call` hook
+> - With an unrelated logging hook in the stack, there was no `ValueError`, and the model got the error `ToolMessage` above
+> - If you add tools at run time, make sure some hook really supplies them
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API that asked for `calculate_tip(bill_amount=85)`. Earlier: the model saw both tools on both calls, while the agent's own tool node held only `get_weather` (details at the end).*
+
 
 ## 7.5 `SummarizationMiddleware`
 
@@ -246,6 +351,35 @@ agent = create_agent(
 - **Whiteboard numbers:** a trigger at 4k tokens squeezes a large conversation, for example **100k down to about 10k**
 - **Class demo:** `trigger=("tokens", 300)`, `keep=("messages", 1)`. After a multi-part request, the old messages were replaced by one message that began "Here is a summary of the conversation to date:"
 
+Watch it work, with small numbers (summarise once the thread reaches 6 messages, keep the last 2):
+
+```python
+from langchain.agents.middleware import SummarizationMiddleware
+from langgraph.checkpoint.memory import InMemorySaver
+
+agent = create_agent(
+    model,
+    tools=[],
+    middleware=[SummarizationMiddleware(model="openai:gpt-5.4-mini",
+                                        trigger=("messages", 6), keep=("messages", 2))],
+    checkpointer=InMemorySaver(),
+)
+config = {"configurable": {"thread_id": "paris"}}
+for text in ["Is Paris nice in May?", "Should I book the Louvre?", "Where should I stay?", "What should I pack?"]:
+    result = agent.invoke({"messages": [("user", text)]}, config)
+for m in result["messages"]:
+    print(f"{type(m).__name__:12} {m.additional_kwargs.get('lc_source', ''):13} {m.content[:55]!r}")
+```
+
+```output
+HumanMessage summarization 'Here is a summary of the conversation to date:\n\n## SESS'
+AIMessage                  'Try the 7th arrondissement.'
+HumanMessage               'What should I pack?'
+AIMessage                  'Pack light layers.'
+```
+
+- Six old messages became one `HumanMessage` tagged `lc_source: summarization`, followed by the last turn word for word. The summary text and the replies are the stand-in's
+
 What the summary looks like:
 
 - It is a message in the history, marked in `additional_kwargs["lc_source"]` as `"summarization"`
@@ -271,7 +405,21 @@ More on the options:
 - Older media messages that get summarised survive only as text
 - For image-heavy apps, store media in a file system or object store and pass **URLs or file references** through the history
 
-> **Pitfall in the class notebook.** An early cell used `trigger=("token", 4000)`. That raises `ValueError: Unsupported context size type token`. The word is **`"tokens"`** (plural)
+> **Pitfall in the class notebook.** An early cell used `trigger=("token", 4000)`. The word is **`"tokens"`** (plural):
+
+```python
+from langchain.agents.middleware import SummarizationMiddleware
+
+try:
+    SummarizationMiddleware(model="openai:gpt-5.4-mini", trigger=("token", 4000))
+except ValueError as e:
+    print("ValueError:", e)
+```
+
+```output
+ValueError: Unsupported context size type token for trigger.
+```
+
 
 ### More `SummarizationMiddleware` settings
 
@@ -312,7 +460,18 @@ def keep_recent(state: AgentState, runtime):
     if not kept:            # no human message in the window (a long tool loop): leave history alone
         return None
     return {"messages": [RemoveMessage(id=REMOVE_ALL_MESSAGES), *kept]}
+
+agent = create_agent(model, tools=[], middleware=[keep_recent], checkpointer=InMemorySaver())
+config = {"configurable": {"thread_id": "long-chat"}}
+sizes = [len(agent.invoke({"messages": [("user", f"message {i}")]}, config)["messages"]) for i in range(1, 15)]
+print("messages in the thread after each turn:", sizes)
 ```
+
+```output
+messages in the thread after each turn: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 20, 20, 20, 20]
+```
+
+- The thread grew to 20 messages and stayed there: each turn, the oldest pair was dropped before the model call
 
 | | Trim | Summarise |
 |---|---|---|
@@ -325,7 +484,7 @@ def keep_recent(state: AgentState, runtime):
 - `token_counter=len` counts messages; pass the model (or a tokenizer function) to count real tokens
 - Lasting facts belong in the **store** ([Chapter 6](06-agents-and-memory.md)), not in a long thread
 
-✅ *Verified offline over five turns with a checkpointer: the model received 1, 3, 3, 3, 3 messages: the window stayed bounded instead of growing to 9.*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API.*
 
 > [!WARNING]
 > **Without the `if not kept` guard this hook can erase the thread.** *Checked on 1.5.0:*
@@ -392,149 +551,44 @@ Why it applies only to **tool calls**:
 
 **HITL is not a transfer.** A support bot escalating to a human agent hands off the **whole conversation** and steps out. That is a transfer. Human-in-the-loop keeps the agent in the loop, **paused for a decision**, for example proposing a refund and asking a representative to approve or adjust the amount.
 
-**Set it up**
+**Set it up, pause, approve**
 
 ```python
 from langchain.agents import create_agent
 from langchain.agents.middleware import HumanInTheLoopMiddleware
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
 
 guarded_agent = create_agent(
     model="openai:gpt-5-mini",
     tools=cinebot_tools,
-    middleware=[
-        HumanInTheLoopMiddleware(
-            interrupt_on={
-                "cancel_booking": {"allowed_decisions": ["approve", "edit", "reject", "respond"]},
-                "check_showtimes": False,            # never interrupt this one
-            }
-        ),
-    ],
+    middleware=[HumanInTheLoopMiddleware(interrupt_on={"cancel_booking": True, "check_showtimes": False})],
     checkpointer=InMemorySaver(),    # REQUIRED: the run must pause and resume later
 )
-config = {"configurable": {"thread_id": "hitl-demo-live"}}
+config = {"configurable": {"thread_id": "hitl-demo"}}
+
+result = guarded_agent.invoke({"messages": [("user", "Please cancel booking BK1042")]}, config=config)
+print(result["__interrupt__"][0].value["action_requests"])     # what the model wants to run
+print(guarded_agent.get_state(config).next)                   # where the run is paused
+
+resumed = guarded_agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), config=config)
+print(resumed["messages"][-1].content)
+```
+
+```output
+[{'name': 'cancel_booking', 'args': {'booking_id': 'BK1042'}, 'description': "Tool execution requires approval\n\nTool: cancel_booking\nArgs: {'booking_id': 'BK1042'}"}]
+('HumanInTheLoopMiddleware.after_model',)
+Booking BK1042 is cancelled.
 ```
 
 - **A checkpointer is required.** Without one you can still start the run, but `Command(resume=...)` raises `RuntimeError: Cannot use Command(resume=...) without checkpointer`
-- `interrupt_on` maps a **tool name** to its allowed decisions. `False` means "never interrupt"
-
-> [!WARNING]
-> **The key is the tool's `.name`, not the Python function's name.**
-> - `@tool` takes the name from the function, unless you give one: `@tool("notify_team") def notify(...)` is called `notify_team`
-> - *Checked on 1.5.0:* with `interrupt_on={"notify": True}` there was **no** interrupt and the tool simply ran. With `{"notify_team": True}` it paused
-> - A wrong key fails silently, so test that each guarded tool really pauses. `[t.name for t in tools]` shows the right keys
-
-**Trigger the pause and look at it**
-
-```python
-result = guarded_agent.invoke({"messages": [("user", "Please cancel booking BK1042")]}, config=config)
-
-request = result["__interrupt__"][0].value
-print(request["action_requests"])      # tool name and arguments the model wants to run
-print(request["review_configs"])       # which decisions are allowed
-
-state = guarded_agent.get_state(config)
-print(state.next)                      # ('HumanInTheLoopMiddleware.after_model',)
-print(state.tasks[0])                  # the paused task
-```
-
-- The result holds an `__interrupt__` entry listing the proposed action and the allowed decisions
-- `state.next` shows where the run is paused: here, the `after_model` hook of the middleware
-
-**Resume with a decision**
-
-```python
-from langgraph.types import Command
-
-resumed = guarded_agent.invoke(
-    Command(resume={"decisions": [{"type": "approve"}]}),
-    config=config,
-)
-```
-
-- `decisions` has **one entry per interrupted tool call** (usually one)
-- Each decision is a dict with a `"type"` and, for some types, extra data
-
-| Decision | Shape | What happens |
-|---|---|---|
-| approve | `{"type": "approve"}` | Runs as proposed |
-| edit | `{"type": "edit", "edited_action": {"name": "cancel_booking", "args": {"booking_id": "BK9999"}}}` | Runs with your changed arguments. The model is told a reviewer replaced its call |
-| reject | `{"type": "reject", "message": "Reason"}` | Blocked. The reason goes back to the model as an **error** tool message |
-| respond | `{"type": "respond", "message": "Which booking?"}` | Nothing runs. Your text becomes the tool result |
-
-**Corrections to the class code (checked on `langchain` 1.4.7)**
-
-- **Edit shape:** the class used `{"type": "edit", "args": {...}}`. That raises `KeyError: 'edited_action'`. The arguments go inside `edited_action`, together with the tool `name`. (In class the demo choice was reject, so the edit path never ran)
-- **Disallowed decision:** sending a type that is not in `allowed_decisions` raises `ValueError`
-- **A typo in notebook cell 39:** `print(guarded_agent.invoke(...), config=config)` passes `config` to `print`, not `invoke`. It raises `TypeError`
-
-**An interactive demo** (class idea, with the edit fixed):
-
-```python
-def run_interactive_hitl_demo(agent, config):
-    state = agent.get_state(config)
-    if not state.next:
-        print("Nothing is currently paused for approval.")
-        return
-
-    print("1) approve  2) edit  3) reject  4) respond")
-    choice = input("Type 1, 2, 3, or 4: ").strip()
-
-    if choice == "1":
-        decision = {"type": "approve"}
-    elif choice == "2":
-        new_id = input("New booking_id to use instead: ").strip()
-        decision = {"type": "edit",
-                    "edited_action": {"name": "cancel_booking", "args": {"booking_id": new_id}}}
-    elif choice == "3":
-        decision = {"type": "reject", "message": input("Reason for rejecting: ").strip()}
-    elif choice == "4":
-        decision = {"type": "respond", "message": input("Your response to the agent: ").strip()}
-    else:
-        print("Not a valid choice.")
-        return
-
-    resumed = agent.invoke(Command(resume={"decisions": [decision]}), config=config)
-    print("Agent's final response:", resumed["messages"][-1].content)
-```
-
-- In class, rejecting with "Don't want to cancel" made the agent report that the cancel was not accepted and offer next options (check status, show policy, retry, contact support)
-- **In depth:** `version="v2"` (the current way to read interrupts), `description_prefix`, `respond` for question-only tools and conditional interrupts with `when=` are in [Chapter 11](11-runtime-and-human-in-the-loop.md)
+- `interrupt_on` maps a **tool name** to `True` (interrupt), `False` (never) or a dict of allowed decisions. `invoke` returned at the pause with `__interrupt__`; the resume ran the tool, and the stand-in wrote the reply
+- **Four decisions:** approve, edit (change the arguments), reject (with a reason), respond (your text becomes the tool result). Their exact shapes, the `edited_action` trap, the tool-name key and conditional interrupts are in [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11 to 11.12
 - **No UI comes with it.** You resolve the interrupt in code with `Command(resume=...)`, or wire it to your own interface (a pop-up, an approve and reject button)
 - **Two levels of sign-off** (for example manager then director) are not available out of the box. That needs custom middleware
+- **The run does not wait in memory.** `invoke` returns at the pause, and any process with the same database checkpointer and `thread_id` can resume it hours later: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.13
 
-**The run does not wait in memory** (class 12)
-
-- The mentor said the agent "will wait" for the decision. In code, nothing waits: `invoke` **returns** as soon as the pause is hit, with `__interrupt__` in the result. The paused run is just a saved checkpoint
-- So the decision can come **hours later, from another process**: a web request from the approval screen, handled by any worker. That worker builds the agent with the same checkpointer database and passes the same `thread_id`
-
-```python
-import sqlite3
-from langgraph.checkpoint.sqlite import SqliteSaver   # one machine; across machines use PostgresSaver
-from langgraph.types import Command
-
-def build_agent():
-    """Every worker builds the agent the same way, on the same checkpointer database."""
-    saver = SqliteSaver(sqlite3.connect("approvals.db", check_same_thread=False))
-    return create_agent(model="openai:gpt-5-mini", tools=[cancel_booking], checkpointer=saver,
-                        middleware=[HumanInTheLoopMiddleware(interrupt_on={"cancel_booking": True})])
-
-config = {"configurable": {"thread_id": "support-ticket-4711"}}
-
-# worker 1: the chat request. It returns at once; nothing is left running
-result = build_agent().invoke({"messages": [("user", "Cancel booking B100")]}, config)
-pending = result["__interrupt__"][0].value["action_requests"]   # show these on the approval screen
-
-# worker 2, hours later: the approver clicks "Approve"
-agent = build_agent()                      # a new agent object, in another process
-print(agent.get_state(config).next)        # ('HumanInTheLoopMiddleware.after_model',): still paused
-agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), config)
-```
-
-✅ *Verified on 1.5.0 with two separate Python processes sharing one SQLite file (scripted model): process 1's `invoke` returned after 0.02 s with the pending `cancel_booking {'booking_id': 'B100'}`, and the tool had not run. Process 2, with a new agent object and a different process id, found the pause, resumed it, and the tool ran once. `state.next` was then `()`.*
-
-- **`InMemorySaver` cannot do this.** Its pauses vanish when the process ends, and other workers never see them. Use a database saver once approvals cross requests ([Chapter 6](06-agents-and-memory.md), 6.5)
-- Build the agent the same way in every worker (same tools, middleware and `interrupt_on`), so the resumed run continues in the same graph
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API that asked for `cancel_booking`.*
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -553,7 +607,7 @@ agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), config)
 - **Does a support bot handing a chat to a human count as HITL?** No, that is a transfer (7.6)
 - **Can it remember my decision ("always allow this tool")?** Not built in. That is custom middleware too, for example one that skips the interrupt for a tool the user already approved in this thread (class 12)
 - **Is RLHF human in the loop?** No. RLHF is human feedback used to **train** a model. HITL is a person approving an action **while the agent runs** (class 12)
-- **Does the agent wait for the approval?** Not in memory. `invoke` returns at the pause, and you resume later, even from another process (7.6)
+- **Does the agent wait for the approval?** Not in memory. `invoke` returns at the pause, and you resume later, even from another process ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.13)
 
 ## 7.8 Interview corner
 
@@ -628,15 +682,7 @@ agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), config)
 
 </details>
 
-<details class="qa"><summary>10. The approval for a refund arrives three hours later, through a web request. How does the agent continue?</summary>
-
-- Nothing was waiting: the first `invoke` returned at the interrupt, and the pause is a checkpoint
-- The approval handler builds the agent (same tools and middleware) on the same database checkpointer, then calls `invoke(Command(resume={"decisions": [...]}), config)` with the same `thread_id`
-- *Stronger answer:* use a shared database saver, not `InMemorySaver`; check the approver is allowed to decide for that thread; expire stale approvals; log the decision with the arguments that ran
-
-</details>
-
-<details class="qa"><summary>11. LangChain has callbacks and middleware. Where do you enforce a policy, and why?</summary>
+<details class="qa"><summary>10. LangChain has callbacks and middleware. Where do you enforce a policy, and why?</summary>
 
 - In middleware. It can change the request, filter tools, skip the model or end the run with its own reply
 - Callbacks only observe. An exception inside one is logged and ignored unless the handler sets `raise_error = True`, and even then it can only stop the run, not answer
@@ -668,7 +714,7 @@ Not in the course material. Established practice, but check current docs.
 ```python
 from langchain.agents.middleware import SummarizationMiddleware, HumanInTheLoopMiddleware
 agent = create_agent(model, tools, checkpointer=InMemorySaver(), middleware=[
-    SummarizationMiddleware(model="openai:gpt-4o-mini", trigger=("tokens", 4000), keep=("messages", 20)),
+    SummarizationMiddleware(model="openai:gpt-5.4-mini", trigger=("tokens", 4000), keep=("messages", 20)),
     HumanInTheLoopMiddleware(interrupt_on={"send_email": True}),
 ])
 result = agent.invoke(inp, cfg)                    # returns at the pause: result["__interrupt__"]
@@ -691,17 +737,18 @@ agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), cfg)   # late
 1. Recreate the VIP middleware. **Deliberately trigger the "state field not tracked" bug**, then fix it with a custom state schema
 2. Write middleware from scratch that filters tools by `request.state`
 3. Recreate `SummarizationMiddleware` with your own `trigger` and `keep`, and watch a long conversation compress
-4. Build the `cancel_booking` HITL demo, run `run_interactive_hitl_demo()` yourself and try **all four** decisions
+4. Build the `cancel_booking` HITL demo and try **all four** decisions with the interactive loop in [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.13
 5. Open the whiteboard `Agent-Middleware-Architecture.excalidraw` in excalidraw.com and trace the full loop diagram by hand
 6. Assignment 2 (NovaBank), the parts this chapter prepares you for. The assignment has no answer key:
    - A2 Q7: a realistic NovaBank `transfer_funds` situation for each of the four HITL decisions
    - B2.1: guard `transfer_funds` with all four decisions, resume with an `edit` that changes the amount, and confirm the edited amount was used (remember the `edited_action` shape)
 7. Run the docs' `trim_messages` hook on a chat where the model makes two parallel tool calls, and find the orphan `ToolMessage`. Then switch to `keep_recent` with the guard
-8. Pause a HITL run with `SqliteSaver` in one Python script, then approve it from a second script. Print `get_state(config).next` in both
-9. Write a callback that raises in `on_chat_model_start` and see the run continue. Then block the same call with a `before_model` hook
+8. Write a callback that raises in `on_chat_model_start` and see the run continue. Then block the same call with a `before_model` hook
 
 ## How this chapter was checked
 
+- **Reorganised 2026-12-21:** a "How to write a hook" primer added to 7.3, so chapters 7 to 9 no longer use hooks before they are explained (instead of reordering chapters 7 to 10); "Registering a tool at run time" moved from 7.2 to the end of 7.4, after the hooks; the whiteboard text list of hooks and the docs image that repeated the diagram removed. 7.6 cut to a teaser: the tool-name warning, the decision table, the class-code corrections, the class's reject outcome, the two-process resume demo, interview question 10 and a practice item moved to [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11 and 11.13, which teach human-in-the-loop in depth; the `input()` demo was dropped because 11.13 has the same loop in the `version="v2"` style
+- **Output blocks (2026-12-21):** run on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5), identical output, against a local stand-in for the OpenAI API that plays the model: scripted tool calls and wording, and for the filters a rule (call the restricted tool only if it was offered). The `"token"` error text is now quoted in full (`... for trigger.`)
 - **2026-12-21:** the context-based VIP gating code in 7.4 moved here from Chapter 5 (old 5.10), unchanged; its output will come with this chapter's own pass
 - Run offline with a stand-in model on `langchain` 1.4.7:
   - tool filtering with state schema and with context, and the deprecated `request.tools` assignment
@@ -709,7 +756,7 @@ agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), cfg)   # late
   - HITL: interrupt, `get_state`, approve, edit (both shapes), reject, respond, a disallowed decision, resume without a checkpointer
 - **Not run against a live model:** the quality of a real summary and real tool-call choices. Class output was read from the notebook (cells 0 to 56)
 - **Details by section** (moved here from the ✅ markers):
-  - *7.6 `interrupt_on` key (2026-11-15):* `langchain` 1.5.0, scripted model calling `notify_team` (defined as `@tool("notify_team") def notify`). `interrupt_on={"notify": True}`: 0 interrupts, the `ToolMessage` was `notified`. `{"notify_team": True}`: 1 interrupt, the tool had not run
+  - *7.6 `interrupt_on` key (2026-11-15; the warning is now in Chapter 11, 11.11):* `langchain` 1.5.0, scripted model calling `notify_team` (defined as `@tool("notify_team") def notify`). `interrupt_on={"notify": True}`: 0 interrupts, the `ToolMessage` was `notified`. `{"notify_team": True}`: 1 interrupt, the tool had not run
   - *7.5 trimming, from the Short-term memory docs page (2026-11-15):* run on `langchain` 1.5.0, `langgraph` 1.2.22 with a scripted model and `InMemorySaver`
     - The docs' `trim_messages` hook over four plain turns: the model saw `['human']`, `['human', 'ai', 'human']`, then `['human', 'ai', 'human', 'ai', 'human']` twice
     - The same hook after one AI message with two parallel tool calls: the next model call got `['human', 'tool', 'ai', 'human']`
@@ -722,7 +769,7 @@ agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), cfg)   # late
   - *More `SummarizationMiddleware` settings:* Checked: the default prompt is a long template. It starts "Context Extraction Assistant" and asks for four sections: `SESSION INTENT`, `SUMMARY`, `ARTIFACTS` and `NEXT STEPS`
   - *More `SummarizationMiddleware` settings:* Checked: with `summary_prompt="Summarise briefly:\n{messages}"`, the summariser received that text with the messages inserted as `<message type="human">...` blocks
   - *Class 12 recording (8 Aug), added 2026-11-15, `langchain` 1.5.0, `langgraph` 1.2.22, `langgraph-checkpoint-sqlite` 3.1.3, scripted fake chat models (no keys, no network):*
-    - 7.6 resume from another process: `hitl_p1.py` built the agent on a `SqliteSaver` file and invoked it; it returned after 0.02 s with one pending `cancel_booking {'booking_id': 'B100'}`, `state.next` `('HumanInTheLoopMiddleware.after_model',)`, and no tool run. `hitl_p2.py`, a separate process, built a new agent on the same file, found 1 interrupt, resumed with approve, and the tool wrote `B100` once; `state.next` was then `()`. The 7.6 block is that code with the scripted model swapped for the model string
+    - 7.6 resume from another process (the demo is now in Chapter 11, 11.13): `hitl_p1.py` built the agent on a `SqliteSaver` file and invoked it; it returned after 0.02 s with one pending `cancel_booking {'booking_id': 'B100'}`, `state.next` `('HumanInTheLoopMiddleware.after_model',)`, and no tool run. `hitl_p2.py`, a separate process, built a new agent on the same file, found 1 interrupt, resumed with approve, and the tool wrote `B100` once; `state.next` was then `()`. The 7.6 block is that code with the scripted model swapped for the model string
     - 7.3 callbacks: a `BaseCallbackHandler` raising `ValueError` in `on_chat_model_start` was logged as a warning and the run finished with the model's reply; with `raise_error = True` the run raised `ValueError: blocked by callback`; a `before_model(can_jump_to=["end"])` hook ended the run with its own message and the scripted model was never called
     - 7.3 names table: from the ADK and Claude Code docs (web search), not run
 - The 2026 review added the diagrams, 🏭 In production boxes, graded interview layout, extra senior and design questions and the cheat sheet. These are Added by Claude: standard engineering practice. Cheat-sheet APIs were checked against the installed `langchain` 1.4.7 signatures
@@ -735,11 +782,11 @@ agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), cfg)   # late
 - Live-Class-2026, `MIddleware.ipynb` (cells 0 to 56), `Middleware-Architecture-Sketch.ipynb`, the whiteboards `Agent-Middleware-Architecture.pdf` and `Langchain-2-Updated.pdf`, and the folder README, all in `Weekend 06 - 1 Aug/11-12 - 1-8 Aug - Agents, Memory & Middleware/`
 - `Assignment_2_Agents_and_Prebuilt_Middleware.ipynb` (questions only; the answers belong to later classes)
 - Section 7.9 and the corrections in 7.4 to 7.6 are from testing, not from the class sources
-- LangChain docs: [Middleware overview](https://docs.langchain.com/oss/python/langchain/middleware/overview), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`), for the hook diagram in 7.3 (`images/middleware_final.png`, copied from the page) and "not a separate runtime". The `interrupt_on` warning in 7.6 is from testing
+- LangChain docs: [Middleware overview](https://docs.langchain.com/oss/python/langchain/middleware/overview), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`), for "not a separate runtime" in 7.3 (its hook image, `images/middleware_final.png`, was removed on 2026-12-21 because the 7.3 diagram shows the same). The `interrupt_on` warning, now in Chapter 11, is from testing
 - LangChain docs: [Short-term memory](https://docs.langchain.com/oss/python/langchain/short-term-memory), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`), for the 7.5 intro, the summary image (`images/summary.png`, copied from the page) and the hand-written trim pattern. The two trimming warnings are from testing
 - LangChain docs: [Tools](https://docs.langchain.com/oss/python/langchain/tools), section "Dynamic tool selection" (read 2026-11-15 from its source, `langchain-ai/docs` commit `04d4d4a`), for "Registering a tool at run time" in 7.2. The pass-through pitfall is from testing
 - Class 12 recording transcript (8 Aug 2026), uploaded by you; teaching part only (00:10–03:18; the doubt session after it was left out): other names for hooks, "middleware is what engineers always did", "the agent will wait", "remember my decision", RLHF vs HITL
 - Google ADK docs: [Types of callbacks](https://adk.dev/callbacks/types-of-callbacks/); Claude Code docs: [Hooks reference](https://code.claude.com/docs/en/hooks) (web-checked 2026-11-15, for the names table in 7.3)
-- Added by Claude: the callbacks warning in 7.3, the resume code and bullets in 7.6, and interview questions 10–11
+- Added by Claude: the callbacks warning in 7.3, the hook primer in 7.3, and interview question 10 (the resume code and the old question 10 moved to Chapter 11)
 
 Previous: [Chapter 6, Agents and memory](06-agents-and-memory.md) · Next: [Chapter 8, Prebuilt middleware: limits, fallback and PII](08-prebuilt-middleware-limits-fallback-and-pii.md)

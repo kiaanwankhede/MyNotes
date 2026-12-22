@@ -487,11 +487,17 @@ result = guarded_agent.invoke(
 print(result.interrupts)
 ```
 
-- **`True`** allows **all four** decisions (checked: `approve`, `edit`, `reject`, `respond`). **`False`** means the tool never pauses. You can also pass a dict to limit the decisions ([Chapter 7](07-middleware.md), 7.6)
+- **`True`** allows **all four** decisions (checked: `approve`, `edit`, `reject`, `respond`). **`False`** means the tool never pauses. You can also pass a dict to limit the decisions (the shapes table under "The four decisions" below)
 - **`description_prefix`** sets the heading of the approval text. Checked: the request's description started with `CineBot action pending your approval`
 - **`version="v2"`** makes `invoke` return a **`GraphOutput`** with `.value` (the usual result dict) and `.interrupts`
   - Without it you get a plain **dict**. Then `result.interrupts` fails with `AttributeError: 'dict' object has no attribute 'interrupts'` (this happened in the class notebook). The interrupt is in the dict under the key `__interrupt__`
 - `result.interrupts` holds an **action request**: the tool's name, its arguments, a description, and the allowed decisions
+
+> [!WARNING]
+> **The key is the tool's `.name`, not the Python function's name.**
+> - `@tool` takes the name from the function, unless you give one: `@tool("notify_team") def notify(...)` is called `notify_team`
+> - *Checked on 1.5.0:* with `interrupt_on={"notify": True}` there was **no** interrupt and the tool simply ran. With `{"notify_team": True}` it paused
+> - A wrong key fails silently, so test that each guarded tool really pauses. `[t.name for t in tools]` shows the right keys
 
 **Answer the interrupt with `Command`**
 
@@ -536,7 +542,15 @@ def send_user_message(agent, text: str, config: dict):
 
 - Rejecting with the user's new text lets the model answer it in the same turn. Other choices are fine too: block the input until the reviewer decides, or approve first. What matters is never to leave the pause unanswered
 
-**The four decisions** (whiteboard wording; shapes are in [Chapter 7](07-middleware.md), 7.6):
+**The four decisions** (whiteboard wording; the shapes table moved here from [Chapter 7](07-middleware.md), 7.6):
+
+| Decision | Shape | What happens |
+|---|---|---|
+| approve | `{"type": "approve"}` | Runs as proposed |
+| edit | `{"type": "edit", "edited_action": {"name": "cancel_booking", "args": {"booking_id": "BK9999"}}}` | Runs with your changed arguments. The model is told a reviewer replaced its call |
+| reject | `{"type": "reject", "message": "Reason"}` | Blocked. The reason goes back to the model as an **error** tool message |
+| respond | `{"type": "respond", "message": "Which booking?"}` | Nothing runs. Your text becomes the tool result |
+
 
 - **`approve`:** execute with the original arguments
 - **`edit`:** modify the arguments before executing. Shape: `{"type": "edit", "edited_action": {"name": "cancel_booking", "args": {...}}}`
@@ -551,6 +565,12 @@ def send_user_message(agent, text: str, config: dict):
 > - *Checked:* editing a `write_file` call to `{"name": "read_data", ...}` ran **`read_data`** instead
 > - Per-call mode refuses this (its schema pins the name; a swap raised `ValidationError`). In a review UI, lock the tool name and let the reviewer change only the arguments
 - **`respond`:** the human's message is returned **as the tool result** and the tool never runs
+
+**Corrections to the class code (checked on `langchain` 1.4.7)**
+
+- **Edit shape:** the class used `{"type": "edit", "args": {...}}`. That raises `KeyError: 'edited_action'`. The arguments go inside `edited_action`, together with the tool `name`. (In class the demo choice was reject, so the edit path never ran)
+- **Disallowed decision:** sending a type that is not in `allowed_decisions` raises `ValueError`
+- **A typo in notebook cell 39:** `print(guarded_agent.invoke(...), config=config)` passes `config` to `print`, not `invoke`. It raises `TypeError`
 
 **`respond` is different in kind.** It is for tools that really just **ask the user something**:
 
@@ -801,7 +821,41 @@ r = agent.invoke(Command(resume={"decisions": [{"type": decision}]}),
 ✅ *Verified offline: a `refund` call paused with `{'order_id': 'A-1'}`, `get_state(...).next` was non-empty, and a later `Command(resume=approve)` on the same `thread_id` ran the tool (`refunded A-1`) and finished.*
 - A real UI replaces `input()` with buttons (as chat products do). The loop underneath is the same in every framework
 - Approve, reject, edit and respond appear under other names in other frameworks. The practice differs a little, the concept does not
-- This class used the **correct `edited_action` shape**. The class 11 demo used `args` directly, which raises an error (checked in [Chapter 7](07-middleware.md), 7.6)
+- This class used the **correct `edited_action` shape**. The class 11 demo used `args` directly, which raises an error ("Corrections to the class code", 11.11)
+- In class, rejecting with "Don't want to cancel" made the agent report that the cancel was not accepted and offer next options (check status, show policy, retry, contact support)
+
+**The run does not wait in memory** (class 12; moved here from [Chapter 7](07-middleware.md), 7.6)
+
+- The mentor said the agent "will wait" for the decision. In code, nothing waits: `invoke` **returns** as soon as the pause is hit, with `__interrupt__` in the result. The paused run is just a saved checkpoint
+- So the decision can come **hours later, from another process**: a web request from the approval screen, handled by any worker. That worker builds the agent with the same checkpointer database and passes the same `thread_id`
+
+```python
+import sqlite3
+from langgraph.checkpoint.sqlite import SqliteSaver   # one machine; across machines use PostgresSaver
+from langgraph.types import Command
+
+def build_agent():
+    """Every worker builds the agent the same way, on the same checkpointer database."""
+    saver = SqliteSaver(sqlite3.connect("approvals.db", check_same_thread=False))
+    return create_agent(model="openai:gpt-5-mini", tools=[cancel_booking], checkpointer=saver,
+                        middleware=[HumanInTheLoopMiddleware(interrupt_on={"cancel_booking": True})])
+
+config = {"configurable": {"thread_id": "support-ticket-4711"}}
+
+# worker 1: the chat request. It returns at once; nothing is left running
+result = build_agent().invoke({"messages": [("user", "Cancel booking B100")]}, config)
+pending = result["__interrupt__"][0].value["action_requests"]   # show these on the approval screen
+
+# worker 2, hours later: the approver clicks "Approve"
+agent = build_agent()                      # a new agent object, in another process
+print(agent.get_state(config).next)        # ('HumanInTheLoopMiddleware.after_model',): still paused
+agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), config)
+```
+
+✅ *Verified on 1.5.0 with two separate Python processes sharing one SQLite file (scripted model): process 1's `invoke` returned after 0.02 s with the pending `cancel_booking {'booking_id': 'B100'}`, and the tool had not run. Process 2, with a new agent object and a different process id, found the pause, resumed it, and the tool ran once. `state.next` was then `()`.*
+
+- **`InMemorySaver` cannot do this.** Its pauses vanish when the process ends, and other workers never see them. Use a database saver once approvals cross requests ([Chapter 6](06-agents-and-memory.md), 6.5)
+- Build the agent the same way in every worker (same tools, middleware and `interrupt_on`), so the resumed run continues in the same graph
 
 ### HITL while streaming
 
@@ -993,6 +1047,14 @@ stream = agent.stream_events(Command(resume={"decisions": [{"type": "approve"}]}
 
 </details>
 
+<details class="qa"><summary>14. The approval for a refund arrives three hours later, through a web request. How does the agent continue?</summary>
+
+- Nothing was waiting: the first `invoke` returned at the interrupt, and the pause is a checkpoint
+- The approval handler builds the agent (same tools and middleware) on the same database checkpointer, then calls `invoke(Command(resume={"decisions": [...]}), config)` with the same `thread_id`
+- *Stronger answer:* use a shared database saver, not `InMemorySaver`; check the approver is allowed to decide for that thread; expire stale approvals; log the decision with the arguments that ran
+
+</details>
+
 > [!TIP]
 > **🧩 Design question to practise:** *"An agent books meetings for executives but a human assistant must approve anything over 1 hour."* Cover the conditional interrupt, what the reviewer sees, edit vs reject, and persistence.
 
@@ -1067,9 +1129,11 @@ agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), cfg, context=
 11. Run the class refund agent with a $20 booking and the message "refund my $99". Then move the price lookup into the tool and the `when` function and run it again
 12. Pause a run for approval, then send a normal message instead of a `Command`. Print the thread and find the unanswered tool call. Then use `send_user_message`
 13. Give an agent a different store than the one your tool imports, and compare `runtime.store` with the module-level object
+14. Pause a HITL run with `SqliteSaver` in one Python script, then approve it from a second script. Print `get_state(config).next` in both
 
 ## How this chapter was checked
 
+- **2026-12-21:** from [Chapter 7](07-middleware.md), 7.6, unchanged: the `interrupt_on` tool-name warning and the decision shapes table and class-code corrections (11.11); the class's reject outcome and the two-process `SqliteSaver` resume demo (11.13); interview question 14 and practice item 14. They will be merged with this chapter's own HITL sections, and given output boxes, in its own pass
 - Run offline with a stand-in model on `langchain` 1.4.7 and `langgraph` 1.2.19:
   - `context_schema` with `dynamic_prompt` (the system message, and the name absent from the saved messages)
   - a tool with `ToolRuntime[...]` reading context and the store, the string vs tuple namespace, and `runtime` hidden from the tool's arguments
