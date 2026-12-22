@@ -224,7 +224,7 @@ calls: POST /oauth/token | POST /document/jobs | POST /document/jobs | GET /docu
 - SAP then POSTs `{"id": ..., "status": "DONE" | "FAILED"}` to your endpoint.
 - It sends one notification per document and **never retries**, so keep a slow poll as a safety net (14.10).
 
-**X.509 instead of a client secret** (every instance allows it by default). httpx 0.28 and later dropped the `cert=` argument, so pass an SSL context:
+**X.509 instead of a client secret** (every instance allows it by default). Since httpx 0.28, `httpx.post()` has no `cert=` argument and `httpx.Client(cert=...)` is deprecated, so pass an SSL context:
 
 ```python
 import ssl, httpx
@@ -236,9 +236,16 @@ def x509_token(key: dict, cert_file: str, key_file: str) -> str:
                    data={"grant_type": "client_credentials", "client_id": key["uaa"]["clientid"]})
     r.raise_for_status()
     return r.json()["access_token"]
+
+token = x509_token(key, "client.pem", "client.key")           # key: the binding as a dict; files: its certificate and private key
+print("token received:", len(token), "characters")            # never print the token itself
 ```
 
-*Not run: it needs a real certificate. Checked that it parses, and that httpx 0.29 has no `cert` argument but accepts an SSL context.*
+```output
+token received: 43 characters
+```
+
+✅ *Verified: run with httpx 0.29 against a local HTTPS server that accepts only callers with a test certificate made for this run. The request carried the client ID and no secret (details at the end).*
 
 > [!WARNING]
 > **⚠️ SAP's REST pages disagree with their own examples**
@@ -802,7 +809,8 @@ sent: file part, data:application/pdf;base64,... (1072 chars for a 781-byte PDF)
   - `dox_validate.py` on made-up results
   - outputs as shown
   - The stand-ins return fixed answers, so the scripts prove request shapes and control flow, not extraction quality.
-- **Checked, not run:** the X.509 snippet (it needs a certificate).
+- **Run on 22 Dec 2026:** the X.509 snippet in 14.3, with httpx 0.29, against a local HTTPS server. A throwaway certificate authority signed both the server's and the client's certificate, and the server refused a caller without one. The call and the print were added. It was not tried against SAP.
+- **Corrected on 22 Dec 2026:** httpx 0.28 took `cert=` out of `httpx.post()` but only deprecated it in `httpx.Client()` (changelog, source code, and a test). The chapter first said it was dropped.
 - **Differences in SAP's material, handled above:**
   - upload option types versus examples
   - swapped header descriptions
@@ -833,6 +841,7 @@ sent: file part, data:application/pdf;base64,... (1072 chars for a 781-byte PDF)
 **Python client**
 - GitHub, *business-document-processing* (archived): https://github.com/SAP-archive/business-document-processing
 - PyPI, *sap-business-document-processing*: https://pypi.org/project/sap-business-document-processing/
+- httpx, *Changelog* (0.28: the `cert` argument): https://github.com/encode/httpx/blob/master/CHANGELOG.md
 
 **In this library**
 - [SAP Document AI](../sap-document-ai/what-is-sap-document-ai.md): product, plans, metering and UI
