@@ -187,7 +187,7 @@
 - Look at **tracing** first, and find the last completed step
 - If it is truly stuck, the common causes are a **tool blocked on a slow or unresponsive external call with no timeout**, or an agent with **no stopping condition** because no iteration cap was set
 - The hardened fix: an explicit **tool-call ceiling** through middleware ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md)) and **real timeouts** on external calls, set before an incident, not during one
-- Related: model and tool retry with backoff ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.5 and 9.9)
+- Related: model and tool retry with backoff ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.5 and 9.8)
 
 </details>
 
@@ -331,13 +331,14 @@ These were **not taught in the class sources read**. The answers below come from
 - Selector: a model reads the query and picks a subset (`max_tools`, `always_include`) before the main call. Works with any provider, costs an extra model call
 - Provider tool search: marks chosen tools as deferred and lets the **provider's own server-side tool search** fetch schemas when needed. Fewer tokens, no extra call from you
 - Constraint: only providers with server-side tool search, currently **Anthropic and OpenAI**. If a tool is deferred and the provider cannot be identified or lacks it, the model call raises `ValueError`
+- Since `langchain` 1.6 there is a third choice, `ToolSearchMiddleware` (beta): the main model searches for its tools by keyword, with any provider ([Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.3)
 
 </details>
 
 <details class="qa"><summary>Q15. A production NovaBank stack from built-ins (no single right answer).</summary>
 
 - `PIIMiddleware` on input, output and tool results (account numbers)
-- `ModelRetryMiddleware` then `ModelFallbackMiddleware` for model failures
+- `ModelFallbackMiddleware` as the **outer** and `ModelRetryMiddleware(on_failure="error")` as the **inner**, for model failures: the main model gets its retries, then the backup answers ([Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8)
 - `ToolErrorMiddleware` as the **outer** and `ToolRetryMiddleware(on_failure="error")` as the **inner**, for flaky balance lookups. *Checked:* this gave 3 attempts and a safe message with no raw exception text. Reversed, it gave 1 attempt ([Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.6)
 - `ToolCallLimitMiddleware` tight on `transfer_funds`; `ModelCallLimitMiddleware` looser overall
 - `HumanInTheLoopMiddleware` on `transfer_funds` with all four decisions
@@ -522,6 +523,7 @@ Items marked ✅ were run with `langchain` 1.4.7 and `langgraph` 1.2.19.
 
 ## How this chapter was checked
 
+- **2026-12-22:** Q15 had the model retry outside the fallback, which switches models on the first error; corrected after running both orders ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8). `ToolSearchMiddleware` added to Q14
 - Run for the assignment answers (`langchain` 1.4.7, scripted model): a custom-regex `PIIMiddleware` with four strategies; `ToolErrorMiddleware` and `ToolRetryMiddleware` in both orders, alone, and with `retry_on`. Library signatures and docstrings were read for stream modes, `name=`, the PII flags, `LLMToolEmulator` and `ProviderToolSearchMiddleware`
 - Run: the `handle_errors` settings and `Union` with a scripted model; a tool with `ToolRuntime`; the VIP tool filter with and without a declared state key; `method=` and the `ProviderStrategy` refusal on a raw model; and the installed `langchain-core` version
 - Checked through web search results: the facts of CVE-2025-68664 (date, affected and fixed versions, the `lc` key, the changed defaults, the nickname)

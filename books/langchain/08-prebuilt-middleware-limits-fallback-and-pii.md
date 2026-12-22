@@ -763,8 +763,8 @@ agent = create_agent(
         PIIMiddleware("email", strategy="redact", apply_to_input=True),   # 1 clean input first
         ModelCallLimitMiddleware(thread_limit=50, run_limit=10, exit_behavior="end"),  # 2 cost cap
         ToolCallLimitMiddleware(run_limit=20),
-        ModelRetryMiddleware(max_retries=2),                               # 3 transient errors
-        ModelFallbackMiddleware("anthropic:claude-haiku-4-5"),             # 4 provider outage
+        ModelFallbackMiddleware("anthropic:claude-haiku-4-5"),             # 3 provider outage: after the retries below
+        ModelRetryMiddleware(max_retries=2, on_failure="error"),           # 4 transient errors, tried first
         ToolRetryMiddleware(max_retries=2),
         SummarizationMiddleware(model="openai:gpt-5.4-mini",
                                 trigger=("tokens", 8000), keep=("messages", 20)),  # 5 long chats
@@ -950,6 +950,7 @@ BookingVault()                           # 8.4: random tokens to the model, real
 
 - **2026-12-22, one home per topic:** the run/thread analogy now lives only in 8.1 and the tool-limit exit behaviours only once in 8.2; "LangChain or LangGraph" points to Chapter 2 (2.1), with the interview question that repeated Chapter 2's removed (questions renumbered 1-9); middleware order points to Chapter 10 (10.8); the error-class bullet points to Chapter 3 (3.8); the other-framework names (Chapter 7, 7.3) and two 8.9 bullets that repeated 8.3 and 8.4 removed. The payment advice no longer sends you to headless tools, which are not in the Python package (Chapter 6, 6.7). `gpt-4o-mini` replaced by `gpt-5.4-mini`
 - **Output blocks (2026-12-22):** run on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5, `langchain-openai` 1.8.11), identical output apart from the vault's random tokens and the brute-force time, against local stand-ins for the OpenAI chat API, the Anthropic Messages API and OpenAI's Decisions API. The stand-ins script the model's tool calls, wording, refusals and HTTP errors (404, 429, 503 with OpenAI's error body)
+- **Starter stack corrected (2026-12-22):** it listed the retry before the fallback, so the backup took over on the first error and nothing was retried. With the fallback first and `on_failure="error"` on the retry, a main model that was down got 3 tries, then the backup answered (why: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8)
 - **Found while running them:**
   - `ModelCallLimitExceededError` and `ToolCallLimitExceededError` are not exported from `langchain.agents.middleware`; the imports now name their modules
   - `apply_to_output` with the classic `stream(stream_mode="messages")`: on 1.5.0 the raw email streamed out token by token; on 1.7.1 the provider still streamed, but the reader got one redacted `AIMessage`. v3 event streaming was redacted on both

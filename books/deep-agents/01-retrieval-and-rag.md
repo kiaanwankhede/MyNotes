@@ -349,4 +349,4 @@ def hybrid_answer(question: str, max_tries: int = 2) -> str:
 - Not read yet, linked from the page: the semantic-search tutorial (covered in [Langchain, Chapter 16](../langchain/16-tutorials-knowledge-base-sql-and-voice.md)), "Evaluate a RAG application" (LangSmith), "RAG with Deep Agents", and "Agentic RAG with self-correction" (LangGraph)
 - [llmstxt.org](https://llmstxt.org/), the `llms.txt` proposal the docs' example uses
 
-Previous: [Langchain, Chapter 16](../langchain/16-tutorials-knowledge-base-sql-and-voice.md) · Next: more chapters as Deep Agents pages are added
+Previous: [Langchain, Chapter 16](../langchain/16-tutorials-knowledge-base-sql-and-voice.md) · Next: [Chapter 2, Deep Agents middleware](02-deep-agents-middleware.md)

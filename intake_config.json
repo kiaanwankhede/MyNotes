@@ -70,7 +70,8 @@
   "Deep Agents": {
    "folder": "books/deep-agents",
    "chapters": [
-    "Retrieval and RAG"
+    "Retrieval and RAG",
+    "Deep Agents middleware: files, subagents and rubrics"
    ]
   },
   "Projects": {

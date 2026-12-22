@@ -92,7 +92,7 @@ echo 21 | python3 -c "print(int(input()) * 2)"     →  42
 
 **Remote machines.** Can an agent run commands on a secured remote machine (a Kubernetes cluster you reach by SSH)? Yes. Put the SSH connection in the shell tool's **startup commands**. Once your own machine is connected, the agent inherits that access.
 
-**Related tools, for the Deep Agents module:** a filesystem middleware with just four scoped operations (not full shell access), and sub-agent orchestration. Full depth comes with Deep Agents.
+**Related tools, in the Deep Agents book:** a filesystem middleware with a few scoped operations (not full shell access), and sub-agent orchestration: [Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md).
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -387,7 +387,7 @@ def retry_model(request, handler):                  # up to 3 times
 ```
 
 - *Checked:* the second identical question was answered from the cache; the scripted model had only one reply, so a second model call would have failed
-- For real retries, prefer the built-in `ModelRetryMiddleware` (backoff, jitter, `retry_on`; [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.9)
+- For real retries, prefer the built-in `ModelRetryMiddleware` (backoff, jitter, `retry_on`; [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8)
 
 ## 10.6 Decorator or class?
 

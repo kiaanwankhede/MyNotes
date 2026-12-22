@@ -17,7 +17,7 @@
   - a domain needs **long, specialised context**: its own prompts and its own tools
   - capabilities must **unlock in order**, only after certain conditions are met
 - **Context engineering is the core of it** (docs): the quality of the system depends on what each agent sees ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.8)
-- For built-in subagents, skills, planning and a virtual file system, the docs point to **Deep Agents** (self-hosted) or **Managed Deep Agents** ([Chapter 6](06-agents-and-memory.md), 6.1)
+- For built-in subagents, skills, planning and a virtual file system, the docs point to **Deep Agents** (self-hosted) or **Managed Deep Agents** ([Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md))
 - In LangChain v1 the idea is `Agent = Model + Harness`. A multi-agent system is **several agent objects wired in one of a few well-understood shapes**
 
 > [!IMPORTANT]

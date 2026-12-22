@@ -22,7 +22,7 @@ They are **not competitors**. You use as many as the project needs.
 
 | Layer | What it is | Pick it when |
 |---|---|---|
-| **Deep Agents** | Batteries-included harness on top of `create_agent`: planning tools, a virtual file system, context compression and subagents ready-made | Long research or coding tasks |
+| **Deep Agents** | Batteries-included harness on top of `create_agent`: a virtual file system, context compression and subagents ready-made (planning is opt-in since 0.7) | Long research or coding tasks |
 | **LangChain** | `create_agent`: a minimal, highly configurable harness built **on top of** LangGraph. Start from the primitives (model, tools, prompt, middleware) and add only what you need | Most tool-calling agents. **This book is built around it** |
 | **LangGraph** | Low-level orchestration: branching, loops, persistence, durable execution. Most agent builders don't touch it at first, because LangChain hides it until needed | You must mix fixed (deterministic) steps with agentic ones, or need durable long runs |
 | **LangSmith** | Tracing, debugging and evaluation platform, **not** something you build with. Supports OpenTelemetry, so it can watch almost anything | Always, once you go past a demo. Works with agents from any of the three |
@@ -327,7 +327,7 @@ ChatOllama ChatOpenRouter ChatOpenAI
 - **Anthropic or OpenAI? Paid or free?** Depends on use case, budget and needs
 - **Does the chat model manage chat history?** No. That is still your job
 - **LangSmith needed for the course?** No. The free tier is plenty
-- **Is Deep Agents just LangGraph or LangChain with extra steps?** Neither. It is built on `create_agent`, one layer out, with planning, a virtual file system and sub-agents ready-made
+- **Is Deep Agents just LangGraph or LangChain with extra steps?** Neither. It is built on `create_agent`, one layer out, with a virtual file system and sub-agents ready-made, and planning if you add it
 - **Do I need Managed Deep Agents to use Deep Agents?** No. The SDK is the same harness and you host it yourself; managed only takes the hosting off your hands
 
 Asked in the teaching part of classes 07–08 (18–19 Jul):
@@ -441,6 +441,7 @@ Not in the course material. Established practice, but check current docs.
 
 ## How this chapter was checked
 
+- **2026-12-22:** planning is no longer a default part of Deep Agents (opt-in since 0.7, [Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md), 2.1); corrected in the 2.1 table and the class questions
 - **Reorganised 2026-12-21** (one home per topic): the 2.1 bullets folded into the table; Managed Deep Agents vs SDK (with interview Q5) moved to the [Deep Agents book](../deep-agents/README.md); the component map cut to RAG pointers; the LangSmith env block, plans and LangSmith Engine (with interview Q8) moved to [Chapter 15](15-testing-agents-and-tracing.md), 15.5; 2.3 renamed "Harness engineering", its definition left to Ch 1.2; the Classic → v1 table moved from 2.11 into 2.5; the 2.6 project set-up and sanity-check agent replaced by pointers to Ch 1.4 and 1.5 (the RAG installs went); open vs closed, free vs open and the DeepSeek sizes (with interview Q6 and Q9) moved to [LLM, 4.6](../llm/03-inside-the-model.md); the FAQ bullet and two self-check questions that repeated other sections were removed. Interview questions are now 1 to 5
 - **Output blocks (2026-12-21):** run on `langchain` 1.5.0 and 1.7.1 (`langchain-openai` 1.8.11, `langchain-anthropic` 1.9.2, `langchain-ollama`, `langchain-openrouter`), identical output, with dummy keys and no network calls. Also found: building an OpenAI or OpenRouter model checks the key at once, and Azure fails with only the deployment name set. The old 2.5 import was wrong (`from langchain import AgentExecutor`); the pre-v1 path was `from langchain.agents import AgentExecutor`
 - **2026-12-21:** the class's food analogy (class 06 transcript, 12 Jul), the docs' rule of thumb and the production box moved here from Chapter 1, 1.3, unchanged

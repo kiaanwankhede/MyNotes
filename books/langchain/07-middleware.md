@@ -553,6 +553,8 @@ Why it applies only to **tool calls**:
 
 **Set it up, pause, approve**
 
+`cinebot_tools`, here and in the next chapters, is the class's list of six small tools: `check_showtimes`, `get_refund_policy`, `check_order_status`, `lookup_seat_map`, `book_seats` and `cancel_booking`.
+
 ```python
 from langchain.agents import create_agent
 from langchain.agents.middleware import HumanInTheLoopMiddleware
