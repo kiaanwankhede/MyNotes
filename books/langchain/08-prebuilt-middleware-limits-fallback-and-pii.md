@@ -10,8 +10,9 @@
 
 **Run limit vs thread limit** (whiteboard analogy: breakfast, lunch, dinner):
 
-- **Run limit:** a cap on **one `.invoke()`**. "Chappatis allowed per meal"
-- **Thread limit:** a cap **across all runs** of one conversation. "Chappatis allowed in total, across all meals"
+- **Run limit:** a cap on **one `.invoke()`**. "Chapatis allowed per meal"
+- **Thread limit:** a cap **across all runs** of one conversation. "Chapatis allowed in total, across all meals"
+- Another picture (class 13): the searches inside **one reply** are the run, the total across the **whole chat session** is the thread
 
 ```python
 from langchain.agents import create_agent
@@ -30,12 +31,48 @@ call_limited_agent = create_agent(
         ),
     ],
 )
+config = {"configurable": {"thread_id": "limits-demo"}}
+for run in (1, 2, 3):
+    result = call_limited_agent.invoke({"messages": [("user", "Any shows for Dune?")]}, config)
+    print(f"run {run}:", result["messages"][-1].content)
 ```
 
-- **`exit_behavior="end"`:** the run stops and the last message is an `AIMessage` such as `Model call limits exceeded: run limit (2/2)` or `... thread limit (5/5)`. The class notebook showed the thread version
-- **`exit_behavior="error"`:** raises `ModelCallLimitExceededError` instead
-- The run limit **resets on every `invoke`**. The thread limit does not
-- **Without a checkpointer** the thread limit has nothing to remember between calls. In my test a thread limit of 1 never fired across two separate `invoke`s
+```output
+run 1: Model call limits exceeded: run limit (2/2)
+run 2: Model call limits exceeded: run limit (2/2)
+run 3: Model call limits exceeded: thread limit (5/5)
+```
+
+- **`exit_behavior="end"`:** the run stops, and the last message is an `AIMessage` naming the limit. The class notebook showed the thread version
+- The run limit **resets on every `invoke`** (runs 1 and 2 got 2 calls each). The thread limit does not (run 3 stopped at 5 in total)
+- **`exit_behavior="error"`** raises an exception instead. And **without a checkpointer** the thread limit has nothing to remember between calls:
+
+```python
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError   # not exported from langchain.agents.middleware
+
+strict = create_agent(model, tools=cinebot_tools, checkpointer=InMemorySaver(),
+                      middleware=[ModelCallLimitMiddleware(run_limit=2, exit_behavior="error")])
+try:
+    strict.invoke({"messages": [("user", "Any shows for Dune?")]}, {"configurable": {"thread_id": "t1"}})
+except ModelCallLimitExceededError as e:
+    print("error:", e)
+
+no_saver = create_agent(model, tools=[], middleware=[ModelCallLimitMiddleware(thread_limit=1, exit_behavior="end")])
+for run in (1, 2):
+    result = no_saver.invoke({"messages": [("user", "Any shows for Dune?")]}, {"configurable": {"thread_id": "t2"}})
+    print(f"no checkpointer, run {run}:", result["messages"][-1].content)
+```
+
+```output
+error: Model call limits exceeded: run limit (2/2)
+no checkpointer, run 1: Dune is at 7 PM.
+no checkpointer, run 2: Dune is at 7 PM.
+```
+
+- A thread limit of 1 never fired: without a checkpointer, each `invoke` started counting from zero
+- The exception classes are **not exported** from `langchain.agents.middleware`. Import them from their modules, as above (`ToolCallLimitExceededError` too, 8.2)
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model (it asks for `check_showtimes` on every call, like an agent stuck in a loop).*
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -63,21 +100,51 @@ tool_limited_agent = create_agent(
         ToolCallLimitMiddleware(tool_name="cancel_booking", thread_limit=2, run_limit=1),  # one tool, tighter
     ],
 )
+config = {"configurable": {"thread_id": "cancel-demo"}}
+for code in ("B100", "B101", "B102"):
+    result = tool_limited_agent.invoke({"messages": [("user", f"Cancel booking {code}")]}, config)
+    tool_msg = [m for m in result["messages"] if m.type == "tool"][-1]
+    print(f"{code}: [{tool_msg.status}] {tool_msg.content}")
+```
+
+```output
+B100: [success] Cancelled B100
+B101: [success] Cancelled B101
+B102: [error] Tool call limit exceeded. Do not call 'cancel_booking' again.
 ```
 
 - Whiteboard numbers: **8** for the global run limit. For `cancel_booking`, **`run_limit=1`** and **`thread_limit=2`** (the conversation limit)
-- The board traces bookings B100, B101, B102: the first two cancels go through (one per run, two in the whole thread). The third is blocked, because the thread limit is used up. A new run refreshes only the **run** counter
-- Class demo: three separate `invoke`s asking to cancel B100, B101, B102. The third tool call was refused with the tool message `Tool call limit exceeded. Do not call 'cancel_booking' again.`
-- **Default behaviour (`exit_behavior="continue"`):** the blocked call becomes an **error tool message**, and the model carries on and can explain. Other options: `"end"` and `"error"`
+- The board traces bookings B100, B101, B102: the first two cancels go through (one per run, two in the whole thread). The third is blocked, because the thread limit is used up. A new run refreshes only the **run** counter. The class demo was these three `invoke`s (above): the third came back as an **error** tool message the model could explain to the user
 - A strict limit on one irreversible tool plus a looser overall limit is a common pairing (assignment question A2 Q10)
-- **Run vs thread, class 13 wording:** a run limit of 4 caps the chapatis in one sitting, a thread limit of 10 caps the whole day however it is split. Another picture: the searches inside **one reply** are the run, the total across the **whole chat session** is the thread
 - **A limit rejection is a tool message with an error status, not an interrupt.** An interrupt exists to ask a human for a decision. A limit needs no human input, so the call is refused and reported back as information the model can pass on to the user
 
 ### `ToolCallLimitMiddleware`: the exit behaviours and the error
 
 - Settings from the docs: `tool_name` (one tool; without it the limit covers all tools), `run_limit`, `thread_limit` (needs a checkpointer) and `exit_behavior`. At least one limit is required
-- `exit_behavior`: `'continue'` (default) blocks the extra calls with error messages and lets the model carry on. `'end'` stops gracefully. `'error'` raises **`ToolCallLimitExceededError`**
-- ✅ *Verified (details in "How this chapter was checked").*
+- `exit_behavior`: `"continue"` (default) blocks the extra calls with error tool messages and lets the model carry on. `"end"` stops gracefully. `"error"` raises **`ToolCallLimitExceededError`**. Side by side, with a model that asks for the tool twice:
+
+```python
+from langchain.agents.middleware.tool_call_limit import ToolCallLimitExceededError   # not exported from langchain.agents.middleware
+
+for behaviour in ("continue", "end", "error"):
+    agent = create_agent(model, tools=cinebot_tools, middleware=[
+        ToolCallLimitMiddleware(tool_name="check_showtimes", run_limit=1, exit_behavior=behaviour)])
+    try:
+        result = agent.invoke({"messages": [("user", "Any shows for Dune?")]})
+        print(f"{behaviour:8} -> last message: {result['messages'][-1].content!r}")
+    except ToolCallLimitExceededError as e:
+        print(f"{behaviour:8} -> {type(e).__name__}: {e}")
+```
+
+```output
+continue -> last message: 'Here are the shows.'
+end      -> last message: "'check_showtimes' tool call limit reached: run limit exceeded (2/1 calls)."
+error    -> ToolCallLimitExceededError: 'check_showtimes' tool call limit reached: run limit exceeded (2/1 calls).
+```
+
+- `continue`: the second call was refused, and the model still answered. `end`: the run stopped with the limit message. `error`: the same text, raised
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model: it cancels the booking named in the message, or asks for `check_showtimes` twice.*
 
 *Source: `langchain-ai/docs`, `src/oss/langchain/middleware/built-in.mdx` (Tool call limit).*
 
@@ -119,18 +186,55 @@ resilient_agent = create_agent(
 - Class demo: the primary name was one that does not exist, so without the middleware the call failed with a 404 `model_not_found` error. With the middleware it fell through to `gpt-5-mini`
 - The whiteboard draws the symptom it prevents: **"AI -> I am unable to connect."**
 
-> **Correction.** The class transcript wrote `ModelFallbackMiddleware(model="...")`. That raises `TypeError: unexpected keyword argument 'model'`. The notebook's positional form is the one that works
+> **Correction.** The class transcript passed the model by keyword. The notebook's positional form is the one that works:
+
+```python
+from langchain.agents.middleware import ModelFallbackMiddleware
+
+try:
+    ModelFallbackMiddleware(model="openai:gpt-5-mini")      # the class transcript's form
+except TypeError as e:
+    print("TypeError:", e)
+```
+
+```output
+TypeError: ModelFallbackMiddleware.__init__() got an unexpected keyword argument 'model'
+```
 
 ### A fallback can hide a typo (class 12)
 
 - The class 12 demo's primary model was `openai:gpt-5.5-haiku`, a name that does not exist. With the middleware the answer simply came from `gpt-5-mini`. The mentor: "it didn't give me an error"
-- That is the hazard. The middleware cannot tell an outage from a mistake in your own config
-- *Tested on 1.5.0* (stand-in OpenAI server): the 404 `model_not_found` and a 401 bad key both fell back **silently**. No warning, no log line at any level. The installed `ModelFallbackMiddleware` catches every `Exception` and logs nothing when it switches
+- That is the hazard. The middleware cannot tell an outage from a mistake in your own config:
+
+```python
+import logging
+
+class Count(logging.Handler):                          # catch every log record, at any level
+    records = []
+    def emit(self, record): self.records.append(record)
+logging.getLogger().addHandler(Count()); logging.getLogger().setLevel(logging.DEBUG)
+
+agent = create_agent(model="openai:gpt-5.5-haiku",     # the class 12 typo: this model does not exist
+                     tools=[], middleware=[ModelFallbackMiddleware("openai:gpt-5-mini")])
+reply = agent.invoke({"messages": [("user", "When is Dune showing?")]})["messages"][-1]
+print("answer:          ", reply.content)
+print("model_name:      ", reply.response_metadata["model_name"])
+print("fallback in logs:", [r.getMessage() for r in Count.records if "fallback" in r.getMessage().lower()])
+```
+
+```output
+answer:           Dune is at 7 PM. (answered by gpt-5-mini)
+model_name:       gpt-5-mini
+fallback in logs: []
+```
+
+- The stand-in answered the typo with a real-shaped 404 (`model_not_found`). The backup answered, and **no log record at any level** mentioned a fallback
+- A 401 (bad key) falls back just as silently (checked on 1.5.0). The installed `ModelFallbackMiddleware` catches every `Exception` and logs nothing when it switches
 - So a typo, an expired key or a retired model can run on the backup for weeks, at a different quality and cost, and nobody notices
 
 How to catch it:
 
-- **Check who answered.** `reply.response_metadata["model_name"]` read `gpt-5-mini-2025-08-07` on the typo run. Compare it with the model you configured, and alert on a mismatch
+- **Check who answered.** `reply.response_metadata["model_name"]` (above) names the model that really replied. Compare it with the model you configured, and alert on a mismatch. The real API may add a date to the name (`gpt-5-mini-2025-08-07`), so compare the start
 - **Fall back only on outages** (*added by Claude*):
 
 ```python
@@ -165,9 +269,34 @@ check_models(primary, backup)
 agent = create_agent(model=primary, tools=cinebot_tools, middleware=[fallback_on_outage(backup)])
 ```
 
-✅ *Verified on 1.5.0 with `ChatOpenAI` objects pointed at a stand-in server: a 429 and a 503 fell back, each with a `WARNING llm.fallback` line; the typo raised `OpenAIModelNotFoundError` (404) and the bad key `OpenAIAuthenticationError` (401). `check_models` raised the same 404 for the typo at once (and the 429 and 503 for the outages).*
+Now make the primary fail three ways:
 
-- These error classes are **provider-neutral** (`langchain_core.exceptions`). In the installed versions `langchain-openai`, `langchain-anthropic` and `langchain-google-genai` raise subclasses of them. Other provider packages may raise only their own SDK's errors, so check yours
+```python
+import sys
+logging.basicConfig(stream=sys.stdout, format="%(levelname)s %(name)s: %(message)s")
+for status in (429, 503, 404):            # the stand-in answers the primary with this error
+    standin.primary_error = status
+    try:
+        reply = agent.invoke({"messages": [("user", "When is Dune showing?")]})["messages"][-1]
+        print(f"{status} -> answered by {reply.response_metadata['model_name']}")
+    except Exception as e:
+        print(f"{status} -> {type(e).__name__}")
+```
+
+```output
+WARNING llm.fallback: primary model failed (OpenAIRateLimitError); using the backup
+429 -> answered by claude-sonnet-4-6
+WARNING llm.fallback: primary model failed (OpenAIAPIError); using the backup
+503 -> answered by claude-sonnet-4-6
+404 -> OpenAIModelNotFoundError
+```
+
+- The 429 and the 503 switched to the backup, and each switch left a WARNING line. The 404 (a typo, or a retired model) failed loudly
+- A 401 bad key raises `OpenAIAuthenticationError` the same way, and `check_models` raises the 404 at once at startup (checked on 1.5.0)
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against local stand-ins for the OpenAI and Anthropic APIs. The OpenAI stand-in answers `gpt-5-mini` with the error named in the loop (after the SDK's own retries). The backup's reply comes from the Anthropic stand-in.*
+
+- These are the provider-neutral error classes from [Chapter 3](03-models-messages-and-parameters.md), 3.8. Not every provider package raises them, so check yours
 - `check_models` also fails while a provider is down (tested: 429 and 503 raised too). Run it at deploy, and retry the deploy, not on every request
 - Keep the SDK's own retries on the primary (`max_retries`): a short burst of 429s often clears within seconds, and retrying is cheaper than switching models
 - The class's rule of thumb: **more than five fallbacks is a smell.** One backup from another provider is usually enough, plus a local model if you need to work offline
@@ -206,8 +335,23 @@ agent = create_agent(
 )
 ```
 
-- **Order matters:** list the refusal middleware **after** the fallback, so the fallback sees the error
-  - *Checked:* in that order a refusing primary fell back to the backup's answer. Reversed, `ModelRefusalError` reached the caller
+```python
+for refusing in (["claude-sonnet-5-5"], ["claude-sonnet-5-5", "gpt-6.1-sol"]):   # scripted in the stand-in
+    standin.refusing = refusing
+    print(f"refused by {refusing}:\n  ->", agent.invoke({"messages": [("user", "Help me with this")]})["messages"][-1].text)
+```
+
+```output
+refused by ['claude-sonnet-5-5']:
+  -> Here is how. (answered by gpt-6.1-sol)
+refused by ['claude-sonnet-5-5', 'gpt-6.1-sol']:
+  -> I cannot help with that request.
+```
+
+- **Order matters:** list the refusal middleware **after** the fallback, so the fallback sees the error. In that order the refusing primary fell back to the backup (first run). Reversed, `ModelRefusalError` reached the caller (checked)
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against local stand-ins for the Anthropic and OpenAI APIs. The models named in the loop refuse: the Anthropic stand-in sends `stop_reason: "refusal"`, which `langchain-anthropic` turns into a refusal block.*
+
 - **No fallback?** Catch `ModelRefusalError` around `invoke`. The thread stays usable
   - *Checked:* the refused AI reply was **not** saved, but the user's message was. The next turn held two human messages in a row, then the answer
 - `ModelRetryMiddleware` does **not** retry refusals (checked: one model call). A retry on the same prompt rarely changes the answer anyway
@@ -225,10 +369,10 @@ agent = create_agent(
 ```python
 from langchain.agents import create_agent
 from langchain.agents.middleware import ModelChoice, ModelRouterMiddleware
-from langchain_typesafe import TypeSafeClassifier      # the docs' decision model
+from langchain_openai.decisions import OpenAIClassifier  # in place of the docs' TypeSafeClassifier
 
 router = ModelRouterMiddleware(
-    classifier=TypeSafeClassifier(),
+    classifier=OpenAIClassifier(model="gpt-6-luna"),
     choices={
         "fast": ModelChoice(
             model="openai:gpt-6-luna",
@@ -244,9 +388,23 @@ router = ModelRouterMiddleware(
 agent = create_agent("openai:gpt-6-luna", middleware=[router])
 ```
 
+```python
+for question in ("What time is Dune showing?", "Find the root cause of last night's double bookings."):
+    result = agent.invoke({"messages": [("user", question)]})
+    print(f"{result['model_route'].choice:8} {result['messages'][-1].content}  <- {question!r}")
+```
+
+```output
+fast     (answered by gpt-6-luna)  <- 'What time is Dune showing?'
+powerful (answered by gpt-6.1-sol)  <- "Find the root cause of last night's double bookings."
+```
+
+- A lookup went to `fast`, root-cause work to `powerful`, and each answer came from the model that was picked. Both runs also printed a `LangChainBetaWarning`, for the router and for `OpenAIClassifier`
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output). A local stand-in played OpenAI's Decisions API (answering `powerful` when the message mentions a root cause) and the two chat models.*
+
 - **What a decision model is:** a `BaseDecisionModel` (`langchain_core.decisions`) that answers typed questions with probabilities: a yes/no question, a choice between labels, a score
-  - The docs use `TypeSafeClassifier` from `langchain_typesafe` (not installed here). `langchain-openai` ships an `OpenAIClassifier`. Any subclass works
-- *Checked with a scripted decision model:* it picked `powerful`, only the `powerful` model was called, and `result["model_route"].choice` was `"powerful"`
+  - The docs use `TypeSafeClassifier` from `langchain_typesafe`. Above is `langchain-openai`'s `OpenAIClassifier` (beta too), which calls OpenAI's Decisions API. Any subclass works
 - Auto mode uses the same kind of decision model to block risky tool calls ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.1)
 
 ## 8.4 `PIIMiddleware`
@@ -265,17 +423,48 @@ pii_agent = create_agent(
         PIIMiddleware("credit_card", strategy="mask", apply_to_input=True),
     ],
 )
+for card in ("4111-1111-1111-1234", "4111-1111-1111-1111"):      # the class's number, then a valid test number
+    result = pii_agent.invoke({"messages": [("user", f"I'm priya@example.com, card {card}")]})
+    print(result["messages"][0].content)
 ```
 
-Strategies (checked on `langchain` 1.4.7):
+```output
+I'm [REDACTED_EMAIL], card 4111-1111-1111-1234
+I'm [REDACTED_EMAIL], card ****-****-****-1111
+```
 
-- **`redact`:** removes the value. `priya@example.com` becomes `[REDACTED_EMAIL]`
-- **`mask`:** keeps a hint so the model can tell something was there. `priya@example.com` becomes `priya@****.com`
-- **`hash`:** replaces it with a **deterministic** hash, for example `<email_hash:6bdb7e96>`. The same input always gives the same hash
+- `result["messages"][0]` is the user's message as stored and sent to the model. The class's card number was **not** masked: see the box below
+
+The four strategies, on the same sentence:
+
+```python
+from langchain.agents.middleware import PIIMiddleware, PIIDetectionError
+
+for strategy in ("redact", "mask", "hash", "block"):
+    agent = create_agent(model, tools=[], middleware=[PIIMiddleware("email", strategy=strategy)])
+    try:
+        result = agent.invoke({"messages": [("user", "Mail the tickets to priya@example.com")]})
+        print(f"{strategy:6} -> the model saw: {result['messages'][0].content}")
+    except PIIDetectionError as e:
+        print(f"{strategy:6} -> {type(e).__name__}: {e}")
+```
+
+```output
+redact -> the model saw: Mail the tickets to [REDACTED_EMAIL]
+mask   -> the model saw: Mail the tickets to priya@****.com
+hash   -> the model saw: Mail the tickets to <email_hash:6bdb7e96>
+block  -> PIIDetectionError: Detected 1 instance(s) of email in text content
+```
+
+- **`redact`:** removes the value
+- **`mask`:** keeps a hint so the model can tell something was there
+- **`hash`:** replaces it with a **deterministic** hash. The same input always gives the same hash
   - Identity stays usable for analytics and debugging without exposing the value: the same customer gets the same hash in every log
   - Class analogy: telling an outsider a card is "AMZ1234ABC" reveals nothing, but the system that made the reference can still look it up. That only works if the system **kept a record** of which value made which reference
   - A hash cannot be turned back into the value, so a tool that needs the real value gets nothing from it. The pattern for that case is a token vault ("Hashing is one-way", end of 8.4)
 - **`block`:** stops the run with a `PIIDetectionError`
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model.*
 
 Built-in types in this version: `email`, `credit_card`, `ip`, `mac_address`, `url`. Anything else is a **custom** type.
 
@@ -286,7 +475,7 @@ What the class 13 run also showed:
 - Instead of silently stripping the data, the agent's **reply warned the user** not to share full card numbers in chat. That is a better experience than a blunt rejection
 - The message history confirmed the email was redacted **before** it reached the model
 - **Why this matters beyond the reply:** even if the system prompt tells the model not to misuse personal data, sending that data to a third-party provider is itself a **compliance question**. A customer could ask why their information left your application at all. Audits increasingly ask this
-- **Real payment details:** do not let card numbers pass through the model to complete a purchase. Use a **headless tool**, a secure payment page the user interacts with directly, outside the model's view ([Chapter 6](06-agents-and-memory.md), 6.7)
+- **Real payment details:** do not let card numbers pass through the model to complete a purchase. Send the user to a **secure payment page** they fill in directly, outside the model's view. (The docs' headless tools would run such steps on the user's device, but they are not in the Python package yet: [Chapter 6](06-agents-and-memory.md), 6.7)
 
 **Custom PII types.** Aadhaar and PAN (India-specific IDs) are named on the whiteboard as formats no framework can ship for every country. Supply your own detector, either as a **function** or as a **regex string**:
 
@@ -310,22 +499,39 @@ custom_pii_agent = create_agent(
         PIIMiddleware("aadhaar", detector=r"\b\d{12}\b", strategy="mask"),     # regex as a STRING
     ],
 )
-# "my booking BK1044"    -> "my booking ****1044"
-# "aadhaar 123456789012" -> "aadhaar ****9012"
+for text in ("my booking BK1044", "aadhaar 123456789012"):
+    print(custom_pii_agent.invoke({"messages": [("user", text)]})["messages"][0].content)
 ```
 
-> **Correction.** The class transcript passed a compiled pattern, `detector=re.compile(r"\b\d{12}\b")`. That raises `TypeError: 're.Pattern' object is not callable`. Pass the pattern as a **string**, or write a function that returns a list of matches
->
-> **Docs vs package.**
-> - The docs' PII section also shows a compiled pattern ("Method 2: Compiled regex pattern")
-> - On `langchain` 1.5.0 the middleware is **created** without complaint, but the **first run** raises that same `TypeError` (checked). The correction above still holds
+```output
+my booking ****1044
+aadhaar ****9012
+```
+
+> **Correction.** The class transcript passed a compiled pattern, `detector=re.compile(...)`, and so does the docs' PII section ("Method 2: Compiled regex pattern"). The middleware is **created** without complaint, but the **first run** fails. Pass the pattern as a **string**, or write a function that returns a list of matches
+
+```python
+import re
+from langchain.agents.middleware import PIIMiddleware
+
+compiled = create_agent(model, tools=[], middleware=[
+    PIIMiddleware("aadhaar", detector=re.compile(r"\b\d{12}\b"), strategy="mask")])   # created without complaint
+try:
+    compiled.invoke({"messages": [("user", "aadhaar 123456789012")]})                  # fails on the first run
+except TypeError as e:
+    print("TypeError:", e)
+```
+
+```output
+TypeError: 're.Pattern' object is not callable
+```
 
 The function detector returns a list of dicts with `text`, `start` and `end`.
 
 - The docs type this as **`PIIMatch`** (`from langchain.agents.middleware import PIIMatch`) with the keys `type`, `value`, `start` and `end`
 - *Checked on 1.5.0:* a detector returning `value` and one returning `text` both redacted `123-45-6789`. Follow `PIIMatch`
 
-Class 13 used `strategy="hash"` for the booking codes. Checked: `BK1044` becomes `<booking_code_hash:94be15f9>`. What that hash can and cannot do is at the end of 8.4.
+Class 13 used `strategy="hash"` for the booking codes: `BK1044` becomes `<booking_code_hash:94be15f9>`. What that hash can and cannot do is at the end of 8.4.
 
 Three more switches (from the library signature, not explained in class 12):
 
@@ -334,10 +540,31 @@ Three more switches (from the library signature, not explained in class 12):
   - It also cleans the **live stream** (needs `langchain>=1.3.2`), via a stream transformer
   - That covers text deltas, tool-call args, tool outputs and state snapshots, before readers of `stream_events(version="v3")` see them ([Chapter 6](06-agents-and-memory.md), 6.8)
   - Why it matters: `after_model` redaction happens after the model finishes, but streamed tokens reach the reader **while** it is still writing
-  - *Checked on 1.5.0:* with `PIIMiddleware("email", strategy="redact", apply_to_output=True)`, the streamed deltas read `Contact me at [REDACTED_EMAIL] today`. Without the flag the raw address streamed out
   - **How it catches a match split across deltas** (docs): it holds back the last **128 characters** of each text block, tool-call argument and tool output, then checks the held text plus the new delta
   - So keep custom detector matches **at most 128 characters**: the start of a longer match can go out before the rest arrives
 - `apply_to_tool_results` (default `False`): clean what tools return
+
+**`apply_to_output` on the live stream**, read with v3 event streaming:
+
+```python
+from langchain.agents.middleware import PIIMiddleware
+
+for flag in (False, True):
+    agent = create_agent(model, tools=[], middleware=[
+        PIIMiddleware("email", strategy="redact", apply_to_output=flag)])
+    stream = agent.stream_events({"messages": [("user", "How do I reach you?")]}, version="v3")
+    streamed = "".join(delta for message in stream.messages for delta in message.text)
+    print(f"apply_to_output={flag!s:5} streamed: {streamed}")
+```
+
+```output
+apply_to_output=False streamed: Contact me at bob@example.com today
+apply_to_output=True  streamed: Contact me at [REDACTED_EMAIL] today
+```
+
+- **With the classic `stream(stream_mode="messages")` it depends on the version** (checked): on `langchain` 1.5.0 the raw address still streamed out token by token (`' bob@example.com'`); on 1.7.1 the reader got one finished, redacted message instead of tokens. Read the v3 stream, or upgrade
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model. On 1.5.0, v3 streaming also printed its "experimental" warning.*
 
 > [!IMPORTANT]
 > **🏭 In production**
@@ -350,9 +577,30 @@ Three more switches (from the library signature, not explained in class 12):
 - In class 13 the mentor said he could "unhash" a value to get it back. A hash does not work that way: there is no key, and nothing to decrypt
 - *Checked on 1.5.0:* `PIIMiddleware` keeps no record of what it replaced; its only attributes are its settings. With `strategy="hash"`, the model passed `<booking_code_hash:94be15f9>` to a `lookup_booking` tool, which answered "No booking found"
 - The opposite risk: a short, unsalted hash of a **small set of values** is easy to reverse by trying them all
-  - The middleware keeps the first 8 hex characters of a plain SHA-256
-  - Trying every code from `BK0000` to `BK9999` found `BK1044` from `94be15f9` in 9 ms
-  - Plain Python on this machine hashed about 2.2 million values a second, so every 10-digit phone number would take about 1.3 hours on one core
+  - The middleware keeps the first 8 hex characters of a plain SHA-256. Try every code from `BK0000` to `BK9999`:
+
+```python
+import hashlib, time
+from langchain.agents.middleware import PIIMiddleware
+
+agent = create_agent(model, tools=[], middleware=[        # detect_booking_code: the custom detector above
+    PIIMiddleware("booking_code", detector=detect_booking_code, strategy="hash")])
+seen = agent.invoke({"messages": [("user", "Please check booking BK1044")]})["messages"][0].content
+print("the model saw:", seen)
+
+target = seen.split(":")[1].rstrip(">")                         # 94be15f9
+start = time.perf_counter()
+found = [code for code in (f"BK{i:04d}" for i in range(10_000))
+         if hashlib.sha256(code.encode()).hexdigest()[:8] == target]
+print(f"tried BK0000-BK9999 in {(time.perf_counter() - start) * 1000:.0f} ms, found: {found}")
+```
+
+```output
+the model saw: Please check booking <booking_code_hash:94be15f9>
+tried BK0000-BK9999 in 6 ms, found: ['BK1044']
+```
+
+- Plain Python on this machine hashed about 2.2 million values a second, so every 10-digit phone number would take about 1.3 hours on one core
 - So `hash` is for **telling records apart** (analytics, logs), not for hiding a value someone can guess
 
 **When a tool needs the real value: a token vault** (*added by Claude*)
@@ -422,10 +670,20 @@ agent = create_agent(model="openai:gpt-5-mini", tools=[lookup_booking], middlewa
                      checkpointer=InMemorySaver())
 config = {"configurable": {"thread_id": "t1"}}
 result = agent.invoke({"messages": [("user", "Please check booking BK1044")]}, config)
-print(vault.reveal(result["messages"][-1].content))     # reveal only when you show the reply
+for m in result["messages"]:
+    print(f"{m.type:5} {m.content or m.tool_calls[0]['args']}")      # the saved thread: tokens only
+print("shown to the user:", vault.reveal(result["messages"][-1].content))     # reveal only when you show the reply
 ```
 
-✅ *Verified on 1.5.0 with a stand-in OpenAI server that logged every request: the model saw `Please check booking <booking:95afe136>` and called `lookup_booking` with that token; the tool received `BK1044`; its result went back to the model as `Booking <booking:95afe136>: Interstellar, 2 seats, 7 pm`; `vault.reveal` turned the reply into `… Booking BK1044: …`. "BK1044" appeared in neither request the provider received, nor in the saved thread.*
+```output
+human Please check booking <booking:cad048e5>
+ai    {'code': '<booking:cad048e5>'}
+tool  Booking <booking:cad048e5>: Interstellar, 2 seats, 7 pm
+ai    Booking <booking:cad048e5>: Interstellar, 2 seats, 7 pm is confirmed.
+shown to the user: Booking BK1044: Interstellar, 2 seats, 7 pm is confirmed.
+```
+
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) apart from the tokens, which are random and differ on every run. The stand-in plays the model, and logged every request: "BK1044" appeared in neither request it received. The tool got the real code, or it would have answered "No booking found".*
 
 - **The tokens are random,** so there is nothing to reverse. Only the vault can map them back
 - **Reveal at display time, not in the agent's state.** If the real value goes back into the messages, the next turn sends it to the model
@@ -458,20 +716,35 @@ Where these patterns show up in real work (from the notebook):
 **Several middlewares on one agent**
 
 - Pass them as a **list**. No need for a separate agent per concern
-- Order is **not random**. Either a defined priority applies, or they run in **declaration order**. They are designed not to collide
-- My test: two `before_model` hooks ran in the order they were listed
+- Order is **not random**. `before_*` hooks run in list order, `wrap_*` hooks wrap from the outside in, and `after_*` hooks run in reverse. The full rules are in [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.8
+
+```python
+from langchain.agents.middleware import before_model
+
+@before_model
+def first(state, runtime):
+    print("before_model: first")
+
+@before_model
+def second(state, runtime):
+    print("before_model: second")
+
+agent = create_agent(model, tools=[], middleware=[first, second])
+agent.invoke({"messages": [("user", "hi")]})
+```
+
+```output
+before_model: first
+before_model: second
+```
+
 - **Latency:** a middleware that calls a model (summarization) adds some. Pure code (a call-limit check) adds almost none
 
-**When to stay in LangChain and when to drop to LangGraph**
+**LangChain or LangGraph?** LangChain with middleware covers most agents, including a simple RAG chatbot. Drop to LangGraph when you need precise control of state, branching, stores or interrupts ([Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1).
 
-- Middleware exists in LangGraph too. It is not unique to LangChain
-- LangChain sits on top of LangGraph and gives a more convenient, somewhat abstracted interface to the same machinery
-- **Stay in LangChain + middleware** for most agents, including a simple RAG chatbot (which may not even need middleware)
-- **Go to LangGraph** when you need precise, deterministic control of state, checkpointer internals, stores or interrupts
-- Other tools use other names for the same idea: Google's Agent Development Kit says "callbacks", Claude Code and Cursor say "hooks"
 - Agents built only from MCP connections and instructions (no framework) are usually local developer tools, not deployable services
 
-**Observability:** there is no universal best choice. LangFuse integrates easily with the LangChain family. For RAG, test dedicated evaluation tools. Early results are often deceptively easy, so real quality needs more testing than the basics.
+**Observability:** tracing is [Chapter 15](15-testing-agents-and-tracing.md). The class's advice: there is no universal best tool, and early RAG results are often deceptively good, so test beyond the basics.
 
 ### A production starter stack (*added by Claude*)
 
@@ -483,7 +756,7 @@ from langchain.agents.middleware import (
     ModelFallbackMiddleware, ToolRetryMiddleware, SummarizationMiddleware, HumanInTheLoopMiddleware)
 
 agent = create_agent(
-    model="openai:gpt-4o-mini",
+    model="openai:gpt-5.4-mini",
     tools=[search_orders, send_email],
     checkpointer=saver,                                                    # needed for HITL + memory
     middleware=[
@@ -493,11 +766,17 @@ agent = create_agent(
         ModelRetryMiddleware(max_retries=2),                               # 3 transient errors
         ModelFallbackMiddleware("anthropic:claude-haiku-4-5"),             # 4 provider outage
         ToolRetryMiddleware(max_retries=2),
-        SummarizationMiddleware(model="openai:gpt-4o-mini",
+        SummarizationMiddleware(model="openai:gpt-5.4-mini",
                                 trigger=("tokens", 8000), keep=("messages", 20)),  # 5 long chats
         HumanInTheLoopMiddleware(interrupt_on={"send_email": True}),       # 6 risky actions
     ],
 )
+result = agent.invoke({"messages": [("user", "mail me at priya@example.com")]}, {"configurable": {"thread_id": "1"}})
+print(result["messages"][0].content)
+```
+
+```output
+mail me at [REDACTED_EMAIL]
 ```
 
 | Layer | Protects against |
@@ -511,7 +790,7 @@ agent = create_agent(
 - Start with this, then remove what a use case doesn't need; add tracing ([Chapter 15](15-testing-agents-and-tracing.md)) on top
 - Model names are examples; put them in config
 
-✅ *Verified offline with scripted models: the stack built and ran; the stored user message read `mail me at [REDACTED_EMAIL]`.*
+✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model: the whole stack built and ran.*
 
 ## 8.7 Questions from the class
 
@@ -519,8 +798,8 @@ agent = create_agent(
 - **Does middleware add latency?** Only if it calls a model, or does heavy work (8.6)
 - **Is PII a guardrail or middleware?** The guardrail is the goal, middleware is how you implement it (8.5)
 - **Can I attach several middlewares?** Yes, as a list (8.6)
-- **Do they run in a random order?** No. A defined priority applies, or declaration order (8.6)
-- **LangChain + middleware or LangGraph?** See 8.6
+- **Do they run in a random order?** No. `before_*` hooks in list order, `after_*` in reverse (8.6, and [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.8)
+- **LangChain + middleware or LangGraph?** See [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1
 - **Does the fallback tell you the primary model name is wrong?** No. In class 12 the misspelled model fell back without an error. Tested: no warning and no log line (8.3)
 - **Should every agent have a fallback?** The mentor: yes, providers do have outages. Also true: fall back only on outages, alert when it happens, and re-test your prompts on the backup. For safety-critical work, a silent switch to a weaker model is itself a risk (8.3, 8.9)
 - **Can a hashed value be "unhashed"?** No. A hash is one-way. To get values back you keep your own token-to-value record, a vault (8.4)
@@ -563,21 +842,14 @@ agent = create_agent(
 
 ### 🔴 Senior
 
-<details class="qa"><summary>5. When would you leave LangChain for LangGraph?</summary>
-
-- When you need precise, deterministic control of state, checkpointer internals, stores or interrupts
-- *Stronger answer:* for most agents, including a simple RAG chatbot, LangChain with middleware is enough
-
-</details>
-
-<details class="qa"><summary>6. Your main LLM provider has an outage. How does your system keep working?</summary>
+<details class="qa"><summary>5. Your main LLM provider has an outage. How does your system keep working?</summary>
 
 - `ModelFallbackMiddleware` to a second provider, plus retries with backoff for short blips (Ch9)
 - *Stronger answer:* test the fallback path regularly, keep prompts portable across providers, and alert when fallback traffic rises
 
 </details>
 
-<details class="qa"><summary>7. The model refuses a request. What does your agent do by default, and how do you change that?</summary>
+<details class="qa"><summary>6. The model refuses a request. What does your agent do by default, and how do you change that?</summary>
 
 - By default nothing special: the refusal comes back as a normal, "successful" final answer
 - `ModelRefusalMiddleware` turns it into `ModelRefusalError`; list it **after** `ModelFallbackMiddleware` so the next model gets a try
@@ -586,7 +858,7 @@ agent = create_agent(
 
 </details>
 
-<details class="qa"><summary>8. Fallback, refusal handling and a model router: how do they differ?</summary>
+<details class="qa"><summary>7. Fallback, refusal handling and a model router: how do they differ?</summary>
 
 - Fallback reacts to **errors**: the next model gets the same request
 - Refusal handling reacts to a **refusal** block, and can feed into the fallback
@@ -595,7 +867,7 @@ agent = create_agent(
 
 </details>
 
-<details class="qa"><summary>9. Your backup model has been answering for a week and nobody noticed. How did that happen, and how do you prevent it?</summary>
+<details class="qa"><summary>8. Your backup model has been answering for a week and nobody noticed. How did that happen, and how do you prevent it?</summary>
 
 - `ModelFallbackMiddleware` catches every exception and switches without a warning, so a typo in the model name, an expired key or a retired model looks like success
 - Prevent it: fall back only on outages (rate limit, 5xx, network, timeout) and let 404 and 401 fail; log every switch; smoke-test each configured model at deploy
@@ -603,7 +875,7 @@ agent = create_agent(
 
 </details>
 
-<details class="qa"><summary>10. A tool needs the customer's real booking code, but the code must never reach the model provider. Design it.</summary>
+<details class="qa"><summary>9. A tool needs the customer's real booking code, but the code must never reach the model provider. Design it.</summary>
 
 - `strategy="hash"` is not enough: a hash cannot be turned back, so the tool gets nothing, and a short hash of a small code space is guessable by trying every code
 - Use a vault: replace codes with random tokens before the model, keep token to value on your side, swap the real value in inside `wrap_tool_call`, and hide it again in the tool's result
@@ -622,11 +894,10 @@ Not in the course material. Established practice, but check current docs.
 
 - **Limits stop runaway cost, not bad behaviour.** Keep the run limit comfortably above what a normal task needs, and add a time limit too
 - **A thread limit needs a persistent checkpointer** to survive restarts
-- **Log when a fallback fires.** The installed middleware does not (8.3). It can hide an outage, and the fallback model may follow your prompt and tools differently. Re-test your prompts on it, and do not fall back to a weaker model silently for safety-critical work
+- **Re-test your prompts on the fallback model.** It may follow your prompt and tools differently, and a silent switch to a weaker model is a risk for safety-critical work
 
 **PII**
 
-- **Masking an identifier your tools need breaks the tool call.** After `BK1044` becomes `****1044`, the model cannot pass the real code to a tool. Mask what the **model** must not see, and fetch the real value in code
 - **Regex detectors guess.** A 12-digit pattern matches any 12-digit number, and misses numbers written with spaces. A PAN pattern is more specific (five letters, four digits, one letter):
 
 ```python
@@ -643,7 +914,7 @@ from langchain.agents.middleware import (ModelCallLimitMiddleware, ToolCallLimit
 middleware = [
     ModelCallLimitMiddleware(run_limit=10, thread_limit=50),
     ToolCallLimitMiddleware(tool_name="search", run_limit=3),
-    ModelFallbackMiddleware("openai:gpt-4o-mini", "anthropic:claude-sonnet-4-6"),
+    ModelFallbackMiddleware("openai:gpt-5.4-mini", "anthropic:claude-sonnet-4-6"),
     PIIMiddleware("email", strategy="redact", apply_to_input=True),
 ]
 fallback_on_outage(backup)               # 8.3: switch on 429 / 5xx / network / timeout only, and log it
@@ -659,7 +930,7 @@ BookingVault()                           # 8.4: random tokens to the model, real
 - `ModelFallbackMiddleware` switches silently on **any** error, a typo included. Fall back only on outages, log it, and smoke-test model names at deploy
 - A hash is one-way, and a short hash of a small code space is guessable. When a tool needs the real value, use a token vault
 - **Guardrail = goal, middleware = mechanism**
-- Several middlewares go in one list and run in declaration order
+- Several middlewares go in one list: `before_*` hooks in list order, `after_*` in reverse
 
 ## Practice
 
@@ -677,6 +948,12 @@ BookingVault()                           # 8.4: random tokens to the model, real
 
 ## How this chapter was checked
 
+- **2026-12-22, one home per topic:** the run/thread analogy now lives only in 8.1 and the tool-limit exit behaviours only once in 8.2; "LangChain or LangGraph" points to Chapter 2 (2.1), with the interview question that repeated Chapter 2's removed (questions renumbered 1-9); middleware order points to Chapter 10 (10.8); the error-class bullet points to Chapter 3 (3.8); the other-framework names (Chapter 7, 7.3) and two 8.9 bullets that repeated 8.3 and 8.4 removed. The payment advice no longer sends you to headless tools, which are not in the Python package (Chapter 6, 6.7). `gpt-4o-mini` replaced by `gpt-5.4-mini`
+- **Output blocks (2026-12-22):** run on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5, `langchain-openai` 1.8.11), identical output apart from the vault's random tokens and the brute-force time, against local stand-ins for the OpenAI chat API, the Anthropic Messages API and OpenAI's Decisions API. The stand-ins script the model's tool calls, wording, refusals and HTTP errors (404, 429, 503 with OpenAI's error body)
+- **Found while running them:**
+  - `ModelCallLimitExceededError` and `ToolCallLimitExceededError` are not exported from `langchain.agents.middleware`; the imports now name their modules
+  - `apply_to_output` with the classic `stream(stream_mode="messages")`: on 1.5.0 the raw email streamed out token by token; on 1.7.1 the provider still streamed, but the reader got one redacted `AIMessage`. v3 event streaming was redacted on both
+  - `langchain-openai` 1.8.11 ships a beta `OpenAIClassifier` (`langchain_openai.decisions`), so the router example now runs; the docs' `TypeSafeClassifier` is still not installed
 - Run offline with a stand-in model on `langchain` 1.4.7:
   - model call limit: run limit, thread limit, `"end"` and `"error"`, and no thread limit without a checkpointer
   - tool call limit: global plus per tool, the blocked third cancel
@@ -710,6 +987,6 @@ BookingVault()                           # 8.4: random tokens to the model, real
 - LangChain docs: [Built-in middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/middleware/built-in.mdx`; docs.langchain.com was blocked from this environment). Used for "Refusals" and "Choosing the model per run" in 8.3 and the PII additions in 8.4
 - LangChain docs: [Event streaming](https://docs.langchain.com/oss/python/langchain/event-streaming), "Register transformers on middleware" (read 2026-11-15 from its source, commit `04d4d4a`), for `apply_to_output` on the live stream in 8.4
 - Class recording transcripts, 8 Aug 2026 (class 12, teaching part 00:10–03:18) and 9 Aug 2026 (class 13, teaching part 00:00–03:11), uploaded by you; the doubt sessions after them were left out: the misspelled fallback demo, "more than five fallbacks", "every agent should have a fallback", the hash strategy and "I can unhash it"
-- Added by Claude: `fallback_on_outage`, `check_models` and the bullets around them in 8.3 (except the class's five-fallbacks rule), the token vault in 8.4, and interview questions 9–10
+- Added by Claude: `fallback_on_outage`, `check_models` and the bullets around them in 8.3 (except the class's five-fallbacks rule), the token vault in 8.4, and interview questions 8–9
 
 Previous: [Chapter 7, Middleware basics](07-middleware.md) · Next: [Chapter 9, Guardrails, to-do lists and tool resilience](09-guardrails-to-do-lists-and-tool-resilience.md)

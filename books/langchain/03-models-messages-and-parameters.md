@@ -982,7 +982,7 @@ HumanMessage   "What's my name?"
 - **Standard error types** live in `langchain_core.exceptions`, so you catch one type for any provider.
   - Not retryable: `ModelAuthenticationError`, `ModelPermissionDeniedError`, `ModelInvalidRequestError`, `ModelNotFoundError`, `ContextOverflowError`.
   - Retryable: `ModelRateLimitError`, `ModelAPIError`, `ModelConnectionError`, `ModelTimeoutError`.
-  - Each has `is_retryable`; the retry middleware (Ch8) reads it.
+  - Each has `is_retryable`; the retry middleware ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.9) reads it.
   - They inherit from the provider SDK's own error too, so old `except` blocks still work.
 ```python
 from langchain_core.exceptions import ModelTimeoutError

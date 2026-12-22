@@ -13,7 +13,7 @@
 - **Which risky calls may run at all:** `AutoModeMiddleware` (beta, below)
 - **When the model refuses:** `ModelRefusalMiddleware` ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.3)
 
-The class opened with real industry mapping: fraud-detection hooks in fintech, PII redaction as a legal requirement in healthcare, refund approval gates in customer support, audit logging in internal tools.
+The class opened with where these show up in industry (fintech, healthcare, customer support, internal tools): [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.5.
 
 ### Custom guardrails: before and after the agent
 
