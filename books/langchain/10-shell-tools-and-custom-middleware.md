@@ -553,35 +553,45 @@ I have disconnected to DB
 - **`before_agent` is the natural place to set up** (open a database connection, load what the run needs), because it fires once at the start. **`after_agent` is the natural place to tear down**
 - **"Once" means once per `invoke`, and a chat calls `invoke` once per user message.** Two messages opened two connections above
 
-So open shared resources **once, when the app starts** (a connection pool), and pass them in `context`. Keep `before_agent` for per-run setup, such as loading this user's profile *(added by Claude)*:
+So pass the database in `context` instead *(added by Claude)*:
+
+- **In production:** a connection pool, created once, when the app starts. Each tool call borrows a connection from it
+- **Here:** the file name, because SQLite comes without a pool. Each tool call opens its own connection
+- Keep `before_agent` for per-run setup, such as loading this user's profile
 
 ```python
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from langchain.tools import ToolRuntime
 
-@dataclass
+@dataclass(frozen=True)
 class AppContext:
     user_id: str
-    db: sqlite3.Connection
+    database: str                                    # in production: a connection pool
 
 @tool
 def get_booking(booking_id: str, runtime: ToolRuntime[AppContext]) -> str:
     """Look up one of the current user's bookings."""
-    row = runtime.context.db.execute(
-        "SELECT movie, seats FROM bookings WHERE id = ? AND user_id = ?",
-        (booking_id, runtime.context.user_id)).fetchone()
+    query = "SELECT movie, seats FROM bookings WHERE id = ? AND user_id = ?"
+    with closing(sqlite3.connect(runtime.context.database)) as db:  # one connection per use
+        row = db.execute(query, (booking_id, runtime.context.user_id)).fetchone()
     return f"{row[0]}, {row[1]} seats" if row else "No such booking for this user."
 
-db = sqlite3.connect(":memory:", check_same_thread=False)     # opened once, when the app starts
-db.execute("CREATE TABLE bookings (id, movie, seats, user_id)")
-db.executemany("INSERT INTO bookings VALUES (?, ?, ?, ?)",
-               [("BK1044", "Interstellar", 2, "u1"), ("BK2000", "Dune", 4, "u2")])
+with closing(sqlite3.connect("bookings.db")) as db:  # some data to look up
+    db.executescript("""
+        DROP TABLE IF EXISTS bookings;
+        CREATE TABLE bookings (id, movie, seats, user_id);
+        INSERT INTO bookings VALUES ('BK1044', 'Interstellar', 2, 'u1'),
+                                    ('BK2000', 'Dune', 4, 'u2');
+    """)
 
-agent = create_agent("openai:gpt-5-mini", tools=[get_booking], context_schema=AppContext, checkpointer=InMemorySaver())
-for text in ("Show booking BK1044", "And BK2000?"):           # both messages use the same connection
-    result = agent.invoke({"messages": [("user", text)]}, {"configurable": {"thread_id": "chat-1"}},
-                          context=AppContext(user_id="u1", db=db))
+agent = create_agent("openai:gpt-5-mini", tools=[get_booking], context_schema=AppContext,
+                     checkpointer=InMemorySaver())
+config = {"configurable": {"thread_id": "chat-1"}}
+me = AppContext(user_id="u1", database="bookings.db")
+for text in ("Show booking BK1044", "And BK2000?"):
+    result = agent.invoke({"messages": [("user", text)]}, config, context=me)
     print(text, "->", [m.text for m in result["messages"] if m.type == "tool"][-1])
 ```
 
@@ -590,7 +600,8 @@ Show booking BK1044 -> Interstellar, 2 seats
 And BK2000? -> No such booking for this user.
 ```
 
-- One connection served both messages. `BK2000` belongs to another user, so the tool did not show it
+- `BK2000` belongs to another user, so the tool did not show it
+- **Never put one plain connection in the context.** Tool calls of one turn run at the same time, and a shared connection can crash or return another booking's row ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3)
 - Typing the argument as `ToolRuntime[AppContext]`, not a bare `ToolRuntime`, also removes the Pydantic serializer warning seen in class 11 ([Chapter 6](06-agents-and-memory.md), 6.6; checked)
 
 **A dict you return is saved in the chat,** so be careful what you add. A system message is the classic mistake:
@@ -1621,7 +1632,7 @@ agent = create_agent(model, tools, middleware=[log_calls, one_tool_per_turn, Rul
 - Under `ainvoke` a plain `def` wrap hook crashes: add the `awrap_*` version. Async hooks still run one after another
 - Subclassing: an overridden hook **replaces** the parent's, so call `super()`
 - Order: `before_*` declared order, `after_*` reversed, `wrap_*` nested. A stack, last in, first out
-- Share connections through `context`. Declare `can_jump_to`, or the jump is ignored
+- Share a connection pool through `context`, never one plain connection. Declare `can_jump_to`, or the jump is ignored
 - Business rules belong in a class-based middleware with its own state, and hard limits also in the system of record
 
 ## Practice
@@ -1653,6 +1664,7 @@ agent = create_agent(model, tools, middleware=[log_calls, one_tool_per_turn, Rul
   - 10.10: `request.system_message` can be `None`; the cost hook logged each call but never added them up; movie titles are now compared without upper and lower case; `parallel_tool_calls` works for Claude too
   - 10.11: a `TracePolicy` hides one hook's own spans, not the message. Custom stream transformers are deprecated since `langchain` 1.7.0 (removal in 2.0), so a hook with `get_stream_writer()` replaces them
 - **2026-12-22, one home per topic:** hook basics point to 7.3, choosing a model per call lives only in 10.5, the docs' best practices are merged into 10.9, the third call counter is gone, and ten class questions that repeated their own section were removed (10.1, 10.3 to 10.6, 10.8 and 10.11 answer them). The old "Added by Claude" section moved into 10.1, 10.6 and 10.9
+- **2026-12-23:** the 10.4 example passed one SQLite connection to every tool call. With four lookups in one turn, 3 of 141 turns crashed. Now each call opens its own connection, and 139 of 139 turns were right (both versions together)
 - **Checked, but not in a box** (same set-up, both versions):
   - 10.1: the tool's name and arguments; a temporary folder without `workspace_root`; `startup_commands`; a redaction rule; `Exit code: 2` with status `error` for a failing command; output cut after 100 lines; `curl` on a reply without a final line break; `restart` together with a command
   - 10.5: the simple cache hook, asked twice and by two users
@@ -1677,6 +1689,6 @@ agent = create_agent(model, tools, middleware=[log_calls, one_tool_per_turn, Rul
 - LangChain docs: [Migrate from event streaming](https://docs.langchain.com/oss/python/migrate/event-streaming) (read 2026-12-22), for the move from stream transformers to `get_stream_writer()` (10.11). The deprecation notes themselves are in the installed `langchain` 1.7.1
 - Class 14 recording transcript (16 Aug 2026), uploaded by you; teaching part only (00:04–03:14; the doubt session after it was left out): the shell demos, the Windows remark, the business rules, hooks vs webhooks, async hooks, "middleware state", and the closing question on stopping deletes
 - ChatGPT's model router (10.5), secondary reporting: [Fortune](https://fortune.com/2025/08/12/openai-gpt-5-model-router-backlash-ai-future/) and [TechCrunch](https://techcrunch.com/2025/08/12/chatgpts-model-picker-is-back-and-its-complicated), web-checked 2026-11-15
-- Added by Claude: the guards and the allowlist in 10.1, the connection-in-context code in 10.4, `CineBotRules`, the input guard and the cost hook in 10.10, the gateway and Docker notes, and interview questions 10–13
+- Added by Claude: the guards and the allowlist in 10.1, the database-in-context code in 10.4, `CineBotRules`, the input guard and the cost hook in 10.10, the gateway and Docker notes, and interview questions 10–13
 
 Previous: [Chapter 9, Guardrails, to-do lists and tool resilience](09-guardrails-to-do-lists-and-tool-resilience.md) · Next: [Chapter 11, Runtime and human-in-the-loop](11-runtime-and-human-in-the-loop.md)
