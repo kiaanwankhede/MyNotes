@@ -814,6 +814,7 @@ What did I just say?
 ✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random message ids) against a local stand-in for the OpenAI API, which plays the model: it chooses the tool calls and writes the final words; the tools, LangChain's messages and the state are real. Earlier, on 1.5.0: `execution_info` gave the thread id and attempt 1, and `server_info` was `None` (details at the end).*
 
 - **Typing it:** `ToolRuntime[Context, State]`, context type first. `ToolRuntime[None, MyState]` when there is no context schema
+  - If the agent gets a context, always type it. With a bare `ToolRuntime`, every tool call printed two Pydantic warnings (checked)
 - **Steering with a `Command` that holds only a `ToolMessage`:** a tool that is called too early can answer "call `update_user_info` first" without changing any state (docs, Short-term memory)
 
 ```python
@@ -1269,11 +1270,17 @@ Not in the course material. Established practice, but check current docs.
 ## Cheat sheet
 
 ```python
+from dataclasses import dataclass
 from langchain.tools import tool, ToolRuntime
 from langchain.messages import ToolMessage
 from langgraph.types import Command
+
+@dataclass(frozen=True)
+class Ctx:                                  # the agent gets context_schema=Ctx
+    user_id: str
+
 @tool
-def get_order(order_id: str, runtime: ToolRuntime) -> str:
+def get_order(order_id: str, runtime: ToolRuntime[Ctx]) -> str:
     """Look up one order by id. Do not use for refunds."""
     user = runtime.context.user_id          # app data the model never sees
     return f"order {order_id} for {user}"
@@ -1355,6 +1362,7 @@ def refund_policy() -> str:
   - *Caching tool results (moved from Ch 1):* the `get_fx_rate` cache with a fake clock (error not cached, normalised key hit, expiry after 600 s); the Redis call with `fakeredis`
 - The 2026 review added the diagrams, 🏭 In production boxes, graded interview layout, extra senior and design questions and the cheat sheet. These are Added by Claude: standard engineering practice. Cheat-sheet APIs were checked against the installed `langchain` 1.4.7 signatures
 - **Cheat sheet:** ran a `ToolRuntime` tool inside an agent and confirmed `runtime.context.user_id` reached the tool; `bind_tools` was constructed, not called. Ran on `langchain` 1.4.7 with a scripted fake chat model (no API keys, no network), so no real model call was made.
+- **2026-12-23:** `get_order` in the cheat sheet is now typed, `ToolRuntime[Ctx]`. Run in an agent on `langchain` 1.5.0 and 1.7.1: no warning, against two Pydantic warnings per call with the bare form (5.8)
 
 ## Sources and further reading
 

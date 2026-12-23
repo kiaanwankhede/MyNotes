@@ -32,7 +32,7 @@ flowchart LR
 - **Agentic loop.** Send messages and tool schemas, run any tool the model asks for, append the result, call again, stop on plain text. [LLM, Ch 6](../llm/02-the-agentic-loop-in-pure-python.md)
 - **Agent = model + harness.** LangChain's own definition: the model plus everything wrapped around it. [Langchain, Ch 1](../langchain/01-introduction-to-langchain.md) · [Langchain, Ch 2](../langchain/02-langchain-family-and-harness-engineering.md)
 - **AgentOps.** Deploying and monitoring agents in production. Taught after the fundamentals and framework phases. [LLM, Ch 1](../llm/01-course-roadmap-and-prerequisites.md)
-- **AgentState.** The typed dictionary an agent runs on: the `messages` list plus any custom fields. Extend it by subclassing. [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
+- **AgentState.** The typed dictionary an agent runs on: the `messages` list plus any custom fields. Extend it by subclassing. [Langchain, Ch 6](../langchain/06-agents-and-memory.md)
 - **AI message.** The model's reply object. It holds text, content blocks, an id and any tool calls, not just a string. [Langchain, Ch 3](../langchain/03-models-messages-and-parameters.md)
 - **AI model, chatbot, agent.** Three layers. A model makes one stateless prediction, a chatbot adds history, an agent adds tools it can choose. [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
 - **`*args` and `**kwargs`.** Collect positional and keyword arguments. A decorator's wrapper uses them to pass any call through. [Python, Ch 2](../python/02-python-refresher.md)

@@ -586,6 +586,7 @@ Booking BK1042 is cancelled.
 - **A checkpointer is required.** Without one you can still start the run, but `Command(resume=...)` raises `RuntimeError: Cannot use Command(resume=...) without checkpointer`
 - `interrupt_on` maps a **tool name** to `True` (interrupt), `False` (never) or a dict of allowed decisions. `invoke` returned at the pause with `__interrupt__`; the resume ran the tool, and the stand-in wrote the reply
 - **Four decisions:** approve, edit (change the arguments), reject (with a reason), respond (your text becomes the tool result). Their exact shapes, the `edited_action` trap, the tool-name key and conditional interrupts are in [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11 to 11.12
+- **This is the `batched` mode, still the default:** one pause for all calls of a turn. For new agents LangChain advises `interrupt_mode="per_call"`, one pause per call ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11)
 - **No UI comes with it.** You resolve the interrupt in code with `Command(resume=...)`, or wire it to your own interface (a pop-up, an approve and reject button)
 - **Two levels of sign-off** (for example manager then director) are not available out of the box. That needs custom middleware
 - **The run does not wait in memory.** `invoke` returns at the pause, and any process with the same database checkpointer and `thread_id` can resume it hours later: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.13
