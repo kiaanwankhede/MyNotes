@@ -132,6 +132,15 @@ CLASS ltc_classic_vs_modern IMPLEMENTATION.
 ENDCLASS.
 ```
 
+```output
+ZCL_CLASSIC_VS_MODERN: ltc_classic_vs_modern->read_table_vs_optional
+ZCL_CLASSIC_VS_MODERN: ltc_classic_vs_modern->read_table_vs_expression
+ZCL_CLASSIC_VS_MODERN: ltc_classic_vs_modern->move_corr_vs_corresponding
+ZCL_CLASSIC_VS_MODERN: ltc_classic_vs_modern->concatenate_vs_operator
+ZCL_CLASSIC_VS_MODERN: ltc_classic_vs_modern->separator_literals
+ABAP Unit (abaplint transpiler 2.15.6): 5 tests, 0 failed
+```
+
 ✅ *Verified: ran as ABAP Unit with the abaplint transpiler; 5 of 5 passed (details at the end).*
 
 - **A missing line, three outcomes:**
@@ -226,6 +235,46 @@ CLASS zcl_po_expressions IMPLEMENTATION.
 ENDCLASS.
 ```
 
+A console class calls each method on the sample order. In ADT, F9 runs it:
+
+```abap
+CLASS zcl_po_expressions_demo DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES if_oo_adt_classrun.                  " its method main gets the console as out
+ENDCLASS.
+
+CLASS zcl_po_expressions_demo IMPLEMENTATION.
+  METHOD if_oo_adt_classrun~main.
+    DATA(po_items) = zcl_po_expressions=>sample( ).
+    DATA(total) = zcl_po_expressions=>order_value( po_items ).
+    DATA(of_supplier) = zcl_po_expressions=>items_of( po_items = po_items for_supplier = '0000100042' ).
+    out->write( |order_value:       { total }| ).
+    out->write( |items_of:          { lines( of_supplier ) } items| ).
+    LOOP AT zcl_po_expressions=>bulk_materials( po_items ) INTO DATA(material).
+      out->write( |bulk_materials:    { material }| ).
+    ENDLOOP.
+    out->write( |urgency:           { zcl_po_expressions=>urgency( total ) }| ).
+    out->write( |headline:          { zcl_po_expressions=>headline( po_items[ 1 ] ) }| ).
+    LOOP AT zcl_po_expressions=>value_by_supplier( po_items ) INTO DATA(supplier).
+      out->write( |value_by_supplier: { supplier-supplier } { supplier-value }| ).
+    ENDLOOP.
+  ENDMETHOD.
+ENDCLASS.
+```
+
+```output
+order_value:       888.00
+items_of:          2 items
+bulk_materials:    PAPER-A4
+bulk_materials:    PALLET-WRAP
+urgency:           auto-release
+headline:          Supplier 100042, item 10, due 2026-12-01
+value_by_supplier: 0000100042 372.00
+value_by_supplier: 0000100077 516.00
+```
+
+✅ *Verified: run in the abaplint transpiler 2.15.6, with a small stand-in for ADT's console (details at the end).*
+
 - **`VALUE` overwrites its target first.** `itab = VALUE #( BASE itab ( ... ) )` appends instead. A duplicate on a unique key raises `CX_SY_ITAB_DUPLICATE_KEY`, where `INSERT` would only set `sy-subrc`.
 - **`REDUCE`:**
   - the first `INIT` variable is the result
@@ -233,6 +282,7 @@ ENDCLASS.
   - `REDUCE` doesn't clear its target, unlike `VALUE`
   - `NEXT` accepts `+=` since 7.55
 - **`FILTER` needs a sorted or hashed key**, which is why `items` declares the secondary key `by_supplier`. Conditions join with `AND` only, and a hash key allows only `=`.
+- **A sorted key after `USING KEY` also sets the order of the result.** Sort the result if you need the table's own order.
 - **`COND` without `ELSE`** returns an initial value. `COND` and `SWITCH` can also `THROW` an exception.
 - **`FOR` iterations can't be debugged step by step** like a `LOOP`. Keep them short, and use a `LOOP` when the logic grows.
 - **Inline declarations have no block scope.** `DATA(value)` inside the group loop is one variable for the whole method, declared at compile time. The `CONV amount( 0 )` resets it on every pass.
@@ -263,6 +313,13 @@ METHOD missing_line_forms.                        " the same missing line, five 
   cl_abap_unit_assert=>assert_equals( act = sy-subrc exp = 4 ).
 ENDMETHOD.
 ```
+
+```output
+ZCL_PO_EXPRESSIONS: ltc_expressions->missing_line_forms
+ABAP Unit (abaplint transpiler 2.15.6): 1 test, 0 failed
+```
+
+✅ *Verified: ran as ABAP Unit with the abaplint transpiler; all five forms behave as asserted (details at the end).*
 
 | Table kind | Key access | Use when |
 |---|---|---|
@@ -573,7 +630,7 @@ ENDCLASS.
 
 Result of the full run (all test classes of this chapter):
 
-```text
+```output
 abaplint (ABAP 7.57): abaplint: 0 issue(s) found, 19 file(s) analyzed
 ZCL_CHEAT_SHEET: ltc_cheat_sheet->runs
 ZCL_CLASSIC_VS_MODERN: ltc_classic_vs_modern->read_table_vs_optional
@@ -958,10 +1015,11 @@ result = |{ text }; item { <item>-po_item ALPHA = OUT }; target { target-po_item
     - release news for 7.54 and 7.57
   - ADT, *Managing Dependencies with ABAP Unit*
   - SAP Help:
-    - *Methods of Class CL_ABAP_UNIT_ASSERT* (2023 FPS02)
+    - *Methods of Class* `CL_ABAP_UNIT_ASSERT` (2023 FPS02)
     - in the ADT for VS Code guide: the ABAP OO, ABAP SQL and CDS test double frameworks
   - GitHub, SAP's ABAP cheat sheets (2026): constructor expressions, exceptions, ABAP Unit, performance notes
   - SAP Learning, two S4D400 lessons
+- **Read on 23 Dec 2026** for the row order of `FILTER`: ABAP keyword documentation, *itab - Secondary Table Key* in full and *LOOP AT itab, cond* in part
 - **Read partly:**
   - the cheat sheets on internal tables, object orientation and release news
   - SAP's Clean ABAP guide (rule headings and gist for the sections used)
@@ -973,12 +1031,14 @@ result = |{ text }; item { <item>-po_item ALPHA = OUT }; target { target-po_item
   - `modernize.py` with Python 3.12, output as shown
   - all ABAP in 17.2 to 17.7 and the cheat sheet syntax-checked with abaplint 2.120.149 at ABAP 7.57 with no findings. The main objects and the message example were also checked at the ABAP Cloud level, after confirming both checks reject invalid code.
   - 21 ABAP Unit tests (one runs the cheat sheet) run with the abaplint transpiler 2.15.6 on Node.js, all passed
+  - the console class in 17.3, added on 23 Dec 2026 to show what each method returns: syntax-checked at ABAP 7.57 and ABAP Cloud, and run in the transpiler, with stand-ins for `IF_OO_ADT_CLASSRUN` and its output object
   - `CL_ABAP_UNIT_ASSERT` and the SAP exception superclasses were replaced by minimal stand-ins of my own
   - a rewrite of the classic fragment from 17.8, generated by a script, returned the same values as the original in both test cases
 - **Not run on an SAP system.**
 - **Where the transpiler and SAP differ:**
   - it keeps the blank of `concat_lines_of( sep = ' ' )`, which SAP's documentation says is dropped, so 17.2 states SAP's rule and the test doesn't rely on it
   - it couldn't run `FOR ... IN GROUP` inside `REDUCE`, so `value_by_supplier` uses `LOOP AT GROUP`
+  - it returned the two lines with the same secondary key in reverse order. The SAP pages read here name no order for such lines, so 17.3 shows only how many there are
 - **Differences in SAP's material, handled above:**
   - the calculation assignment page says `+=` isn't allowed after `NEXT`, while the `REDUCE` page and the 7.55 release news allow it
   - Clean ABAP (Mar 2025) says `CX_NO_CHECK` can't be declared, which changed in 7.55
@@ -994,13 +1054,14 @@ result = |{ text }; item { <item>-po_item ALPHA = OUT }; target { target-po_item
 - *REDUCE*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/reduce-reduction-operator
 - *Format Options*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/embd-exp-format-options
 - *Trailing Blanks in Character String Processing*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/trailing-blanks-in-character-string-processing
+- *Secondary Table Key*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/itab-secondary-table-key
 - *Exception Categories*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/exception-categories
 - *Obsolete Language Elements*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/abap-obsolete-language-elements
 - *Modern ABAP*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/modern-abap
 - *FOR TESTING*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/class-for-testing
 
 **SAP Help, testing**
-- *Methods of Class CL_ABAP_UNIT_ASSERT*: https://help.sap.com/docs/ABAP_PLATFORM_NEW/ba879a6e2ea04d9bb94c7ccd7cdac446/49268dc67b6716b4e10000000a42189d.html
+- *Methods of Class* `CL_ABAP_UNIT_ASSERT`: https://help.sap.com/docs/ABAP_PLATFORM_NEW/ba879a6e2ea04d9bb94c7ccd7cdac446/49268dc67b6716b4e10000000a42189d.html
 - *ABAP OO Test Double Framework*: https://help.sap.com/docs/abap-cloud/abap-development-tools-for-visual-studio-code/abap-oo-test-double-framework
 
 **GitHub**
