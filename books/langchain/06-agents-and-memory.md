@@ -84,25 +84,32 @@ Example written for these notes (not the class code), showing the save and get p
 
 ```python
 import sqlite3
+from contextlib import closing
 from langchain.tools import tool
 
-conn = sqlite3.connect("trips.db", check_same_thread=False)
-conn.execute("CREATE TABLE IF NOT EXISTS trips (user_id TEXT, destination TEXT, dates TEXT)")
+DB = "trips.db"
+with closing(sqlite3.connect(DB)) as db:
+    db.execute("""CREATE TABLE IF NOT EXISTS trips
+                  (user_id TEXT, destination TEXT, dates TEXT)""")
 
 @tool
 def save_trip(user_id: str, destination: str, dates: str) -> str:
     """Save a confirmed trip for a user to the database."""
-    conn.execute("INSERT INTO trips VALUES (?, ?, ?)", (user_id, destination, dates))
-    conn.commit()
+    with closing(sqlite3.connect(DB)) as db:                # one connection per call
+        db.execute("INSERT INTO trips VALUES (?, ?, ?)", (user_id, destination, dates))
+        db.commit()
     return f"Saved trip to {destination} ({dates}) for {user_id}."
 
 @tool
 def get_saved_trips(user_id: str) -> str:
     """List the trips saved for a user."""
-    rows = conn.execute("SELECT destination, dates FROM trips WHERE user_id = ?", (user_id,)).fetchall()
+    query = "SELECT destination, dates FROM trips WHERE user_id = ?"
+    with closing(sqlite3.connect(DB)) as db:
+        rows = db.execute(query, (user_id,)).fetchall()
     return "; ".join(f"{d} ({dt})" for d, dt in rows) or "No saved trips."
 
-print(save_trip.invoke({"user_id": "rohan_01", "destination": "Bali", "dates": "2026-09-01 to 2026-09-10"}))
+print(save_trip.invoke({"user_id": "rohan_01", "destination": "Bali",
+                        "dates": "2026-09-01 to 2026-09-10"}))
 print(get_saved_trips.invoke({"user_id": "rohan_01"}))
 print(get_saved_trips.invoke({"user_id": "priya_02"}))
 ```
@@ -114,6 +121,7 @@ No saved trips.
 ```
 
 - The `?` placeholders keep the model's arguments out of the SQL text, so a crafted `user_id` cannot change the query
+- **Each call opens its own connection.** Tool calls of one turn run at the same time, so they must not share one ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3)
 
 - The class version (Weekend 05 notebook, cells 95–97) adds a `trip_id INTEGER PRIMARY KEY AUTOINCREMENT` and a `status` column, and returns `Trip #<id> saved`. Keep the id: the modify and cancel schemas in 6.6 need a `trip_id`, so the model must be able to see it
 
@@ -1427,6 +1435,7 @@ requests.get(url, params=params, timeout=(3, 10)); r.raise_for_status()  # every
 
 ## How this chapter was checked
 
+- **Corrected 2026-12-23 (6.3, the trip tools):** `save_trip` and `get_saved_trips` shared one SQLite connection. With four reads in one turn, 17 of 140 turns gave a wrong answer and no error. With four saves, 114 of 193 turns crashed. Now each call opens its own connection, and all 389 turns were right (`langchain` 1.5.0 and 1.7.1 together, stand-in model). The printed output is the same as before
 - **Corrected 2026-12-22 (6.8, streaming):** this page taught `stream_events(version="v3")` and said that newer versions no longer warn about it. That was wrong: my test set-up was hiding the warning. The API is deprecated, so 6.8 now teaches `stream()`. The new examples ran on `langchain` 1.5.0 and 1.7.1 with identical output, warnings switched on. The `stream()` patterns now define their own agent, so each box comes from the code above it
 - **Reorganised 2026-12-21:** the agent definition in 6.1 now points to Ch 1.2 and Ch 2.3; the Deep Agents middleware block, its "two `SummarizationMiddleware` classes" warning and interview question 11 moved to Chapter 9, and on 2026-12-22 from there to [Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md), which teaches them; 6.2's two cost bullets point to Ch 1.5; the `response_format` snippet (Ch 4) and the state / context / store table (Ch 11.7) left 6.6; the "scoped per user" store example was folded into the 🔒 box after the docs' example; 6.7 was cut to the concept and a real run of the docs' API; the v3 raw-events dump and the projection diagram were removed. Interview question 4 (headless) went with 6.7's detail
 - **Output blocks (2026-12-21):** run on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5, `langgraph-checkpoint-sqlite` 3.2.0), identical apart from random ids, against local stand-ins for the OpenAI and Anthropic APIs that play the model (scripted tool calls, streamed in pieces, then scripted wording) and `meteo`, a stand-in for the two Open-Meteo endpoints with normal, outage, missing-field and silent modes
