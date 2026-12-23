@@ -47,7 +47,21 @@ SELECT FROM zpo_item
   WHERE po_number = @( condense( lv_po ) )
   ORDER BY po_item
   INTO TABLE @FINAL(items_final).
+
+" All three statements read the same rows
+WRITE / |Open SQL: { lines( lt_items ) } rows, ABAP SQL: { lines( items ) }, FROM first: { lines( items_final ) }|.
+LOOP AT items_final INTO DATA(item).
+  WRITE / |{ item-po_item } { item-material WIDTH = 10 } { item-quantity }|.
+ENDLOOP.
 ```
+
+```output
+Open SQL: 2 rows, ABAP SQL: 2, FROM first: 2
+00010 PAPER-A4   50.000
+00020 TONER      4.000
+```
+
+✅ *Verified: run with the abaplint transpiler on SQLite; `ZPO_ITEM` holds the two items of 18.8's test (details at the end).*
 
 - **Strict mode is switched on by the statement itself.** Any feature from 7.40 SP05 onwards (commas, `@`, SQL expressions, inline declarations, `INTO` last) puts the whole statement under strict rules:
   - syntax warnings become errors
@@ -135,7 +149,27 @@ CLASS zcl_po_sql_features IMPLEMENTATION.
 ENDCLASS.
 ```
 
-*Syntax-checked at ABAP 7.57 and ABAP Cloud. These features are outside what the local test runtime can execute, so they didn't run (details at the end).*
+On 18.4's sample orders, with net prices added, the SQL of the three methods returns:
+
+```output
+value_by_supplier
+supplier    value     size
+0000100042  12387.00  large
+0000100077  516.00    small
+
+item_shares for orders 4500000001 and 4500000003
+po_number   po_item  value   po_value  rank
+4500000001  00010    235.00  387.00    2
+4500000001  00020    152.00  387.00    1
+4500000003  00010    258.00  516.00    1
+4500000003  00020    258.00  516.00    1
+
+late_orders on 2027-01-10
+po_number
+4500000003
+```
+
+✅ *Verified: the class passes the syntax check at ABAP 7.57 and ABAP Cloud. The local ABAP runtime can't execute these features, so a script rewrote the three statements as plain SQL (`h~supplier` as `h.supplier`), and SQLite returned these rows (details at the end).*
 
 - **Arithmetic has four categories,** so that every database gives the same result:
   - `/` is not allowed for integer or decimal operands
@@ -152,9 +186,11 @@ ENDCLASS.
   - `AVG` returns a binary float unless you add `AS DEC( ... )`
   - `STRING_AGG` stops at 1,333 characters
 - **Window functions (7.54) keep the rows** that `GROUP BY` would collapse. `ORDER BY` inside `OVER( )` takes column names only, not expressions.
+  - in the output, both items of order 4500000001 (50 at 4.70 and 4 at 38.00) stay, each with the order's total
+  - the rank goes by price, and equal prices share a rank
 - **`WITH` (7.51)** names an intermediate result, which plain ABAP SQL can't select from as a subquery. Every common table expression must be used, and its name starts with `+`.
 
-These ran against the local database, together with the write rules of 18.5:
+This one ran as ABAP against the local database, together with the write rules of 18.5:
 
 ```abap
 METHOD outer_join_and_coalesce.                  " no price for CABLE: null from the join, 0 from coalesce
@@ -173,6 +209,13 @@ METHOD outer_join_and_coalesce.                  " no price for CABLE: null from
   cl_abap_unit_assert=>assert_equals( act = rows exp = expected ).
 ENDMETHOD.
 ```
+
+```output
+ZCL_SQL_RULES: ltc_sql_rules->outer_join_and_coalesce
+ABAP Unit (abaplint transpiler 2.15.6, SQLite): 1 test, 0 failed
+```
+
+✅ *Verified: ran as ABAP Unit with the abaplint transpiler on SQLite (details at the end).*
 
 ## 18.4 Joins instead of loops, and the FOR ALL ENTRIES trap
 
@@ -327,6 +370,14 @@ CLASS ltc_open_quantities IMPLEMENTATION.
 ENDCLASS.
 ```
 
+```output
+ZCL_PO_OPEN_QUANTITIES: ltc_open_quantities->same_result_three_ways
+ZCL_PO_OPEN_QUANTITIES: ltc_open_quantities->round_trips
+    SELECTs: in a loop 4, FOR ALL ENTRIES 2, pushdown 1
+ZCL_PO_OPEN_QUANTITIES: ltc_open_quantities->empty_table_trap
+ABAP Unit (abaplint transpiler 2.15.6, SQLite): 3 tests, 0 failed
+```
+
 ✅ *Verified: run as ABAP Unit on a local SQLite database; same result three ways, 4, 2 and 1 `SELECT` statements (details at the end).*
 
 - **Round trips multiply.** For three released orders, the loop sends 4 statements, `FOR ALL ENTRIES` 2, and the join 1. With 3,000 orders, the loop sends 3,001.
@@ -455,6 +506,17 @@ CLASS ltc_sql_rules IMPLEMENTATION.
 ENDCLASS.
 ```
 
+```output
+ZCL_SQL_RULES: ltc_sql_rules->empty_result_keeps_or_clears
+ZCL_SQL_RULES: ltc_sql_rules->duplicate_key_on_insert
+ZCL_SQL_RULES: ltc_sql_rules->update_set_counts_rows
+ZCL_SQL_RULES: ltc_sql_rules->up_to_with_order_by
+ZCL_SQL_RULES: ltc_sql_rules->outer_join_and_coalesce
+ZCL_SQL_RULES: ltc_sql_rules->exists_subquery
+ZCL_SQL_RULES: ltc_sql_rules->modify_inserts_or_updates
+ABAP Unit (abaplint transpiler 2.15.6, SQLite): 7 tests, 0 failed
+```
+
 ✅ *Verified: run as ABAP Unit on a local SQLite database (details at the end).*
 
 - **An empty result doesn't always clear the target:** `SELECT SINGLE` (or `INTO` a structure) leaves it unchanged, and `INTO TABLE` empties it. `sy-subrc` is 4 either way, so check it right after the `SELECT`.
@@ -524,7 +586,7 @@ CLASS zcl_po_amdp IMPLEMENTATION.
 ENDCLASS.
 ```
 
-*The ABAP around the method is syntax-checked. abaplint doesn't check SQLScript at all: a body of nonsense passed too. Only HANA checks the body.*
+*Not run: it needs SAP HANA. The ABAP around the method is syntax-checked. abaplint doesn't check SQLScript at all: a body of nonsense passed too. Only HANA checks the body.*
 
 - **The class implements `IF_AMDP_MARKER_HDB`,** and the method body is SQLScript after `BY DATABASE PROCEDURE FOR HDB LANGUAGE SQLSCRIPT`. AMDP runs on SAP HANA only, and its classes are edited only in ADT.
 - **Parameter rules for procedures:**
@@ -654,9 +716,18 @@ CLASS ltc_po_source_db IMPLEMENTATION.
 ENDCLASS.
 ```
 
+```output
+ZCL_PO_SOURCE_DB: ltc_po_source_db->reads_items_with_supplier
+ZCL_PO_SOURCE_DB: ltc_po_source_db->unknown_order_is_empty
+ZCL_PO_SOURCE_DB: ltc_po_source_db->reads_agreed_price
+ZCL_PO_SOURCE_DB: ltc_po_source_db->missing_price_raises
+ZCL_PO_SOURCE_DB: ltc_po_source_db->checker_end_to_end
+ABAP Unit (abaplint transpiler 2.15.6, SQLite): 5 tests, 0 failed
+```
+
 Result of the full run (all test classes of this chapter):
 
-```text
+```output
 abaplint (ABAP 7.57): abaplint: 0 issue(s) found, 23 file(s) analyzed
 ZCL_PO_OPEN_QUANTITIES: ltc_open_quantities->same_result_three_ways
 ZCL_PO_OPEN_QUANTITIES: ltc_open_quantities->round_trips
@@ -980,15 +1051,22 @@ MODIFY zpo_price FROM TABLE @prices.                       " insert or update by
   - `abap_sql_lint.py` with Python 3.12, output as shown
   - all ABAP, including the cheat sheet, syntax-checked with abaplint 2.120.149 at ABAP 7.57, with no findings; the main objects also at ABAP Cloud
   - 15 ABAP Unit tests run with the abaplint transpiler 2.15.6 on an in-memory SQLite database (`@abaplint/database-sqlite` 2.14.35), all passed
+  - the report in 18.2, run the same way on 23 Dec 2026; its last five lines were added then, to print what it read
 - **Ran on SQLite:**
+  - the old Open SQL form, `FROM` first with `FIELDS`, `FINAL` and a host expression (18.2)
   - joins with `GROUP BY`, `COUNT` and `SUM`
   - `LEFT OUTER JOIN` with `coalesce`, `EXISTS`
   - `FOR ALL ENTRIES` (incl. the empty-table case)
   - `SELECT SINGLE`, `UP TO` with `ORDER BY`
   - `INSERT` with duplicates, `UPDATE ... SET`, `MODIFY`
-- **Syntax-checked only,** because the transpiler's supported subset excludes them:
+- **Syntax-checked, but not run as ABAP,** because the transpiler's supported subset excludes them:
   - `CASE`, `CAST`, `WITH`, window functions, arithmetic inside aggregates, joins with internal tables
   - AMDP, whose SQLScript no tool here checks
+- **The rows in 18.3** come from SQLite, where the three statements ran as plain SQL on 23 Dec 2026:
+  - a script changed only the notation: `~` became `.`, `DESCENDING` became `DESC`, the `+` of `+late` was dropped, `@today` became a parameter, and `INTO` was left out
+  - the internal table became a small database table
+  - the data: 18.4's orders and items, with net prices of 4.70, 38.00, 1,200.00, 6.45, 6.45 and 9.00
+  - the rows match a calculation without SQL
 - **Not run on SAP HANA or an SAP system.** SQLite stands in for the database, and the row counts and results are SAP-independent.
 - **Stand-ins of my own:**
   - `CL_OSQL_TEST_ENVIRONMENT` (a version that writes the local test tables)
