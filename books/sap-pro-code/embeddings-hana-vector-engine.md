@@ -205,6 +205,8 @@ INSERT INTO PO_TEXTS VALUES (1, '1000', 'complaint', 'Pallets for PO 4500012345 
                              TO_REAL_VECTOR('[0.0123, -0.0456, ...]'));   -- 256 numbers in reality
 ```
 
+*Not run: it needs SAP HANA. The syntax follows SAP Help (details at the end).*
+
 ## 10.4 Embeddings computed inside HANA
 
 `VECTOR_EMBEDDING` turns text into a vector inside the database. Your code never calls a model.
@@ -229,6 +231,8 @@ CALL CREATE_VECTOR_EMBEDDINGS(
 SELECT TOP 5 ID, TEXT FROM PO_TEXTS_AUTO
 ORDER BY COSINE_SIMILARITY(VECTOR_EMBEDDING('damaged delivery', 'QUERY', 'SAP_NEB.20240715'), EMB) DESC;
 ```
+
+*Not run: it needs SAP HANA.*
 
 - **Switch it on first.** The HANA Cloud instance needs the additional feature *Natural Language Processing and Time Series Forecasting*. That also enables the Knowledge Graph Engine.
 - **List the models:** `SELECT * FROM NLP_VECTOR_EMBEDDING_MODELS`.
@@ -256,6 +260,8 @@ WHERE PLANT = '1000' AND DOC_TYPE IN ('complaint', 'claim')     -- ordinary SQL 
 ORDER BY SCORE DESC;
 ```
 
+*Not run: it needs SAP HANA.*
+
 - **This is HANA's advantage:** vectors sit next to enterprise data, so one statement can mix semantic similarity with plant, company code, release status, dates, or a join to master data. The vector engine guide lists combining vector queries with spatial, graph, JSON and SQLScript.
 - **Results that come back NULL** (SAP Help, *Limitations*):
   - similarity is computed in single precision
@@ -278,6 +284,8 @@ CREATE HNSW VECTOR INDEX PO_TEXTS_COS ON PO_TEXTS (EMB)
 SELECT TOP 5 ID, COSINE_SIMILARITY(EMB, TO_REAL_VECTOR(?)) AS SCORE
 FROM PO_TEXTS ORDER BY SCORE DESC WITH HINT (NO_VECTOR_INDEX);
 ```
+
+*Not run: it needs SAP HANA.*
 
 | Setting | Meaning | Default | Range |
 |---|---|---|---|
