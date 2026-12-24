@@ -46,7 +46,7 @@
 
 - Turns any vector store into a retriever (a runnable). It takes a `search_type` (the file lists `"similarity"`, `"mmr"` and `"similarity_score_threshold"`) and `search_kwargs`
 - Every vector store shares the interface, so swapping the database is a one-line change
-- **Not taught in this book yet.** Retrieval comes with the RAG material later. The class notebooks used `InMemoryVectorStore(...).as_retriever(search_kwargs={"k": 2})` ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.6)
+- **Where it is taught:** `as_retriever` in [Chapter 16](16-tutorials-knowledge-base-sql-and-voice.md), 16.1, and retrieval in [Deep Agents, Chapter 1](../deep-agents/01-retrieval-and-rag.md). The class notebooks used `InMemoryVectorStore(...).as_retriever(search_kwargs={"k": 2})`
 - **Inconsistency in the file:** Q5 names **three** search types, and the quick-fire list asks for "two of the **four**". Check the current documentation for the real list
 
 </details>

@@ -227,6 +227,7 @@ is_vip=True  -> tool used: ['vip_lounge_booking']
 ```
 
 - Mentioning VIP status in the prompt does not make the VIP tool available. Only the context does
+- **Hidden is not refused.** If the model names the VIP tool anyway, the agent still runs it (checked). [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.2 shows the lock for that
 - **Context or state?** The class first read the flag from `request.state` and passed `is_vip_member=True` in the `invoke` input, which was ignored (the live bug below). Pass it as **context**, as here, or declare it in a state schema
 
 **The live bug in class.** The VIP middleware read `is_vip_member` from state, but passing `is_vip_member=True` into `invoke()` was ignored. It always read `False`.

@@ -1075,7 +1075,8 @@ print(result["tags"])
 - The stand-in asked for `add_tag` twice in one step; the reducer joined both writes
 
 - **`return_direct` + `Command`:** the tool updates state and the run ends. Same `ToolMessage` rule
-- **`Command(graph=Command.PARENT)`** writes to the parent graph instead (multi-agent handoffs). No `ToolMessage` is needed there, because control leaves this graph ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md))
+- **`Command(graph=Command.PARENT)`** writes to the parent graph instead (multi-agent handoffs). LangChain does not insist on a `ToolMessage` there
+  - But if you pass the tool call on to the next agent, pass its `ToolMessage` too, or that call stays unanswered ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.3)
 
 > [!WARNING]
 > **A `Command` without its `ToolMessage` crashes the run.** *Checked on 1.5.0:*
