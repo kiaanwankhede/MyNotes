@@ -133,12 +133,32 @@ define view entity ZC_PurchaseOrderItemCheck
 }
 ```
 
-*Syntax-checked with abaplint's CDS parser, which rejected a broken copy of each construct. Expressions and associations are outside what the local test runtime can execute, so this view didn't run (details at the end).*
+For the two items of 18.8's test, on 12 January 2027, the view returns this (one column per item):
+
+```output
+PurchaseOrder        4500000001  4500000001
+PurchaseOrderItem    00010       00020
+Material             PAPER-A4    TONER
+Supplier             0000100042  0000100042
+NetPriceAmount       4.70        38.00
+DocumentCurrency     EUR         EUR
+OrderQuantity        50.000      4.000
+OrderQuantityUnit    PAK         PC
+DeliveryDate         20270115    20270110
+NetAmount            235         152
+DeliveryIsOverdue                X
+DaysUntilDelivery    3           -2
+AgreedPriceAmount    4.40        null
+AgreedPriceCurrency  EUR         null
+```
+
+✅ *Verified: syntax-checked with abaplint's CDS parser, which rejected a broken copy of each construct. The local test runtime can't execute expressions and associations, so a script rewrote the view as plain SQL, with the association as the `LEFT OUTER` join described below, and SQLite returned these rows (details at the end).*
 
 - **Arithmetic has types:**
   - `/` always returns `DECFLOAT34`
   - `CURR` amounts allow only `+` and `-`, and only with 2 decimals
   - to multiply an amount, take its number with `get_numeric_value( )` (7.56) and annotate the result as an amount again
+  - `get_numeric_value( )` accepts only a field of a data source and returns a `DECFLOAT34`, so `NetAmount` has no fixed decimals
 - **`CASE`** comes in a simple and a searched form; without `else` the result is null.
 - **Date functions** take positional parameters: `dats_days_between( d1, d2 )` is positive when `d2` is later, and `dats_add_days` needs an error mode such as `'FAIL'`.
 - **Session variables:**
@@ -148,6 +168,7 @@ define view entity ZC_PurchaseOrderItemCheck
 - **Associations are joins on demand:**
   - defining or exposing `_AgreedPrice` creates no join
   - using `_AgreedPrice.AgreedPriceAmount` creates a `LEFT OUTER` join, in the select list and `WHERE`; a path in `FROM` becomes an `INNER` join
+  - TONER has no agreed price, so the join keeps its row and fills both price elements with null
 - **Cardinality:**
   - write it in words since 7.58 (`of many to one`), or numerically (`[0..1]`, target only) before that
   - leaving it out means many to one
@@ -174,6 +195,15 @@ where Item.PurchaseOrderStatus = 'R'
 group by Item.Supplier, Item.OrderQuantityUnit
 ```
 
+On 18.4's sample orders, with units added, it returns:
+
+```output
+Supplier    OrderQuantityUnit  OpenQuantity  NumberOfItems
+0000100042  PAK                50.000        1
+0000100042  PC                 14.000        2
+0000100077  PC                 80.000        2
+```
+
 ```sql
 @AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: 'Purchase order items due'
@@ -193,7 +223,19 @@ define view entity ZI_PurchaseOrderItemDue
 where Item.DeliveryDate <= $parameters.P_KeyDate
 ```
 
-- **Aggregates need aliases,** and every other element must be in `GROUP BY`. Quantities are grouped with their unit, so the sum stays meaningful.
+With `P_KeyDate` = 15 January 2027, the same orders give (negative days are overdue):
+
+```output
+PurchaseOrder  PurchaseOrderItem  Supplier    DeliveryDate  DaysUntilDelivery
+4500000001     00010              0000100042  20270115      0
+4500000003     00010              0000100077  20270105      -10
+4500000003     00020              0000100077  20270106      -9
+4500000004     00010              0000100077  20270101      -14
+```
+
+✅ *Verified: syntax-checked with abaplint's CDS parser; the rows of both views come from SQLite, like those in 19.3 (details at the end).*
+
+- **Aggregates need aliases,** and every other element must be in `GROUP BY`. Quantities are grouped with their unit, so the sum stays meaningful. That's why supplier 0000100042 has two rows.
 - **Parameters:**
   - `with parameters P_KeyDate : abap.dats` is used inside the view as `$parameters.P_KeyDate`
   - parameters may appear on the right side of conditions, in expressions and as elements (with an alias)
@@ -234,6 +276,8 @@ CLASS zcl_po_cds_consumer IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 ```
+
+*Not run: syntax-checked only. The local test runtime rejects view parameters, path expressions and `WITH PRIVILEGED ACCESS`, and the table function needs SAP HANA.*
 
 - **A view entity is a global type and an ABAP SQL source.** It can't be used as a type in dictionary objects, though.
 - **Parameters** are passed in parentheses after the view name, separated by commas.
@@ -446,6 +490,12 @@ CLASS ltc_po_source_cds IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = findings[ 1 ]-text exp = `Price 4.70 is 6.8% off the agreed 4.40` ).
   ENDMETHOD.
 ENDCLASS.
+```
+
+```output
+ZCL_PO_SOURCE_CDS: ltc_po_source_cds->maps_view_elements
+ZCL_PO_SOURCE_CDS: ltc_po_source_cds->checker_on_cds
+ABAP Unit (abaplint transpiler 2.15.6, SQLite): 2 tests, 0 failed
 ```
 
 The view's own logic, with the CDS test double framework:
@@ -752,8 +802,14 @@ define view entity ZI_Example
   - `cds_scaffold.py` with Python 3.12, output as shown
   - all ABAP and CDS syntax-checked with abaplint 2.120.149 (ABAP 7.57, main objects also at ABAP Cloud) with its CDS parser on, after confirming it rejects a broken copy of each CDS construct used
   - 5 ABAP Unit tests run with the abaplint transpiler 2.15.6 on SQLite, all passed: the two basic views and the generated view ran as SQLite views
-- **Syntax-checked only:**
+- **Syntax-checked, but not run as CDS or ABAP:**
   - the consumption, aggregation, parameter, extension and table function views, and the ABAP that reads them, because the transpiler's CDS support covers projections, joins and `WHERE` only
+- **The rows in 19.3 and 19.4** come from SQLite, where the three views ran as plain SQL on 24 Dec 2026, on top of the basic views from the unit tests:
+  - a script left out annotations, comments and `key`, and turned the association into a `LEFT OUTER JOIN` with the same `ON` condition
+  - `$session.system_date` and `P_KeyDate` became fixed dates
+  - `get_numeric_value` and `dats_days_between` were added to SQLite as functions that follow SAP's description
+  - the data: 18.8's two items with their agreed price, in EUR, PAK and PC (19.3), and 18.4's orders in PAK and PC (19.4)
+  - the rows match a calculation without SQL
 - **Not checked by any tool:** the roles and the SQLScript.
 - **Not run on an SAP system.**
 - **Stand-ins of my own** for `CL_OSQL_TEST_ENVIRONMENT` and `CL_CDS_TEST_ENVIRONMENT`:
@@ -775,7 +831,7 @@ define view entity ZI_Example
 - *Path Expressions*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/cds-ddl-cds-view-entity-path-expr
 - *Amount Fields*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/abap-cds-amount-fields
 - *DEFINE ROLE*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/cds-dcl-define-role
-- *AccessControl.authorizationCheck*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/accesscontrol-authorizationcheck
+- `AccessControl.authorizationCheck`: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/accesscontrol-authorizationcheck
 - *EXTEND VIEW ENTITY*: https://help.sap.com/docs/abap-cloud/abap-keywords-standard-abap/cds-ddl-extend-view-entity
 
 **SAP Help, S/4HANA and ADT**
