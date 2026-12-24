@@ -861,7 +861,7 @@ greet             Hello John Smith!
 | `tool_call_id: Annotated[str, InjectedToolCallId]` | `runtime.tool_call_id` |
 | `get_runtime()` inside the tool | the `runtime` parameter |
 
-- *Checked on 1.5.0:* all four older forms **still work**, and are hidden from the model. [Chapter 13](13-multi-agent-systems-and-subagents.md) still uses `InjectedToolCallId`
+- *Checked on 1.5.0:* all four older forms **still work**, and are hidden from the model
 - **Docs vs package:** the docs' "previous pattern" writes `state: InjectedState` with no `Annotated[...]`
   - On 1.5.0 that breaks: `.args` raised `PydanticInvalidForJsonSchema`
   - The old form that worked was always `Annotated[dict, InjectedState]`

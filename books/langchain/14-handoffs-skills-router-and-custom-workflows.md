@@ -545,7 +545,7 @@ graph.invoke(Command(resume={"decisions": [{"type": "approve"}]}), config, versi
   - **Agent as the node:** the parent's state matches the agent's (`messages`), and you want its interrupts and streaming to reach the caller (streaming needs `subgraphs=True`, [Chapter 13](13-multi-agent-systems-and-subagents.md) 13.6)
   - **Agent called inside a node function** (above): the parent has its own state shape, so you map `query` in and `answer` out yourself
 - Use this when the flow is more than "loop until done": classify then route to one of several agents, fan out in parallel, or mix agents with fixed steps
-- Checkpointer scoping for subgraphs (per call or per thread) is on the LangGraph "Use subgraphs" docs page, not read for these notes
+- **Does the agent remember earlier turns?** Added as a node, it gets the parent's whole `messages` each time. Called inside a node function, it starts fresh, unless it has `checkpointer=True` ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6). *Checked on 1.5.0 and 1.7.1*
 
 **A retrieval pipeline** with three kinds of node:
 
