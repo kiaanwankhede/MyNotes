@@ -320,7 +320,7 @@ asyncio.run(main())
 
 ## 7.6 How LangChain fits in
 
-- When LangChain is the host, **its agent is the host**. LangChain creates the MCP client itself using the **LangChain MCP Adapters** package, which is built on FastMCP
+- When LangChain is the host, **its agent is the host**. LangChain creates the MCP client itself: the built-in `langchain.mcp` on top of FastMCP, the older **LangChain MCP Adapters** package on top of the official `mcp` SDK
 - `MultiServerMCPClient` with a config dictionary goes through the **same handshake and discovery** as any client. LangChain builds the harness for you ([Chapter 6](06-deployment-and-building-a-client.md), 6.7)
 - **Every MCP server, whatever library wrote it, rests on the same official protocol.** FastMCP is an abstraction that makes writing it easier
 - For an agent framework, MCP is "a connection to a set of tools", sourced from a standard protocol instead of hand-written functions
