@@ -374,20 +374,7 @@ sys.exit(1 if problems else 0)
   2. ABAP Unit of the check package, through the transpiler (chapter 17)
   3. the RAP and service consistency checks (chapters 20 and 21)
   4. the abapGit layout (22.7)
-- **One fix to chapter 20's checker.** On this draft-enabled business object, the checker treated draft actions and the `Prepare` block as operations needing handler methods; the framework implements those. The repository's copy changes six lines:
-
-```text
---- chapter 20
-+++ repository
-+def own_operations(body: str) -> str:
-+    """The body without draft actions and the Prepare block: the framework implements those, not handler methods."""
-+    body = re.sub(r"draft determine action \w+\s*\{.*?\}", "", body, flags=re.S)
-+    return re.sub(r"draft action [^;]*;", "", body)
-+
--                    re.findall(r"\b(validation|determination|action)\b(?:\s*\([^)]*\))?\s+(\w+)", body)},
-+                    re.findall(r"\b(validation|determination|action)\b(?:\s*\([^)]*\))?\s+(\w+)", own_operations(body))},
-```
-
+- **Chapter 20's checker runs here unchanged.** This business object has draft; the framework implements the draft actions and `Prepare`, so the checker asks for no handler methods there.
 - **Why these checks:** they need no SAP system, so they run on any CI service in seconds. On a real landscape, the ATC and ABAP Unit runs on the system (Piper's steps, or gCTS's quality checks) come after them.
 
 GitHub Actions doesn't run here, so this runner executes the workflow's `run:` steps on a copy of the repository:
