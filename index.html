@@ -264,6 +264,9 @@ article td>ul{margin:.2em 0;padding-left:1.1em}
 #raplayer button:hover{background:var(--accent-soft)}
 #raplayer #raplay{background:var(--accent);color:#fff}
 #raplayer #rarate{width:50px;border-radius:999px}
+#rahint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:58;display:flex;align-items:flex-start;gap:6px;width:min(420px,calc(100vw - 24px));box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:12px;padding:10px 6px 10px 14px;font-size:.92rem;line-height:1.45}
+#rahint[hidden]{display:none}
+#rahint button{flex:none;border:0;background:none;color:var(--muted);width:32px;height:32px;font-size:20px;cursor:pointer}
 #rainfo{font:500 12px var(--font-mono);color:var(--muted);padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #doc .ra-now{background:var(--accent-soft);border-radius:6px;box-shadow:0 0 0 4px var(--accent-soft)}
 #hlpanel .raopt label{display:block;font-size:.9rem;color:var(--muted);margin-top:.6em}
@@ -313,6 +316,7 @@ article td>ul{margin:.2em 0;padding-left:1.1em}
   <span id="rainfo"></span>
   <button type="button" id="raclose" aria-label="Stop reading"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
 </div>
+<div id="rahint" role="status" hidden><span>For a <b>natural voice</b>, press <b id="rakeys">Alt + Shift + R</b>, wait a few seconds, then press it again. This opens and closes Chrome's Reading mode.</span><button type="button" id="rahintx" aria-label="Close this tip">×</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
@@ -816,7 +820,19 @@ function raChunks(t){   /* short pieces at sentence ends (not inside "13.1"): so
   return out;
 }
 function raShown(el){ return el.getClientRects().length>0; }
-function raVoice(){ if(!RA.voice) return null; return speechSynthesis.getVoices().filter(function(v){return v.name===RA.voice})[0]||null; }
+/* The chosen voice, or else the most natural English one there is: a "(Natural)" voice, then Chrome's online voice, then the device's own.
+   Chrome on a computer has Natural voices, but gives them to websites only after its Reading mode was opened once since Chrome started. */
+function raNat(){ return speechSynthesis.getVoices().filter(function(v){return /^en/i.test(v.lang)&&/\bNatural\b/.test(v.name)}); }
+function raVoice(){
+  var vs=speechSynthesis.getVoices(), by=function(n){return vs.filter(function(v){return v.name===n})[0]}, nat=raNat();
+  return (RA.voice&&by(RA.voice))||nat.filter(function(v){return /US/i.test(v.lang)})[0]||nat[0]||by('Google US English')||null;
+}
+function raHint(){   /* only in Chrome on a computer, only while the natural voices are off, and until it is closed */
+  var h=document.getElementById('rahint'), d=navigator.userAgentData, off=false; try{off=sessionStorage.getItem('notes-ra-hint')==='off'}catch(e){}
+  var chrome=d&&!d.mobile&&d.brands.some(function(b){return b.brand==='Google Chrome'});
+  h.hidden=!(RA.on&&chrome&&!off&&!raNat().length&&(!RA.voice||/Natural/.test(RA.voice)));
+  if(!h.hidden) document.getElementById('rakeys').textContent=d.platform==='macOS'?'Option + Command + R':'Alt + Shift + R';
+}
 function raMark(el){
   var o=document.querySelector('#doc .ra-now'); if(o) o.classList.remove('ra-now');
   if(!el) return; el.classList.add('ra-now');
@@ -871,7 +887,7 @@ function raWake(on){
 function raUi(){
   var b=document.getElementById('ra'), p=document.getElementById('raplayer');
   b.hidden=!RA_OK||!LN.total; b.classList.toggle('on',RA.on); b.setAttribute('aria-pressed',RA.on);
-  p.hidden=!RA.on; if(!RA.on) return;
+  p.hidden=!RA.on; if(RA_OK) raHint(); if(!RA.on) return;
   var pl=document.getElementById('raplay'); pl.innerHTML=RA.playing?RA_PAUSE:RA_PLAY; pl.setAttribute('aria-label',RA.playing?'Pause':'Play');
   document.getElementById('rarate').textContent=RA.rate+'×';
   var el=RA.els[RA.i]; document.getElementById('rainfo').textContent=el?'Line '+el.getAttribute('data-line')+(LN.total?' of '+LN.total:''):'';
@@ -899,11 +915,18 @@ document.addEventListener('visibilitychange',function(){
   card.insertBefore(w,document.getElementById('hlorph'));
   var sel=w.querySelector('select');
   function fill(){
-    var vs=speechSynthesis.getVoices().filter(function(v){return /^en/i.test(v.lang)});
-    sel.innerHTML='<option value="">Device default</option>'+vs.map(function(v){return '<option value="'+esc(v.name)+'"'+(v.name===RA.voice?' selected':'')+'>'+esc(v.name+' ('+v.lang+')')+'</option>'}).join('');
+    var nat=raNat(), vs=nat.concat(speechSynthesis.getVoices().filter(function(v){return /^en/i.test(v.lang)&&nat.indexOf(v)<0}));
+    sel.innerHTML='<option value="">Automatic (most natural)</option>'+vs.map(function(v){return '<option value="'+esc(v.name)+'"'+(v.name===RA.voice?' selected':'')+'>'+esc(v.name+' ('+v.lang+')')+'</option>'}).join('');
   }
   fill();
-  if(speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged',fill);
+  var had=0;
+  function news(){   /* the natural voices were just switched on: go on reading with one */
+    fill(); var n=raNat().length, now=n&&!had; had=n; raHint();
+    if(now&&RA.playing&&(!RA.voice||/Natural/.test(RA.voice))) raSpeak();
+  }
+  had=raNat().length;
+  if(speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged',news);
+  document.getElementById('rahintx').addEventListener('click',function(){ try{sessionStorage.setItem('notes-ra-hint','off')}catch(e){} document.getElementById('rahint').hidden=true; });
   document.getElementById('hlset').addEventListener('click',fill);
   sel.addEventListener('change',function(){ RA.voice=sel.value; try{localStorage.setItem('notes-ra-voice',RA.voice)}catch(e){} if(RA.playing) raSpeak(); });
 })();
