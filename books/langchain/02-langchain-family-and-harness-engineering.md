@@ -70,7 +70,7 @@ Why LangChain sits on LangGraph: to get durable execution, human-in-the-loop and
 - LangSmith records a **trace**: every model call, tool call and decision, timestamped
 - It also shows latency and token cost per step
 - `print` shows only what you thought to check. A trace shows everything (diary vs flight recorder)
-- Turn it on with `LANGSMITH_TRACING=true` and a `LANGSMITH_API_KEY`. Set-up, what a trace contains, plans and limits, and **LangSmith Engine** (it reads your traces and turns failures into tracked issues and fix PRs): [Chapter 15](15-testing-agents-and-tracing.md), 15.5
+- Turn it on with `LANGSMITH_TRACING=true` and a `LANGSMITH_API_KEY`. Set-up, what a trace contains, plans and limits, and **LangSmith Engine** (it reads your traces and recommends fixes, each with a diagnosis): [Chapter 15](15-testing-agents-and-tracing.md), 15.5
 
 > [!IMPORTANT]
 > **🏭 In production**
