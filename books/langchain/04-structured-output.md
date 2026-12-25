@@ -255,6 +255,8 @@ customer_name='Aisha' movie_title='Oppenheimer' action='cancel' ticket_count=1
 `model.profile` ([Chapter 3](03-models-messages-and-parameters.md), 3.8) is a dictionary of what the model supports. Two keys matter here: `structured_output` and `tool_calling`.
 
 ```python
+from langchain.chat_models import init_chat_model
+
 for name in ["openai:gpt-5-mini", "openai:gpt-3.5-turbo", "openai:gpt-6.1-sol"]:
     profile = init_chat_model(name).profile
     print(f"{name:22}", profile and {k: profile[k] for k in ("structured_output", "tool_calling")})
@@ -526,7 +528,12 @@ StructuredOutputValidationError | Failed to parse structured output for tool 'Se
   - **`with_structured_output(..., include_raw=True)`:** no exception; the error comes back in `parsing_error`
 
 ```python
+from pydantic import BaseModel
 from langchain_core.exceptions import ModelRefusalError
+
+class Movie(BaseModel):
+    title: str
+    year: int
 
 try:
     movie = model.with_structured_output(Movie).invoke("Provide details about the movie Inception")

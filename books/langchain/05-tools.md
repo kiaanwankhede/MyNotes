@@ -320,6 +320,9 @@ parsed description: 'Check free seats for a show.'
 ### Test a tool alone, before giving it to an agent (*added by Claude*)
 
 ```python
+from langchain.agents import create_agent
+from langchain.tools import tool
+
 @tool
 def fetch_order(order_id: str) -> str:
     """Look up an order by its id (e.g. 'A-123'). Use for any order-status question."""

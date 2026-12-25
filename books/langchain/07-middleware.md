@@ -111,6 +111,7 @@ It is sunny in Pune.
 
 ```python
 from langchain_core.callbacks import BaseCallbackHandler
+from langchain.messages import AIMessage
 
 class Blocker(BaseCallbackHandler):
     def on_chat_model_start(self, serialized, messages, **kwargs):
@@ -284,6 +285,8 @@ Tip: $17.00, Total: $102.00
 - **Without `wrap_tool_call`** the run fails at the first model call, before any tool runs. **With an unrelated pass-through `wrap_tool_call`**, it does not fail, and the tool silently can't run:
 
 ```python
+from langchain.agents.middleware import wrap_tool_call
+
 class ModelHookOnly(AgentMiddleware):
     def wrap_model_call(self, request, handler):
         return handler(request.override(tools=[*request.tools, calculate_tip]))

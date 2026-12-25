@@ -231,6 +231,7 @@ sk-pr
 
 ```python
 import os
+from langchain.agents import create_agent
 from langchain.chat_models import init_chat_model
 
 model = init_chat_model(
@@ -238,7 +239,7 @@ model = init_chat_model(
     azure_deployment=os.environ["AZURE_OPENAI_DEPLOYMENT_NAME"],
 )
 print(type(model).__name__, model.deployment_name)
-agent = create_agent(model=model, tools=[get_weather], system_prompt="You are a helpful assistant")
+agent = create_agent(model=model, tools=[], system_prompt="You are a helpful assistant")
 ```
 
 ```output
