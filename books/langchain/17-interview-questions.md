@@ -35,7 +35,7 @@
 - **`BaseModel` or `TypedDict`? Why `TypedDict` over `BaseModel`?** Only `BaseModel` checks the values. `TypedDict` is lighter, for data you trust → [Ch 4](04-structured-output.md), 4.5
 - **`ToolStrategy` or `ProviderStrategy`?** `ProviderStrategy` uses the provider's own feature. `ToolStrategy` uses a made-up tool call and works with any model that can call tools → [Ch 4](04-structured-output.md), 4.7
 - **`with_structured_output` against `create_agent(response_format=...)`?** The first has no tool loop. The second works with tools and returns `result["structured_response"]` → [Ch 4](04-structured-output.md), 4.4
-- **What happens when the output breaks a constraint such as a number range?** With `ToolStrategy`, the error goes back to the model, which tries again. `ProviderStrategy` and plain models raise it → [Ch 4](04-structured-output.md), 4.9
+- **What happens when the output breaks a constraint such as a number range?** With `ToolStrategy`, the error goes back to the model, which tries again. With `ProviderStrategy` or a plain model, your code gets the error. A corrected number can still be one the user never asked for, so check business limits in code and ask → [Ch 4](04-structured-output.md), 4.9
 - **How do you design for one of several intents (book, cancel, modify)?** `ToolStrategy` with a `Union` of schemas, then `isinstance()` in your code → [Ch 4](04-structured-output.md), 4.8
 
 ### Tools
