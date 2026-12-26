@@ -357,7 +357,7 @@ refused by ['claude-sonnet-5-5', 'gpt-6.1-sol']:
 - `ModelRetryMiddleware` does **not** retry refusals (checked: one model call). A retry on the same prompt rarely changes the answer anyway
 - **Streaming:** text the model sends before it refuses can reach the client before the error is raised
 - **Other handling** (save the refusal in state, or `interrupt()` to ask a person): skip this middleware and check for `refusal` blocks in your own middleware ([Chapter 10](10-shell-tools-and-custom-middleware.md))
-- Refusals outside agents (`with_structured_output`): [Chapter 4](04-structured-output.md), 4.9
+- Refusals outside agents (`with_structured_output`): [Chapter 4](04-structured-output.md), 4.10
 
 ### Choosing the model per run: `ModelRouterMiddleware` (beta)
 

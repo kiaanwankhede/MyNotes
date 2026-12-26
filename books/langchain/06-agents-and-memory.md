@@ -887,8 +887,8 @@ flowchart TD
     W -.->|plain-text answer| N[Not allowed]
 ```
 
-1. **`ToolStrategy` forces a tool call on every model call.** Every request carried `tool_choice: "required"`. The model can never just answer, so the run ends only when it calls one of the schema tools ([Chapter 4](04-structured-output.md), 4.4)
-2. **The question fits none of the schemas.** "What's the weather like in Bali? I prefer budget travel" is not a new trip (no dates), a change or a cancellation. So there is no honest way to finish: the model keeps calling tools, or invents dates to fill `NewTripRequest` ([Chapter 4](04-structured-output.md), 4.11)
+1. **`ToolStrategy` forces a tool call on every model call.** Every request carried `tool_choice: "required"`. The model can never just answer, so the run ends only when it calls one of the schema tools ([Chapter 4](04-structured-output.md), 4.7)
+2. **The question fits none of the schemas.** "What's the weather like in Bali? I prefer budget travel" is not a new trip (no dates), a change or a cancellation. So there is no honest way to finish: the model keeps calling tools, or invents dates to fill `NewTripRequest` ([Chapter 4](04-structured-output.md), 4.5)
 3. **Nothing in code stops it.** `create_agent` sets a step limit of 9,999, about 5,000 model calls. The prompt's "stop after 10 times" is a request, not a limit. With a model that never picks a schema tool and the step limit lowered to 25, the run raised `GraphRecursionError` after 13 model calls
 4. **The warning is not the cause.** It comes from LangChain serialising the `runtime` argument of tools such as `save_travel_style` (`PydanticSerializationUnexpectedValue … field_name='context'`). Tested: 2 warnings with a plain dataclass, 2 with a `BaseModel`, none for a tool without `runtime`. Each run finished and the store was written. A warning never retries anything
    - **To silence it,** give the argument your context type: `runtime: ToolRuntime[TravelerContext]`, not a bare `runtime: ToolRuntime`. Tested on the class's `save_travel_style`: 2 warnings bare, none typed, and the preference was saved both times

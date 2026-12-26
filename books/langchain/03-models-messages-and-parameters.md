@@ -699,7 +699,7 @@ print(msg.content)
 |---|---|---|
 | Core | `text` | `text`, plus `annotations` (e.g. citations) |
 | Core | `reasoning` | The model's reasoning steps, provider data in `extras` |
-| Core | `refusal` | A refusal the **provider** reported (OpenAI refusal part, Anthropic `stop_reason="refusal"`, Gemini safety block). A refusal written as ordinary text is not detected. Needs `langchain-core>=1.7.5` ([Chapter 4](04-structured-output.md), 4.9) |
+| Core | `refusal` | A refusal the **provider** reported (OpenAI refusal part, Anthropic `stop_reason="refusal"`, Gemini safety block). A refusal written as ordinary text is not detected. Needs `langchain-core>=1.7.5` ([Chapter 4](04-structured-output.md), 4.10) |
 | Multimodal | `image`, `audio`, `video`, `file` | `url`, `base64` + `mime_type`, or `id` |
 | Multimodal | `text-plain` | Document text with a `mime_type` |
 | Tool calling | `tool_call` | `name`, `args`, `id` |

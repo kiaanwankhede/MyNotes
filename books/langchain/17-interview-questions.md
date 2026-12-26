@@ -32,11 +32,11 @@
 ### Structured output
 
 - **Why is `with_structured_output()` more reliable than "please reply in JSON"?** A prompt only asks. A schema is checked before the result reaches your code → [Ch 4](04-structured-output.md), 4.1
-- **`BaseModel` or `TypedDict`? Why `TypedDict` over `BaseModel`?** Only `BaseModel` checks the values. `TypedDict` is lighter, for data you trust → [Ch 4](04-structured-output.md), 4.3
-- **`ToolStrategy` or `ProviderStrategy`?** `ProviderStrategy` uses the provider's own feature. `ToolStrategy` uses a made-up tool call and works with any model that can call tools → [Ch 4](04-structured-output.md), 4.4
-- **`with_structured_output` against `create_agent(response_format=...)`?** The first has no tool loop. The second works with tools and returns `result["structured_response"]` → [Ch 4](04-structured-output.md), 4.8
-- **What happens when the output breaks a constraint such as a number range?** The error goes back to the model, which tries again. `handle_errors=False` raises it instead → [Ch 4](04-structured-output.md), 4.9
-- **How do you design for one of several intents (book, cancel, modify)?** `ToolStrategy` with a `Union` of schemas, then `isinstance()` in your code → [Ch 4](04-structured-output.md), 4.4
+- **`BaseModel` or `TypedDict`? Why `TypedDict` over `BaseModel`?** Only `BaseModel` checks the values. `TypedDict` is lighter, for data you trust → [Ch 4](04-structured-output.md), 4.5
+- **`ToolStrategy` or `ProviderStrategy`?** `ProviderStrategy` uses the provider's own feature. `ToolStrategy` uses a made-up tool call and works with any model that can call tools → [Ch 4](04-structured-output.md), 4.7
+- **`with_structured_output` against `create_agent(response_format=...)`?** The first has no tool loop. The second works with tools and returns `result["structured_response"]` → [Ch 4](04-structured-output.md), 4.4
+- **What happens when the output breaks a constraint such as a number range?** With `ToolStrategy`, the error goes back to the model, which tries again. `ProviderStrategy` and plain models raise it → [Ch 4](04-structured-output.md), 4.9
+- **How do you design for one of several intents (book, cancel, modify)?** `ToolStrategy` with a `Union` of schemas, then `isinstance()` in your code → [Ch 4](04-structured-output.md), 4.8
 
 ### Tools
 

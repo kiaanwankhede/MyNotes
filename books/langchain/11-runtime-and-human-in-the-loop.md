@@ -484,7 +484,7 @@ Agents often fail because the model did not get the right information, not becau
 | Messages for one call | `request.override(messages=...)` | below |
 | Tools the model sees | `request.override(tools=...)` | [Ch 7](07-middleware.md) 7.4 |
 | Which model | `request.override(model=...)` | [Ch 10](10-shell-tools-and-custom-middleware.md) 10.5 |
-| Answer format | `request.override(response_format=...)` | below, [Ch 4](04-structured-output.md) 4.4 |
+| Answer format | `request.override(response_format=...)` | below, [Ch 4](04-structured-output.md) 4.7 |
 | What tools read and write | `ToolRuntime`, `Command(update=...)`, `runtime.store.put(...)` | [Ch 5](05-tools.md) 5.8, 5.9 |
 | Between the steps | node hooks, `SummarizationMiddleware`, guardrails | [Ch 7](07-middleware.md) 7.5, [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md) |
 
@@ -600,7 +600,7 @@ arjun -> LongAnswer(answer='Dune', reasons=['IMAX', 'seats left'])
 > [!WARNING]
 > **Declare every format on the agent.**
 > - The docs' examples set the format only in the middleware. With `ToolStrategy` that fails: `ValueError: ToolStrategy specifies tool 'LongAnswer' which wasn't declared in the original response format when creating the agent.` (checked)
-> - Declaring the `Union` fixed it. With `ProviderStrategy` it worked without (checked). The strategies: [Chapter 4](04-structured-output.md), 4.4
+> - Declaring the `Union` fixed it. With `ProviderStrategy` it worked without (checked). The strategies: [Chapter 4](04-structured-output.md), 4.7
 
 ### Best practices (docs)
 
