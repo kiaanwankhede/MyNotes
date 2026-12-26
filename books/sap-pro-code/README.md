@@ -45,7 +45,7 @@ Chapters are written part by part; the ones not yet written are listed here with
 23. [Custom code migration](custom-code-migration.md)
 
 **Part 5: AI inside ABAP** 🟡
-24. ISLM and the ABAP AI SDK
+24. [ISLM and the ABAP AI SDK](islm-abap-ai-sdk.md)
 25. AI-assisted ABAP coding
 26. RAP services as safe tools for AI agents
 

@@ -1034,4 +1034,4 @@ After the adjustments, run ATC locally with `S4HANA_READINESS`, then watch perfo
 - `abapEnvironmentRunATCCheck`: https://www.project-piper.io/steps/abapEnvironmentRunATCCheck/
 - Its source: https://github.com/SAP/jenkins-library/blob/master/cmd/abapEnvironmentRunATCCheck.go
 
-Previous: [Working in ADT and Git](working-in-adt-and-git.md)
+Previous: [Working in ADT and Git](working-in-adt-and-git.md) · Next: [ISLM and the ABAP AI SDK](islm-abap-ai-sdk.md)
