@@ -58,7 +58,7 @@ arjun
 - Three pieces work together:
   - `context_schema=` on the agent: the shape of the information
   - `context=` on each `invoke`: the values, filled in by your app
-  - `runtime: ToolRuntime[CustomerContext]` in the tool: where it is read (why the brackets: [Chapter 5](05-tools.md), 5.8)
+  - `runtime: ToolRuntime[CustomerContext]` in the tool: where it is read (why the brackets: [Chapter 5](05-tools.md), 5.9)
 - The user id never goes through the model, so typing "I am arjun" changes nothing
 - **Passing context does not make the agent use it.** Something has to read it: a tool (here), a hook (11.6) or the system prompt (11.8)
 
@@ -104,7 +104,7 @@ server_info:    None
 ```
 
 - `server_info` is `None` on your own machine. It and `execution_info` need `langgraph>=1.1.5`
-- A tool gets these five and four more (state, config, tool call id, tools): [Chapter 5](05-tools.md), 5.8
+- A tool gets these five and four more (state, config, tool call id, tools): [Chapter 5](05-tools.md), 5.9
 - `create_agent` runs on **LangGraph's runtime**, and LangChain passes it on. Other frameworks have the same idea under another name
 - **Context is dependency injection** (docs): a tool does not reach for a global, it uses what the run hands it. A test passes a test database, production the real one (done in 11.12)
 
@@ -272,7 +272,7 @@ print('("users")  ->', store.get(("users"), "priya"))            # just the text
 ```
 
 - No error, just nothing found. The comma makes the tuple
-- Older code may call `get_runtime()` inside a tool. That still works, but `ToolRuntime` shows in the signature what the tool needs (5.8)
+- Older code may call `get_runtime()` inside a tool. That still works, but `ToolRuntime` shows in the signature what the tool needs (5.9)
 
 ## 11.6 Who gets what
 
@@ -381,7 +381,7 @@ message 2, same chat, context left out
 - **The state went on counting:** 1, 2, and then 3 in the next message of the same chat
 - **The context was gone.** It is not saved with the chat, so a chat app passes it with every message
 - So a user id and a role belong in the context (your app vouches for them), a cart in the state, a favourite genre in the store
-- A tool changes the state with a `Command` that also holds a `ToolMessage` ([Chapter 5](05-tools.md), 5.9)
+- A tool changes the state with a `Command` that also holds a `ToolMessage` ([Chapter 5](05-tools.md), 5.11)
 - **`thread_id` or context?** The `thread_id` picks the conversation, the context says who is asking ([Chapter 6](06-agents-and-memory.md), 6.4)
   - Swap them and you get real bugs: a user id as `thread_id` puts everything this user ever wrote into one chat, and a thread id as context tells your tools nothing about the user
 
@@ -485,7 +485,7 @@ Agents often fail because the model did not get the right information, not becau
 | Tools the model sees | `request.override(tools=...)` | [Ch 7](07-middleware.md) 7.4 |
 | Which model | `request.override(model=...)` | [Ch 10](10-shell-tools-and-custom-middleware.md) 10.5 |
 | Answer format | `request.override(response_format=...)` | below, [Ch 4](04-structured-output.md) 4.7 |
-| What tools read and write | `ToolRuntime`, `Command(update=...)`, `runtime.store.put(...)` | [Ch 5](05-tools.md) 5.8, 5.9 |
+| What tools read and write | `ToolRuntime`, `Command(update=...)`, `runtime.store.put(...)` | [Ch 5](05-tools.md) 5.9, 5.11 |
 | Between the steps | node hooks, `SummarizationMiddleware`, guardrails | [Ch 7](07-middleware.md) 7.5, [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md) |
 
 ### For one call, or for good

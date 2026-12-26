@@ -24,7 +24,7 @@
   - Code outside the agent **cannot read the agent's live state or store**. For example, it cannot see the message count change mid-run
   - That visibility exists only **inside** the agent run, which is exactly what middleware gives you
 - **Design warning:** if you have 1,000 tools "in public" and load all of them for an authenticated user, the design is wrong. Do not build 1,000 tools in the first place
-- Not the same as dynamic tool **calling** (the model picking among the tools it sees). See [Chapter 5](05-tools.md), 5.9
+- Not the same as dynamic tool **calling** (the model picking among the tools it sees). See [Chapter 5](05-tools.md), 5.13
 - Tools that appear **mid-run** (from an MCP server, say) are registered at run time: end of 7.4, once the hooks are explained
 
 
@@ -198,7 +198,7 @@ authenticated=True  -> tool used: ['account_details']
   - The class wrote `request.tools = [...]` and returned `request`. In current LangChain, assigning to `request.tools` still works but is **deprecated**. Use `request.override(tools=...)` and `return handler(request)`
   - The class snippets were simplified (a bare function). The real hook is decorated with `@wrap_model_call` and takes `(request, handler)`
 
-**By context or store.** Use `request.runtime.context` (a user id, feature flags, a plan) instead of state. CineBot's VIP tool, hidden from everyone who is not a VIP (moved here from [Chapter 5](05-tools.md), 5.9):
+**By context or store.** Use `request.runtime.context` (a user id, feature flags, a plan) instead of state. CineBot's VIP tool, hidden from everyone who is not a VIP (moved here from [Chapter 5](05-tools.md), 5.13):
 
 ```python
 from dataclasses import dataclass
@@ -714,7 +714,7 @@ Not in the course material. Established practice, but check current docs.
 - **Summaries drop exact facts** (ids, amounts, dates). Keep must-not-lose facts in the system prompt, the state or the store
 - **The summarising model sees the whole history**, so it also sees any personal data in it
 - **Fewer tools per call means fewer input tokens per call.** Filtering tools is a cost control as well as a safety control
-- **Gate twice.** Hide the tool with middleware, and check permission again inside the tool ([Chapter 5](05-tools.md), 5.11)
+- **Gate twice.** Hide the tool with middleware, and check permission again inside the tool ([Chapter 5](05-tools.md), 5.13)
 
 ## Cheat sheet
 

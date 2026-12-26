@@ -35,7 +35,7 @@ Why LangChain sits on LangGraph: to get durable execution, human-in-the-loop and
   - Deep Agents = ordering on Swiggy: ready fast, but you can't change how it is cooked
   - LangChain = cooking at home: you choose the spice and the ingredients
   - LangGraph = the raw vegetables: you control every step
-- **The docs' rule of thumb:** "Use deep agents when you want maximum capability with minimal setup; choose LangChain agents when you need fine-grained control." [Chapter 5](05-tools.md), 5.4 shows the difference on one task (the Gatsby agent)
+- **The docs' rule of thumb:** "Use deep agents when you want maximum capability with minimal setup; choose LangChain agents when you need fine-grained control." [Chapter 5](05-tools.md), 5.14 shows the difference on one task (the Gatsby agent)
 
 > [!IMPORTANT]
 > **🏭 In production**

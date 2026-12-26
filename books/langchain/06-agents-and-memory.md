@@ -65,7 +65,7 @@ print(list(agent.get_graph().nodes))
 - This used to be called the **ReAct pattern**. "Agentic loop" is the more accurate name today
 - A tool's result **always goes back to the model**, never straight to the user. The user only sees the model's final reply
 - Each tool round trip costs another model call; only model calls cost tokens ([Chapter 1](01-introduction-to-langchain.md), 1.5)
-- Exception: `return_direct` ([Chapter 5](05-tools.md), 5.9) ends the run on the tool's result, skipping the final model pass on purpose
+- Exception: `return_direct` ([Chapter 5](05-tools.md), 5.10) ends the run on the tool's result, skipping the final model pass on purpose
 
 ## 6.3 Real tools: the TripMate project
 
@@ -226,7 +226,7 @@ silent   -> Weather service unavailable (ReadTimeout). Do not guess the weather;
 - **Tell an outage apart from a real "not found".** The model acts on the text you return: "check the spelling" and "the service is down, don't guess" lead to different replies
 - **Fail on a changed reply instead of reading `None`** (`["current_weather"]`, not `.get(...)`): a wrong number stated as fact is worse than an error
 - **Return text or raise?** Returning text, as here, keeps the tool self-contained. To retry instead, let the exception escape and add `ToolRetryMiddleware` and `ToolErrorMiddleware` ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.4–9.6)
-- Weather stays valid for minutes: cache it per city with the helper in [Chapter 5](05-tools.md), 5.4 (Caching tool results)
+- Weather stays valid for minutes: cache it per city as in [Chapter 5](05-tools.md), 5.14
 
 > [!NOTE]
 > **Two ways to ask Open-Meteo for the current weather.**
@@ -972,7 +972,7 @@ Model call limits exceeded: run limit (10/10)
 
 - **Headless tools run on the user's device**, not your server: clipboard, location, payments, browser storage. Only the user's machine can do these (Amazon asks *your browser* for your location)
 - The tool's **definition** (name, description, argument schema) is registered on the server with your agent. The **implementation** lives only on the client, and runs after an **interrupt and resume** handshake
-- Compare: server-side tools run on the provider's servers, regular tools wherever your agent runs ([Chapter 5](05-tools.md), 5.7)
+- Compare: server-side tools run on the provider's servers, regular tools wherever your agent runs ([Chapter 5](05-tools.md), 5.13)
 - **Not in the Python package yet.** The Tools docs show a schema-only `tool(name=..., ...)`; it fails on both versions tested:
 
 ```python
@@ -1232,7 +1232,7 @@ for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages",
 - **Does the store save configuration?** The class's first answer was "the store saves configuration, the saver saves chats". The class then corrected it with the 6.5 table: the store keeps long-term data (preferences, profiles). Per-run configuration (user id, keys, feature flags) goes in `context` (6.4)
 - **Is there a size limit per thread?** Not by default. `InMemorySaver` is limited by your RAM. But every turn re-sends the whole thread, so each turn costs more than the last (6.11; summarization in [Chapter 7](07-middleware.md), 7.5)
 - **Thread id or session id?** The same idea here: one id per conversation. One user can have many threads
-- **Is Redis used for this?** The class: "Redis is a different thing" (a cache, as in [Chapter 5](05-tools.md), 5.4). Also true: the `langgraph-checkpoint-redis` package provides a Redis checkpointer (`RedisSaver`) and store (`RedisStore`), so Redis can hold both kinds of memory. *Web-checked; the import paths were read from the 0.6.0 package, not run against a Redis server*
+- **Is Redis used for this?** The class: "Redis is a different thing" (a cache, as in [Chapter 5](05-tools.md), 5.14). Also true: the `langgraph-checkpoint-redis` package provides a Redis checkpointer (`RedisSaver`) and store (`RedisStore`), so Redis can hold both kinds of memory. *Web-checked; the import paths were read from the 0.6.0 package, not run against a Redis server*
 - **How does the model know the loop is complete?** It does not "know". The loop ends when a reply has no tool calls. With `ToolStrategy` it ends when the model calls a schema tool. If neither happens, only a limit stops it (6.6)
 - **Why did the full TripMate never finish?** See "Why the full TripMate never finished" in 6.6
 

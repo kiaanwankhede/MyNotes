@@ -282,7 +282,7 @@ for your app: ['[leave.pdf p.1]', '[leave.pdf p.1]', '[travel.pdf p.2]']
 ```
 
 - **The model's replies are scripted** in this chapter. The search, the scores and the database are real
-- `content_and_artifact`: the model sees the labelled text. The `Document`s ride along on `ToolMessage.artifact`, for clickable sources in your app ([Chapter 5](05-tools.md), 5.2)
+- `content_and_artifact`: the model sees the labelled text. The `Document`s ride along on `ToolMessage.artifact`, for clickable sources in your app ([Chapter 5](05-tools.md), 5.11)
 - The third chunk in the result doesn't fit the question. Search brings some noise, and the model has to ignore it
 - **The labels in the tool's output** and **the "say you don't know" rule** do more against invented answers than a bigger model
 

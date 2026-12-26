@@ -498,9 +498,9 @@ ai    Booked: 15 September at 14:00 with Asha (evt_3).
 ```
 
 - The supervisor gets every field, every time. With plain text, it depends on what the subagent chose to repeat
-- **To save something in the state too** (a score, a list of ids), return a `Command` with the new key and a `ToolMessage` ([Chapter 5](05-tools.md), 5.9). Declare the key in the **supervisor's** `state_schema`
-- **Two subagents that save the same key in one turn crash the run,** unless the key has a reducer (5.9)
-- **When the subagent's answer can go to the user as it is,** `return_direct=True` on the wrapper saves the supervisor's last model call (5.9)
+- **To save something in the state too** (a score, a list of ids), return a `Command` with the new key and a `ToolMessage` ([Chapter 5](05-tools.md), 5.11). Declare the key in the **supervisor's** `state_schema`
+- **Two subagents that save the same key in one turn crash the run,** unless the key has a reducer (5.11)
+- **When the subagent's answer can go to the user as it is,** `return_direct=True` on the wrapper saves the supervisor's last model call (5.10)
 
 ### Tool per agent, or one dispatch tool
 

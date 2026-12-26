@@ -1037,7 +1037,7 @@ glob_search '../*': No files found
 </details>
 
 > [!TIP]
-> **🧩 Design question to practise:** *"Your agent calls a flaky third-party weather API that times out 5% of the time."* Cover retries, backoff, a cache (Ch 5.4), what the model sees when it finally fails, and a limit on total attempts.
+> **🧩 Design question to practise:** *"Your agent calls a flaky third-party weather API that times out 5% of the time."* Cover retries, backoff, a cache (Ch 5.14), what the model sees when it finally fails, and a limit on total attempts.
 
 ## Cheat sheet
 

@@ -703,7 +703,7 @@ print(msg.content)
 | Multimodal | `image`, `audio`, `video`, `file` | `url`, `base64` + `mime_type`, or `id` |
 | Multimodal | `text-plain` | Document text with a `mime_type` |
 | Tool calling | `tool_call` | `name`, `args`, `id` |
-| Tool calling | `tool_call_chunk` | Streaming fragments: `args` may be half-written JSON, plus `index` ([Chapter 5](05-tools.md), 5.1) |
+| Tool calling | `tool_call_chunk` | Streaming fragments: `args` may be half-written JSON, plus `index` ([Chapter 5](05-tools.md), 5.12) |
 | Tool calling | `invalid_tool_call` | A call whose arguments failed to parse, with `error` |
 | Server-side tools | `server_tool_call`, `server_tool_call_chunk`, `server_tool_result` | Provider-run tools; the result has `status` `"success"` or `"error"` (3.4) |
 | Provider-specific | `non_standard` | Anything without a standard type yet, in `value` |

@@ -40,10 +40,10 @@
 
 ### Tools
 
-- **What makes a good tool docstring?** The model chooses by it. So say what the tool does and when to use it → [Ch 5](05-tools.md), 5.4
-- **Binding a tool against executing it?** `bind_tools` only lets the model *ask*. Your code or the agent runs the tool → [Ch 5](05-tools.md), 5.1
-- **`ToolMessage` `.content` versus `.artifact`. What can `.artifact` carry that `.content` should not?** The model reads `.content`. `.artifact` is for your app: ids, page numbers, an image → [Ch 5](05-tools.md), 5.2
-- **What does `ToolRuntime` give a tool, and why is it hidden from the model?** State, context, store and more, such as the tool call id. Hidden, so the model can't fill it in → [Ch 5](05-tools.md), 5.8
+- **What makes a good tool docstring?** The model chooses by it. So say what the tool does and when to use it → [Ch 5](05-tools.md), 5.5
+- **Binding a tool against executing it?** `bind_tools` only lets the model *ask*. Your code or the agent runs the tool → [Ch 5](05-tools.md), 5.4
+- **`ToolMessage` `.content` versus `.artifact`. What can `.artifact` carry that `.content` should not?** The model reads `.content`. `.artifact` is for your app: ids, page numbers, an image → [Ch 5](05-tools.md), 5.11
+- **What does `ToolRuntime` give a tool, and why is it hidden from the model?** State, context, store and more, such as the tool call id. Hidden, so the model can't fill it in → [Ch 5](05-tools.md), 5.9
 - **How do you restrict a tool to certain users, and why is a system-prompt instruction not enough?** A prompt can be talked round. Remove the tool in `wrap_model_call`, and check again in the tool → [Ch 7](07-middleware.md), 7.4
 - **What is a multi-tool agent, and what is the risk of too many tools?** It picks a tool per question. With too many it picks badly, so filter them or split the agent → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.3
 - **`LLMToolSelectorMiddleware` versus `ProviderToolSearchMiddleware` (15 tools).** The selector works everywhere but costs a model call. Provider search needs Anthropic or OpenAI → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.3
@@ -274,7 +274,7 @@ You get a symptom, and they watch how you search. Always in this order: **read t
 
 - In the trace: no `tool_calls`
 - Causes: a vague tool description, no rule in the prompt, or a model that is weak with tools
-- Fix: say in the description when to use the tool ([Chapter 5](05-tools.md), 5.4), add a rule to the prompt, and add the case to your evals
+- Fix: say in the description when to use the tool ([Chapter 5](05-tools.md), 5.5), add a rule to the prompt, and add the case to your evals
 
 </details>
 

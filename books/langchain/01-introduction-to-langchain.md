@@ -292,7 +292,7 @@ usage, 2nd call:      {'input_tokens': 177, 'output_tokens': 11, 'total_tokens':
 > **"Why is it slow?"** In class the agent took a while to answer.
 > - **The mentor's view:** LangChain adds work (ids, message objects, bookkeeping).
 > - **Measured, added by Claude:** with a fake model, a whole run with one tool round trip took about **3 ms** of LangChain time (median of 200 runs on `langchain` 1.5.0). The seconds you wait are the **two model calls**: network plus generation, and reasoning models such as `gpt-5.5` think before they answer.
-> - **So cut latency by:** making fewer model calls, picking a faster model, letting the model request tools in parallel, caching tool results ([Chapter 5](05-tools.md), 5.4) and streaming (1.7). Dropping the framework saves milliseconds, not seconds.
+> - **So cut latency by:** making fewer model calls, picking a faster model, letting the model request tools in parallel, caching tool results ([Chapter 5](05-tools.md), 5.12 and 5.14) and streaming (1.7). Dropping the framework saves milliseconds, not seconds.
 
 ✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) against a local stand-in for the OpenAI API, serving the class's token numbers. A real model's wording and ids will differ.*
 
@@ -372,7 +372,7 @@ Asked during the teaching part of the classes on 11 and 12 Jul. The after-class 
 | What if the model asks for a tool that doesn't exist? | The class: you get an error. *Tested in LangChain:* the harness answers with an error `ToolMessage` and the loop goes on (1.7) |
 | Can the model ask for several tools at once? | Yes, each with its own id. Claude searched FIFA and NBA results as two separate tool calls in the class demo |
 | Why a max-turns limit, and what is LangChain's default? | It stops runaway loops and made-up repeat calls; the mentor picked 4–5 by trying. LangChain's default is 9,999 steps, so set your own (1.7) |
-| Is there a TTL option on the `@tool` decorator? | No. Cache inside the tool, or in Redis ([Chapter 5](05-tools.md), 5.4) |
+| Is there a TTL option on the `@tool` decorator? | No. Cache inside the tool, or in Redis ([Chapter 5](05-tools.md), 5.14) |
 | What is `config` doing in `invoke`? Is it always needed? | Only with a checkpointer: `thread_id` picks the conversation ([Chapter 6](06-agents-and-memory.md), 6.4). It also carries `recursion_limit` |
 | How many messages can memory hold without a database? | A Python list holds as many as RAM allows, but the context window doesn't. Long threads must be trimmed or summarised ([Chapter 7](07-middleware.md)) |
 | Why learn the raw loop if the industry uses LangChain? | The mentor: companies pay for people who can control what happens inside an agent. Frameworks are quick to learn once the basics are clear |
@@ -384,7 +384,7 @@ Not in the course material. Well-established practice, but check current docs be
 - **Prompt injection**
   - A fetched web page can contain text written to look like instructions. Treat tool output as **data**, never as instructions
   - Do not give an agent that reads the open web tools that can also send, delete or spend, without a human approval step ([Chapter 11](11-runtime-and-human-in-the-loop.md)). A guardrail for it: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.1
-- **SSRF** (the model steered to internal URLs) and the allow-list fix: [Chapter 5](05-tools.md), 5.4
+- **SSRF** (the model steered to internal URLs) and the allow-list fix: [Chapter 5](05-tools.md), 5.14
 - **Set your own step limit**
   - On `langchain` 1.5.0, `create_agent` sets `recursion_limit=9999` (LangGraph's own default is 10007)
   - One step is one node run, so a model call plus its tool run uses two steps
@@ -443,7 +443,7 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 | Run crashes inside a tool | Tool raised an exception | Return an error string, or use tool-error middleware ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md)) |
 | `ImportError: cannot import name 'create_agent'` | The Python that ran the file has an old, pre-v1 LangChain | `uv run python file.py` (1.4) |
 | `ToolMessage`: `Error: get_wether is not a valid tool` | The model misspelled or invented a tool name | Clear, distinct tool names; check the prompt doesn't mention a tool you removed |
-| "Prompt is too long" / context-length error | A tool returned a whole document, or the thread grew too long | Return small results from tools ([Chapter 5](05-tools.md), 5.4); trim history ([Chapter 7](07-middleware.md)) |
+| "Prompt is too long" / context-length error | A tool returned a whole document, or the thread grew too long | Return small results from tools ([Chapter 5](05-tools.md), 5.6); trim history ([Chapter 7](07-middleware.md)) |
 
 
 > [!TIP]
@@ -583,7 +583,7 @@ uv run python app.py           # always the project's .venv
 - **Web-checked on 2026-11-15:** GitHub push protection defaults; the `gpt-4o-mini` API retirement date (14 Jan 2027) comes from third-party trackers, because OpenAI's deprecations page couldn't be reached from here
 - **Class transcripts** (11 and 12 Jul, teaching part only): the providers, `tool_call_id`, max turns, caching TTLs, the food analogy, the import error, "why is it slow", the career advice and the class questions. The pure-Python agent build and the doubt sessions were left out by your choice
 - The diagrams, tables and "In production" boxes were added in the 2026 book review; the framework landscape comes from the web sources below
-- **Reorganised 2026-12-21**, so later chapters are not previewed here: old 1.7 (the Gatsby agent and `find_lines`) and 1.8 (caching tool results) moved to [Chapter 5](05-tools.md), 5.4, with their tests, interview questions and practice items. Old 1.6 (Memory) moved to [Chapter 6](06-agents-and-memory.md), 6.4, which already taught the same demo; its output run went with it, and interview Q5 (a word-for-word duplicate of Ch 6 Q1) was removed. 1.3 was cut to a pointer; its food analogy, rule of thumb and production box moved to [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1. The streaming example was cut to a pointer (Ch 3.6, 6.8). Sections are now 1.1 to 1.8 (old 1.9 Trade-offs, 1.10 Added by Claude and 1.11 Interview corner became 1.6, 1.7 and 1.8). The interview question that duplicated Ch 2 Q1 was removed. The 1.6 single-call snippet now uses only `get_weather`, since `get_fx_rate` moved
+- **Reorganised 2026-12-21**, so later chapters are not previewed here: old 1.7 (the Gatsby agent and `find_lines`) and 1.8 (caching tool results) moved to [Chapter 5](05-tools.md), 5.14, with their tests, interview questions and practice items. Old 1.6 (Memory) moved to [Chapter 6](06-agents-and-memory.md), 6.4, which already taught the same demo; its output run went with it, and interview Q5 (a word-for-word duplicate of Ch 6 Q1) was removed. 1.3 was cut to a pointer; its food analogy, rule of thumb and production box moved to [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1. The streaming example was cut to a pointer (Ch 3.6, 6.8). Sections are now 1.1 to 1.8 (old 1.9 Trade-offs, 1.10 Added by Claude and 1.11 Interview corner became 1.6, 1.7 and 1.8). The interview question that duplicated Ch 2 Q1 was removed. The 1.6 single-call snippet now uses only `get_weather`, since `get_fx_rate` moved
 
 ## Sources and further reading
 
@@ -591,7 +591,7 @@ uv run python app.py           # always the project's .venv
 - Live-Class-2026, `classes_transcription_summary/06 - 12 Jul - Introduction to LangChain.md`
 - Live-Class-2026, code folder `Weekend 03 - 11-12 Jul/06 - 12 Jul - Introduction to LangChain/` (re-read in full 2026-11-15), including the `Agentic-Python.pdf` whiteboard (the push-protection screenshot in `images/`)
 - Class recording transcripts, 11 Jul 2026 (Class 05) and 12 Jul 2026 (Class 06), uploaded by you; teaching part only
-- LangChain docs, [Quickstart](https://docs.langchain.com/oss/python/langchain/quickstart): read in full from its source in the `langchain-ai/docs` GitHub repo on 2026-11-15 (the first agent in 1.5; its Gatsby example is now in [Chapter 5](05-tools.md), 5.4)
+- LangChain docs, [Quickstart](https://docs.langchain.com/oss/python/langchain/quickstart): read in full from its source in the `langchain-ai/docs` GitHub repo on 2026-11-15 (the first agent in 1.5; its Gatsby example is now in [Chapter 5](05-tools.md), 5.14)
 - GitHub: [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection), [push protection on by default for public repositories (2024)](https://github.blog/news-insights/product-news/keeping-secrets-out-of-public-repositories/)
 - `gpt-4o-mini` retirement: [GPT-4o and GPT-4.1 leave OpenAI's API on January 14, 2027 (DEV Community)](https://dev.to/gabrielanhaia/gpt-4o-and-gpt-41-leave-openais-api-on-january-14-2027-you-have-92-days-2n9b), [OpenAI API deprecations 2026–2027 (DEV Community)](https://dev.to/max_bob/openai-api-deprecations-2026-2027-every-shutdown-date-and-recommended-replacement-gpt-4o-2ffm). Confirm on [OpenAI's deprecations page](https://developers.openai.com/api/docs/deprecations)
 - Framework landscape: [Choosing an agent framework in late 2026 (Developers Digest)](https://www.developersdigest.tech/blog/choosing-an-agent-framework-late-2026), [Python AI agent frameworks: the 2026 comparison (Uvik)](https://uvik.net/python-ai-agent-frameworks/)

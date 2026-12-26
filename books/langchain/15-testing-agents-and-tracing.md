@@ -16,7 +16,7 @@ flowchart TB
 - **Evals:** score the **trajectory** (the sequence of messages and tool calls), by matching or by an LLM judge
 - Agent apps lean on integration tests more, since many parts are chained and flaky
 - **Use the cheapest layer that can catch the bug.** A tool that isn't connected shows up with a fake model. A badly chosen tool shows up only with a real one
-- Test each tool on its own first, without an agent ([Chapter 5](05-tools.md), 5.4)
+- Test each tool on its own first, without an agent ([Chapter 5](05-tools.md), 5.2)
 
 ### The agent we will test
 
@@ -1068,7 +1068,7 @@ with ls.tracing_context(enabled=True, tags=["v1.0"], metadata={"user_id": "u42"}
   - The docs' key fixture skips the unit tests as well
   - The docs say `upload_results=False` records no traces. For a LangChain agent it sends them
   - Older text of this chapter: LSU means LangChain Standard Unit, and a wrong setting does log a clear warning
-- **One home per topic:** why tracing matters is in 2.2, `.env` in 1.4, testing a tool alone in 5.4, approvals in 7.6. This chapter is the home of fake models, cassettes, evals and trace settings
+- **One home per topic:** why tracing matters is in 2.2, `.env` in 1.4, testing a tool alone in 5.2, approvals in 7.6. This chapter is the home of fake models, cassettes, evals and trace settings
 - **Checked, but not in a box:**
   - 15.2: a third call raises `StopIteration`, inside an agent `RuntimeError`; the plain `GenericFakeChatModel` raises `NotImplementedError` in an agent with tools; the tools offered to the model can be recorded in `bind_tools`
   - 15.3, cassettes: a Gemini and an Azure OpenAI key, recorded with both filters; a replay with nothing listening at the recorded address; no cassette and no option is an error; without any key the client doesn't start
