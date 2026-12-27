@@ -1,209 +1,564 @@
 # Chapter 6: Agents and memory
 
-*Every `create_agent` argument in one place, the loop it runs, and how it remembers.*
+**Running example:** CineBot, the movie-ticket assistant. It got its tools in [Chapter 5](05-tools.md). Here it becomes a full agent: it works through several steps, and it **remembers**.
 
-## 6.1 Everything so far was already an agent
+> [!NOTE]
+> **How to read this chapter**
+> - **First read: 6.1 to 6.7.** That is all you need for everyday work
+> - **Later: 6.8 to 6.15.** Settings and special cases. Come back when you need one
+> - **In the output boxes,** a stand-in with scripted answers plays the model. The tools, the memory and the messages are real
 
-- **Agent = model + harness** ([Chapter 1](01-introduction-to-langchain.md), 1.2; harness engineering in [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.3). Models, messages, structured output and tools, chapters 3 to 5, are the parts it is built from
-- **The harness has one job:** get the model **the right context at the right time** for the task. Every harness feature serves that job
+## 6.1 What an agent is
+
+A plain model answers once. An **agent** can take several steps before it answers:
+
+| | Plain model | Agent |
+|---|---|---|
+| "Is Interstellar on tonight? If yes, book 2 seats" | One reply. It can't look anything up | Checks the showtimes, then books, then answers |
+| Who decides the next step? | You, in your code | The model, after each result |
+
+**Agent = model + harness.** The model decides. The **harness** is everything around it: the tools, the instructions, the memory and the loop that keeps it going.
 
 ![Agent = model + harness (LangChain docs): the model sits inside a harness of system prompt, tools, context, memory, skills and subagents](images/agent_model_harness.svg)
 
-### The harness, by capability
+The harness has one job: give the model **the right information at the right time**.
 
-`create_agent` starts small. **Middleware** is how it grows: each piece handles one concern, hooks into the loop at the right moment, and combines freely with the others. Take what the use case needs and skip the rest.
+**You don't need an agent for everything.** If one model call is enough, for example to translate a text or fill in a form ([Chapter 4](04-structured-output.md), 4.2), use the plain model. It is cheaper and easier to control.
 
-![Harness capabilities (LangChain docs): execution environment, context management, delegation and steering, with the middleware in each](images/agent_harness_capabilities.svg)
+## 6.2 Build one: `create_agent`
 
-| Area | What it solves | Typical middleware | Where in this book |
-|---|---|---|---|
-| **Execution environment** | Agent acts, not just talks: tools, a filesystem across turns, code execution, sandboxes | `FilesystemMiddleware`, shell tools | [Ch 10](10-shell-tools-and-custom-middleware.md) |
-| **Context management** | The context window fills up: compress history, load lasting memory, surface skills on demand, cache prompts | `SummarizationMiddleware`, memory, skills | [Ch 7](07-middleware.md), [Ch 14](14-handoffs-skills-router-and-custom-workflows.md) |
-| **Planning and delegation** | One context window is not enough: plan with a to-do list, hand pieces to subagents with clean contexts | `TodoListMiddleware`, subagents | [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), [Ch 13](13-multi-agent-systems-and-subagents.md) |
-| **Fault tolerance** | Rate limits, timeouts, flaky APIs, without try/except in every tool | `ModelRetryMiddleware`, `ToolRetryMiddleware`, fallbacks, call limits | [Ch 8](08-prebuilt-middleware-limits-fallback-and-pii.md), [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md) |
-| **Guardrails** | Rules that must hold whatever the model does (applied in code, not in the prompt) | `PIIMiddleware`, content filters | [Ch 8](08-prebuilt-middleware-limits-fallback-and-pii.md), [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md) |
-| **Steering** | A human decides at risky points: destructive writes, expensive calls, judgment calls | `HumanInTheLoopMiddleware` | [Ch 7](07-middleware.md), [Ch 11](11-runtime-and-human-in-the-loop.md) |
+First, two tools, as in Chapter 5:
+
+```python
+from langchain.tools import tool
+
+SHOWS = {"Interstellar": "7:00 PM, 9:30 PM", "Dune: Part Two": "6:15 PM"}
+
+@tool
+def check_showtimes(movie_title: str) -> str:
+    """Get tonight's showtimes for one movie."""
+    return SHOWS.get(movie_title, f"{movie_title} is not showing tonight.")
+
+@tool
+def book_tickets(customer_name: str, movie_title: str, ticket_count: int) -> str:
+    """Book movie tickets. Use the exact number the customer asked for."""
+    if not 1 <= ticket_count <= 10:
+        return "Not booked. The limit is 1 to 10 tickets. Ask the customer how many they want."
+    return f"Booked {ticket_count} tickets for {customer_name}: {movie_title}"
+```
+
+Then the agent. You give it three things:
 
 ```python
 from langchain.agents import create_agent
-from langchain.agents.middleware import (
-    ModelRetryMiddleware, ToolRetryMiddleware, PIIMiddleware, HumanInTheLoopMiddleware,
-)
 
-agent = create_agent(
-    model="openai:gpt-6.1-sol",
-    tools=[search, write_file],
-    middleware=[
-        ModelRetryMiddleware(max_retries=3),                         # fault tolerance
-        ToolRetryMiddleware(max_retries=2),
-        PIIMiddleware("email"),                                      # guardrail
-        HumanInTheLoopMiddleware(interrupt_on={"write_file": True}), # steering
-    ],
+cinebot = create_agent(
+    model="openai:gpt-5-mini",
+    tools=[check_showtimes, book_tickets],
+    system_prompt="You are CineBot, a friendly movie-ticket assistant. Never guess a showtime: check it.",
 )
-print(list(agent.get_graph().nodes))
+```
+
+| Argument | What it is |
+|---|---|
+| `model` | The brain: `"provider:model"` |
+| `tools` | What it can do. The list may be empty |
+| `system_prompt` | Its role and rules. The model gets it with every call |
+
+**Run it.** You send messages, and you get messages back:
+
+```python
+question = "Is Interstellar on tonight? If yes, book 2 seats. I am Priya."
+result = cinebot.invoke({"messages": [{"role": "user", "content": question}]})
+
+print(result["messages"][-1].text)          # the last message is the answer
 ```
 
 ```output
-['__start__', 'model', 'tools', 'PIIMiddleware[email].before_model', 'PIIMiddleware[email].after_model', 'HumanInTheLoopMiddleware.after_model', '__end__']
+Yes, at 7:00 PM and 9:30 PM. I booked 2 tickets for you, Priya.
 ```
 
-- Middleware with node hooks shows up as graph nodes (`PIIMiddleware[email].before_model`). The two retry middlewares wrap the model and tool calls, so they add no node of their own
+- `result["messages"]` is the **whole conversation**. The answer is the last one, `[-1]`
+- Use `.text`, not `.content`. For some models `.content` is a list of parts instead of text
+- With `response_format`, the filled-in form is in `result["structured_response"]` ([Chapter 4](04-structured-output.md), 4.3)
 
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids); built, not run.*
+## 6.3 The loop: what happens inside
 
-**Borrowing Deep Agents pieces.** The `deepagents` package ships middleware you can drop into a plain `create_agent`: a virtual filesystem, memory from an `AGENTS.md` file, skills and subagents. They are taught in [Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md); `create_deep_agent(...)` is the ready-made harness ([Ch 2](02-langchain-family-and-harness-engineering.md), 2.1).
+Look at all the messages from that run:
 
-## 6.2 The agentic loop, restated
+```python
+def show(result):
+    for m in result["messages"]:
+        calls = [(c["name"], c["args"]) for c in getattr(m, "tool_calls", [])]
+        print(f"{type(m).__name__:13}", calls or m.text)
+
+show(result)
+```
+
+```output
+HumanMessage  Is Interstellar on tonight? If yes, book 2 seats. I am Priya.
+AIMessage     [('check_showtimes', {'movie_title': 'Interstellar'})]
+ToolMessage   7:00 PM, 9:30 PM
+AIMessage     [('book_tickets', {'customer_name': 'Priya', 'movie_title': 'Interstellar', 'ticket_count': 2})]
+ToolMessage   Booked 2 tickets for Priya: Interstellar
+AIMessage     Yes, at 7:00 PM and 9:30 PM. I booked 2 tickets for you, Priya.
+```
+
+The model couldn't book first and check later. It checked, **read the result**, and only then decided to book. That is the **agent loop**:
 
 ![The core agent loop (LangChain docs): request → model → action → tools → observation → model → result](images/core_agent_loop.svg)
 
-1. A message arrives
-2. The model decides: does it need a tool?
-3. **Yes:** run the tool, append the result to the messages, go back to step 2
-4. **No:** return the final answer
+1. The model reads the conversation so far
+2. **It asks for a tool?** The agent runs it, adds the result to the conversation, and goes back to step 1
+3. **It just answers?** The loop ends, and you get the answer
 
-- This used to be called the **ReAct pattern**. "Agentic loop" is the more accurate name today
-- A tool's result **always goes back to the model**, never straight to the user. The user only sees the model's final reply
-- Each tool round trip costs another model call; only model calls cost tokens ([Chapter 1](01-introduction-to-langchain.md), 1.5)
-- Exception: `return_direct` ([Chapter 5](05-tools.md), 5.10) ends the run on the tool's result, skipping the final model pass on purpose
+You did this by hand in [Chapter 5](05-tools.md), 5.4. `create_agent` does it for you. An older name for it is the **ReAct pattern**.
 
-## 6.3 Real tools: the TripMate project
+**When does it stop?** The model doesn't know that it is "finished". The loop simply ends at the first reply **without** a tool request.
 
-- CineBot stays in the course **only to explain concepts** (mock tools)
-- **TripMate** is a fuller project: a travel-planning agent with **real** tools
-- Real tools in TripMate:
-  - **Weather:** Open-Meteo, a free, open-source API that needs no key
-  - **Web search:** Tavily. It is a third-party service. LangChain only gives you an easy way to plug it in, so you do not rewrite the integration each time
-  - **Save and get trips:** a SQLite table (`trips`) keyed by user id
-  - **Save and recall preferences:** long-term memory through `ToolRuntime.store` ([Chapter 5](05-tools.md), 5.9)
-  - **Premium concierge:** gated, premium members only ([Chapter 7](07-middleware.md))
-- **Why SQLite?** It is just a local mock-up of "a database". Any store works: Postgres, MongoDB, ChromaDB
-- **Why a database at all?** If the application restarts, data stored **outside** the process is still there
+**What does it cost?** Every `AIMessage` above is one paid model call, so this run took **three**. Running a tool costs no tokens, but its result is sent to the model with every later call.
 
-Example written for these notes (not the class code), showing the save and get pattern with the standard library:
+> [!WARNING]
+> **An agent can go round and round.** If the model keeps asking for tools, almost nothing stops it: the default limit is 9,999 steps. "Stop after 10 tries" in the prompt is only a request. Set a real limit in code:
+> `middleware=[ModelCallLimitMiddleware(run_limit=10)]` ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.1)
+
+## 6.4 Why it forgets, and the fix: a checkpointer
+
+Tell CineBot your name, then ask for it:
 
 ```python
-import sqlite3
-from contextlib import closing
-from langchain.tools import tool
+def say(agent, text, **settings):
+    result = agent.invoke({"messages": [{"role": "user", "content": text}]}, **settings)
+    print(f"{text:15} -> {result['messages'][-1].text}   ({len(result['messages'])} messages)")
 
-DB = "trips.db"
-with closing(sqlite3.connect(DB)) as db:
-    db.execute("""CREATE TABLE IF NOT EXISTS trips
-                  (user_id TEXT, destination TEXT, dates TEXT)""")
-
-@tool
-def save_trip(user_id: str, destination: str, dates: str) -> str:
-    """Save a confirmed trip for a user to the database."""
-    with closing(sqlite3.connect(DB)) as db:                # one connection per call
-        db.execute("INSERT INTO trips VALUES (?, ?, ?)", (user_id, destination, dates))
-        db.commit()
-    return f"Saved trip to {destination} ({dates}) for {user_id}."
-
-@tool
-def get_saved_trips(user_id: str) -> str:
-    """List the trips saved for a user."""
-    query = "SELECT destination, dates FROM trips WHERE user_id = ?"
-    with closing(sqlite3.connect(DB)) as db:
-        rows = db.execute(query, (user_id,)).fetchall()
-    return "; ".join(f"{d} ({dt})" for d, dt in rows) or "No saved trips."
-
-print(save_trip.invoke({"user_id": "rohan_01", "destination": "Bali",
-                        "dates": "2026-09-01 to 2026-09-10"}))
-print(get_saved_trips.invoke({"user_id": "rohan_01"}))
-print(get_saved_trips.invoke({"user_id": "priya_02"}))
+say(cinebot, "I am Mayank")
+say(cinebot, "Who am I?")
 ```
 
 ```output
-Saved trip to Bali (2026-09-01 to 2026-09-10) for rohan_01.
-Bali (2026-09-01 to 2026-09-10)
-No saved trips.
+I am Mayank     -> Nice to meet you, Mayank!   (2 messages)
+Who am I?       -> I don't know your name yet.   (2 messages)
 ```
 
-- The `?` placeholders keep the model's arguments out of the SQL text, so a crafted `user_id` cannot change the query
-- **Each call opens its own connection.** Tool calls of one turn run at the same time, so they must not share one ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3)
+It forgot at once. **Each `invoke` starts from zero:** the model sees only what you send this time.
 
-- The class version (Weekend 05 notebook, cells 95–97) adds a `trip_id INTEGER PRIMARY KEY AUTOINCREMENT` and a `status` column, and returns `Trip #<id> saved`. Keep the id: the modify and cancel schemas in 6.6 need a `trip_id`, so the model must be able to see it
+**The fix has two parts:**
 
-### The real weather tool, and what it needs before production
-
-The class tool (Weekend 05 notebook, cell 87, walked through again in class 11) makes two calls: find the city's coordinates, then read the current weather there. Open-Meteo needs no key.
+- **A checkpointer:** it saves the conversation after every step
+- **A `thread_id`:** the name of the conversation, so the right one is loaded again
 
 ```python
-import requests
-from langchain.tools import tool
+from langgraph.checkpoint.memory import InMemorySaver
 
-@tool
-def get_real_weather(city: str) -> str:
-    """Get the REAL current weather for a city, using a live weather API."""
-    geo_data = requests.get("https://geocoding-api.open-meteo.com/v1/search",
-                            params={"name": city, "count": 1}).json()
-    if not geo_data.get("results"):
-        return f"Could not find a location matching '{city}'."
-    location = geo_data["results"][0]
-    weather_data = requests.get("https://api.open-meteo.com/v1/forecast", params={
-        "latitude": location["latitude"], "longitude": location["longitude"], "current_weather": "true"}).json()
-    current = weather_data.get("current_weather", {})
-    return (f"Real current weather in {location['name']}, {location.get('country', '')}: "
-            f"{current.get('temperature')}°C, wind {current.get('windspeed')} km/h.")
-```
+cinebot = create_agent(
+    model="openai:gpt-5-mini",
+    tools=[check_showtimes, book_tickets],
+    checkpointer=InMemorySaver(),                          # part 1
+)
 
-- In class, `get_real_weather.invoke({"city": "Bengaluru"})` printed `Real current weather in Bengaluru, India: 24.9°C, wind 21.0 km/h.`
-- It works on a good day. A bad day, tested against `meteo`, a small local stand-in for the two Open-Meteo endpoints that can answer normally, fail, or drop a field:
-
-```python
-for mode in ["ok", "outage", "missing"]:
-    meteo.MODE["value"] = mode
-    print(f"{mode:8} -> {get_real_weather.invoke({'city': 'Bengaluru'})}")
+chat_1 = {"configurable": {"thread_id": "chat-1"}}         # part 2
+say(cinebot, "I am Mayank", config=chat_1)
+say(cinebot, "Who am I?", config=chat_1)
 ```
 
 ```output
-ok       -> Real current weather in Bengaluru, India: 24.9°C, wind 21.0 km/h.
-outage   -> Could not find a location matching 'Bengaluru'.
-missing  -> Real current weather in Bengaluru, India: None°C, wind None km/h.
+I am Mayank     -> Nice to meet you, Mayank!   (2 messages)
+Who am I?       -> You are Mayank.   (4 messages)
 ```
 
-- The outage here is a 500 with Open-Meteo's JSON error body. If the error comes back as an HTML page instead, the class tool does not even return text: `.json()` raises `JSONDecodeError` and the agent sees a crashed tool
+The second time you sent one message, but the model got the whole chat: the checkpointer added the earlier messages. That is why the count is now 4.
 
-| The weather service… | The class tool returns | Why that hurts |
+**Another `thread_id` is another chat:**
+
+```python
+chat_2 = {"configurable": {"thread_id": "chat-2"}}
+say(cinebot, "Who am I?", config=chat_2)
+```
+
+```output
+Who am I?       -> I don't know your name yet.   (2 messages)
+```
+
+Think of a chat app: every "New chat" button press makes a new `thread_id`.
+
+**Where does the id come from?** Your app makes it, never the user and never the model. Make it hard to guess, or someone could open another person's chat:
+
+```python
+from langchain_core.utils.uuid import uuid7
+
+config = {"configurable": {"thread_id": str(uuid7())}}     # one new id per conversation
+```
+
+**If you forget it,** you get an error, not silent forgetting:
+
+```python
+try:
+    say(cinebot, "Hello")
+except ValueError as e:
+    print("ValueError:", e)
+```
+
+```output
+ValueError: Checkpointer requires one or more of the following 'configurable' keys: thread_id, checkpoint_ns, checkpoint_id
+```
+
+**Two things to know:**
+
+- **`InMemorySaver` lives in RAM.** Restart your program and every chat is gone. It is for learning and tests. For a real app, use a database (6.8): only that one object changes
+- **Long chats cost more.** The whole chat is sent with every call, so each message costs more than the last. [Chapter 7](07-middleware.md), 7.5, shows how to shorten it
+
+## 6.5 Remember a person across chats: the store
+
+A checkpointer remembers **one chat**. But Rina loves horror movies, and CineBot should know that in **every** chat. For that you need a **store**.
+
+You saw the store with a tool in [Chapter 5](05-tools.md), 5.9. Here are the two kinds of memory side by side:
+
+```python
+from dataclasses import dataclass
+from langchain.tools import ToolRuntime
+from langgraph.store.memory import InMemoryStore
+
+@dataclass(frozen=True)
+class Customer:
+    customer_id: str
+
+@tool
+def save_genre(genre: str, runtime: ToolRuntime[Customer]) -> str:
+    """Save the customer's favorite movie genre."""
+    runtime.store.put(("customers", runtime.context.customer_id), "genre", {"value": genre})
+    return f"Saved: {genre}"
+
+@tool
+def recall_genre(runtime: ToolRuntime[Customer]) -> str:
+    """Recall the customer's favorite movie genre."""
+    item = runtime.store.get(("customers", runtime.context.customer_id), "genre")
+    return item.value["value"] if item else "Nothing saved."
+
+cinebot = create_agent(
+    model="openai:gpt-5-mini",
+    tools=[save_genre, recall_genre],
+    checkpointer=InMemorySaver(),          # remembers each chat
+    store=InMemoryStore(),                 # remembers facts across chats
+    context_schema=Customer,
+)
+
+rina = Customer(customer_id="C42")         # from your login
+monday = {"configurable": {"thread_id": "rina-monday"}}
+friday = {"configurable": {"thread_id": "rina-friday"}}
+
+say(cinebot, "I am Rina and I love horror", config=monday, context=rina)
+say(cinebot, "Which genre do I like?", config=friday, context=rina)
+say(cinebot, "Who am I?", config=friday, context=rina)
+```
+
+```output
+I am Rina and I love horror -> Nice to meet you, Rina! I'll remember that you love horror.   (4 messages)
+Which genre do I like? -> You love horror movies.   (4 messages)
+Who am I?       -> I don't know your name yet.   (6 messages)
+```
+
+On Friday, in a **new chat**:
+
+- **It knew the genre.** A tool had saved it in the store
+- **It didn't know the name.** That was only said in Monday's chat
+
+| | Checkpointer | Store |
 |---|---|---|
-| answers with HTTP 500 (an outage) | `Could not find a location matching '…'.` | An outage is reported as a spelling mistake |
-| drops `current_weather` from its reply | `… None°C, wind None km/h.` | Wrong data, which the model repeats as fact |
-| never answers | nothing: still waiting after 5 s | `requests` has **no default timeout**, so the whole agent run hangs |
+| Remembers | The messages of one chat | Facts you choose to save |
+| Belongs to | A `thread_id` | A person (or anything you choose) |
+| Who saves? | The agent, by itself, after every step | Your code or a tool, with `put` |
+| Also called | Short-term memory | Long-term memory |
+| For learning | `InMemorySaver` | `InMemoryStore` |
 
-Hardened version (*added by Claude*):
+- `("customers", "C42")` works like a **folder**, and `"genre"` like a **file** in it. Put the customer id in the folder, so that no customer sees another's data
+- `InMemoryStore` is in RAM too, so a restart empties it
+
+## 6.6 Which one do I use?
+
+There are four places for information. Ask **"how long must it last, and who sets it?"**
+
+| | What it is | Set by | Lasts |
+|---|---|---|---|
+| **`thread_id`** | **Which chat** is this? | Your app | As long as the chat |
+| **`context`** | **Who** is asking, and what may they do? | Your app, for every message | One run |
+| **State** | What happened **in this chat**: the messages, and your own fields | The agent and its tools | One chat, with a checkpointer |
+| **Store** | What to remember **about this person** | A tool or your app | Across chats |
+
+**Try it: where does it go?**
+
+| Information | Put it in | Why |
+|---|---|---|
+| The customer's id and plan | `context` | Your login knows it. The model must not decide it |
+| "Reply in Hindi for this chat" | State | It belongs to this chat |
+| Favorite genre | Store | Useful in every later chat |
+| The booking itself | Your normal database | Your whole business needs it, not only the agent |
+| Tonight's showtimes, asked 1,000 times an hour | A cache ([Chapter 5](05-tools.md), 5.14) | Same answer again and again |
+
+You usually pass the chat and the person together, as in 6.5: `config=` says **which chat**, `context=` says **who**.
+
+- The classic mistake: the customer id as `thread_id`. Then everything this customer ever wrote is one endless chat
+- **Context isn't saved.** Pass it again with every message. More about these four: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.7
+
+## 6.7 Show progress while it works: streaming
+
+`invoke` returns only at the end. With several steps the user stares at an empty screen. **`stream`** gives you the pieces as they happen.
+
+**Step by step,** with `stream_mode="updates"`:
+
+```python
+cinebot = create_agent(model="openai:gpt-5-mini", tools=[check_showtimes])
+question = {"messages": [{"role": "user", "content": "Is Interstellar on tonight?"}]}
+
+for part in cinebot.stream(question, stream_mode="updates", version="v2"):
+    for step, update in part["data"].items():              # step is "model" or "tools"
+        message = update["messages"][-1]
+        if step == "model" and message.tool_calls:
+            print("Working on it:", message.tool_calls[0]["name"])
+        elif step == "model":
+            print("Answer:", message.text)
+```
+
+```output
+Working on it: check_showtimes
+Answer: Yes, at 7:00 PM and 9:30 PM.
+```
+
+**Word by word,** like a chat app, with `stream_mode="messages"`:
+
+```python
+from langchain.messages import AIMessageChunk
+
+for part in cinebot.stream(question, stream_mode="messages", version="v2"):
+    piece, info = part["data"]
+    if isinstance(piece, AIMessageChunk) and piece.text:   # only the model's words, not the tool's result
+        print(piece.text, end="|")
+```
+
+```output
+Yes,| at| 7:00| PM| and| 9:30| PM.|
+```
+
+- Each `|` marks where one piece ended
+- `version="v2"` gives every piece the same shape: a `dict` with `type` and `data`
+
+> [!TIP]
+> **First read done.** You can build an agent, give it memory, and show its progress. Go on to [Chapter 7](07-middleware.md), and come back to the rest when you need it.
+
+## 6.8 Memory that survives a restart
+
+*Later reading.* Swap the in-memory object for one with a database. The agent code stays the same.
+
+**One machine: SQLite.** Here a new saver and a new agent read the same file, as after a restart:
+
+```python
+from langgraph.checkpoint.sqlite import SqliteSaver        # uv add langgraph-checkpoint-sqlite
+
+with SqliteSaver.from_conn_string("chats.db") as saver:
+    agent = create_agent("openai:gpt-5-mini", tools=[], checkpointer=saver)
+    say(agent, "I am Mayank", config=chat_1)
+
+with SqliteSaver.from_conn_string("chats.db") as saver:    # like after a restart
+    agent = create_agent("openai:gpt-5-mini", tools=[], checkpointer=saver)
+    say(agent, "Who am I?", config=chat_1)
+```
+
+```output
+I am Mayank     -> Nice to meet you, Mayank!   (2 messages)
+Who am I?       -> You are Mayank.   (4 messages)
+```
+
+**Several servers: Postgres,** for the chats and for the store:
+
+```python
+# uv add langgraph-checkpoint-postgres "psycopg[binary]"
+from langgraph.checkpoint.postgres import PostgresSaver
+from langgraph.store.postgres import PostgresStore
+
+with PostgresSaver.from_conn_string(DB_URI) as saver, PostgresStore.from_conn_string(DB_URI) as store:
+    saver.setup(); store.setup()               # creates the tables, needed once
+    agent = create_agent(model=..., tools=..., checkpointer=saver, store=store)
+```
+
+- *Not run: there is no Postgres server here.* `DB_URI` holds a password, so read it from your settings, never write it in code
+- There are also packages for Redis (`RedisSaver`, `RedisStore`), MongoDB and Azure Cosmos DB
+- **On LangSmith's servers** a checkpointer is already there. On your own machine you must pass one
+
+**Saver, store, cache or database?**
+
+| You want to keep | Use | Example |
+|---|---|---|
+| One chat, so it can go on | Saver (checkpointer) | A support chat |
+| Facts about a person, for every chat | Store | "I like Python" |
+| The answer to an expensive question, for a while | Cache | The weather in Delhi, asked a million times an hour |
+| Everything your business needs | Database | Bookings, payments |
+
+> [!IMPORTANT]
+> **🏭 In production.** *Added by Claude.*
+> - Use a database saver, never `InMemorySaver`
+> - Check on your server that this user owns this `thread_id`
+> - Chats and saved facts are personal data. Decide how long you keep them, and make deleting possible (GDPR, India's DPDP Act)
+
+## 6.9 Look at a saved chat, and delete messages
+
+*Later reading.*
+
+**Look:** `get_state` shows what is saved for a chat:
+
+```python
+agent = create_agent("openai:gpt-5-mini", tools=[], checkpointer=InMemorySaver())
+say(agent, "I am Mayank", config=chat_1)
+
+state = agent.get_state(chat_1)
+print([m.text for m in state.values["messages"]])
+print("next step:", state.next)                # empty: the run is finished, not waiting for anything
+```
+
+```output
+I am Mayank     -> Nice to meet you, Mayank!   (2 messages)
+['I am Mayank', 'Nice to meet you, Mayank!']
+next step: ()
+```
+
+**Delete:** return `RemoveMessage` from a hook. A **hook** is your own function that the agent calls at a fixed moment ([Chapter 7](07-middleware.md), 7.3). This one keeps only the newest question and answer:
+
+```python
+from langchain.agents.middleware import after_model
+from langchain.messages import RemoveMessage
+
+@after_model
+def keep_last_turn(state, runtime):
+    """Delete everything except the last two messages."""
+    old = state["messages"][:-2]
+    return {"messages": [RemoveMessage(id=m.id) for m in old]} if old else None
+
+agent = create_agent("openai:gpt-5-mini", tools=[], middleware=[keep_last_turn], checkpointer=InMemorySaver())
+for text in ["I am Mayank", "Write a poem about cats", "Who am I?"]:
+    say(agent, text, config=chat_1)
+```
+
+```output
+I am Mayank     -> Nice to meet you, Mayank!   (2 messages)
+Write a poem about cats -> Cats nap in sunny spots.   (2 messages)
+Who am I?       -> I don't know your name yet.   (2 messages)
+```
+
+- The count stays at 2, and the name is lost. **Deleting is forgetting,** and it is permanent
+- To remove everything: `RemoveMessage(id=REMOVE_ALL_MESSAGES)`, from `langgraph.graph.message`
+- To shorten the chat only for the model, or to summarise it instead: [Chapter 7](07-middleware.md), 7.5
+
+> [!WARNING]
+> **What is left must still make sense to the model's provider.**
+> - A tool request must be **followed by its result**. Never delete only one of the two. The small hook above can do that in an agent **with** tools, so check what you cut there
+> - Some providers want the chat to **start with a user message**
+
+## 6.10 More about the store
+
+*Later reading.* The store keeps small JSON documents. Each has a **namespace** (the folder) and a **key** (the file name).
+
+```python
+store = InMemoryStore()
+store.put(("customers", "C42"), "profile", {"name": "Rina", "language": "English"})
+
+store.put(("customers", "C42"), "profile", {"name": "Rina Shah"})        # change the name only?
+print(store.get(("customers", "C42"), "profile").value)
+```
+
+```output
+{'name': 'Rina Shah'}
+```
+
+**`put` replaces the whole document.** The language is gone. To change one field, read, merge, then write:
+
+```python
+old = store.get(("customers", "C42"), "profile").value
+store.put(("customers", "C42"), "profile", {**old, "language": "Hindi"})
+print(store.get(("customers", "C42"), "profile").value)
+```
+
+```output
+{'name': 'Rina Shah', 'language': 'Hindi'}
+```
+
+**Search a folder.** `search` returns everything **below** the namespace you give it:
+
+```python
+store.put(("customers", "C77"), "profile", {"name": "Dev"})
+
+print([item.value["name"] for item in store.search(("customers", "C42"))])
+print([item.value["name"] for item in store.search(("customers",))])
+```
+
+```output
+['Rina Shah']
+['Rina Shah', 'Dev']
+```
+
+> [!CAUTION]
+> **🔒 The second search returned every customer.** The docs' example keeps all users in one folder, `("users",)`, with the user id as the key. A search tool built on that can show one user's facts to another. Put the id **in the namespace**, and take it from `context`, never from the model. *Added by Claude.*
+
+**Search by meaning.** With an `index`, `query=` finds the closest text. It needs an embedding function, which turns text into numbers. This toy one only checks for the word "movie":
+
+```python
+def embed(texts):                                         # use a real embedding model here
+    return [[1.0, 0.0] if "movie" in t else [0.0, 1.0] for t in texts]
+
+store = InMemoryStore(index={"embed": embed, "dims": 2})
+store.put(("customers", "C42"), "taste", {"text": "Loves scary movies"})
+store.put(("customers", "C42"), "snack", {"text": "Always buys popcorn"})
+for item in store.search(("customers", "C42"), query="Which movie fits?"):
+    print(item.key, item.score)
+```
+
+```output
+taste 1.0
+snack 0.0
+```
+
+- `filter={"field": "value"}` finds exact matches, and `limit=` changes the maximum of 10 results
+- Without an index, `query` gives **no error**: you get the items unsorted, with `score=None`
+- Also there: `delete(namespace, key)` and `list_namespaces()`
+
+## 6.11 A tool for a real service
+
+*Later reading.* Our tools used a small dictionary. A real service can be slow, down, or changed. In class, the **TripMate** travel agent got a real weather tool for Open-Meteo, a free service without a key. It worked on a good day. I tested it on bad ones:
+
+| The weather service... | The class tool said | Why that hurts |
+|---|---|---|
+| is down (error 500) | "Could not find a location matching 'Bengaluru'" | It blames the user's spelling |
+| leaves out a field | "None°C, wind None km/h" | The model repeats it as a fact |
+| never answers | Nothing, it waits forever | `requests` has **no time limit** by default, so the whole agent hangs |
+
+The safer version (*added by Claude*):
 
 ```python
 import requests
-from langchain.tools import tool
 
 GEO_URL = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
-TIMEOUT = (3, 10)          # seconds: (connect, read). requests has NO default timeout
+TIMEOUT = (3, 10)          # seconds: 3 to connect, 10 to answer
 
 @tool
 def get_real_weather(city: str) -> str:
-    """Get the current temperature and wind for a city from Open-Meteo (live data)."""
+    """Get the current temperature and wind for a city (live data)."""
     try:
         geo = requests.get(GEO_URL, params={"name": city, "count": 1}, timeout=TIMEOUT)
-        geo.raise_for_status()                         # a 500 is an outage, not "city not found"
-        results = geo.json().get("results")
-        if not results:
+        geo.raise_for_status()                         # an error 500 is an outage, not "city not found"
+        places = geo.json().get("results")
+        if not places:
             return f"No place called '{city}' was found. Ask the user to check the spelling."
-        place = results[0]
-        wx = requests.get(FORECAST_URL, timeout=TIMEOUT, params={
+        place = places[0]
+        weather = requests.get(FORECAST_URL, timeout=TIMEOUT, params={
             "latitude": place["latitude"], "longitude": place["longitude"], "current_weather": "true"})
-        wx.raise_for_status()
-        current = wx.json()["current_weather"]         # KeyError if the reply shape changed
-        return (f"{place['name']}, {place.get('country', '')}: "
-                f"{current['temperature']}°C, wind {current['windspeed']} km/h")
-    except requests.RequestException as e:             # timeouts, connection errors, HTTP errors
+        weather.raise_for_status()
+        now = weather.json()["current_weather"]        # an error if the field is missing, never None
+        return f"{place['name']}: {now['temperature']}°C, wind {now['windspeed']} km/h"
+    except requests.RequestException as e:             # too slow, no connection, or an error code
         return f"Weather service unavailable ({type(e).__name__}). Do not guess the weather; tell the user."
-    except (KeyError, ValueError) as e:                # missing fields, invalid JSON
+    except (KeyError, ValueError) as e:                # a field is missing, or the reply isn't JSON
         return f"Weather service sent an unexpected reply ({type(e).__name__}). Do not guess the weather."
 ```
 
-The same four cases, plus a server that never answers:
+`meteo` is a small local copy of the service that can misbehave on purpose:
 
 ```python
 for mode in ["ok", "outage", "missing", "silent"]:
@@ -212,775 +567,304 @@ for mode in ["ok", "outage", "missing", "silent"]:
 ```
 
 ```output
-ok       -> Bengaluru, India: 24.9°C, wind 21.0 km/h
+ok       -> Bengaluru: 24.9°C, wind 21.0 km/h
 outage   -> Weather service unavailable (HTTPError). Do not guess the weather; tell the user.
 missing  -> Weather service sent an unexpected reply (KeyError). Do not guess the weather.
 silent   -> Weather service unavailable (ReadTimeout). Do not guess the weather; tell the user.
 ```
 
-- The silent server was cut off by the 10-second read timeout; the class tool would still be waiting
+**Four rules for every tool that calls a service:**
 
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against the `meteo` stand-in, built from the reply shapes in the class notebook.*
+1. **Set a time limit** on every request
+2. **"Not found" and "service is down" are different.** The model acts on your words
+3. **Fail when a field is missing.** A wrong number is worse than an error
+4. **Tell the model not to guess**
 
-- **Every outside call gets a timeout.** One slow API otherwise blocks the whole run, and the user waits for nothing
-- **Tell an outage apart from a real "not found".** The model acts on the text you return: "check the spelling" and "the service is down, don't guess" lead to different replies
-- **Fail on a changed reply instead of reading `None`** (`["current_weather"]`, not `.get(...)`): a wrong number stated as fact is worse than an error
-- **Return text or raise?** Returning text, as here, keeps the tool self-contained. To retry instead, let the exception escape and add `ToolRetryMiddleware` and `ToolErrorMiddleware` ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.4–9.6)
-- Weather stays valid for minutes: cache it per city as in [Chapter 5](05-tools.md), 5.14
+To try again automatically instead of returning text, let the error out and use `ToolRetryMiddleware` ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.4 to 9.6). Open-Meteo's current docs show `current=temperature_2m,wind_speed_10m` instead of `current_weather=true`, so check them before you build.
 
-> [!NOTE]
-> **Two ways to ask Open-Meteo for the current weather.**
-> - The class code sends `current_weather=true` and reads `current_weather.temperature`. It worked in class
-> - Open-Meteo's current docs show `current=temperature_2m,wind_speed_10m`, which returns a `current` object instead
-> - I found no deprecation notice. Check [open-meteo.com/en/docs](https://open-meteo.com/en/docs) before building on either
-> - *Web-checked 2026-11-15. open-meteo.com was blocked from this environment, so neither form was called live*
-
-## 6.4 The forgetting problem and the fix
-
-- Tell the agent "my name is Mayank". In the next call ask "who am I?". It does not know
-- By default **an agent does not remember you**
-- Fix: a **checkpointer** plus a **`thread_id`**
+**A tool that saves to your own database:**
 
 ```python
-from langgraph.checkpoint.memory import InMemorySaver
+import sqlite3
+from contextlib import closing
 
-checkpointer = InMemorySaver()
-agent_with_memory = create_agent(model=model, tools=[get_saved_trips], checkpointer=checkpointer)
-
-config = {"configurable": {"thread_id": "mayank-session-1"}}
-agent_with_memory.invoke({"messages": [("user", "My name is Mayank")]}, config=config)
-reply = agent_with_memory.invoke({"messages": [("user", "Who am I?")]}, config=config)
-for m in reply["messages"]:
-    print(f"{type(m).__name__:13} {m.content!r}")
-```
-
-```output
-HumanMessage  'My name is Mayank'
-AIMessage     'Nice to meet you, Mayank!'
-HumanMessage  'Who am I?'
-AIMessage     'You are Mayank.'
-```
-
-- The second call sent only "Who am I?", yet the result holds **all four messages**: the checkpointer loaded the first turn from thread `mayank-session-1`
-
-The same agent with a new `thread_id`:
-
-```python
-other = agent_with_memory.invoke({"messages": [("user", "Hello")]},
-                                 config={"configurable": {"thread_id": "mayank-session-2"}})
-print("messages in session 1:", len(reply["messages"]))
-print("messages in session 2:", len(other["messages"]))
-```
-
-```output
-messages in session 1: 4
-messages in session 2: 2
-```
-
-- Same `thread_id` → remembers. New `thread_id` → fresh start: session 2 holds only its own question and answer
-
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) against a local stand-in for the OpenAI API, with `get_saved_trips` from 6.3. The model's replies are scripted; the message lists are what the checkpointer really stored. This demo was Chapter 1's 1.6 until 2026-12-21.*
-
-- This is the official pattern from the docs. Nothing custom
-- **`thread_id`** is just a unique id so the checkpointer can find the right chat
-  - Not a reserved keyword. It is the key the checkpointer looks for in the config
-  - **Your application** creates and controls it, not the user. New session, new `thread_id`
-  - The docs generate it with `uuid7()`: unique, hard to guess, and time-ordered, so threads sort by creation
-
-```python
-from langchain_core.utils.uuid import uuid7
-
-config = {"configurable": {"thread_id": str(uuid7())}}   # one new id per conversation
-```
-
-- **Forget the `thread_id` and the call fails.** Once an agent has a checkpointer, every call needs one (class 11 made the same point):
-
-```python
-try:
-    agent_with_memory.invoke({"messages": [("user", "Hi")]})      # no config, no thread_id
-except ValueError as e:
-    print("ValueError:", e)
-```
-
-```output
-ValueError: Checkpointer requires one or more of the following 'configurable' keys: thread_id, checkpoint_ns, checkpoint_id
-```
-- **`InMemorySaver` lives in RAM.** No time limit, but it ends when the Python process ends
-- A persistent saver (for example Postgres) follows the same pattern
-- **Deployed on LangSmith?** A checkpointer is provided for you. Locally you must pass one, or `thread_id` does nothing
-- **A thread is like an email thread:** many interactions, one conversation. Short-term memory is scoped to one thread
-- **When memory is written and read** (docs): the agent's state is saved when the agent is invoked and each time a step (a model call, a tool call) completes. It is read at the start of each step
-- Short-term memory **is** the agent's state, mainly `messages`. Custom fields are saved with it too (`state_schema`, 6.6)
-
-### `thread_id` vs `context`: two different jobs
-
-| | `thread_id` (in `config`) | `context` (with `context_schema`) |
-|---|---|---|
-| Scopes | The **conversation**: message history, checkpoints | One **run**: data tools and middleware read at call time |
-| Typical contents | A conversation id | User id, plan or tier, API keys, feature flags |
-| Lives | As long as the checkpointer keeps it | Only for that `invoke` |
-| Read by | The checkpointer | `runtime.context` in tools and middleware ([Ch 11](11-runtime-and-human-in-the-loop.md)) |
-| Who sets it | Your app | Your app, from auth, never from the model |
-
-```python
-from dataclasses import dataclass
-from langchain.tools import ToolRuntime, tool
-
-@dataclass
-class Context:
-    user_id: str
+with closing(sqlite3.connect("cinema.db")) as db:
+    db.execute("CREATE TABLE IF NOT EXISTS bookings (id INTEGER PRIMARY KEY, customer_id TEXT, movie TEXT)")
 
 @tool
-def whoami(runtime: ToolRuntime[Context]) -> str:
-    """Return the id of the user who is asking."""
-    return runtime.context.user_id
+def save_booking(movie: str, runtime: ToolRuntime[Customer]) -> str:
+    """Save a confirmed booking for the logged-in customer."""
+    with closing(sqlite3.connect("cinema.db")) as db:              # a new connection for every call
+        new = db.execute("INSERT INTO bookings (customer_id, movie) VALUES (?, ?)",
+                         (runtime.context.customer_id, movie))
+        db.commit()
+    return f"Booking #{new.lastrowid} saved: {movie}"
+```
 
-agent = create_agent(model=model, tools=[whoami], context_schema=Context, checkpointer=InMemorySaver())
-config = {"configurable": {"thread_id": str(uuid7())}}       # which conversation
-result = agent.invoke(
-    {"messages": [{"role": "user", "content": "Who am I?"}]},
-    config=config,
-    context=Context(user_id="user-123"),                    # who is asking, this run
-)
-print(config["configurable"]["thread_id"])
-print(result["messages"][2].content)                         # what the tool read from context
-print(len(agent.get_state(config).values["messages"]), "messages saved in the thread")
+```python
+agent = create_agent("openai:gpt-5-mini", tools=[save_booking], context_schema=Customer)
+result = agent.invoke({"messages": [{"role": "user", "content": "Save both of my movies"}]}, context=rina)
+print(sorted(m.text.split("saved: ")[1] for m in result["messages"] if m.type == "tool"))
 ```
 
 ```output
-01a29c61-ff3c-77e5-bffc-f495636ade91
-user-123
-4 messages saved in the thread
+['Dune: Part Two', 'Interstellar']
 ```
 
-- The id from `uuid7()` is random but time-ordered. The tool read `user-123` from the context, and the thread saved all four messages (question, tool call, tool result, answer)
+- **The `?` marks** keep the model's text out of the SQL command, so nobody can change the query through the chat. Never build SQL by joining strings
+- **A new connection for every call.** Tools in one step run at the same time. With one shared connection, my test lost data and crashed
+- **Return the id.** The model needs it to change or cancel the booking later
 
-- They are usually passed **together**: the thread says which chat, the context says who and with what rights
+## 6.12 The agent that never finished
 
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real.*
-- Before and after, as drawn on the whiteboard:
-  - **Without a saver:** `invoke`, result, `invoke2`: "Empty and nothing remembered"
-  - **With a saver:** `invoke2` has all the previous messages
-
-Look at what is saved for a thread:
-
-```python
-state = agent_with_memory.get_state(config)
-for m in state.values["messages"]:                # the saved conversation
-    print(f"{type(m).__name__:13} {m.content!r}")
-print("next:", state.next)                        # () when the run finished, otherwise the step it is paused at
-```
-
-```output
-HumanMessage  'My name is Mayank'
-AIMessage     'Nice to meet you, Mayank!'
-HumanMessage  'Who am I?'
-AIMessage     'You are Mayank.'
-next: ()
-```
-
-- Full mechanics (state as checkpoints) belong to LangGraph and are covered there in depth
-
-### Deleting messages with `RemoveMessage`
-
-- *Source: LangChain docs, `short-term-memory.mdx` (Delete messages).*
-- The state key must use the `add_messages` reducer; the default `AgentState` does.
-- Remove some: return `{"messages": [RemoveMessage(id=m.id) for m in messages[:2]]}` from a hook.
-- Remove all: `RemoveMessage(id=REMOVE_ALL_MESSAGES)` from `langgraph.graph.message`.
-- Deleting is **permanent**: the checkpointer saves the shorter history. Trimming for one model call only is in [Chapter 7](07-middleware.md), 7.5
-
-```python
-from langchain.messages import RemoveMessage
-from langchain.agents import AgentState
-from langchain.agents.middleware import after_model
-from langgraph.runtime import Runtime
-
-@after_model
-def delete_old_messages(state: AgentState, runtime: Runtime) -> dict | None:
-    """Remove old messages to keep the conversation manageable."""
-    messages = state["messages"]
-    if len(messages) > 2:
-        return {"messages": [RemoveMessage(id=m.id) for m in messages[:2]]}   # the earliest two
-    return None
-
-agent = create_agent(model, tools=[], middleware=[delete_old_messages], checkpointer=InMemorySaver())
-config = {"configurable": {"thread_id": "1"}}
-for text in ["hi! I'm bob", "write a short poem about cats", "what's my name?"]:
-    result = agent.invoke({"messages": [("user", text)]}, config)
-    print([m.content for m in result["messages"]])
-```
-
-```output
-["hi! I'm bob", 'Hi Bob!']
-['write a short poem about cats', 'Cats nap in sunny spots.']
-["what's my name?", "I don't know your name."]
-```
-
-- After every turn the hook removed the two oldest messages, so the thread holds only the latest turn. By the third question "bob" was gone, and the model never saw it. Deleting is forgetting
-- The replies are the stand-in's; the thread contents are what the checkpointer kept
-
-> [!WARNING]
-> **The remaining history must still be valid for the provider.**
-> - Some providers expect the history to **start with a user message**
-> - Most require an AI message with tool calls to be **followed by its tool results**
-> - Deleting "the first N" messages can cut between a tool call and its result. Check what is left, not just how many. *Source: LangChain docs, Short-term memory.*
-
-
-## 6.5 Saver, store, cache or database?
-
-```mermaid
-flowchart LR
-    subgraph Thread["Short-term: one conversation"]
-        CP[(Checkpointer<br/>thread_id)]
-    end
-    subgraph LongTerm["Long-term: across conversations"]
-        ST[(Store<br/>namespace + key)]
-    end
-    A[Agent run] -->|saves every step| CP
-    A -->|reads/writes facts| ST
-    CP -->|same thread_id| A
-```
-
-There is no single right answer. It depends on the use case.
-
-- **Memory saver (checkpointer)**
-  - Saves **one conversation's** history so the agent can resume it, tied to a `thread_id`
-  - Lifetime: as long as that thread needs, from minutes to persistent, depending on the backend
-- **Memory store**
-  - Saves information **about a user** (preferences, facts) for use across many conversations
-  - Persistent by design. This is **long-term memory**
-- **Cache**
-  - Avoids repeating expensive calls for near-identical requests
-  - Short and tunable: an hour, a day, whatever fits
-- **Database**
-  - General persistent storage for anything the app must keep
-  - Persistent, defined by the application
-
-Rules of thumb:
-
-- Short-lived conversation context → **saver**
-- Preferences across sessions → **store**
-- Same expensive call repeated → **cache**
-- Everything else that must last → **database**
-- Example: a user says "I like Python as a language". A saver would only help that one chat. A **store** makes it usable in every later chat
-- Example: "weather in Delhi" asked a million times an hour. Cache the result instead of calling the API each time
-- Example: a customer chatbot that closes after 10 minutes of silence. Keeping that chat in memory forever helps nobody
-
-The whiteboard compares the two in-memory classes:
-
-- **`InMemoryStore`**
-  - Module `langgraph.store.memory`
-  - Stores long-term application data: arbitrary key-value data (user memory, preferences, documents, profiles)
-  - You call it: `put()`, `get()`, `search()`, `delete()`. Used by tools, nodes, custom code
-  - **Supports namespaces:** yes. Semantic search: depends on the configured index
-  - Lives only while the Python process runs
-- **`InMemorySaver`**
-  - Module `langgraph.checkpoint.memory`
-  - Saves graph checkpoints: the entire graph state after each step
-  - Used **automatically** by the graph runtime. Typical use: resume interrupted conversations, keep chat history
-  - Namespaces: no. Semantic search: no
-  - Lives only while the Python process runs
-
-> [!IMPORTANT]
-> **🏭 In production**
-> - `InMemorySaver` is for development only; use a database saver (for example Postgres) so threads survive restarts and scale across workers
-> - Namespace long-term memory by user or tenant, and never let one user's memory into another's prompt
-> - Set retention: old threads cost storage and may hold personal data you must delete on request
-> - *Added by Claude.*
-
-### Long-term memory with a store
-
-- Long-term memory = what the agent stores and recalls **across conversations and sessions**
-  - Short-term memory is scoped to one thread (6.4). Long-term memory persists across threads and can be recalled at any time
-- It is built on **LangGraph stores**: each memory is a **JSON document** filed under a `namespace` and a `key`
-  - `namespace` ≈ a folder: a tuple such as `("my-user", "chitchat")`. It often holds user or org ids
-  - `key` ≈ a file name inside that folder
-- Create a store and pass it to `create_agent`. Tools then reach it as `runtime.store`
-
-```python
-from langchain.agents import create_agent
-from langgraph.store.memory import InMemoryStore
-
-store = InMemoryStore()   # an in-memory dictionary: development only, use a DB-backed store in production
-agent = create_agent("claude-sonnet-4-6", tools=[], store=store)
-```
-
-```mermaid
-flowchart TD
-    S[(Store)] --> N1["namespace<br/>('my-user', 'chitchat')"]
-    S --> N2["namespace<br/>('my-user', 'travel')"]
-    S --> N3["namespace<br/>('other-user', 'chitchat')"]
-    N1 --> K1["key 'a-memory'<br/>rules, my-key"]
-    N2 --> K2["key 'prefs'<br/>seat: aisle"]
-    N3 --> K3["key 'a-memory'<br/>another user's rules"]
-```
-
-- The tuple makes a hierarchy: `search(("my-user",))` sees both `my-user` namespaces, never `other-user`'s
-- For memory types (semantic, episodic, procedural) and strategies for writing them, the docs point to the [Memory conceptual guide](https://docs.langchain.com/oss/python/concepts/memory#long-term-memory) (not read for these notes)
-
-### Storing, getting and searching memories
-
-```python
-from collections.abc import Sequence
-
-from langgraph.store.base import IndexConfig
-from langgraph.store.memory import InMemoryStore
-
-
-def embed(texts: Sequence[str]) -> list[list[float]]:
-    # Replace with an actual embedding function or LangChain embeddings object
-    return [[1.0, 2.0] for _ in texts]
-
-
-store = InMemoryStore(index=IndexConfig(embed=embed, dims=2))
-user_id = "my-user"
-application_context = "chitchat"
-namespace = (user_id, application_context)
-store.put(
-    namespace,
-    "a-memory",
-    {
-        "rules": [
-            "User likes short, direct language",
-            "User only speaks English & python",
-        ],
-        "my-key": "my-value",
-    },
-)
-item = store.get(namespace, "a-memory")              # get the memory by its key
-items = store.search(                                # filter on content, rank by vector similarity
-    namespace, filter={"my-key": "my-value"}, query="language preferences"
-)
-print(type(item).__name__, item.namespace, item.key)
-print(item.value["rules"])
-print([(type(i).__name__, i.key, round(i.score, 3)) for i in items])
-```
-
-```output
-Item ('my-user', 'chitchat') a-memory
-['User likes short, direct language', 'User only speaks English & python']
-[('SearchItem', 'a-memory', 1.0)]
-```
-
-- `put(namespace, key, value)`: `value` is a dict, stored as one JSON document
-- `get(namespace, key)`: one item, or `None` if the key is missing
-- `search(namespace_prefix, filter=..., query=..., limit=10)`:
-  - `filter`: exact match on fields of the value
-  - `query`: natural-language text, ranked by **vector similarity**. That needs an `index`: an embedding function (or a LangChain embeddings object) and its `dims`
-  - The namespace is a **prefix**, so one search can cover many namespaces ("cross-namespace searching", in the docs' words)
-- Also on every store: `delete(namespace, key)` and `list_namespaces()`
-- **Docs vs package** (tested on `langgraph` 1.2.22):
-  - The docs' comments call the result of `get` a "StoreValue object". The package returns `langgraph.store.base.Item`, with `.value`, `.key`, `.namespace`, `.created_at` and `.updated_at`
-  - `search` returns `SearchItem`s, which add a `.score`
-- **Watch out** (tested):
-  - The docs' `embed` gives every text the same vector, so every score ties. It only shows the shape of the call
-  - A `query` on a store with **no** index does not fail. It returns the items unranked, with `score=None`
-  - `search` returns at most 10 items unless you pass `limit`
-
-### Read and write memory from tools
-
-The docs' two examples, a read tool and a write tool, combined here into one agent:
-
-```python
-from dataclasses import dataclass
-
-from langchain.agents import create_agent
-from langchain.tools import ToolRuntime, tool
-from langgraph.store.memory import InMemoryStore
-from typing_extensions import TypedDict
-
-
-@dataclass
-class Context:
-    user_id: str
-
-
-class UserInfo(TypedDict):           # the structure of user information, for the LLM
-    name: str
-
-
-store = InMemoryStore()
-store.put(("users",), "user_123", {"name": "John Smith", "language": "English"})
-
-
-@tool
-def get_user_info(runtime: ToolRuntime[Context]) -> str:
-    """Look up user info."""
-    assert runtime.store is not None             # the store given to create_agent
-    user_info = runtime.store.get(("users",), runtime.context.user_id)
-    return str(user_info.value) if user_info else "Unknown user"
-
-
-@tool
-def save_user_info(user_info: UserInfo, runtime: ToolRuntime[Context]) -> str:
-    """Save user info."""
-    assert runtime.store is not None
-    runtime.store.put(("users",), runtime.context.user_id, dict(user_info))
-    return "Successfully saved user info."
-
-
-agent = create_agent("claude-sonnet-4-6", tools=[get_user_info, save_user_info],
-                     store=store, context_schema=Context)
-print("before:", store.get(("users",), "user_123").value)
-agent.invoke({"messages": [{"role": "user", "content": "My name is John Smith"}]},
-             context=Context(user_id="user_123"))   # whose information is updated
-print("after: ", store.get(("users",), "user_123").value)   # read the store directly, outside the agent
-```
-
-```output
-before: {'name': 'John Smith', 'language': 'English'}
-after:  {'name': 'John Smith'}
-```
-
-- The stand-in played Claude: it read the user, then saved `{"name": "John Smith"}`. The `language` field is gone (the ⚠️ box below)
-
-- `user_id` comes from `context`, which your app sets. The model never chooses whose memory it touches
-- `runtime.store` is `None` when the agent was built without a store; the `assert` makes that a loud error
-- The `UserInfo` TypedDict becomes the tool's argument schema, so the model must send `{"name": ...}`
-
-> [!WARNING]
-> **`put` replaces the whole document.** In the run above, `save_user_info` overwrote `{"name": "John Smith", "language": "English"}` with `{"name": "John Smith"}`, and `language` was gone. To update one field, `get` the old value, merge, then `put`. *(Found in testing; the docs do not mention it.)*
-
-> [!CAUTION]
-> **🔒 Security: put the user in the namespace, not only in the key**
-> - The docs' tools file every user under one namespace, `("users",)`, with the user id as the key
-> - That is safe for `get`, but `search(("users",))` returns **every user's** record (tested: `u1` and `u2` both came back)
-> - A memory-search tool built on that layout can leak one user's facts into another user's prompt
-> - With `("users", user_id)` as the namespace, every search is limited to that user's prefix
-> - *Added by Claude.*
-
-```python
-from langgraph.store.memory import InMemoryStore
-
-shared = InMemoryStore()                                   # the docs' layout: one namespace for everyone
-shared.put(("users",), "u1", {"pref": "aisle seat"})
-shared.put(("users",), "u2", {"pref": "window seat"})
-print([item.key for item in shared.search(("users",))])
-
-per_user = InMemoryStore()                                 # the user inside the namespace
-per_user.put(("users", "u1"), "prefs", {"pref": "aisle seat"})
-per_user.put(("users", "u2"), "prefs", {"pref": "window seat"})
-print([item.namespace for item in per_user.search(("users", "u1"))])
-```
-
-```output
-['u1', 'u2']
-[('users', 'u1')]
-```
-
-- Under one shared namespace, a search returned both users. With the user inside the namespace, the search saw only `u1`. Read it back in another conversation with `runtime.store.get(("users", user_id), "prefs")`
-
-
-### Swapping in durable backends
-
-```python
-# uv add langgraph-checkpoint-postgres "psycopg[binary]"
-from langgraph.checkpoint.postgres import PostgresSaver
-from langgraph.store.postgres import PostgresStore
-
-with PostgresSaver.from_conn_string(DB_URI) as saver, PostgresStore.from_conn_string(DB_URI) as store:
-    saver.setup(); store.setup()               # create tables once
-    agent = create_agent(model=..., tools=..., checkpointer=saver, store=store)
-```
-
-- Same agent code; only the objects change. `langgraph-checkpoint-sqlite` (`SqliteSaver`) is the lighter option for a single machine
-- The combined block is Added by Claude. Each half is in the docs:
-  - **Saver** (Short-term memory page) and **store** (Long-term memory page) share one install: `pip install -U langgraph-checkpoint-postgres "psycopg[binary]"`. The package installs `psycopg` 3 **without** extras; `[binary]` is the recommended add-on
-  - `PostgresSaver.from_conn_string(DB_URI)` / `PostgresStore.from_conn_string(DB_URI)` as a context manager, then `.setup()` once to create the tables
-  - Semantic search on Postgres: `PostgresStore.from_conn_string(DB_URI, index=IndexConfig(embed=embed, dims=2))`
-  - The docs' URI: `"postgresql://postgres:postgres@localhost:5432/postgres?sslmode=disable"`. *Added by Claude:* never put real credentials in code
-  - Other checkpointer libraries: SQLite, Postgres, Azure Cosmos DB. Other stores, including Redis and MongoDB: the docs' [store integrations](https://docs.langchain.com/oss/python/integrations/long-term-memory) list
-- **`SqliteSaver` for real:** a thread saved through one saver is read back by a **new** saver and a **new** agent on the same file, a stand-in for a restart:
-
-```python
-from langgraph.checkpoint.sqlite import SqliteSaver
-
-cfg = {"configurable": {"thread_id": "bob-1"}}
-with SqliteSaver.from_conn_string("threads.db") as saver:
-    agent = create_agent(model, tools=[], checkpointer=saver)
-    agent.invoke({"messages": [("user", "Hi! My name is Bob.")]}, cfg)
-
-with SqliteSaver.from_conn_string("threads.db") as saver:     # a new saver and agent: as after a restart
-    agent = create_agent(model, tools=[], checkpointer=saver)
-    result = agent.invoke({"messages": [("user", "What's my name?")]}, cfg)
-print([m.content for m in result["messages"]])
-```
-
-```output
-['Hi! My name is Bob.', 'Hi Bob!', "What's my name?", 'Your name is Bob.']
-```
-
-- The second agent loaded the first turn from `threads.db`. Uses `langgraph-checkpoint-sqlite` (3.2.0 in this run)
-- *Not run:* Postgres (no server in the sandbox; `PostgresSaver` and `PostgresStore` were only imported or taken from the docs)
-
-## 6.6 Putting it together: the full TripMate agent
-
-### Every `create_agent` argument, in one place
-
-| Argument | Accepts | Use it for | Taught in |
-|---|---|---|---|
-| `model` | `"provider:model"` string **or** a model object (`init_chat_model(...)`, `ChatOpenAI(...)`) | The brain. Use an object when you need parameters (temperature, timeout, Azure deployment) | [Ch 2](02-langchain-family-and-harness-engineering.md) 2.6, [Ch 3](03-models-messages-and-parameters.md) |
-| `tools` | Plain Python functions, `@tool` tools, or **tool dicts** (JSON-schema style) | Actions the model may request | [Ch 5](05-tools.md) |
-| `system_prompt` | A string **or** a `SystemMessage` | Role and rules. For a prompt that changes per run, use middleware | [Ch 3](03-models-messages-and-parameters.md), [Ch 10](10-shell-tools-and-custom-middleware.md) |
-| `response_format` | A Pydantic model, dataclass, JSON schema or strategy | A validated answer in `result["structured_response"]` | [Ch 4](04-structured-output.md) |
-| `middleware` | A list of middleware | Growing the harness (6.1) | [Ch 7](07-middleware.md)–[10](10-shell-tools-and-custom-middleware.md) |
-| `state_schema` | A subclass of `AgentState` | Extra fields carried through the run | below |
-| `context_schema` | A dataclass or TypedDict | Per-run data for tools and middleware | 6.4, [Ch 11](11-runtime-and-human-in-the-loop.md) |
-| `checkpointer` | `InMemorySaver()`, a Postgres saver... | Short-term memory per `thread_id` | 6.4 |
-| `store` | `InMemoryStore()`, a Postgres store... | Long-term memory across threads | 6.5 |
-| `name` | A string | The agent's id when it is a subgraph inside a multi-agent system | below, [Ch 13](13-multi-agent-systems-and-subagents.md) |
-
-- `create_agent` also takes `interrupt_before`, `interrupt_after`, `debug` and `cache`. You will rarely need them: human approval is done with middleware ([Ch 11](11-runtime-and-human-in-the-loop.md))
-- `create_agent` returns a compiled LangGraph graph. That is why `invoke`, `stream`, `get_state` and checkpointers all work on it
-
-
-### Agent state: what the run carries
-
-- Every agent keeps its working data in **`AgentState`**, a typed dictionary
-- Built-in field: **`messages`**, the full conversation for the current thread. It is **append-only**: new messages are added, old ones are not replaced (deleting needs `RemoveMessage`, 6.4)
-- `structured_response` appears in the result when you set `response_format`
-- `AgentState` is also what every node-style hook receives (`before_model`, `after_model`...). A hook returns a dict of updates that is merged back in ([Ch 7](07-middleware.md))
-- To carry your own fields, subclass it and pass `state_schema=`:
-
-```python
-from langchain.agents import AgentState, create_agent
-
-class MyState(AgentState):
-    user_id: str
-    call_count: int
-
-agent = create_agent(model="openai:gpt-6.1-sol", tools=[], state_schema=MyState)
-result = agent.invoke({"messages": [("user", "hi")], "user_id": "u42", "call_count": 0})
-print(result["user_id"], result["call_count"])
-```
-
-```output
-u42 0
-```
-
-- The custom fields went in with the input and came out in the result. Without `state_schema` they would be dropped
-- State, context or store, side by side: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.7
-
-### Name your agent
-
-- `name="research_assistant"` gives the agent an id
-- It matters most when this agent becomes a **subgraph** inside a multi-agent system: traces, streamed chunks and handoffs show which agent did what ([Ch 13](13-multi-agent-systems-and-subagents.md))
-- The name is copied onto the agent's replies (`AIMessage.name`). Use short `snake_case` names, because some providers restrict the characters allowed in that field
-
-```python
-agent = create_agent(model="openai:gpt-6.1-sol", tools=[], name="research_assistant")
-result = agent.invoke({"messages": [("user", "Summarize AI trends")]})
-print(result["messages"][-1].name)
-```
-
-```output
-research_assistant
-```
-
-### The full TripMate agent
-
-```python
-from dataclasses import dataclass
-
-@dataclass
-class TravelerContext:          # the class's fields (notebook cell 138), as a plain dataclass
-    user_id: str
-    home_currency: str
-    membership_tier: str
-    is_premium_member: bool
-
-full_tripmate = create_agent(
-    model="openai:gpt-5-mini",
-    tools=[
-        tavily_search,              # TavilySearch(max_results=5, topic="general"): needs a Tavily key
-        get_real_weather,
-        save_trip,
-        get_saved_trips,
-        save_travel_style,
-        recall_travel_style,
-        book_premium_concierge,
-    ],
-    system_prompt=(
-        "You are TripMate, a real travel planning assistant. Check real weather before "
-        "recommending destinations. Save trips when confirmed. Remember travel style preferences."
-    ),
-    middleware=[gate_premium_tools],
-    checkpointer=InMemorySaver(),
-    store=travel_store,
-    context_schema=TravelerContext,
-    name="tripmate_agent",
-)
-```
-
-What each argument is for:
-
-- **`tools`:** weather and search are real APIs, trips go to SQLite, travel style goes to the store, the concierge tool is gated
-- **`middleware=[gate_premium_tools]`:** removes the premium tool unless the user is allowed it. "Only passed when required". Read the flag from context: the class version read state, where the flag never arrived (see "Why the full TripMate never finished" below)
-- **`checkpointer=InMemorySaver()`:** saves the chat, the previous messages
-- **`store=travel_store`:** an `InMemoryStore` for preferences, key-value pairs
-- **`context_schema=TravelerContext`:** declares the data you pass in per run, to reach **middleware and tools** (`runtime.context`)
-- **`name="tripmate_agent"`:** names the agent
-
-Three kinds of memory in one agent:
-
-- **`InMemorySaver`:** previous messages
-- **SQL database:** the user's saved trips
-- **`InMemoryStore`:** the user's preferences
-
-Run it, passing the per-run context:
-
-```python
-result = full_tripmate.invoke(
-    {"messages": [("user", "I'm rohan_01. What's the weather like in Bali? I prefer budget travel, please remember that.")]},
-    {"configurable": {"thread_id": "rohan-planning-session"}},
-    context=TravelerContext(user_id="rohan_01", home_currency="INR", membership_tier="standard", is_premium_member=False),
-)
-```
-
-### Why the full TripMate never finished (the class 11 homework)
-
-The trip schemas from the class (notebook cell 122), and the two things the class version added to the agent above:
+*Later reading.* In class 11, the full TripMate agent was asked about the weather in Bali. It ran on and on, and had cost about $0.50 when the mentor stopped it. The same mistake with CineBot:
 
 ```python
 from typing import Union
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from langchain.agents.structured_output import ToolStrategy
+from langgraph.errors import GraphRecursionError
 
-class NewTripRequest(BaseModel):
-    """A request to plan a new trip."""
-    user_id: str
-    destination: str
-    start_date: str = Field(description="Format: YYYY-MM-DD")
-    end_date: str = Field(description="Format: YYYY-MM-DD")
+class NewBooking(BaseModel):
+    """A request to book tickets."""
+    customer_name: str
+    movie_title: str
+    ticket_count: int
 
-class ModifyTripRequest(BaseModel):
-    """A request to change an existing trip."""
-    user_id: str
-    trip_id: int
-    change_description: str
+class CancelBooking(BaseModel):
+    """A request to cancel a booking."""
+    customer_name: str
+    movie_title: str
 
-class CancelTripRequest(BaseModel):
-    """A request to cancel an existing trip."""
-    user_id: str
-    trip_id: int
-
-# added in the class version (notebook cell 139)
-response_format = ToolStrategy(Union[NewTripRequest, ModifyTripRequest, CancelTripRequest])
-system_prompt = ("... Remember travel style preferences"
-                 "Please make sure that you give the answer after running for 10  times and don't keep on running, be quick")
+agent = create_agent("openai:gpt-5-mini", tools=[check_showtimes],
+                     response_format=ToolStrategy(Union[NewBooking, CancelBooking]))
+question = {"messages": [{"role": "user", "content": "Is Interstellar on tonight?"}]}
+try:
+    agent.invoke(question, config={"recursion_limit": 25})         # 25 steps instead of 9,999
+except GraphRecursionError:
+    print("Stopped by the step limit after", model_calls(), "model calls")      # model_calls() counts them
 ```
 
-What happened in class:
-
-- An earlier, smaller agent with the same `Union` worked: "I am rohan_01, plan a trip to Bali from 2026-09-01 to 2026-09-10" gave `NewTripRequest(...)` after one model call (cells 123–127)
-- The full agent, asked the weather-and-preference question above, ran on and on. Every call re-sent a longer history, and it had cost about $0.50 when the mentor stopped it
-- A student asked: "How does the model know that the loop is completed?"
-- The mentor suspected the Pydantic warnings printed at the start, and set the fix as homework
-
-What I found (tested on `langchain` 1.5.0 with stand-in models, no live model):
-
-```mermaid
-flowchart TD
-    M["Model call<br/>tool_choice = required"] --> W{Which tool?}
-    W -->|weather, search, save| T[Run the tool] --> M
-    W -->|NewTrip, ModifyTrip or CancelTrip| E([structured_response: the run ends])
-    W -.->|plain-text answer| N[Not allowed]
+```output
+Stopped by the step limit after 13 model calls
 ```
 
-1. **`ToolStrategy` forces a tool call on every model call.** Every request carried `tool_choice: "required"`. The model can never just answer, so the run ends only when it calls one of the schema tools ([Chapter 4](04-structured-output.md), 4.7)
-2. **The question fits none of the schemas.** "What's the weather like in Bali? I prefer budget travel" is not a new trip (no dates), a change or a cancellation. So there is no honest way to finish: the model keeps calling tools, or invents dates to fill `NewTripRequest` ([Chapter 4](04-structured-output.md), 4.5)
-3. **Nothing in code stops it.** `create_agent` sets a step limit of 9,999, about 5,000 model calls. The prompt's "stop after 10 times" is a request, not a limit. With a model that never picks a schema tool and the step limit lowered to 25, the run raised `GraphRecursionError` after 13 model calls
-4. **The warning is not the cause.** It comes from LangChain serialising the `runtime` argument of tools such as `save_travel_style` (`PydanticSerializationUnexpectedValue … field_name='context'`). Tested: 2 warnings with a plain dataclass, 2 with a `BaseModel`, none for a tool without `runtime`. Each run finished and the store was written. A warning never retries anything
-   - **To silence it,** give the argument your context type: `runtime: ToolRuntime[TravelerContext]`, not a bare `runtime: ToolRuntime`. Tested on the class's `save_travel_style`: 2 warnings bare, none typed, and the preference was saved both times
-5. **The premium gate never let anyone in.** `gate_premium_tools` reads `request.state`, and `is_premium_member` in the invoke input is dropped because the state schema has no such field. Tested: a premium user's model call never got `book_premium_concierge` ([Chapter 7](07-middleware.md), 7.4)
+**Why?** `ToolStrategy` makes the model call a tool **every time**, so it can never just answer ([Chapter 4](04-structured-output.md), 4.7). The run ends only when it fills in a form. But this question is neither a booking nor a cancellation, so there is **no way out**.
 
-> [!WARNING]
-> **`@dataclass` on a `BaseModel` does not build.**
-> - The saved notebook declares `@dataclass class TravelerContext(BaseModel)`
-> - Creating one raises `AttributeError: 'TravelerContext' object has no attribute '__pydantic_fields_set__'` (tested on Pydantic 2.10 to 2.14, Python 3.12 and 3.13)
-> - The class run printed warnings, not this error, so it must have used a plain `@dataclass`. The `(BaseModel)` looks like a later edit ("ideally, we could make it base model"), saved without re-running. *My reading of the notebook*
-> - Use a dataclass or a `BaseModel`, never both
-
-The homework, solved:
+**The fix: a way out, and a real limit:**
 
 ```python
-from langchain.agents.middleware import ModelCallLimitMiddleware, wrap_model_call
+from langchain.agents.middleware import ModelCallLimitMiddleware
 
 class GeneralReply(BaseModel):
-    """Any other answer: weather, advice, questions, small talk."""
+    """Any other answer: showtimes, questions, small talk."""
     message: str
 
-@wrap_model_call
-def gate_premium_from_context(request, handler):
-    """Only premium members see the concierge. The flag comes from your app (auth), via context."""
-    if not request.runtime.context.is_premium_member:
-        request = request.override(tools=[t for t in request.tools if t.name != "book_premium_concierge"])
-    return handler(request)
-
-full_tripmate = create_agent(
-    model="openai:gpt-5-mini",
-    tools=[tavily_search, get_real_weather, save_trip, get_saved_trips,
-           save_travel_style, recall_travel_style, book_premium_concierge],
-    system_prompt=(
-        "You are TripMate, a real travel planning assistant. Check real weather before "
-        "recommending destinations. Save trips when confirmed. Remember travel style preferences."
-    ),
-    response_format=ToolStrategy(
-        Union[NewTripRequest, ModifyTripRequest, CancelTripRequest, GeneralReply]),   # 1. a way out
-    middleware=[
-        gate_premium_from_context,                                    # 2. premium flag from context
-        ModelCallLimitMiddleware(run_limit=10, exit_behavior="end"),  # 3. "10 times", enforced in code
-    ],
-    checkpointer=InMemorySaver(),
-    store=travel_store,
-    context_schema=TravelerContext,                                   # 4. the plain dataclass above
-    name="tripmate_agent",
-)
-result = full_tripmate.invoke(
-    {"messages": [("user", "I'm rohan_01. What's the weather like in Bali?")]},
-    {"configurable": {"thread_id": "rohan-planning-session"}},
-    context=TravelerContext(user_id="rohan_01", home_currency="INR", membership_tier="standard", is_premium_member=False),
-)
-reply = result.get("structured_response")    # GeneralReply(...), or None when the call limit ended the run
-print(repr(reply))
-print(result["messages"][-1].content)
+agent = create_agent("openai:gpt-5-mini", tools=[check_showtimes],
+                     response_format=ToolStrategy(Union[NewBooking, CancelBooking, GeneralReply]),   # the way out
+                     middleware=[ModelCallLimitMiddleware(run_limit=10, exit_behavior="end")])       # the limit
+print(repr(agent.invoke(question).get("structured_response")))
 ```
-
-If the model takes the exit (here: one weather call, then `GeneralReply`):
 
 ```output
-GeneralReply(message='Bali is 27.1°C with a light wind: good beach weather.')
-Returning structured response: message='Bali is 27.1°C with a light wind: good beach weather.'
+GeneralReply(message='Yes, at 7:00 PM and 9:30 PM.')
 ```
 
-If it never picks a schema tool, as in class:
-
-```output
-None
-Model call limits exceeded: run limit (10/10)
-```
-
-- The first run took 2 model calls. The second stopped at 10, with no structured answer, so your code must handle `None`
-
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real, with stubs for Tavily and the other TripMate tools. Earlier: the context gate sent `book_premium_concierge` to a premium user.*
-
-- **Better still, ask whether a chat agent needs `response_format` at all.** It suits agents whose every turn ends in that shape: an extractor, a classifier, a router. TripMate's turns don't. Keep it conversational, and extract a `NewTripRequest` with `with_structured_output` ([Chapter 4](04-structured-output.md), 4.2) once the user confirms a trip *(added by Claude)*
-- **Find the loop in the trace, not by guessing.** A LangSmith trace ([Chapter 15](15-testing-agents-and-tracing.md)) lists every model call and the tool it picked. Ten identical tool calls in a row tell the story at a glance
-- **Cap the whole conversation too:** `thread_limit` on the same middleware ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.1)
-
-## 6.7 Headless tools
-
-- **Headless tools run on the user's device**, not your server: clipboard, location, payments, browser storage. Only the user's machine can do these (Amazon asks *your browser* for your location)
-- The tool's **definition** (name, description, argument schema) is registered on the server with your agent. The **implementation** lives only on the client, and runs after an **interrupt and resume** handshake
-- Compare: server-side tools run on the provider's servers, regular tools wherever your agent runs ([Chapter 5](05-tools.md), 5.13)
-- **Not in the Python package yet.** The Tools docs show a schema-only `tool(name=..., ...)`; it fails on both versions tested:
+If the model still never takes the way out, the limit ends the run:
 
 ```python
-from langchain.tools import tool
+result = agent.invoke(question)
+print(result.get("structured_response"), "|", result["messages"][-1].text)
+```
 
-try:      # the docs' headless-tool form: a schema with no function body
-    get_location = tool(name="get_location", description="Get the user's current location.",
-                        args_schema={"type": "object", "properties": {}})
+```output
+None | Model call limits exceeded: run limit (10/10)
+```
+
+So your code must be ready for `None`.
+
+- **Better still: does a chat agent need `response_format` at all?** It fits agents that always end in a form, such as an extractor. For a chat, let it talk, and fill in the form with `with_structured_output` once the customer confirms (*added by Claude*)
+- **Find such a loop in the trace** ([Chapter 15](15-testing-agents-and-tracing.md)): the same tool ten times in a row
+- TripMate's prompt said "give the answer after running for 10 times". A prompt is not a limit
+- The warnings in that class run were harmless. They came from a bare `runtime: ToolRuntime`. With the type in brackets they go away ([Chapter 5](05-tools.md), 5.9)
+- The class notebook also puts `@dataclass` on a `BaseModel`. That fails with an `AttributeError`. Use one or the other
+
+## 6.13 Every `create_agent` argument
+
+*Later reading.*
+
+| Argument | Use it for | Taught in |
+|---|---|---|
+| `model` | The brain: a string, or a model object when you need settings | [Ch 3](03-models-messages-and-parameters.md) |
+| `tools` | What it can do | [Ch 5](05-tools.md) |
+| `system_prompt` | Role and rules | 6.2 |
+| `response_format` | A filled-in form as the answer | [Ch 4](04-structured-output.md) |
+| `checkpointer` | Remembering a chat | 6.4 |
+| `store` | Remembering facts across chats | 6.5 |
+| `context_schema` | The type of `context` | 6.5, [Ch 11](11-runtime-and-human-in-the-loop.md) |
+| `state_schema` | Your own fields in the state | below |
+| `middleware` | Your own code inside the loop | [Ch 7](07-middleware.md) to [10](10-shell-tools-and-custom-middleware.md) |
+| `name` | The agent's name, when several agents work together | [Ch 13](13-multi-agent-systems-and-subagents.md) |
+
+Also there, rarely needed: `interrupt_before`, `interrupt_after`, `debug`, `cache`, `transformers`.
+
+**Your own state fields, and a name:**
+
+```python
+from langchain.agents import AgentState
+
+class CineState(AgentState):          # AgentState already has "messages"
+    language: str
+
+agent = create_agent("openai:gpt-5-mini", tools=[], state_schema=CineState, name="cinebot")
+result = agent.invoke({"messages": [{"role": "user", "content": "Hi"}], "language": "Hindi"})
+print(result["language"], "|", result["messages"][-1].name)
+```
+
+```output
+Hindi | cinebot
+```
+
+- Without `state_schema`, the extra field is dropped silently
+- How a tool changes such a field: [Chapter 5](05-tools.md), 5.11
+- Keep the name simple, such as `research_assistant`. Some providers refuse other characters
+
+**What middleware can add.** `create_agent` starts small, and each middleware solves one problem:
+
+![Harness capabilities (LangChain docs): execution environment, context management, delegation and steering, with the middleware in each](images/agent_harness_capabilities.svg)
+
+| Problem | Examples | Where |
+|---|---|---|
+| It must work with files or run code | Filesystem, shell | [Ch 10](10-shell-tools-and-custom-middleware.md) |
+| The chat gets too long | Summaries, skills | [Ch 7](07-middleware.md), [Ch 14](14-handoffs-skills-router-and-custom-workflows.md) |
+| The job is too big | To-do lists, subagents | [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), [Ch 13](13-multi-agent-systems-and-subagents.md) |
+| Services fail | Retries, fallbacks, limits | [Ch 8](08-prebuilt-middleware-limits-fallback-and-pii.md), [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md) |
+| Some rules must always hold | Hiding personal data, filters | [Ch 8](08-prebuilt-middleware-limits-fallback-and-pii.md), [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md) |
+| A person must decide | Approval | [Ch 7](07-middleware.md), [Ch 11](11-runtime-and-human-in-the-loop.md) |
+
+A ready-made agent with many of these built in is `create_deep_agent` ([Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md)).
+
+## 6.14 More streaming
+
+*Later reading.*
+
+| You want | `stream_mode=` |
+|---|---|
+| Each finished step | `"updates"` (6.7) |
+| The model's words as they are written | `"messages"` (6.7) |
+| Your own progress lines from a tool | `"custom"` |
+| When each tool starts and finishes | `"tools"` (needs `langgraph` 1.2.25 or later) |
+| The whole state after every step | `"values"` |
+| Several at once | A list, such as `["messages", "tools"]` |
+
+**Your own progress lines:**
+
+```python
+from langgraph.config import get_stream_writer
+
+@tool
+def find_seats(movie_title: str) -> str:
+    """Find free seats for a movie."""
+    get_stream_writer()(f"Checking the seat map for {movie_title}...")
+    return "Row F: 4 free seats"
+
+agent = create_agent("openai:gpt-5-mini", tools=[find_seats])
+for part in agent.stream({"messages": [{"role": "user", "content": "Any seats for Interstellar?"}]},
+                         stream_mode="custom", version="v2"):
+    print(part["data"])
+```
+
+```output
+Checking the seat map for Interstellar...
+```
+
+A tool with `get_stream_writer()` works only inside an agent, not with `.invoke()` alone.
+
+**The model's words and the tools together:**
+
+```python
+cinebot = create_agent("openai:gpt-5-mini", tools=[check_showtimes])
+for part in cinebot.stream(question, stream_mode=["messages", "tools"], version="v2"):
+    if part["type"] == "tools":
+        event = part["data"]
+        if event["event"] == "tool-started":
+            print(f"[{event['tool_name']} started]")
+        elif event["event"] == "tool-finished":
+            print(f"[finished: {event['output'].text}]")
+    else:
+        piece, info = part["data"]
+        if isinstance(piece, AIMessageChunk) and piece.text:
+            print(piece.text, end="|")
+```
+
+```output
+[check_showtimes started]
+[finished: 7:00 PM, 9:30 PM]
+Yes,| at| 7:00| PM| and| 9:30| PM.|
+```
+
+- A tool that fails sends `"tool-error"`
+- `info["langgraph_node"]` says which step a piece came from, `info["lc_agent_name"]` which agent
+
+**A tool request arrives in pieces too.** Add the pieces up until the last one:
+
+```python
+whole = None
+for part in cinebot.stream(question, stream_mode="messages", version="v2"):
+    piece, info = part["data"]
+    if isinstance(piece, AIMessageChunk):
+        whole = piece if whole is None else whole + piece
+        if piece.chunk_position == "last":                 # this model call is complete
+            print([(c["name"], c["args"]) for c in whole.tool_calls] or whole.text)
+            whole = None
+```
+
+```output
+[('check_showtimes', {'movie_title': 'Interstellar'})]
+Yes, at 7:00 PM and 9:30 PM.
+```
+
+Simpler, if you don't need the pieces: read the finished messages from `"updates"`.
+
+**The model's thinking,** if it is switched on ([Chapter 3](03-models-messages-and-parameters.md)):
+
+```python
+for block in piece.content_blocks:
+    if block["type"] == "reasoning":
+        print(f"[thinking] {block['reasoning']}")
+```
+
+- **`version="v2"`** needs LangGraph 1.1 or later. Without it, one mode gives you the bare data, and a list of modes gives `(mode, data)` pairs
+- **`invoke(..., version="v2")`** returns an object with `.value` and `.interrupts`
+- **More:** approval while streaming ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.13), subagents ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6), messages from your own middleware ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.11)
+
+### Old code: `stream_events(version="v3")`
+
+You will meet it in older projects. It is **deprecated**. What to use now:
+
+| Old (v3) | Now |
+|---|---|
+| `stream.messages`, `message.text` | `stream_mode="messages"`, `piece.text` |
+| `message.tool_calls`, `message.reasoning` | `piece.tool_call_chunks`, the `reasoning` blocks in `piece.content_blocks` |
+| `stream.tool_calls`, `stream.interleave(...)` | `stream_mode=["messages", "tools"]` |
+| `stream.values`, `stream.output` | `stream_mode="values"`: every part, the last part |
+| `stream.interrupted`, `stream.interrupts` | `.interrupts` from `invoke(..., version="v2")` |
+| `stream.subagents`, `stream.subgraphs` | `subgraphs=True` and `part["ns"]` |
+| `stream.extensions`, `transformers=` | `get_stream_writer()` and `"custom"` |
+
+- **You may not see the warning.** Python hides it for code in imported files. `python -W default` shows it
+- **Two bugs in such code:** a loop over `stream.messages` and then one over `stream.tool_calls` leaves the second one **empty**. And `.content` is a list there, so `"YES" in message.content` is always false; use `.text`
+- `astream_events()` on a plain **model** is something else, and is not deprecated ([Chapter 3](03-models-messages-and-parameters.md), 3.5)
+
+## 6.15 Headless tools
+
+*Later reading.* Some things only the **user's own device** can do: read its location or the clipboard, or start a payment. A **headless tool** is described on your server, but runs in the user's browser. The agent pauses, the browser does the work and sends the result, and the agent goes on.
+
+The docs show this for Python, but it isn't in the package yet (checked on 1.5.0 and 1.7.1):
+
+```python
+try:
+    tool(name="get_location", description="Get the user's location.", args_schema={"type": "object", "properties": {}})
 except TypeError as e:
     print("TypeError:", e)
 ```
@@ -989,505 +873,204 @@ except TypeError as e:
 TypeError: tool() got an unexpected keyword argument 'name'
 ```
 
-## 6.8 Streaming an agent
+✅ *All output boxes in this chapter: run on `langchain` 1.5.0 and 1.7.1 with the same result.*
 
-- *Source: LangChain docs, `streaming.mdx` and the migration page for event streaming.*
-- **Use `agent.stream()`.** The other API you may meet, `stream_events(..., version="v3")`, is deprecated ("Old code", at the end of 6.8)
-- `agent.stream(input, stream_mode=...)` modes:
-  - `updates`: one chunk per step, keyed by node (`model`, `tools`).
-    - If several nodes run in the same step, each one's update arrives as its own chunk
-  - `values`: the full state after each step.
-  - `messages`: `(token_chunk, metadata)` tuples for LLM tokens.
-    - `metadata["langgraph_node"]` says which node produced it; `metadata["lc_agent_name"]` is the agent's `name=`
-    - Read the chunk through `token.content_blocks`: text, `tool_call_chunk` pieces, reasoning
-  - `custom`: anything a tool writes with `get_stream_writer()`.
-  - `tools`: when each tool starts, finishes or fails (needs `langgraph` 1.2.25 or later).
-  - Pass a list to get several modes at once.
-- **`version="v2"`** (LangGraph 1.1+): every chunk is a dict with `type`, `ns`, `data`; no `(mode, data)` tuple unpacking.
-  - `invoke(..., version="v2")` returns `GraphOutput` with `.value` (state) and `.interrupts` (empty tuple if none).
-  - **Without `version`** (v1, still the default): a list of modes yields `(mode, data)` tuples; a single mode yields the data alone (checked)
-```python
-from langgraph.config import get_stream_writer
-@tool
-def get_weather(city: str) -> str:
-    """Weather."""
-    get_stream_writer()(f"Looking up {city}")   # custom update
-    return "sunny"
+## 6.16 Questions from the class
 
-agent = create_agent(model, tools=[get_weather])
-inp = {"messages": [("user", "Weather in SF?")]}
-for c in agent.stream(inp, stream_mode="custom", version="v2"):
-    print(c["type"], c["data"])
-```
+Only the ones not answered above.
 
-```output
-custom Looking up SF
-```
-- A tool that calls `get_stream_writer()` cannot be run outside a LangGraph run.
-- **Why stream at all:** `invoke` returns only at the end. With several tool calls, users need progress before that. A simple progress feed from full-state snapshots:
-
-```python
-from langchain.messages import AIMessage, HumanMessage
-
-@tool
-def search(query: str) -> str:
-    """Search the web."""
-    return "a new open model; a chip deal; a safety report"
-
-news_agent = create_agent(model, tools=[search])
-for part in news_agent.stream(
-    {"messages": [{"role": "user", "content": "Search for AI news and summarize the findings"}]},
-    stream_mode="values", version="v2",
-):
-    latest = part["data"]["messages"][-1]                          # the full state after each step
-    if isinstance(latest, HumanMessage):
-        print(f"User: {latest.text}")
-    elif isinstance(latest, AIMessage) and latest.tool_calls:      # check tool calls first
-        print(f"Calling tools: {[tc['name'] for tc in latest.tool_calls]}")
-    elif isinstance(latest, AIMessage):
-        print(f"Agent: {latest.text}")                             # .text, not .content
-```
-
-```output
-User: Search for AI news and summarize the findings
-Calling tools: ['search']
-Agent: Three AI stories today: a new open model, a chip deal and a safety report.
-```
-
-- Read `.text`, not `.content`: for some models and settings `.content` is a list of blocks, and it prints as one
-
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (identical output) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real.*
-
-### `stream()` patterns: tool calls, reasoning, completed messages
-
-| You want | Stream mode(s) |
+| Question | Answer |
 |---|---|
-| progress after each step (model, then tools) | `"updates"` |
-| tokens as they are written, including tool-call pieces | `"messages"` |
-| your own progress lines from tools or middleware | `"custom"` |
-| live pieces **and** the finished, parsed messages | `["messages", "updates"]` |
-| tokens **and** the moment each tool starts and finishes | `["messages", "tools"]` |
-| the whole state after every step | `"values"` |
+| Is `thread_id` a reserved word? | It is the key the checkpointer looks for in the config. What you put in it is up to you |
+| `thread_id` or session id? | The same idea: one id per chat. One user can have many |
+| Does `InMemorySaver` have a time limit? | No. It lasts until the program stops |
+| Is there a size limit per chat? | No, only your memory. But every message sends the whole chat again, so it gets slower and more expensive |
+| Does the store save my configuration? | No, that was corrected in class. Configuration for a run goes in `context`. The store keeps long-term facts |
+| Is Redis used for memory? | In class it was named as a cache. It can also hold chats and facts, with the package `langgraph-checkpoint-redis` |
+| Is the older ("Classic") course still useful? | The ideas are. The code is for the old version |
 
-**Tool calls: live pieces plus completed calls.** `messages` gives the partial JSON; `updates` gives the parsed call and the tool's result once they exist.
+## 6.17 Interview corner
 
-```python
-from langchain.messages import AIMessage, AIMessageChunk, ToolMessage
-
-@tool
-def get_weather(city: str) -> str:
-    """Get the weather."""
-    return f"It's sunny in {city}"
-
-agent = create_agent(model, tools=[get_weather])
-input_message = {"role": "user", "content": "Weather in Boston?"}
-
-for chunk in agent.stream({"messages": [input_message]},
-                          stream_mode=["messages", "updates"], version="v2"):
-    if chunk["type"] == "messages":                         # live pieces
-        token, metadata = chunk["data"]
-        if isinstance(token, AIMessageChunk):
-            if token.text:
-                print(token.text, end="|")
-            if token.tool_call_chunks:
-                print(token.tool_call_chunks)               # name and id first, then args bit by bit
-    elif chunk["type"] == "updates":                        # completed messages
-        for source, update in chunk["data"].items():
-            if source in ("model", "tools"):
-                message = update["messages"][-1]
-                if isinstance(message, AIMessage) and message.tool_calls:
-                    print(f"Tool calls: {message.tool_calls}")
-                if isinstance(message, ToolMessage):
-                    print(f"Tool response: {message.content_blocks}")
-```
-
-```output
-[{'name': 'get_weather', 'args': '', 'id': 'call_10', 'index': 0, 'type': 'tool_call_chunk'}]
-[{'name': None, 'args': '{"ci', 'id': None, 'index': 0, 'type': 'tool_call_chunk'}]
-[{'name': None, 'args': 'ty": "Bosto', 'id': None, 'index': 0, 'type': 'tool_call_chunk'}]
-[{'name': None, 'args': 'n"}', 'id': None, 'index': 0, 'type': 'tool_call_chunk'}]
-Tool calls: [{'name': 'get_weather', 'args': {'city': 'Boston'}, 'id': 'call_10', 'type': 'tool_call'}]
-Tool response: [{'type': 'text', 'text': "It's sunny in Boston"}]
-Sunny| in| Boston|
-```
-
-- The live pieces came first (name and id, then the arguments in three pieces), then the parsed call, the tool's reply, and the answer streamed word by word
-
-**Tokens and tool progress in one loop.** `messages` never tells you that a tool has started. Add `tools` and branch on the type:
-
-```python
-for part in agent.stream({"messages": [input_message]}, stream_mode=["messages", "tools"], version="v2"):
-    if part["type"] == "tools":                                 # what the tools are doing
-        event = part["data"]
-        if event["event"] == "tool-started":
-            print(f"[{event['tool_name']} started: {event['input']}]")
-        elif event["event"] == "tool-finished":
-            print(f"[finished: {event['output'].text}]")
-    else:                                                       # what the model is writing
-        token, metadata = part["data"]
-        if isinstance(token, AIMessageChunk) and token.text:
-            print(token.text, end="|")
-```
-
-```output
-[get_weather started: {'city': 'Boston'}]
-[finished: It's sunny in Boston]
-Sunny| in| Boston|
-```
-
-- `messages` also yields each tool's finished `ToolMessage`. The `AIMessageChunk` check keeps the model's words only
-- A tool that raises sends `tool-error`, with the text in `event["message"]`, before the run stops (checked)
-
-- **Messages not in state** (a model called inside middleware, say) never reach `updates`. Two ways out:
-- **Way 1, add the chunks up yourself:** every model call ends with an empty chunk whose `chunk_position` is `"last"`
-
-```python
-full_message = None
-for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages", version="v2"):
-    token, metadata = chunk["data"]
-    if isinstance(token, AIMessageChunk):
-        full_message = token if full_message is None else full_message + token
-        if token.chunk_position == "last":                  # this model call is complete
-            if full_message.tool_calls:
-                print(f"Tool calls: {full_message.tool_calls}")
-            else:
-                print(f"Text: {full_message.text}")
-            full_message = None
-```
-
-```output
-Tool calls: [{'name': 'get_weather', 'args': {'city': 'Boston'}, 'id': 'call_10', 'type': 'tool_call'}]
-Text: Sunny in Boston
-```
-
-- **Way 2, send it on the `custom` channel** from where it is made, for example a guardrail middleware:
-
-```python
-from langchain.agents.middleware import after_agent, AgentState
-from langgraph.config import get_stream_writer
-
-@after_agent(can_jump_to=["end"])
-def safety_guardrail(state: AgentState, runtime) -> dict | None:
-    result = safety_model.invoke(...)          # a model call that is not saved in state
-    get_stream_writer()(result)                # arrives as chunk["type"] == "custom"
-    return None
-```
-
-- *Not run here: it needs a second model as the judge. An earlier run with a scripted judge sent `{'evaluation': 'safe'}` on `custom` (details at the end)*
-
-**Reasoning tokens** (the model must have reasoning switched on, [Chapter 3](03-models-messages-and-parameters.md)):
-
-```python
-for chunk in agent.stream({"messages": [input_message]}, stream_mode="messages", version="v2"):
-    token, metadata = chunk["data"]
-    for block in token.content_blocks:
-        if block["type"] == "reasoning":
-            print(f"[thinking] {block['reasoning']}", end="")
-        elif block["type"] == "text":
-            print(block["text"], end="")
-```
-
-- Providers' formats (Anthropic `thinking` blocks, OpenAI reasoning summaries) are normalised to `"reasoning"` blocks (docs)
-  - *Checked:* an Anthropic-style `{'type': 'thinking', ...}` block became `{'type': 'reasoning', 'reasoning': ...}` when the message carried `model_provider="anthropic"` metadata (real providers set it). Without that metadata it stayed `non_standard`
-- *Not run here: the stand-in sends no reasoning blocks. An earlier run with a scripted reasoning model printed the `[thinking]` lines (details at the end)*
-
-**Elsewhere:**
-
-- Pausing for approval mid-stream: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.13
-- Tokens from subagents (`subgraphs=True`): [Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6
-- Turning streaming off for one model: [Chapter 3](03-models-messages-and-parameters.md), 3.8
-
-✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output apart from random ids) against a local stand-in for the OpenAI API, which plays the model (its tool calls and wording are scripted); the tools, messages, state and store are real, which streams tool-call arguments in pieces and text word by word. A real model's reasoning stream was not run.*
-
-### Old code: `stream_events(version="v3")`
-
-- The docs used to recommend this API, and so did this page. It is **deprecated**: `langgraph` 1.3.5 warns "Deprecated in LangGraph V1.3 to be removed in V1.4" (checked)
-- **You may never see that warning.** Python shows it only for code in the script you start, not in a module that script imports. Run your app once with `python -W default` to find such calls (checked)
-- You will still meet it in older projects. It returned one object with a part for each kind of data. What to use now (docs):
-
-| Old (v3) | Now |
-|---|---|
-| `stream.messages`, `message.text` | `stream_mode="messages"`, `token.text` |
-| `message.tool_calls` / `message.reasoning` | `token.tool_call_chunks` / the `reasoning` blocks in `token.content_blocks` |
-| `stream.tool_calls`, `stream.interleave(...)` | `stream_mode=["messages", "tools"]` |
-| `stream.values`, `stream.output` | `stream_mode="values"`: every part, the last part |
-| `stream.interrupted`, `stream.interrupts` | `.interrupts` from `invoke(..., version="v2")` |
-| `stream.subagents`, `stream.subgraphs` | `subgraphs=True` and `part["ns"]` ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6) |
-| `stream.extensions`, `transformers=` | `get_stream_writer()` and `"custom"` ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.11) |
-
-- **Two bugs to look for in such code** (checked on both versions):
-  - A loop over `stream.messages`, then one over `stream.tool_calls`: the second loop is **empty**, so tool progress never shows
-  - `.content` is a list under v3, so `"YES" in message.content` is false even when the model said YES. `.text` is right
-- `astream_events()` on a chat **model** ([Chapter 3](03-models-messages-and-parameters.md), 3.5) is a different call and is not deprecated
-
-## 6.9 Questions from the class
-
-- **Is `thread_id` a reserved keyword?** No. It is just the identifier the checkpointer looks for in the config. The app decides how ids are made
-- **Can I see what is stored for a thread?** Yes, through the checkpointer's API (6.4). Full mechanics are in LangGraph
-- **Does `InMemorySaver` have a time limit?** No. It lasts as long as the Python process. A persistent store such as Postgres removes that limit
-- **Does running a tool cost money like a model call?** No. Only model calls use tokens
-- **Will the course cover training a model?** No. It is about using and harnessing existing models
-- **Is the older (Classic) course content still relevant?** The concepts carry over. The code reflects LangChain Classic, and this course stays on the latest version
-- **How do I choose between store, saver, cache and database?** See 6.5
-- **Does the store save configuration?** The class's first answer was "the store saves configuration, the saver saves chats". The class then corrected it with the 6.5 table: the store keeps long-term data (preferences, profiles). Per-run configuration (user id, keys, feature flags) goes in `context` (6.4)
-- **Is there a size limit per thread?** Not by default. `InMemorySaver` is limited by your RAM. But every turn re-sends the whole thread, so each turn costs more than the last (6.11; summarization in [Chapter 7](07-middleware.md), 7.5)
-- **Thread id or session id?** The same idea here: one id per conversation. One user can have many threads
-- **Is Redis used for this?** The class: "Redis is a different thing" (a cache, as in [Chapter 5](05-tools.md), 5.14). Also true: the `langgraph-checkpoint-redis` package provides a Redis checkpointer (`RedisSaver`) and store (`RedisStore`), so Redis can hold both kinds of memory. *Web-checked; the import paths were read from the 0.6.0 package, not run against a Redis server*
-- **How does the model know the loop is complete?** It does not "know". The loop ends when a reply has no tool calls. With `ToolStrategy` it ends when the model calls a schema tool. If neither happens, only a limit stops it (6.6)
-- **Why did the full TripMate never finish?** See "Why the full TripMate never finished" in 6.6
-
-## 6.10 Interview corner
-
-**What interviewers listen for:** you separate **short-term** (thread) from **long-term** (store) memory, you know what a checkpointer saves, and you think about privacy and retention.
+**What interviewers listen for:** you can explain the loop, you separate **one chat** (checkpointer) from **across chats** (store), and you think about limits and privacy.
 
 ### 🟢 Basic
 
-<details class="qa"><summary>1. Why does an agent forget between runs, and how do you fix it?</summary>
+<details class="qa"><summary>1. What is an agent, and how does its loop end?</summary>
 
-- Each `invoke` sees only what you pass in
-- Add a checkpointer and pass the same `thread_id`
-- *Stronger answer:* `InMemorySaver` is per process. Production needs a database-backed saver
+- A model plus a harness: tools, instructions, memory and the loop
+- The model asks for a tool, the agent runs it and sends the result back, again and again. The loop ends at the first reply without a tool request
+- *Stronger answer:* nothing guarantees that this happens, so set a call limit in code
 
 </details>
 
-<details class="qa"><summary>2. Saver vs store?</summary>
+<details class="qa"><summary>2. Why does an agent forget between runs, and how do you fix it?</summary>
 
-- Saver = one conversation's state, tied to a `thread_id`, used automatically
-- Store = long-term data about a user, shared across threads, you call `put` and `get`
-- *Stronger answer:* the store uses namespaces such as `(user_id, "preferences")`, a saver does not
+- Each `invoke` sees only what you pass in. Add a checkpointer, and pass the same `thread_id`
+- *Stronger answer:* `InMemorySaver` lives in one process. Production needs a saver with a database
+
+</details>
+
+<details class="qa"><summary>3. Checkpointer or store?</summary>
+
+- Checkpointer: the messages of one chat, saved automatically, found by `thread_id`
+- Store: facts you choose to save, available in every chat, under a namespace such as `("customers", id)`
 
 </details>
 
 ### 🟡 Intermediate
 
-<details class="qa"><summary>3. Where does a tool's result go?</summary>
+<details class="qa"><summary>4. Where does a tool's result go, and what does that cost?</summary>
 
-- Back to the model, never straight to the user
-- *Stronger answer:* that is why a tool call costs at least two model calls, and why `return_direct` exists
-
-</details>
-
-<details class="qa"><summary>4. <code>thread_id</code> vs <code>context</code>?</summary>
-
-- `thread_id` (in `config`) picks the conversation the checkpointer loads and saves
-- `context` is per-run data (user id, tier, flags) that tools and middleware read via `runtime.context`
-- *Stronger answer:* both come from your app, never the model; you usually pass both, and `thread_id` does nothing without a checkpointer
+- Back to the model, not to the user. So one tool means at least two model calls
+- *Stronger answer:* `return_direct` skips the second call. The result also stays in the chat and is paid for again with every later call
 
 </details>
 
-<details class="qa"><summary>5. What does a harness actually do, and what areas does it cover?</summary>
+<details class="qa"><summary>5. <code>thread_id</code> or <code>context</code>?</summary>
 
-- Gets the model the right context at the right time
-- Six areas: execution environment, context management, planning and delegation, fault tolerance, guardrails, steering
-- *Stronger answer:* name one middleware per area and say which ones you would add first for a given risk (retries and a call limit before anything clever)
+- `thread_id` says which chat to load. `context` says who is asking, for this run
+- *Stronger answer:* your app sets both, never the model. Context isn't saved, so pass it with every message
 
 </details>
 
-### 🔴 Senior
+<details class="qa"><summary>6. A value must reach a tool. State, context or store?</summary>
 
-<details class="qa"><summary>6. What is <code>context_schema</code> for?</summary>
-
-- Declares the per-run data you pass to tools and middleware (`runtime.context`)
-- *Stronger answer:* context is per invocation and immutable. It is the right place for user id and plan, not message history
+- **Context:** set by your app and fixed for the run (user id, plan)
+- **State:** changes during this chat (a cart, a language)
+- **Store:** must outlive the chat (preferences)
+- *Stronger answer:* anything about permissions goes in context, because the model can change the state through tools but can't touch the context
 
 </details>
 
 <details class="qa"><summary>7. When would you add a cache?</summary>
 
-- When the same expensive call repeats and the answer stays valid for a while (weather, currency rates)
+- When the same expensive question comes again and the answer stays right for a while, such as weather or currency rates
 
 </details>
 
-<details class="qa"><summary>8. Design memory for an assistant used by 10,000 users.</summary>
+### 🔴 Senior
 
-- A database checkpointer keyed by `thread_id`, one thread per conversation; a store namespaced per user for durable facts
-- *Stronger answer:* trim or summarise long threads, encrypt and expire personal data, and add a "forget me" path
+<details class="qa"><summary>8. Design the memory for an assistant with 10,000 users.</summary>
 
-</details>
-
-<details class="qa"><summary>9. A value must reach a tool. Do you put it in state, context or the store?</summary>
-
-- **Context:** fixed for the run and set by your app (user id, tier)
-- **State:** changes during the run and should be saved with the thread (a counter, a flag a tool sets)
-- **Store:** must outlive the conversation (preferences)
-- *Stronger answer:* anything security-relevant goes in context, because the model can influence state through tool calls but cannot touch context
+- A checkpointer with a database, one thread per chat. A store with one namespace per user
+- *Stronger answer:* shorten long chats, check who owns a thread, set how long data is kept, and offer "forget me"
 
 </details>
 
-<details class="qa"><summary>10. Your chat UI streams the model's tokens, but tool progress never shows. Why?</summary>
+<details class="qa"><summary>9. Each user's memory under <code>("users",)</code> with the id as key, or under <code>("users", user_id)</code>?</summary>
 
-- The UI reads `stream_mode="messages"` only. That carries the model's words and each finished tool result, not the moment a tool starts
-- Fix: `stream_mode=["messages", "tools"]` with `version="v2"`, one loop, and a branch on `part["type"]`. For your own progress lines, `get_stream_writer()` and `"custom"`
-- In an older project, look for `stream_events(version="v3")` read in two loops, `stream.messages` and then `stream.tool_calls`: the second one stays empty. That API is deprecated, so move to `stream()`
-- *Stronger answer:* also show the call forming from `token.tool_call_chunks`, and read text with `.text`, because `.content` can be a list of blocks
+- The second. `search` returns everything below a namespace, so with the first one, a single search returns every user's facts
+- *Stronger answer:* take the id from `context`, and remember that `put` replaces the whole document
 
 </details>
 
-<details class="qa"><summary>11. With <code>stream()</code>, how do you show a tool call forming and then the parsed call and its result?</summary>
+<details class="qa"><summary>10. Your agent has a <code>response_format</code>, keeps calling tools, and the bill climbs. Why?</summary>
 
-- `stream_mode=["messages", "updates"]` with `version="v2"`
-- `messages` chunks carry `tool_call_chunks` (name and id first, then the args in pieces)
-- `updates` carries the finished `AIMessage` with parsed `tool_calls`, then the `ToolMessage`
-- *Stronger answer:* for model calls that never reach state (inside middleware), add chunks until `chunk_position == "last"` or push the finished message through `get_stream_writer()`. With several agents, filter by `metadata["lc_agent_name"]`
-
-</details>
-
-<details class="qa"><summary>12. Store each user's memory under <code>("users",)</code> with the user id as key, or under <code>("users", user_id)</code>?</summary>
-
-- Both work for `get`: one record per user either way
-- `search` takes a namespace **prefix**, so under `("users",)` one search returns every user's records
-- Choose `("users", user_id)` (add the app context, such as `"chitchat"`, as a third part when needed)
-- *Stronger answer:* take `user_id` from `context`, never from a tool argument, and remember `put` replaces the whole document, so merge before writing one field
+- With `ToolStrategy` the model must call a tool every time. A question that fits no form has no way out, and the default limit is 9,999 steps
+- Add a general reply form, or drop `response_format` from a chat agent. Limit the calls with `ModelCallLimitMiddleware`
+- *Stronger answer:* confirm it in the trace first, and set an alarm on cost per chat
 
 </details>
 
-<details class="qa"><summary>13. Your agent has a <code>response_format</code>, keeps calling tools, and the bill climbs. Why, and what do you change?</summary>
+<details class="qa"><summary>11. Your chat shows the model's words live, but never that a tool is running. Why?</summary>
 
-- With `ToolStrategy`, every model call is sent with `tool_choice` "required", so the model can never just answer
-- The run ends only when it calls a schema tool. A question that fits no schema has no exit, and `create_agent`'s step limit is 9,999
-- Fixes: add a general reply schema to the `Union`, or drop `response_format` from a chat agent and extract only when needed; cap calls with `ModelCallLimitMiddleware`
-- *Stronger answer:* find it in the trace first (the same tool again and again), put `run_limit` and `thread_limit` on every agent, and alert on cost per thread. A prompt line like "stop after 10 times" is not a limit
+- `"messages"` doesn't say when a tool starts. Use `stream_mode=["messages", "tools"]`, or your own lines with `get_stream_writer()` and `"custom"`
+- *Stronger answer:* in an old project, look for `stream_events(version="v3")` read in two loops: the second one stays empty
 
 </details>
 
-<details class="qa"><summary>14. What does a tool that calls a public API need before you give it to an agent?</summary>
+<details class="qa"><summary>12. How do you show a tool request while it is being written, and then the finished one?</summary>
 
-- A timeout on every request (`requests` has none by default), so one slow service cannot hang the run
-- A clear difference between "not found" and "service down", because the model acts on the text you return
-- Strict parsing: fail on a changed reply instead of reading `None`, which the model would state as fact
-- *Stronger answer:* decide per tool whether to return an error message or raise and let `ToolRetryMiddleware` and `ToolErrorMiddleware` handle it; cache results that stay valid (weather for minutes); keep keys server-side; log latency and error rate per tool
+- `stream_mode=["messages", "updates"]`: the pieces are in `tool_call_chunks`, the finished request and the tool's result in `updates`
+- *Stronger answer:* or add the pieces up until `chunk_position == "last"`
+
+</details>
+
+<details class="qa"><summary>13. What does a tool that calls an outside service need before an agent uses it?</summary>
+
+- A time limit, a clear difference between "not found" and "service down", and an error when a field is missing
+- *Stronger answer:* choose per tool: return the problem as text, or raise it and let retry middleware handle it. Cache what stays valid, and log how long and how often it fails
 
 </details>
 
 > [!TIP]
-> **🧩 Design question to practise:** *"A travel assistant must remember a user's preferences across trips but not leak them to other users."* Cover thread vs store, namespaces, what gets saved, and deletion.
-
-## 6.11 Added by Claude, not from the sources
-
-Not in the course material. Established practice, but check current docs.
-
-- **Do not use guessable `thread_id`s.** If ids are sequential, one user can read another's chat. Derive the id from the authenticated user and session, and check ownership on the server
-- **Scope the store per user.** Use a namespace like `(user_id, "preferences")`, as in the per-user tool in 6.5, so users never read each other's data. The docs' examples key by user id inside one shared namespace instead; see the 🔒 box in 6.5
-- **Long-term memory is personal data.** Decide what you keep, tell users, and make deletion possible (privacy laws such as GDPR and India's DPDP Act apply)
-- **Use parameterised SQL** (`?` placeholders, as in 6.3) in tools. The model controls the arguments, so never build SQL with string formatting
-- **Threads grow every turn.** The checkpointer keeps the whole message list, and you pay for those tokens on every call. [Chapter 7](07-middleware.md) covers summarization
-- **Production savers:** LangGraph ships database-backed checkpointers (for example a Postgres one in a separate package). Check the current package name in the docs
+> **🧩 Design question to practise:** *"A travel assistant must remember a user's preferences across trips, but never show them to other users."* Cover chat vs store, namespaces, what you save, and deleting.
 
 ## Cheat sheet
 
 ```python
-from langgraph.checkpoint.memory import InMemorySaver
-from langgraph.store.memory import InMemoryStore
-from langchain_core.utils.uuid import uuid7
-agent = create_agent(model, tools, system_prompt="...",          # str or SystemMessage
-                     middleware=[...], response_format=Answer,     # harness, typed answer
-                     state_schema=MyState, context_schema=Ctx,     # run data / per-run data
-                     checkpointer=InMemorySaver(), store=InMemoryStore(), name="trip_agent")
-cfg = {"configurable": {"thread_id": str(uuid7())}}               # which conversation
-store = InMemoryStore(index={"embed": embeddings, "dims": 1536})   # index = semantic search
-store.put(("u1", "prefs"), "seat", {"value": "aisle"})          # namespace (folder), key (file), JSON doc
-store.search(("u1",), filter={"value": "aisle"}, query="seat")   # prefix + exact filter + similarity
-agent.invoke({"messages": [("user", "I prefer aisle seats")]}, cfg, context=Ctx(user_id="u1"))
-for c in agent.stream(inp, cfg, stream_mode="updates"): print(c)
-# state = changes in the run · context = fixed per run · store = across conversations
-response_format=ToolStrategy(Union[NewTrip, CancelTrip, GeneralReply])   # ToolStrategy forces a tool call: give it an exit
-ModelCallLimitMiddleware(run_limit=10, exit_behavior="end")              # limits live in code, not in the prompt
-requests.get(url, params=params, timeout=(3, 10)); r.raise_for_status()  # every outside call: timeout + status check
+from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware
+from langgraph.checkpoint.memory import InMemorySaver      # production: PostgresSaver
+from langgraph.store.memory import InMemoryStore           # production: PostgresStore
+
+agent = create_agent(
+    model="openai:gpt-5-mini",
+    tools=[check_showtimes],
+    system_prompt="You are CineBot.",
+    checkpointer=InMemorySaver(),                          # one chat
+    store=InMemoryStore(),                                 # facts across chats
+    context_schema=Customer,                               # who is asking
+    middleware=[ModelCallLimitMiddleware(run_limit=10)],   # a real limit
+)
+result = agent.invoke(
+    {"messages": [{"role": "user", "content": "Is Interstellar on tonight?"}]},
+    config={"configurable": {"thread_id": "chat-1"}},      # which chat
+    context=Customer(customer_id="C42"),                   # who
+)
+result["messages"][-1].text                                # the answer
+
+# in a tool: runtime.store.put(("customers", id), "genre", {...})   replaces the whole document
+# agent.stream(..., stream_mode="updates", version="v2")            each step
+# agent.stream(..., stream_mode="messages", version="v2")           word by word
 ```
 
 ## Recap
 
-- Agent = model + harness. Models, messages, structured output and tools are its parts
-- The harness's job: the right context at the right time. It grows through middleware across six areas: execution environment, context management, planning and delegation, fault tolerance, guardrails, steering
-- The loop: message, model decides, tool runs, result goes **back to the model**, repeat, then final answer
-- Tool use costs at least two model calls. Tools themselves cost no tokens
-- Default = no memory. Add `checkpointer` + `thread_id`
-- Saver = one chat. Store = about a user, across chats. Cache = repeat calls. Database = everything else
-- Store = JSON documents by namespace (folder) and key (file). `search` scans a namespace prefix, filters exactly and, with an index, ranks by similarity. Put the user id in the namespace
-- `put` replaces the whole document. Merge before updating one field
-- `store`, `context_schema`, `middleware`, `name` go into `create_agent` alongside tools and the checkpointer
-- `thread_id` = which conversation. `context` = who is asking, this run. State = what changes during the run (`state_schema`)
-- `name` matters when the agent becomes a subgraph in a multi-agent system
-- Headless tools: defined on the server, run on the user's device (not in the Python package yet)
-- A checkpointer without a `thread_id` in the config raises a `ValueError`
-- A real-API tool needs a timeout, a clear "service down" vs "not found", and strict parsing (6.3)
-- `ToolStrategy` forces a tool call on every model call. A message that fits no schema has no exit: add a general reply schema or keep `response_format` off chat agents, and cap calls in code (6.6)
+- **Agent = model + harness.** Build one with `create_agent(model, tools, system_prompt)`
+- **The loop:** the model asks for a tool → the agent runs it → the result goes back to the model → again, until a reply without a tool request
+- Every model call costs money. Put a limit in code, not in the prompt
+- **No memory by default.** A checkpointer plus a `thread_id` remembers one chat
+- **The store** remembers facts across chats. Put the person's id in the namespace
+- `thread_id` = which chat · `context` = who is asking · state = this chat · store = this person
+- The `InMemory...` classes are for learning. A real app uses a database
+- `stream` shows progress: `"updates"` for steps, `"messages"` for words
 
 ## Practice
 
-1. Reproduce the whiteboard before and after: two `invoke()` calls without a checkpointer, then the same two with `InMemorySaver()` and a fixed `thread_id`. Then change the `thread_id` and confirm it forgets
-2. Build one **real** tool from a free public API that needs no key, instead of a hard-coded placeholder
-3. Add `save_trip` and `get_saved_trips` with SQLite and show the data survives a restart
-4. Walk through the TripMate build: real weather, real search, real SQLite persistence
-5. Revise saver vs store vs cache vs database until the differences are automatic
-6. Print `get_state(config).values["messages"]` for a thread and read it
-7. Add a `state_schema` with a `call_count` field and a `before_model` hook that increments it; print it from `get_state`
-8. Give an agent `ModelRetryMiddleware`, `PIIMiddleware("email")` and `HumanInTheLoopMiddleware`, then say which harness area each covers
-9. Assignment 2 (NovaBank banking assistant), the parts this chapter prepares you for. The assignment has no answer key:
-   - A1 Q1 to Q3: describe the loop; what else `thread_id` needs; `thread_id` vs `context` (6.4)
-   - A1 Q4 on `stream_mode` (6.8) and Q5 on `name=` (6.6)
-   - B1.1: two tools plus a checkpointer, proving memory across two `.invoke()` calls
-   - B1.2: a `context_schema` with `account_tier` that a tool reads through `runtime.context`
-10. Add the `delete_old_messages` hook, chat three turns, and print the thread after each. Then explain why the agent forgot your name
-11. Swap `InMemorySaver` for `SqliteSaver` on a file, restart Python, and continue the same `thread_id`
-12. Give an `InMemoryStore` an index with real embeddings, save three preferences, and search them with a query. Then store two users under `("users",)` keyed by id, search `("users",)`, and see what leaks
-13. Point the class `get_real_weather` at a small local server that answers 500, drops `current_weather`, or never answers. Then run the hardened version against the same three cases
-14. The class 11 homework: give a fake model that never picks a schema tool to an agent with the three trip schemas. Watch it run to the step limit, stop it with `ModelCallLimitMiddleware`, then add `GeneralReply` and let a model take the exit
+**After the first read:**
+
+1. Build CineBot with two tools. Ask a question that needs both, and count the model calls
+2. Tell it your name and ask for it, without a checkpointer and then with one
+3. Change the `thread_id`, and see it forget
+4. Save a genre in one chat and recall it in another (6.5)
+5. Put these in the right place, and say why: the user's plan, a shopping cart, a food allergy, tonight's weather
+6. Print each step with `stream_mode="updates"`
+
+**After the later sections:**
+
+7. Use `SqliteSaver`, restart Python, and go on with the same chat (6.8)
+8. Print the saved messages with `get_state`, then delete the old ones with a hook (6.9)
+9. Change one field in a store document without losing the others (6.10)
+10. Build a tool for a free public service, and test it when the service is down (6.11)
+11. Make an agent that can't finish, stop it with a limit, then give it a way out (6.12)
+12. Assignment 2 (NovaBank): A1 Q1 to Q3 (6.3, 6.4, 6.6), Q4 (6.7, 6.14), Q5 (6.13); B1.1 two tools with memory (6.4); B1.2 a tool that reads `account_tier` from the context (6.5)
 
 ## How this chapter was checked
 
-- **Corrected 2026-12-23 (6.3, the trip tools):** `save_trip` and `get_saved_trips` shared one SQLite connection. With four reads in one turn, 17 of 140 turns gave a wrong answer and no error. With four saves, 114 of 193 turns crashed. Now each call opens its own connection, and all 389 turns were right (`langchain` 1.5.0 and 1.7.1 together, stand-in model). The printed output is the same as before
-- **Corrected 2026-12-22 (6.8, streaming):** this page taught `stream_events(version="v3")` and said that newer versions no longer warn about it. That was wrong: my test set-up was hiding the warning. The API is deprecated, so 6.8 now teaches `stream()`. The new examples ran on `langchain` 1.5.0 and 1.7.1 with identical output, warnings switched on. The `stream()` patterns now define their own agent, so each box comes from the code above it
-- **Reorganised 2026-12-21:** the agent definition in 6.1 now points to Ch 1.2 and Ch 2.3; the Deep Agents middleware block, its "two `SummarizationMiddleware` classes" warning and interview question 11 moved to Chapter 9, and on 2026-12-22 from there to [Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md), which teaches them; 6.2's two cost bullets point to Ch 1.5; the `response_format` snippet (Ch 4) and the state / context / store table (Ch 11.7) left 6.6; the "scoped per user" store example was folded into the 🔒 box after the docs' example; 6.7 was cut to the concept and a real run of the docs' API; the v3 raw-events dump and the projection diagram were removed. Interview question 4 (headless) went with 6.7's detail
-- **Output blocks (2026-12-21):** run on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5, `langgraph-checkpoint-sqlite` 3.2.0), identical apart from random ids, against local stand-ins for the OpenAI and Anthropic APIs that play the model (scripted tool calls, streamed in pieces, then scripted wording) and `meteo`, a stand-in for the two Open-Meteo endpoints with normal, outage, missing-field and silent modes
-- **Found while running them:** the class weather tool crashes with `JSONDecodeError` when an error page is HTML; the headless-tool API is still missing in `langchain` 1.7.1
-- **2026-12-21:** 6.4's memory demo now shows its output (moved from Chapter 1, 1.6, where the same demo was taught): run on `langchain` 1.5.0 and 1.7.1 with identical output, against a local stand-in for the OpenAI API with scripted replies. `tools=[...]` became `tools=[get_saved_trips]` so the code runs
-- Run offline with a stand-in model on `langchain` 1.4.7: the full agent assembly (tools, middleware, checkpointer, store, context schema, name), per-run context reaching tools and middleware, `InMemoryStore` put, get and search with a tuple namespace, `get_state`, and the SQLite save and get tools
-- **Not run against a live model or real APIs:** Open-Meteo, Tavily, a Postgres saver, headless tools. Those are class statements
-- The TripMate real-tool code is in the Weekend 05 notebook (`Langchain_Till_Agents.ipynb`, cells 84–144), which class 11 ran. Sections 6.3 and 6.6 now use it. *(This line used to say the code was not in the sources; it was, in that notebook.)* The SQLite example in 6.3 is still my own, shorter version of the class's `save_trip` and `get_saved_trips`
-- **Details by section** (moved here from the ✅ markers):
-  - *Deleting messages with `RemoveMessage`:* Checked: an `after_model` hook with a checkpointer dropped the first two messages, so after two turns the thread held `['b', '2']`; the remove-all hook left `[]`.
-  - *6.8 Streaming an agent:* Checked (scripted model, langchain 1.4.7): the v2 chunk keys; `updates` gave `model, tools, model`; `values` gave 4 snapshots; `messages` gave tuples; `GraphOutput.interrupts` was `()`; `custom` printed both writer lines.
-  - *Update from the Agents docs page (2026-11-15), run on `langchain` 1.5.0 and `deepagents` 0.7.38 with a scripted fake chat model (no keys, no network):*
-    - 6.1 middleware stack (`ModelRetryMiddleware`, `ToolRetryMiddleware`, `PIIMiddleware`, `HumanInTheLoopMiddleware`) compiled
-    - 6.1 Deep Agents pieces inside `create_agent` built and ran; `FilesystemMiddleware` added `ls`, `read_file`, `write_file`, `edit_file`, `delete`, `glob`, `grep`, `execute`; `SubAgentMiddleware` added `task`
-    - 6.4 `uuid7()` gave a time-ordered id; one call with `thread_id` and `context` let a tool read `user-123` and saved 4 messages to the thread
-    - 6.6 `response_format=Answer` returned `Answer(summary='AI grows', confidence=0.8)`; `state_schema` + a `before_model` hook counted 2 model calls; `name="research_assistant"` appeared on the graph and on `AIMessage.name`
-    - `create_agent` parameter list in 6.6 taken from its signature in `langchain` 1.5.0
-    - **Not run:** live models, a LangSmith deployment (the automatic checkpointer is a docs statement), `MemoryMiddleware` and `SkillsMiddleware` with real `AGENTS.md` and `skills/` files
-  - *Update from the Short-term memory docs page (2026-11-15), same versions and fake model:*
-    - 6.4 `delete_old_messages` (`after_model`) with `InMemorySaver`: after three turns the thread held only the last turn; turn 3's model input had no "bob"
-    - 6.5 `SqliteSaver.from_conn_string(file)`: turn 1 through one saver and agent, turn 2 through a new saver and a new agent; the result held all four messages. Packages: `langgraph-checkpoint-sqlite` 3.1.3, `langgraph-checkpoint-postgres` 3.2.1, `psycopg` 3.3.9
-    - `PostgresSaver` imported and has `from_conn_string` and `setup`; not connected (no server)
-  - *Update from the Streaming docs page (2026-11-15), same versions and scripted streaming model:*
-    - `messages` mode with `name="weather_bot"`: every chunk had `langgraph_node` (`model` or `tools`) and `lc_agent_name='weather_bot'`; `content_blocks` showed `tool_call_chunk` pieces; each model call ended with an empty chunk with `chunk_position='last'`
-    - The `["messages", "updates"]` loop printed the chunks, `Tool calls: [... 'Boston' ...]` and `Tool response: [...]`. The `chunk_position` aggregation rebuilt `[{'name': 'get_weather', 'args': {'city': 'Boston'}, ...}]`
-    - v1: `stream_mode=["updates", "custom"]` yielded tuples; `stream_mode="updates"` yielded dicts
-    - `@after_agent(can_jump_to=["end"])` with `get_stream_writer()` sent `{'evaluation': 'safe'}` on `custom`
-    - Reasoning: `content_blocks` of chunks holding `{'type': 'reasoning', ...}`, and of `{'type': 'thinking', ...}` with and without `model_provider="anthropic"`. The reasoning snippet, run as written on an agent whose model streamed two Anthropic-style `thinking` chunks then text, printed `[thinking] User wants weather. [thinking] No tool needed.It is sunny`. Not run: a real provider's reasoning stream
-    - Every new 6.8 block was extracted from this file and run as written (model swapped for the scripted one)
-    - Docs slip: the guardrail streaming example uses `ToolMessage` without importing it
-  - *Update from the Long-term memory docs page (2026-11-15), `langchain` 1.5.0, `langgraph` 1.2.22, with a scripted fake chat model (no keys, no network):*
-    - Every new 6.5 block was extracted from this file and run as written (model swapped for the scripted one)
-    - Store basics: `create_agent(..., store=store)` built. The docs' storage snippet ran; `get` returned an `Item` (not a "StoreValue"), `search` a list of `SearchItem` with `.score`
-    - Docs `embed` gave every item the same score. With `DeterministicFakeEmbedding` and `fields=["t"]`, the matching text scored 1.0 and the other lower. A `query` on a store with no index returned items with `score=None`
-    - Read and write tools in one agent: `get_user_info` returned `{'name': 'John Smith', 'language': 'English'}`; `save_user_info` then left `{'name': 'John Smith'}` (the `put` overwrite in the ⚠️ box). With no store, the `assert` raised
-    - Isolation: under `("users",)` keyed by id, `search(("users",))` returned both users; under `("users", user_id)`, a search on one user's prefix returned only theirs
-    - Cheat sheet store lines ran with a fake embedding (1536 dims)
-    - `PostgresStore` imported; `from_conn_string` takes `index`, and it has `setup`. Not connected (no server)
-  - *Update from the class 11 recording (1 Aug) and the Weekend 05 notebook (2026-11-15), `langchain` 1.5.0, `langchain-openai` 1.8.0, `langgraph` 1.2.22, `pydantic` 2.12.5, `requests` 2.34.2, Python 3.13. No live model or API: a local stand-in for the two Open-Meteo endpoints (reply shapes copied from the notebook) and a local stand-in for the OpenAI API that logged every request body:*
-    - 6.3 class `get_real_weather` (code as in cell 87): Bengaluru as in class; a 500 gave "Could not find a location…"; a reply without `current_weather` gave `None°C, wind None km/h`; a server that never answered left the call waiting after 5 s (no timeout)
-    - 6.3 hardened version, run as written: the four results in the ✅ line (read timeout lowered to 1 s for the test)
-    - 6.4 an agent with `InMemorySaver` invoked without a config raised `ValueError: Checkpointer requires one or more of the following 'configurable' keys: thread_id, checkpoint_ns, checkpoint_id`
-    - 6.6 forced tool choice: every request from a `ToolStrategy(Union[...])` agent carried `"tool_choice": "required"`, and the tools sent were `get_real_weather` plus the three schema tools. `ProviderStrategy(NewTripRequest)` and an agent without `response_format` sent no `tool_choice`
-    - 6.6 loop: `create_agent` set `recursion_limit` 9999. A stand-in model that always called `get_real_weather` hit `GraphRecursionError` after 13 model calls with the limit set to 25, and stopped at 10 calls with `ModelCallLimitMiddleware(run_limit=10, exit_behavior="end")` (`structured_response` `None`). With `GeneralReply` added, a stand-in that took the exit finished in 2 calls
-    - 6.6 warning: a tool with `runtime: ToolRuntime` produced 2 `PydanticSerializationUnexpectedValue` warnings (`field_name='context'`) with a dataclass context and 2 with a `BaseModel` context; a tool without `runtime` produced none. The warning is raised in `langchain_core/tools/base.py` (`_parse_input`, `model_dump()`). Each run finished and wrote the store. Typing the argument `ToolRuntime[TravelerContext]` gave 0 warnings (added with the Weekend 08 batch, same versions)
-    - 6.6 `@dataclass` on a `BaseModel`: construction raised `AttributeError … '__pydantic_fields_set__'` on Pydantic 2.10.6, 2.11.10, 2.12.5, 2.13.4 and 2.14.3 (Python 3.13) and on 2.11.10 and 2.12.5 (Python 3.12.3). Notebook execution counts: cell 138 ran as number 108, the invoke as number 117
-    - 6.6 premium gate: with `is_premium_member: True` in the input and in context, the class gate (reads `request.state`) sent only `save_travel_style`; the context gate also sent `book_premium_concierge`
-    - 6.9 Redis: `langgraph-checkpoint-redis` 0.6.0 downloaded and its files read: `langgraph.checkpoint.redis` exports `RedisSaver` (and `ShallowRedisSaver`, async versions), `langgraph.store.redis` exports `RedisStore`. Not run (no Redis server)
-    - **Not run:** gpt-5-mini itself, so what the real model did in the class loop is inferred from the forced tool choice and the class output, not reproduced; live Open-Meteo and Tavily
-- The 2026 review added the diagrams, 🏭 In production boxes, graded interview layout, extra senior and design questions and the cheat sheet. These are Added by Claude: standard engineering practice. Cheat-sheet APIs were checked against the installed `langchain` 1.4.7 signatures, and the updated cheat sheet against 1.5.0
-- **Cheat sheet:** ran the checkpointer, store, thread id and `stream_mode="updates"`; the thread state held the messages. Ran on `langchain` 1.4.7 with a scripted fake chat model (no API keys, no network), so no real model call was made.
+- **Rewritten for a first read (2026-12-27).** New order, CineBot in every main example, repeats removed. Old section → new section: 6.1 → 6.1 and 6.13 (what middleware adds) · 6.2 → 6.3 · 6.3 → 6.11 · 6.4 → 6.4, 6.6 (`context`), 6.9 (looking and deleting) · 6.5 → 6.5, 6.8 (databases, which one), 6.10 (store) · 6.6 → 6.13 (arguments, state, name), 6.12 (the run that never finished) · 6.7 → 6.15 · 6.8 → 6.7 and 6.14 · 6.9 → 6.16 · 6.10 → 6.17 · 6.11 → 6.8 and 6.10. The full TripMate code left the chapter; it is in the class notebook (Sources)
+- **Output boxes:** all code except the four blocks marked below was run from top to bottom on `langchain` 1.5.0 and 1.7.1, with identical output. A local stand-in for the OpenAI API played the model with scripted answers. Its "Who am I?" answer depends on what it was really sent: it gives the name only if the name is in the messages. Tools, memory, state, store and errors are real
+- **Not run in this version:** Postgres (no server), the `uuid7` line, the "thinking" snippet and the cheat sheet. No real model, no live Open-Meteo
+- **Checked earlier (on `langchain` 1.4.7 to 1.7.1):**
+  - `uuid7()` ids are ordered by time. The thinking snippet printed the thoughts of a scripted model
+  - The class weather tool: the three results in 6.11's table. With an HTML error page it crashed with `JSONDecodeError`
+  - One shared SQLite connection: with four reads in one turn, 17 of 140 turns gave a wrong answer; with four saves, 114 of 193 crashed. With a connection per call, all 389 were right
+  - TripMate's loop: every request with `ToolStrategy` carried `tool_choice: "required"`. What the real model did in class is my conclusion from that, not a reproduction
+  - The warnings: two per call with a bare `ToolRuntime`, none with the type. `@dataclass` on a `BaseModel` failed on Pydantic 2.10 to 2.14
+  - `stream_events(version="v3")` gives a deprecation warning, and both bugs in 6.14 were reproduced
+  - Redis: the class names were read from the package `langgraph-checkpoint-redis` 0.6.0, not run
+- **From the docs or the class, not checked:** the automatic checkpointer on LangSmith, what providers refuse in a chat, the $0.50
+- 6.6's "Try it", 6.10's search warning, 6.11's safe version, the fix in 6.12, the production notes, the interview levels and the design question are added by Claude
 
 ## Sources and further reading
 
@@ -1496,15 +1079,14 @@ requests.get(url, params=params, timeout=(3, 10)); r.raise_for_status()  # every
 - Live-Class-2026, whiteboards `Langchain-2-Updated.pdf` and `Agent-Middleware-Architecture.pdf` in `Weekend 06 - 1 Aug/11-12 - 1-8 Aug - Agents, Memory & Middleware/`
 - Live-Class-2026, `MIddleware.ipynb` (cells 0 to 56) in the same folder
 - Live-Class-2026, `Weekend 05 - 25-26 Jul/09-10 - 25-26 Jul - Structured Output & Tools (CineBot)/Langchain_Till_Agents.ipynb`, cells 84–144 (real weather, Tavily, SQLite trips, the trip schemas, the store tools, the premium gate and the full TripMate run), run in class 11
-- Class 11 recording transcript (1 Aug 2026), teaching part only (00:00–03:11; the doubt session after it was left out): the TripMate run and its cost, the store vs saver answer, the questions in 6.9
+- Class 11 recording transcript (1 Aug 2026), teaching part only (00:00–03:11; the doubt session after it was left out): the TripMate run and its cost, the store vs saver answer, the questions in 6.16
 - Open-Meteo docs: [open-meteo.com/en/docs](https://open-meteo.com/en/docs) (the `current=` parameter; web-checked 2026-11-15, the site itself was blocked here)
 - PyPI: [langgraph-checkpoint-redis](https://pypi.org/project/langgraph-checkpoint-redis/) (Redis checkpointer and store, 0.6.0)
 - LangChain docs: [Agents](https://docs.langchain.com/oss/python/langchain/agents) (read in full 2026-11-15): agent anatomy, `AgentState`, invocation with `thread_id` and `context`, streaming, the harness capability areas. The three diagrams in `images/` are copied from this page
 - LangChain docs: `short-term-memory.mdx`, `streaming.mdx` (earlier batches)
-- LangChain docs: [Streaming](https://docs.langchain.com/oss/python/langchain/streaming), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/streaming.mdx` and two snippet files; docs.langchain.com was blocked from this environment). Used for the stream-mode bullets and "`stream()` patterns" in 6.8
-- LangChain docs: [Move from event streaming to `stream()`](https://docs.langchain.com/oss/python/migrate/event-streaming) (read 2026-12-22). Used for the `tools` mode and "Old code" in 6.8. The two bugs listed there are from testing
-- LangChain docs: [Short-term memory](https://docs.langchain.com/oss/python/langchain/short-term-memory), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/short-term-memory.mdx`; docs.langchain.com was blocked from this environment). Used for 6.4 (threads, when memory is saved, deleting and the valid-history warning) and 6.5 (the Postgres saver install and setup)
-- LangChain docs: [Long-term memory](https://docs.langchain.com/oss/python/langchain/long-term-memory), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/long-term-memory.mdx` and eight Python snippet files; docs.langchain.com was blocked from this environment). Used for the store sections of 6.5: namespace and key, put / get / search, the index, the read and write tools, and the Postgres store
-- Section 6.11, the SQLite example and the hardened weather tool in 6.3, the state / context / store table in 6.6, the "homework, solved" code and the bullets after it in 6.6, the per-user tool and 🔒 box in 6.5, and senior questions 10–11 and 14–16 are added by Claude and are not from these sources
+- LangChain docs: [Streaming](https://docs.langchain.com/oss/python/langchain/streaming), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/streaming.mdx` and two snippet files; docs.langchain.com was blocked from this environment). Used for 6.7 and 6.14
+- LangChain docs: [Move from event streaming to `stream()`](https://docs.langchain.com/oss/python/migrate/event-streaming) (read 2026-12-22). Used for the `tools` mode and "Old code" in 6.14. The two bugs listed there are from testing
+- LangChain docs: [Short-term memory](https://docs.langchain.com/oss/python/langchain/short-term-memory), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/short-term-memory.mdx`; docs.langchain.com was blocked from this environment). Used for 6.4 (threads, when memory is saved), 6.9 (deleting and its warning) and 6.8 (the Postgres saver)
+- LangChain docs: [Long-term memory](https://docs.langchain.com/oss/python/langchain/long-term-memory), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/langchain/long-term-memory.mdx` and eight Python snippet files; docs.langchain.com was blocked from this environment). Used for 6.5, 6.10 (put, get, search, the index) and the Postgres store in 6.8
 
 Previous: [Chapter 5, Tools](05-tools.md) · Next: [Chapter 7, Middleware](07-middleware.md)

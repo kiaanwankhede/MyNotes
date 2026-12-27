@@ -54,7 +54,7 @@
 
 - **Short-term against long-term memory?** The chat itself, saved per `thread_id`, against a store that all chats of a user share → [Ch 6](06-agents-and-memory.md), 6.5
 - **What does a checkpointer do, and what breaks without one?** It saves the chat. Without it the agent forgets, and a run waiting for approval can't go on → [Ch 6](06-agents-and-memory.md), 6.4
-- **`thread_id` against `context`?** `thread_id` finds the saved chat. `context` is data for this one run, such as the user id, and you pass it every time → [Ch 6](06-agents-and-memory.md), 6.4
+- **`thread_id` against `context`?** `thread_id` finds the saved chat. `context` is data for this one run, such as the user id, and you pass it every time → [Ch 6](06-agents-and-memory.md), 6.6
 - **Three distinct "retry" mechanisms, and when each.** `ToolRetryMiddleware` for a tool, `ModelRetryMiddleware` for the model, `ModelFallbackMiddleware` for another model → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8
 - **The `LLMToolEmulator` `model` discrepancy.** The signature says `None`, the docstring names a Claude model. Relying on that is deprecated, so pass `model` → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.7
 
@@ -112,7 +112,7 @@
 
 - `messages`: the words as they arrive, for a chat window. `updates`: what each step changed. `values`: the whole state after each step
 - `custom`: your own progress messages from a slow tool. `tools`: when a tool starts and ends
-- *Stronger answer:* you can ask for several in one list, such as `["messages", "updates"]` ([Chapter 6](06-agents-and-memory.md), 6.8)
+- *Stronger answer:* you can ask for several in one list, such as `["messages", "updates"]` ([Chapter 6](06-agents-and-memory.md), 6.14)
 
 </details>
 

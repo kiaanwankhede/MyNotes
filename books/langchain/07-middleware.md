@@ -328,7 +328,7 @@ Long conversations keep growing the context. Summarization condenses the old par
 - **Why bother if the model's window is big enough?** (docs) Models still do worse over long contexts:
   - they get "distracted" by stale or off-topic content
   - responses get slower, and every call costs more
-- Three ways to forget: **trim** (drop messages for the model call), **delete** (remove them from state for good, [Chapter 6](06-agents-and-memory.md) 6.4), **summarise** (replace old messages with a summary)
+- Three ways to forget: **trim** (drop messages for the model call), **delete** (remove them from state for good, [Chapter 6](06-agents-and-memory.md) 6.9), **summarise** (replace old messages with a summary)
 
 ![Summarise vs filter (LangChain docs): the oldest human and AI messages go to an LLM and come back as one Summary message, while the recent messages are kept or filtered as they are](images/summary.png)
 

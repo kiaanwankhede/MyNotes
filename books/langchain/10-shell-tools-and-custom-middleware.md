@@ -602,7 +602,7 @@ And BK2000? -> No such booking for this user.
 
 - `BK2000` belongs to another user, so the tool did not show it
 - **Never put one plain connection in the context.** Tool calls of one turn run at the same time, and a shared connection can crash or return another booking's row ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3)
-- Typing the argument as `ToolRuntime[AppContext]`, not a bare `ToolRuntime`, also removes the Pydantic serializer warning seen in class 11 ([Chapter 6](06-agents-and-memory.md), 6.6; checked)
+- Typing the argument as `ToolRuntime[AppContext]`, not a bare `ToolRuntime`, also removes the Pydantic serializer warning seen in class 11 ([Chapter 6](06-agents-and-memory.md), 6.12; checked)
 
 **A dict you return is saved in the chat,** so be careful what you add. A system message is the classic mistake:
 
@@ -1316,7 +1316,7 @@ ai: Dune is on at 7:00 PM.
 
 - The first message was 50,000 words. It got the refusal with 0 model calls, and the next message worked normally
 - **Replace the message, don't just answer it.** The input is already in the thread when `before_agent` runs. A guard that only replied sent all 250,000 characters to the model with the next question (checked)
-- Replace it with a short placeholder rather than deleting it: some providers reject a history that starts with an AI message ([Chapter 6](06-agents-and-memory.md), 6.4)
+- Replace it with a short placeholder rather than deleting it: some providers reject a history that starts with an AI message ([Chapter 6](06-agents-and-memory.md), 6.9)
 - `count_tokens_approximately` is a fast estimate. Use the provider's own counter when the number must be exact
 
 ### Cost tracking per conversation (*added by Claude*)
@@ -1436,7 +1436,7 @@ LastWins: trace_layer = outer
 
 **Live progress from a hook**
 
-A hook can send its own messages to whoever is streaming the run ([Chapter 6](06-agents-and-memory.md), 6.8, custom updates):
+A hook can send its own messages to whoever is streaming the run ([Chapter 6](06-agents-and-memory.md), 6.14, custom updates):
 
 ```python
 from langgraph.config import get_stream_writer

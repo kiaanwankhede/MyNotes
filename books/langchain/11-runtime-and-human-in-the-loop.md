@@ -382,7 +382,7 @@ message 2, same chat, context left out
 - **The context was gone.** It is not saved with the chat, so a chat app passes it with every message
 - So a user id and a role belong in the context (your app vouches for them), a cart in the state, a favourite genre in the store
 - A tool changes the state with a `Command` that also holds a `ToolMessage` ([Chapter 5](05-tools.md), 5.11)
-- **`thread_id` or context?** The `thread_id` picks the conversation, the context says who is asking ([Chapter 6](06-agents-and-memory.md), 6.4)
+- **`thread_id` or context?** The `thread_id` picks the conversation, the context says who is asking ([Chapter 6](06-agents-and-memory.md), 6.6)
   - Swap them and you get real bugs: a user id as `thread_id` puts everything this user ever wrote into one chat, and a thread id as context tells your tools nothing about the user
 
 ## 11.8 Context engineering: deciding what the model sees
@@ -691,7 +691,7 @@ updates | ['model']
 
 - Whatever the tool writes arrives on the `custom` channel, before the tool has finished
 - Under a plain `invoke` the messages go nowhere, and the tool works as usual (checked)
-- All channels: [Chapter 6](06-agents-and-memory.md), 6.8. Progress from a hook instead of a tool: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.11
+- All channels: [Chapter 6](06-agents-and-memory.md), 6.14. Progress from a hook instead of a tool: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.11
 
 ## 11.11 Human-in-the-loop, in depth
 
@@ -1006,7 +1006,7 @@ send              -> ['human', 'ai', 'human', 'ai']
 send_user_message -> ['human', 'ai', 'tool', 'ai']
 ```
 
-- With `send`, the pause was dropped. The tool never ran, and the model's tool call has no result. Most providers refuse such a chat on the next call ([Chapter 6](06-agents-and-memory.md), 6.4)
+- With `send`, the pause was dropped. The tool never ran, and the model's tool call has no result. Most providers refuse such a chat on the next call ([Chapter 6](06-agents-and-memory.md), 6.9)
 - `send_user_message` first rejects the open calls and gives the user's new text as the reason. The model answers it in the same turn
 - Blocking the input until someone has decided is fine too. Just never leave a pause unanswered
 
@@ -1549,7 +1549,7 @@ Booking| BK1042| is| cancelled.|
 ```
 
 - The pause arrives as an `updates` part with the key `__interrupt__`. You answer it as before
-- Old code with `stream_events(..., version="v3")` is deprecated ([Chapter 6](06-agents-and-memory.md), 6.8)
+- Old code with `stream_events(..., version="v3")` is deprecated ([Chapter 6](06-agents-and-memory.md), 6.14)
 - More on approvals: for MCP tools in [Chapter 12](12-mcp-in-langchain.md), 12.6, and inside subagents in [Chapter 13](13-multi-agent-systems-and-subagents.md)
 
 ## 11.14 Questions from the class
@@ -1768,7 +1768,7 @@ result.value["messages"][-1].text
   - 11.11: the order of the pauses in 30 runs; resuming without a checkpointer; `edit_notice=None`; a raw JSON schema; approval before and after `ToolRetryMiddleware`; decisions in the wrong order
   - 11.12: two $90 refunds in one turn; an amount sent as text
   - 11.13: resuming with the manager's context and with none; `tool_call_id` as a unique key; two separate Python processes on one SQLite file
-- **Not run:** a real AI provider (so how a real model reacts to a rejection), a real LangGraph server, Postgres, LangSmith. That providers refuse a tool call without a result is from [Chapter 6](06-agents-and-memory.md), 6.4
+- **Not run:** a real AI provider (so how a real model reacts to a rejection), a real LangGraph server, Postgres, LangSmith. That providers refuse a tool call without a result is from [Chapter 6](06-agents-and-memory.md), 6.9
 - Class code that fails as printed: the login gate (`Runtime` was not imported), the prompt cell (undefined names), and an edit without `edited_action`
 - The interview questions, 🏭 boxes and cheat sheet are Added by Claude: standard engineering practice
 

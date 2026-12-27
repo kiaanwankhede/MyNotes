@@ -427,7 +427,7 @@ For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/erro
 ### Watch the agent work: streaming
 
 - `invoke` waits for the whole loop. `agent.stream(..., stream_mode="updates")` yields each step as it finishes: a one-tool run gives `model` → `tools` → `model`
-- Token streaming, the other stream modes and async (`astream`, `ainvoke`): [Chapter 3](03-models-messages-and-parameters.md), 3.5 and [Chapter 6](06-agents-and-memory.md), 6.8
+- Token streaming, the other stream modes and async (`astream`, `ainvoke`): [Chapter 3](03-models-messages-and-parameters.md), 3.5 and [Chapter 6](06-agents-and-memory.md), 6.14
 
 ✅ *Verified on `langchain` 1.5.0 with a scripted fake model: the `updates` stream produced `model`, `tools`, `model`.*
 

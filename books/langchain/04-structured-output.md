@@ -437,7 +437,7 @@ TypeError: Completions.parse() got an unexpected keyword argument 'strategy'
 ### `ToolStrategy` with real tools: test it
 
 - `ToolStrategy` tells the model it **must** call some tool on every turn (`tool_choice: "required"`), so it can never just answer in text
-- If a message fits no form, the agent has no way to finish and can loop. Class 11's TripMate agent did exactly this ([Chapter 6](06-agents-and-memory.md), 6.6)
+- If a message fits no form, the agent has no way to finish and can loop. Class 11's TripMate agent did exactly this ([Chapter 6](06-agents-and-memory.md), 6.12)
 - Reports from late 2025 say this combination was unreliable on some models. Test yours
 
 ## 4.8 Several forms: `Union`

@@ -475,7 +475,7 @@ What the class 13 run also showed:
 - Instead of silently stripping the data, the agent's **reply warned the user** not to share full card numbers in chat. That is a better experience than a blunt rejection
 - The message history confirmed the email was redacted **before** it reached the model
 - **Why this matters beyond the reply:** even if the system prompt tells the model not to misuse personal data, sending that data to a third-party provider is itself a **compliance question**. A customer could ask why their information left your application at all. Audits increasingly ask this
-- **Real payment details:** do not let card numbers pass through the model to complete a purchase. Send the user to a **secure payment page** they fill in directly, outside the model's view. (The docs' headless tools would run such steps on the user's device, but they are not in the Python package yet: [Chapter 6](06-agents-and-memory.md), 6.7)
+- **Real payment details:** do not let card numbers pass through the model to complete a purchase. Send the user to a **secure payment page** they fill in directly, outside the model's view. (The docs' headless tools would run such steps on the user's device, but they are not in the Python package yet: [Chapter 6](06-agents-and-memory.md), 6.15)
 
 **Custom PII types.** Aadhaar and PAN (India-specific IDs) are named on the whiteboard as formats no framework can ship for every country. Supply your own detector, either as a **function** or as a **regex string**:
 
@@ -956,7 +956,7 @@ BookingVault()                           # 8.4: random tokens to the model, real
 - **Starter stack corrected (2026-12-22):** it listed the retry before the fallback, so the backup took over on the first error and nothing was retried. With the fallback first and `on_failure="error"` on the retry, a main model that was down got 3 tries, then the backup answered (why: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8)
 - **Found while running them:**
   - `ModelCallLimitExceededError` and `ToolCallLimitExceededError` are not exported from `langchain.agents.middleware`; the imports now name their modules
-  - `apply_to_output` with the classic `stream(stream_mode="messages")`: on 1.5.0 the raw email streamed out token by token; on 1.7.1 the provider still streamed, but the reader got one redacted `AIMessage`. The example used the deprecated v3 event streaming until later that day ([Chapter 6](06-agents-and-memory.md), 6.8); it now uses `stream()`
+  - `apply_to_output` with the classic `stream(stream_mode="messages")`: on 1.5.0 the raw email streamed out token by token; on 1.7.1 the provider still streamed, but the reader got one redacted `AIMessage`. The example used the deprecated v3 event streaming until later that day ([Chapter 6](06-agents-and-memory.md), 6.14); it now uses `stream()`
   - `langchain-openai` 1.8.11 ships a beta `OpenAIClassifier` (`langchain_openai.decisions`), so the router example now runs; the docs' `TypeSafeClassifier` is still not installed
 - Run offline with a stand-in model on `langchain` 1.4.7:
   - model call limit: run limit, thread limit, `"end"` and `"error"`, and no thread limit without a checkpointer

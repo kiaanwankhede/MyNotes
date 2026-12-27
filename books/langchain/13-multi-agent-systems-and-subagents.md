@@ -457,7 +457,7 @@ human Haircut on Tuesday, same time
 ```
 
 - **Only the fork can know what "same time" means.** The other two would have to ask, or guess
-- **Drop the last message when you fork** (`chat[:-1]`). It is the supervisor's own tool call. It has no result yet, and most providers refuse such a chat ([Chapter 6](06-agents-and-memory.md), 6.4)
+- **Drop the last message when you fork** (`chat[:-1]`). It is the supervisor's own tool call. It has no result yet, and most providers refuse such a chat ([Chapter 6](06-agents-and-memory.md), 6.9)
 - **Take the newest user message, not the first.** The docs' example takes the first one, which is wrong from the second question on (checked)
 - Often you need neither: ask for complete requests in the supervisor's prompt, such as "always give exact dates, times and names"
 - **Deep Agents** has both modes built in (`mode: "isolated"` or `"fork"`, in beta) and drops that last message for you (docs)
@@ -1003,7 +1003,7 @@ supervisor: Both are in your calendar.
 
 - Same rule when an agent is a **node** in a parent `StateGraph`: without `subgraphs=True` the parent's `messages` stream got one finished `AIMessage`, with it the token chunks (checked)
 - A subagent wrapped with `own_memory` streams under the **supervisor's** name. Its real name is in `part["ns"]` (checked)
-- Old code that uses `stream.subagents`: [Chapter 6](06-agents-and-memory.md), 6.8
+- Old code that uses `stream.subagents`: [Chapter 6](06-agents-and-memory.md), 6.14
 
 ### Old code: `langgraph-supervisor`
 

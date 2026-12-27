@@ -800,7 +800,7 @@ Full message: Hi there!
 
 ✅ *Output: run on `langchain` 1.5.0 and 1.7.1 (same output) against a local stand-in for the OpenAI API that streams scripted text word by word, so the wording is the stand-in's; the chunking is real.*
 
-**Auto-streaming.** Inside an agent, code that calls `model.invoke()` still streams tokens when the agent itself is being streamed. LangChain switches to streaming internally, so `agent.stream(...)` shows the model's output live without you changing the call ([Chapter 6](06-agents-and-memory.md), 6.8).
+**Auto-streaming.** Inside an agent, code that calls `model.invoke()` still streams tokens when the agent itself is being streamed. LangChain switches to streaming internally, so `agent.stream(...)` shows the model's output live without you changing the call ([Chapter 6](06-agents-and-memory.md), 6.7).
 
 ## 3.6 Batching
 
