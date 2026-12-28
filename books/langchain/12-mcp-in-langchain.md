@@ -1105,6 +1105,8 @@ Start it in a second terminal with `python mail_server.py`.
 **Step 2. Connect with a token:**
 
 ```python
+from fastmcp.client import Client
+
 URL = "http://localhost:8000/mcp"
 
 for token in ("priya-token", "wrong-token", None):

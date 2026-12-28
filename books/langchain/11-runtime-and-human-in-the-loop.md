@@ -1310,7 +1310,7 @@ accepted
 
 **Picture this.** In a shop, the cashier gives back $20 without asking. For $500 they call the manager. If they had to call for every coffee, nobody would get anything done.
 
-**Step 1. The obvious way.** The model fills in the amount, and `when` looks at it. (`send` and `on_thread` are two small helpers from 11.11: send a message, and name the chat.)
+**Step 1. The obvious way.** The model fills in the amount, and `when` looks at it.
 
 ```python
 from langchain.agents.middleware import ToolCallRequest
@@ -1328,12 +1328,16 @@ guard = HumanInTheLoopMiddleware(interrupt_mode="per_call", interrupt_on={
 agent = create_agent("openai:gpt-5-mini", tools=[refund_by_amount], middleware=[guard],
                      checkpointer=InMemorySaver())
 
-def outcome(result) -> str:
-    return "waits for a person" if result.interrupts else result.value["messages"][-1].text
+def try_it(agent, text):
+    """Send one message. Is it done, or does a person have to decide?"""
+    config = {"configurable": {"thread_id": text}}             # a new chat for each text
+    result = agent.invoke({"messages": [("user", text)]}, config, version="v2")
+    answer = "waits for a person" if result.interrupts else result.value["messages"][-1].text
+    print(f"{text:26} -> {answer}")
 
 for text in ("Refund BK2001, I paid $20", "Refund BK9, I paid $500",
              "Refund BK2001, I paid $99"):
-    print(f"{text:26} -> {outcome(send(agent, text, on_thread(text)))}")
+    try_it(agent, text)
 ```
 
 ```output
@@ -1367,7 +1371,7 @@ agent = create_agent("openai:gpt-5-mini", tools=[refund_ticket], middleware=[gua
                      checkpointer=InMemorySaver())
 
 for text in ("Refund BK2001, I paid $99", "Refund BK9, I paid $25", "Refund BK777"):
-    print(f"{text:26} -> {outcome(send(agent, text, on_thread(text + ' v2')))}")
+    try_it(agent, text)
 ```
 
 ```output
@@ -1431,6 +1435,13 @@ print("someone else's one:", find_booking(priya, "BK7"))
 ```output
 her own booking:    ('BK9', 'priya', 'Interstellar', 500.0, 500.0, 'active')
 someone else's one: None
+```
+
+A small helper says in words how a run ended (`send` and `on_thread` below are the helpers from 11.11):
+
+```python
+def outcome(result) -> str:
+    return "waits for a person" if result.interrupts else result.value["messages"][-1].text
 ```
 
 The tool and the check both read what was paid, for this customer:

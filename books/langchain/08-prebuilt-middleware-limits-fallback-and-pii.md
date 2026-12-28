@@ -795,45 +795,44 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 ### 🟡 Intermediate
 
-<details class="qa"><summary>1. Redact vs mask vs hash vs block for PII?</summary>
+<details class="qa"><summary>1. How do you choose between redact, mask, hash and block?</summary>
 
-- Redact removes it, mask hides part, hash replaces it with a hash, block stops the run
-- *Stronger answer:* masking an id your tool needs breaks the tool call. Pick the strategy per field
+- **Redact** removes the value, **mask** hides a part of it, **hash** replaces it with a code that is always the same, **block** stops the run
+- *Stronger answer:* I choose for each kind of data. If a tool needs a booking code, a masked one breaks the tool call
 
 </details>
 
 ### 🔴 Senior
 
-<details class="qa"><summary>2. Your main LLM provider has an outage. How does your system keep working?</summary>
+<details class="qa"><summary>2. Your model provider is down. How does your system keep working?</summary>
 
-- `ModelFallbackMiddleware` to a second provider, plus retries with backoff for short blips (Ch9)
-- *Stronger answer:* test the fallback path regularly, keep prompts portable across providers, and alert when fallback traffic rises
-
-</details>
-
-<details class="qa"><summary>3. The model refuses a request. What does your agent do by default, and how do you change that?</summary>
-
-- By default nothing special: the refusal comes back as a normal, "successful" final answer
-- `ModelRefusalMiddleware` turns it into `ModelRefusalError`; list it **after** `ModelFallbackMiddleware` so the next model gets a try
-- An outer `wrap_model_call` can catch the error when every model refuses and reply politely
-- *Stronger answer:* retries don't help (`ModelRetryMiddleware` skips refusals); log refusals as a metric; and remember text-only refusals and tokens already streamed slip past it
+- A short problem: try again after a moment. A longer one: `ModelFallbackMiddleware` switches to a model from another provider ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8)
+- *Stronger answer:* I test the backup regularly, check that my prompts work with it too, and get an alert when it answers too often
 
 </details>
 
-<details class="qa"><summary>4. Fallback, refusal handling and a model router: how do they differ?</summary>
+<details class="qa"><summary>3. The model refuses a request. What does your agent do, and how do you change that?</summary>
 
-- Fallback reacts to **errors**: the next model gets the same request
-- Refusal handling reacts to a **refusal** block, and can feed into the fallback
-- A router **chooses before** the run, from the request, using a decision model (beta)
-- *Stronger answer:* stack them deliberately: router to pick the cheapest capable model, fallback for outages, refusal last, and log `model_route` to see the cost split
+- By default nothing special: the refusal looks like a normal answer. `ModelRefusalMiddleware` turns it into an error
+- It stands **after** the fallback in the list, so another model gets a chance. If all of them refuse, my own hook catches the error and answers politely
+- *Stronger answer:* asking the same model again doesn't help. I count refusals, and I know the gaps: a "no" in normal text, and words that were already streamed
 
 </details>
 
-<details class="qa"><summary>5. A tool needs the customer's real booking code, but the code must never reach the model provider. Design it.</summary>
+<details class="qa"><summary>4. Fallback, refusal handling and router: what is the difference?</summary>
 
-- `strategy="hash"` is not enough: a hash cannot be turned back, so the tool gets nothing, and a short hash of a small code space is guessable by trying every code
-- Use a vault: replace codes with random tokens before the model, keep token to value on your side, swap the real value in inside `wrap_tool_call`, and hide it again in the tool's result
-- *Stronger answer:* one vault per user or thread, encrypted, with an expiry; the tool still checks ownership; reveal only when displaying the reply; and make sure logs and traces see tokens, not values
+- **Fallback:** a model **failed**, so the next one gets the same request
+- **Refusal handling:** a model said **no**, so the next one gets a chance
+- **Router:** chooses the model **before** the run, by looking at the question (beta)
+- *Stronger answer:* they work together. The router saves money, the fallback covers outages, and I log which model answered
+
+</details>
+
+<details class="qa"><summary>5. A tool needs the customer's real booking code, but the model provider must never see it. How?</summary>
+
+- Not with a hash: you can't turn it back, and a short code can be guessed by trying all of them
+- With a vault: the model sees a random token, my side keeps the real value, and `wrap_tool_call` puts it back only for the tool. The tool's result is hidden again
+- *Stronger answer:* one vault for each user, encrypted and with an expiry date. The tool still checks whose booking it is, and logs and traces see only tokens
 
 </details>
 

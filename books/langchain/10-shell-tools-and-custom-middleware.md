@@ -1460,37 +1460,35 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 ### 🟡 Intermediate
 
-<details class="qa"><summary>1. <code>before_model</code> vs <code>wrap_model_call</code>?</summary>
+<details class="qa"><summary>1. <code>before_model</code> or <code>wrap_model_call</code>?</summary>
 
-- `before_model` gives state and runtime, to observe or update state. `wrap_model_call` gives the whole request, so you can change the model, tools or messages
-- *Stronger answer:* use wrap-style when the **request itself** must change, node-style to observe
+- `before_model` runs before the call. It can look at the state and change it. `wrap_model_call` holds the call itself, so it can change the model, the tools or the messages, or skip the call
+- *Stronger answer:* what `before_model` changes in the chat is **saved**. A change in `wrap_model_call` counts for this one call only
 
 </details>
 
 ### 🔴 Senior
 
-<details class="qa"><summary>2. Design a custom middleware that enforces a per-tenant rate limit.</summary>
+<details class="qa"><summary>2. Every company that uses your app may send 100 requests a minute. How do you build that limit?</summary>
 
-- A class middleware with `before_model` (or `wrap_model_call`) that reads the tenant from runtime context and checks a shared counter
-- *Stronger answer:* keep the counter outside the process (Redis), return a friendly message or jump to the end instead of raising, and trace the decision
-
-</details>
-
-<details class="qa"><summary>3. Your coding agent must never delete anything outside its project folder. How do you make sure?</summary>
-
-- Not with the prompt, and not with `workspace_root`: it is a starting folder, not a jail
-- A blocklist is easy to get around (`find -delete` and a Python one-liner passed one in testing). An allowlist is stricter but still trusts every allowed program
-- Run commands in a sandbox that can only see the project folder (Docker, network off), and require human approval for anything that writes
-- *Stronger answer:* layer them: allowlist plus approval plus sandbox, with an audit log of every command and a timeout on each. Remember that text the agent reads (a web page, an issue) can try to inject commands
+- A middleware class reads the company from the `context` and checks a counter before the model call
+- *Stronger answer:* the counter lives outside the program, for example in Redis, because several servers have to share it. Over the limit, the user gets a friendly message, not a crash
 
 </details>
 
-<details class="qa"><summary>4. A business rule says "at most two different movies per session". Where does it go, and what can go wrong?</summary>
+<details class="qa"><summary>3. Your coding agent must never delete anything outside its folder. How do you make sure?</summary>
 
-- A class-based middleware: `wrap_tool_call` on the booking tool, with the booked movies in the middleware's own `state_schema`, saved per thread
-- If the rule were "two bookings", `ToolCallLimitMiddleware(thread_limit=2)` already does it. Check for a built-in first
-- What goes wrong: parallel tool calls in one turn all see the same state and can pass together; and state on `self` would be shared by every user
-- *Stronger answer:* enforce the hard limit in the booking service or database too, switch off parallel tool calls for this agent if needed, and unit test the middleware with a scripted model, including a parallel-call turn
+- Not with the prompt, and not with `workspace_root`: that is where the shell starts, not a wall. A list of forbidden commands doesn't help either: `find -delete` and one line of Python got through
+- Run it in a container that sees only this folder, without a network. A person approves everything that writes
+- *Stronger answer:* several layers: allowed commands, approval, container, a time limit, and a log of every command. And text that the agent reads can contain orders, too
+
+</details>
+
+<details class="qa"><summary>4. The rule is "at most two different movies per chat". Where does it go, and what can go wrong?</summary>
+
+- In a middleware class: `wrap_tool_call` on the booking tool, with the booked movies in the state. Not on `self`, because all users share that
+- What goes wrong: three bookings in one turn run together, all see the same old state, and all pass
+- *Stronger answer:* if the rule is only "two bookings", `ToolCallLimitMiddleware` already does it. The real limit is in the booking service too, and I test a turn with several calls at once
 
 </details>
 

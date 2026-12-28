@@ -957,36 +957,35 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 ### 🟡 Intermediate
 
-<details class="qa"><summary>1. Tool selector vs dynamic tool loading?</summary>
+<details class="qa"><summary>1. Tool selector, or filter the tools yourself?</summary>
 
-- Loading filters by known state (who is asking). The selector filters by the content of the query using a cheaper model
-- *Stronger answer:* if you already know a tool must not reach a user, use plain code, not an LLM
+- If I **know** which tools fit (the user is signed in, or is a manager), my own code filters. If it depends on the **question**, a small model selects
+- *Stronger answer:* a permission is never the selector's job. For that I use plain code
 
 </details>
 
-<details class="qa"><summary>2. <code>ToolRetryMiddleware</code>, <code>ModelRetryMiddleware</code> or <code>ModelFallbackMiddleware</code>: which, when?</summary>
+<details class="qa"><summary>2. <code>ToolRetryMiddleware</code>, <code>ModelRetryMiddleware</code> or <code>ModelFallbackMiddleware</code>: which one, when?</summary>
 
-- Tool retry: flaky tool or API. Model retry: short provider errors. Fallback: the provider or model is down
-- *Stronger answer:* order decides. List the fallback first and the retry inside it with `on_failure="error"`: the main model is retried, then the backup answers. The other way round, the backup takes over on the first error (9.8). Add a call limit so the stack cannot loop forever
+- A **tool** fails for a moment: tool retry. The **model** fails for a moment: model retry. The model is **down**: fallback
+- *Stronger answer:* the order matters. Fallback first in the list, then the model retry with `on_failure="error"`: the main model gets a few tries, then the backup answers. The other way round, the backup takes over at the first small problem (9.8)
 
 </details>
 
 ### 🔴 Senior
 
-<details class="qa"><summary>3. Your retry middleware is set to "continue", yet one tool error still crashed the run. Why?</summary>
+<details class="qa"><summary>3. Your retry middleware is set to "continue", yet one tool error stopped the run. Why?</summary>
 
-- `retry_on` rejected that error type, and a rejected error is re-raised at once
-- `on_failure` only applies after retries run out
-- Or the tool was not in the middleware's `tools=` list
-- *Stronger answer:* put `ToolErrorMiddleware` outside the retry middleware to turn every remaining exception into a safe message (9.6)
+- `on_failure` counts only when all tries are used up. An error that `retry_on` doesn't list isn't tried again: it goes straight through
+- Or the tool isn't in the middleware's `tools=` list
+- *Stronger answer:* I put `ToolErrorMiddleware` outside the retry. It turns every error that is left into a safe message (9.6)
 
 </details>
 
-<details class="qa"><summary>4. Your output safety check passes every test, but a user still saw an unsafe answer. How?</summary>
+<details class="qa"><summary>4. Your safety check passes every test, but a user still saw an unsafe answer. How?</summary>
 
-- The answer was **streamed**: the words reach the user while the model writes, and `after_agent` only runs at the end
-- Or the check never fired: the judge's `.content` was a list of blocks, so a plain `"UNSAFE" in result.content` is false. Read `.text`
-- *Stronger answer:* don't stream answers that must be checked, replace the message by `id` so the saved chat is clean too, and test the check through the same streaming path your app uses
+- The answer was **streamed**: the words were on the screen before the check ran
+- Or the check never found anything: the judge's `.content` was a list, so looking for "UNSAFE" in it fails. Read `.text`
+- *Stronger answer:* I don't stream answers that must be checked. I replace the bad message by its `id`, so the saved chat is clean too. And my test uses the same streaming as the app
 
 </details>
 
