@@ -566,8 +566,9 @@ powerful (answered by gpt-6.1-sol)  <- "Find the root cause of last night's doub
 
 - The simple question went to the cheap model, the hard one to the strong model
 - The choice holds for the whole run. You find it in `result["model_route"]`
+- **It costs one extra small call per question,** before the run starts. So it is worth it only when you have a mix of easy and hard questions. If a simple rule can decide, such as "long chat → strong model", use the rule: it costs no extra call ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.5)
+- **If this small call fails, the whole run stops** (read in the source, not tested)
 - It is **beta**, so the names may change. The docs use another classifier (`TypeSafeClassifier`), which is not installed here
-- A simpler rule in your own code, such as "long chat → strong model": [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.5
 
 ## 8.11 More about finding personal data
 
