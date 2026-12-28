@@ -1,64 +1,267 @@
 # Chapter 17: Interview questions
 
-- **Read the question, answer it aloud, then look.** Each short answer names the section that teaches it
-- 17.1 repeats what you already know. 17.2 has the questions no other chapter answers. 17.3 and 17.4 are the senior rounds
+This chapter teaches nothing new. It is for **practising aloud**.
+
+> [!NOTE]
+> **How to use this chapter**
+> 1. Read the question. **Answer aloud before you open it.** Reading the answer feels like knowing it, but it isn't the same
+> 2. Mark what you missed, and read only that section again
+> 3. The 🎤 boxes at the start of each section in Chapters 7 to 16 are your answers for "what is ...?" and "how does ... work?"
+>
+> **17.1** repeats the basics. **17.2** has questions that no other chapter answers. **17.3** and **17.4** are for senior roles
+
+## How to answer well
+
+| Step | Example: "What does a checkpointer do?" |
+|---|---|
+| **1. One sentence: what it is** | "It saves the chat, so the agent remembers earlier messages" |
+| **2. Why you need it** | "Without it, every message starts from zero" |
+| **3. A small example** | "In our support bot, one `thread_id` belongs to one customer chat" |
+| **4. One thing that goes wrong** | "The one in memory is empty after a restart, so in production I use a database" |
+
+Then **stop talking**. The next question comes by itself, and you chose the direction.
 
 > [!TIP]
 > **What interviewers listen for**
 > - **Versions:** "on version X I tested Y" is a strong answer, because LangChain changes fast
-> - **One real story per topic:** a retry that saved a run, a limit that stopped a loop, a filter that blocked a bad request
-> - **Honesty:** "I did not test that with a real model, and this is how I would" beats a guess. So does leaving out numbers you can't prove
+> - **One real story for each topic:** a retry that saved a run, a limit that stopped a loop, a filter that blocked a bad request
+> - **Honesty:** "I did not test that with a real model, and this is how I would" beats a guess. So does leaving out numbers that you can't prove
 > - **A pen:** be ready to draw the agent loop ([Chapter 1](01-introduction-to-langchain.md)), the hook order ([Chapter 10](10-shell-tools-and-custom-middleware.md)) and a router ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md))
 
 ## 17.1 Quick round
 
+**How to use it:** read the question, answer aloud in one or two sentences, then open it. If you missed it, read only the section that it names.
+
 ### The basics
 
-- **What is LangChain, and what problem does it solve?** One interface for models, tools and memory, so you don't write the tool loop or each provider's code yourself → [Ch 1](01-introduction-to-langchain.md), 1.1
-- **The four Lang products, and which differs in kind?** LangGraph runs agents, LangChain builds them, Deep Agents is a ready-made one. LangSmith differs: it only watches → [Ch 2](02-langchain-family-and-harness-engineering.md), 2.1
-- **"An agent is a model calling tools in a loop until done. A harness is everything around that loop." What is in the harness?** The system prompt, the tools and the middleware → [Ch 2](02-langchain-family-and-harness-engineering.md), 2.3
-- **What is `AgentExecutor`, and why might an interviewer ask?** The agent loop from before v1.0 (October 2025). They check whether you moved on to `create_agent` → [Ch 2](02-langchain-family-and-harness-engineering.md), 2.5
-- **A 2026 tutorial uses `AgentExecutor` or `initialize_agent`.** It is outdated. Both now live in `langchain-classic` → [Ch 2](02-langchain-family-and-harness-engineering.md), 2.5
-- **What is LangSmith, and what does tracing give you that print statements do not?** Every model call, tool call and hook of a run. A print shows only what you thought to check → [Ch 15](15-testing-agents-and-tracing.md), 15.5
-- **Why a `.env` file?** The key stays out of the code you commit or share → [Ch 1](01-introduction-to-langchain.md), 1.4
+<details class="qa"><summary>1. What is LangChain, and what problem does it solve?</summary>
+
+- One interface for models, tools and memory, so you don't write the tool loop or each provider's code yourself
+- *Taught in* [Chapter 1](01-introduction-to-langchain.md), 1.1
+
+</details>
+
+<details class="qa"><summary>2. The four Lang products, and which differs in kind?</summary>
+
+- LangGraph runs agents, LangChain builds them, Deep Agents is a ready-made one. LangSmith differs: it only watches
+- *Taught in* [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1
+
+</details>
+
+<details class="qa"><summary>3. "An agent is a model calling tools in a loop until done. A harness is everything around that loop." What is in the harness?</summary>
+
+- The system prompt, the tools and the middleware
+- *Taught in* [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.3
+
+</details>
+
+<details class="qa"><summary>4. What is <code>AgentExecutor</code>, and why might an interviewer ask?</summary>
+
+- The agent loop from before v1.0 (October 2025). They check whether you moved on to `create_agent`
+- *Taught in* [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.5
+
+</details>
+
+<details class="qa"><summary>5. A 2026 tutorial uses <code>AgentExecutor</code> or <code>initialize_agent</code>.</summary>
+
+- It is outdated. Both now live in `langchain-classic`
+- *Taught in* [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.5
+
+</details>
+
+<details class="qa"><summary>6. What is LangSmith, and what does tracing give you that print statements do not?</summary>
+
+- Every model call, tool call and hook of a run. A print shows only what you thought to check
+- *Taught in* [Chapter 15](15-testing-agents-and-tracing.md), 15.5
+
+</details>
+
+<details class="qa"><summary>7. Why a <code>.env</code> file?</summary>
+
+- The key stays out of the code you commit or share
+- *Taught in* [Chapter 1](01-introduction-to-langchain.md), 1.4
+
+</details>
 
 ### Models and messages
 
-- **Why does `init_chat_model("provider:model")` matter?** Same call and same reply type for every provider, so switching means changing a string → [Ch 3](03-models-messages-and-parameters.md), 3.1
-- **`.invoke()`, `.stream()`, `.batch()`?** One whole reply, a reply in pieces, many inputs at once → [Ch 3](03-models-messages-and-parameters.md), 3.5 and 3.6
-- **Four things an `AIMessage` carries besides `.content`.** `.tool_calls`, `.usage_metadata` (token counts), `.id` and `.response_metadata` (for example the exact model) → [Ch 3](03-models-messages-and-parameters.md), 3.4
-- **A literal `{"status": "ok"}` in a `ChatPromptTemplate`.** The call fails, because braces mark variables. Write them twice: `{{` and `}}` → [Ch 3](03-models-messages-and-parameters.md), 3.7
+<details class="qa"><summary>8. Why does <code>init_chat_model("provider:model")</code> matter?</summary>
+
+- Same call and same reply type for every provider, so switching means changing a string
+- *Taught in* [Chapter 3](03-models-messages-and-parameters.md), 3.1
+
+</details>
+
+<details class="qa"><summary>9. <code>.invoke()</code>, <code>.stream()</code>, <code>.batch()</code>?</summary>
+
+- One whole reply, a reply in pieces, many inputs at once
+- *Taught in* [Chapter 3](03-models-messages-and-parameters.md), 3.5 and 3.6
+
+</details>
+
+<details class="qa"><summary>10. Four things an <code>AIMessage</code> carries besides <code>.content</code>.</summary>
+
+- `.tool_calls`, `.usage_metadata` (token counts), `.id` and `.response_metadata` (for example the exact model)
+- *Taught in* [Chapter 3](03-models-messages-and-parameters.md), 3.4
+
+</details>
+
+<details class="qa"><summary>11. A literal <code>{"status": "ok"}</code> in a <code>ChatPromptTemplate</code>.</summary>
+
+- The call fails, because braces mark variables. Write them twice: `{{` and `}}`
+- *Taught in* [Chapter 3](03-models-messages-and-parameters.md), 3.7
+
+</details>
 
 ### Structured output
 
-- **Why is `with_structured_output()` more reliable than "please reply in JSON"?** A prompt only asks. A schema is checked before the result reaches your code → [Ch 4](04-structured-output.md), 4.1
-- **`BaseModel` or `TypedDict`? Why `TypedDict` over `BaseModel`?** Only `BaseModel` checks the values. `TypedDict` is lighter, for data you trust → [Ch 4](04-structured-output.md), 4.5
-- **`ToolStrategy` or `ProviderStrategy`?** `ProviderStrategy` uses the provider's own feature. `ToolStrategy` uses a made-up tool call and works with any model that can call tools → [Ch 4](04-structured-output.md), 4.7
-- **`with_structured_output` against `create_agent(response_format=...)`?** The first has no tool loop. The second works with tools and returns `result["structured_response"]` → [Ch 4](04-structured-output.md), 4.4
-- **What happens when the output breaks a constraint such as a number range?** With `ToolStrategy`, the error goes back to the model, which tries again. With `ProviderStrategy` or a plain model, your code gets the error. A corrected number can still be one the user never asked for, so check business limits in code and ask → [Ch 4](04-structured-output.md), 4.9
-- **How do you design for one of several intents (book, cancel, modify)?** `ToolStrategy` with a `Union` of schemas, then `isinstance()` in your code → [Ch 4](04-structured-output.md), 4.8
+<details class="qa"><summary>12. Why is <code>with_structured_output()</code> more reliable than "please reply in JSON"?</summary>
+
+- A prompt only asks. A schema is checked before the result reaches your code
+- *Taught in* [Chapter 4](04-structured-output.md), 4.1
+
+</details>
+
+<details class="qa"><summary>13. <code>BaseModel</code> or <code>TypedDict</code>? Why <code>TypedDict</code> over <code>BaseModel</code>?</summary>
+
+- Only `BaseModel` checks the values. `TypedDict` is lighter, for data you trust
+- *Taught in* [Chapter 4](04-structured-output.md), 4.5
+
+</details>
+
+<details class="qa"><summary>14. <code>ToolStrategy</code> or <code>ProviderStrategy</code>?</summary>
+
+- `ProviderStrategy` uses the provider's own feature. `ToolStrategy` uses a made-up tool call and works with any model that can call tools
+- *Taught in* [Chapter 4](04-structured-output.md), 4.7
+
+</details>
+
+<details class="qa"><summary>15. <code>with_structured_output</code> against <code>create_agent(response_format=...)</code>?</summary>
+
+- The first has no tool loop. The second works with tools and returns `result["structured_response"]`
+- *Taught in* [Chapter 4](04-structured-output.md), 4.4
+
+</details>
+
+<details class="qa"><summary>16. What happens when the output breaks a constraint such as a number range?</summary>
+
+- With `ToolStrategy`, the error goes back to the model, which tries again. With `ProviderStrategy` or a plain model, your code gets the error. A corrected number can still be one the user never asked for, so check business limits in code and ask
+- *Taught in* [Chapter 4](04-structured-output.md), 4.9
+
+</details>
+
+<details class="qa"><summary>17. How do you design for one of several intents (book, cancel, modify)?</summary>
+
+- `ToolStrategy` with a `Union` of schemas, then `isinstance()` in your code
+- *Taught in* [Chapter 4](04-structured-output.md), 4.8
+
+</details>
 
 ### Tools
 
-- **What makes a good tool docstring?** The model chooses by it. So say what the tool does and when to use it → [Ch 5](05-tools.md), 5.5
-- **Binding a tool against executing it?** `bind_tools` only lets the model *ask*. Your code or the agent runs the tool → [Ch 5](05-tools.md), 5.4
-- **`ToolMessage` `.content` versus `.artifact`. What can `.artifact` carry that `.content` should not?** The model reads `.content`. `.artifact` is for your app: ids, page numbers, an image → [Ch 5](05-tools.md), 5.11
-- **What does `ToolRuntime` give a tool, and why is it hidden from the model?** State, context, store and more, such as the tool call id. Hidden, so the model can't fill it in → [Ch 5](05-tools.md), 5.9
-- **How do you restrict a tool to certain users, and why is a system-prompt instruction not enough?** A prompt can be talked round. Remove the tool in `wrap_model_call`, and check again in the tool → [Ch 7](07-middleware.md), 7.4
-- **What is a multi-tool agent, and what is the risk of too many tools?** It picks a tool per question. With too many it picks badly, so filter them or split the agent → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.3
-- **`LLMToolSelectorMiddleware` versus `ProviderToolSearchMiddleware` (15 tools).** The selector works everywhere but costs a model call. Provider search needs Anthropic or OpenAI → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.9
-- **What does `.as_retriever()` do?** It turns any vector store into a retriever, so the code stays the same when the store changes → [Ch 16](16-tutorials-knowledge-base-sql-and-voice.md), 16.1
-- **Two retriever `search_type` options?** There are three: `"similarity"`, `"mmr"` and `"similarity_score_threshold"` → [Ch 16](16-tutorials-knowledge-base-sql-and-voice.md), 16.1
+<details class="qa"><summary>18. What makes a good tool docstring?</summary>
+
+- The model chooses by it. So say what the tool does and when to use it
+- *Taught in* [Chapter 5](05-tools.md), 5.5
+
+</details>
+
+<details class="qa"><summary>19. Binding a tool against executing it?</summary>
+
+- `bind_tools` only lets the model *ask*. Your code or the agent runs the tool
+- *Taught in* [Chapter 5](05-tools.md), 5.4
+
+</details>
+
+<details class="qa"><summary>20. <code>ToolMessage</code> <code>.content</code> versus <code>.artifact</code>. What can <code>.artifact</code> carry that <code>.content</code> should not?</summary>
+
+- The model reads `.content`. `.artifact` is for your app: ids, page numbers, an image
+- *Taught in* [Chapter 5](05-tools.md), 5.11
+
+</details>
+
+<details class="qa"><summary>21. What does <code>ToolRuntime</code> give a tool, and why is it hidden from the model?</summary>
+
+- State, context, store and more, such as the tool call id. Hidden, so the model can't fill it in
+- *Taught in* [Chapter 5](05-tools.md), 5.9
+
+</details>
+
+<details class="qa"><summary>22. How do you restrict a tool to certain users, and why is a system-prompt instruction not enough?</summary>
+
+- A prompt can be talked round. Remove the tool in `wrap_model_call`, and check again in the tool
+- *Taught in* [Chapter 7](07-middleware.md), 7.4
+
+</details>
+
+<details class="qa"><summary>23. What is a multi-tool agent, and what is the risk of too many tools?</summary>
+
+- It picks a tool per question. With too many it picks badly, so filter them or split the agent
+- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.3
+
+</details>
+
+<details class="qa"><summary>24. <code>LLMToolSelectorMiddleware</code> versus <code>ProviderToolSearchMiddleware</code> (15 tools).</summary>
+
+- The selector works everywhere but costs a model call. Provider search needs Anthropic or OpenAI
+- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.9
+
+</details>
+
+<details class="qa"><summary>25. What does <code>.as_retriever()</code> do?</summary>
+
+- It turns any vector store into a retriever, so the code stays the same when the store changes
+- *Taught in* [Chapter 16](16-tutorials-knowledge-base-sql-and-voice.md), 16.1
+
+</details>
+
+<details class="qa"><summary>26. Two retriever <code>search_type</code> options?</summary>
+
+- There are three: `"similarity"`, `"mmr"` and `"similarity_score_threshold"`
+- *Taught in* [Chapter 16](16-tutorials-knowledge-base-sql-and-voice.md), 16.1
+
+</details>
 
 ### Memory and middleware
 
-- **Short-term against long-term memory?** The chat itself, saved per `thread_id`, against a store that all chats of a user share → [Ch 6](06-agents-and-memory.md), 6.5
-- **What does a checkpointer do, and what breaks without one?** It saves the chat. Without it the agent forgets, and a run waiting for approval can't go on → [Ch 6](06-agents-and-memory.md), 6.4
-- **`thread_id` against `context`?** `thread_id` finds the saved chat. `context` is data for this one run, such as the user id, and you pass it every time → [Ch 6](06-agents-and-memory.md), 6.6
-- **Three distinct "retry" mechanisms, and when each.** `ToolRetryMiddleware` for a tool, `ModelRetryMiddleware` for the model, `ModelFallbackMiddleware` for another model → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8
-- **The `LLMToolEmulator` `model` discrepancy.** The signature says `None`, the docstring names a Claude model. Relying on that is deprecated, so pass `model` → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.11
+<details class="qa"><summary>27. Short-term against long-term memory?</summary>
+
+- The chat itself, saved per `thread_id`, against a store that all chats of a user share
+- *Taught in* [Chapter 6](06-agents-and-memory.md), 6.5
+
+</details>
+
+<details class="qa"><summary>28. What does a checkpointer do, and what breaks without one?</summary>
+
+- It saves the chat. Without it the agent forgets, and a run waiting for approval can't go on
+- *Taught in* [Chapter 6](06-agents-and-memory.md), 6.4
+
+</details>
+
+<details class="qa"><summary>29. <code>thread_id</code> against <code>context</code>?</summary>
+
+- `thread_id` finds the saved chat. `context` is data for this one run, such as the user id, and you pass it every time
+- *Taught in* [Chapter 6](06-agents-and-memory.md), 6.6
+
+</details>
+
+<details class="qa"><summary>30. Three distinct "retry" mechanisms, and when each.</summary>
+
+- `ToolRetryMiddleware` for a tool, `ModelRetryMiddleware` for the model, `ModelFallbackMiddleware` for another model
+- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8
+
+</details>
+
+<details class="qa"><summary>31. The <code>LLMToolEmulator</code> <code>model</code> discrepancy.</summary>
+
+- The signature says `None`, the docstring names a Claude model. Relying on that is deprecated, so pass `model`
+- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.11
+
+</details>
 
 ## 17.2 Only in this chapter
+
+No other chapter answers these. The *stronger answer* is what you add when they ask for more.
 
 ### 🟢 Basic
 
@@ -205,7 +408,12 @@ NovaBank is the class's bank assistant: it looks up balances and moves money. My
 
 ## 17.3 System design round
 
-One open problem, 30 to 45 minutes. Go through the same five steps every time.
+> [!IMPORTANT]
+> **🎤 How to start any design question**
+>
+> *"Before I draw anything, I have three questions. Who uses it, and how many? Which data does it touch? And what is the worst that can happen if it is wrong?" Then: "I start with the simplest version, one agent, and I tell you what would make me change it."*
+
+One open problem, 30 to 45 minutes. Go through the same five steps every time:
 
 ```mermaid
 flowchart TB
@@ -214,6 +422,9 @@ flowchart TB
     S --> Q[Quality<br/>evals, traces]
     Q --> C[Cost and speed<br/>limits, smaller models, caching]
 ```
+
+> [!WARNING]
+> **The most common mistake:** starting with five agents. Start with one, and name the problem that makes you add another ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.7).
 
 <details class="qa"><summary>1. Customer-support agent that can look up orders and issue refunds</summary>
 
@@ -268,7 +479,12 @@ flowchart TB
 
 ## 17.4 Debugging round
 
-You get a symptom, and they watch how you search. Always in this order: **read the trace, find the part (model, tool, memory, middleware), fix it, add a test case.**
+> [!IMPORTANT]
+> **🎤 How to start any debugging question**
+>
+> *"First I open the trace of one bad run and look for the first step that is wrong. Then I know which part it is: the model, a tool, the memory or a middleware. I fix that part, and I add the case to my tests, so that it doesn't come back."*
+
+You get a symptom, and they watch **how you search**. A guess that is right by luck counts less than a clear way.
 
 <details class="qa"><summary>1. The agent never calls the search tool; it answers from memory.</summary>
 
@@ -333,20 +549,23 @@ You get a symptom, and they watch how you search. Always in this order: **read t
 | 9 | Retry only what may run twice. Error handling outside, retry inside |
 | 10 | Wrap hooks nest like an onion. A shell needs a sandbox |
 | 11 | Context is fixed, state changes. Approvals need a checkpointer |
-| 12 | Don't trust MCP tools: ask first unless the tool is marked read-only. One token per user |
+| 12 | MCP only changes where tools come from. Ask first unless a tool is marked read-only. One login for each user |
 | 13 | Start with one agent. A subagent is a tool, and only its last message comes back |
-| 14 | Choose the pattern by the problem. Often it is one agent or a custom workflow |
+| 14 | Name the problem, then the pattern. Often one agent or a fixed workflow is enough |
 | 15 | Fake model for unit tests, real one for a few, evals before every release |
 | 16 | Measure the search first. SQL limits in the code. Test "stop" in a voice agent |
 
 ## Practice
 
 1. Do the quick round aloud. Mark what you missed and read only those sections
-2. Take one design problem, set a timer to 30 minutes and draw it
-3. Run `pip-audit` on one of your own projects
-4. Write a two-sentence answer to "when would you not use LangChain?" from your own work
+2. Take five questions from 17.1 and answer each in the four steps of "How to answer well"
+3. Take one design problem, set a timer to 30 minutes and draw it
+4. Run `pip-audit` on one of your own projects
+5. Write a two-sentence answer to "when would you not use LangChain?" from your own work
 
 ## How this chapter was checked
+
+- **Rewritten for practice (2026-12-28).** The quick round is a list of cards now, so you see the question before the answer. "How to answer well" and the two 🎤 boxes are new, *added by Claude*. The questions and the facts did not change, so the check below still holds
 
 - **Run on 2026-12-25** (`langchain` 1.5.0 and 1.7.1, same results, with a scripted model):
   - the NovaBank stack: the lookup failed twice and worked the third time, the backup model took over after three model errors, and the model never saw the account number

@@ -1,6 +1,60 @@
 # Chapter 16: Build-along tutorials: knowledge base, SQL agent, voice agent
 
+Three complete projects. They don't depend on each other, so pick the one you need:
+
+| Project | What it does | The main lesson |
+|---|---|---|
+| **16.1 Knowledge base** | Answers questions from your PDFs | Measure the search first |
+| **16.2 SQL agent** | Answers questions from a database | Limits belong in the code |
+| **16.3 Voice agent** | You talk, it answers by voice | Three parts in a row, and "stop" is hard |
+
+> [!NOTE]
+> **How to read this chapter**
+> - **First read:** the start of each project, until 🛑. That gives you the idea
+> - **Later:** the complete build. Take it when you make something like this yourself
+> - **Each project starts with 🎤 what to say** when someone asks you about it
+> - **In the output boxes,** the replies of `gpt-5-mini` are scripted. The search, the scores and the database are real
+
 ## 16.1 Knowledge base: semantic search over a PDF
+
+> [!IMPORTANT]
+> **🎤 "How do you build a bot that answers from your documents?"**
+>
+> *"First I prepare the documents once: load them, split them into small pieces, and turn each piece into numbers that stand for its meaning. For a question, I do the same with the question and look for the closest pieces. The model gets only these pieces, answers from them and names the page. And I measure whether the search finds the right page, before I touch the prompt."*
+
+**Picture this.** In a good library you ask: "Something about time off from work?" The librarian brings a book with the title "Paid holiday". The words are different, but the **meaning** is the same. A normal word search would find nothing.
+
+**The smallest version.** Three sentences, two questions. (Install first: `pip install "langchain-huggingface[full]"`. The first run downloads a free model.)
+
+```python
+from langchain.embeddings import init_embeddings
+from langchain_core.vectorstores import InMemoryVectorStore
+
+embeddings = init_embeddings("huggingface:sentence-transformers/all-MiniLM-L6-v2")
+store = InMemoryVectorStore(embeddings)
+store.add_texts(["Full-time staff get 24 days of paid holiday a year.",
+                 "We pay up to 120 euros a night for a hotel.",
+                 "Customers get their money back within 5 working days."])
+
+for question in ("How long is my vacation?", "When do I get my cash back?"):
+    doc, score = store.similarity_search_with_score(question, k=1)[0]
+    print(f"{score:.2f}  {question}  ->  {doc.page_content}")
+```
+
+```output
+0.47  How long is my vacation?  ->  Full-time staff get 24 days of paid holiday a year.
+0.60  When do I get my cash back?  ->  Customers get their money back within 5 working days.
+```
+
+**What happened?** The words "vacation" and "cash" stand in **none** of the three sentences. The right ones were found by meaning.
+
+| Word | What it means |
+|---|---|
+| **Embedding** | A text as a list of numbers. Similar meaning, similar numbers |
+| **Vector store** | The place that keeps these numbers and finds the closest ones |
+| **Score** | How close it is. In this store, higher is closer and 1.0 is the same |
+
+**With real files there are two more steps,** loading and splitting:
 
 ```mermaid
 flowchart TB
@@ -13,9 +67,15 @@ flowchart TB
     VS --> K
 ```
 
-- **The pipeline:** load, split, embed, store, search. The first four run once per file, the search runs for every question
-- **Semantic search finds text by meaning.** "Vacation" finds a page that only says "paid holiday"
-- We build it for three small policy PDFs. RAG in general is in [Deep Agents, Chapter 1](../deep-agents/01-retrieval-and-rag.md)
+**Why split?** A whole page speaks about many things. A small piece speaks about one, so it is found more easily. And the model has less to read.
+
+> [!WARNING]
+> **Search always returns something,** even when nothing fits. Ask about football, and you get the least bad piece. So the agent needs a rule: "If the results don't contain the answer, say that you don't know."
+
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 16.2. The rest of 16.1 is for later.
+
+RAG in general is in [Deep Agents, Chapter 1](../deep-agents/01-retrieval-and-rag.md). Here is the complete build, for three small policy PDFs.
 
 ### Load the files
 
@@ -84,7 +144,7 @@ WARNING: no text on page 3 of travel.pdf
 {'source': 'refunds.pdf', 'page': 2} 73 characters
 ```
 
-- `Document` has `page_content`, `metadata` (a dict) and an optional `id`. Here it holds one page
+- A `Document` has the text (`page_content`) and `metadata`, a dict. Here it holds one page
 - **Count the pages from 1.** The docs' helper counts from 0, so a citation would send the reader to the wrong page
 - **Join the lines.** Text from a PDF breaks in the middle of a sentence, wherever the line ended on paper
 - **A scanned page has no text.** It is a picture, so it disappears from your knowledge base without an error. Print a warning, and run text recognition (OCR) on such pages
@@ -109,7 +169,7 @@ for c in chunks[:2]:
    Up to 5 unused days move to the next year. They expire on 31 March.
 ```
 
-- **Split** so a passage is not drowned by its page. Every chunk keeps the metadata of its page, and `start_index` says where on the page it starts
+- Every piece ("chunk") keeps the metadata of its page. `start_index` says where on the page it starts
 - **`chunk_overlap` repeats the end of one chunk at the start of the next.** So the second chunk still says "Up to 5", and not only "unused days"
 - This is why we joined the lines. The splitter cuts at line breaks first, and with them left in it repeated nothing here
 - For a real report the docs use `chunk_size=1000, chunk_overlap=200`. Try two sizes on your own questions
@@ -134,10 +194,9 @@ print("chunks in the store:", len(store.store))
 chunks in the store: 10
 ```
 
-- **Embedding** turns a text into a list of numbers, always of the same length. Texts with a similar meaning get similar numbers
 - This model is **free and runs on your computer**, without a key. The first run downloads it (about 90 MB, plus PyTorch)
 - With an OpenAI key, change one line: `init_embeddings("openai:text-embedding-3-small")`
-- **Use one model for the files and the questions.** After switching the model, embed all files again
+- **Use one model for the files and the questions.** After you change the model, embed all files again
 - `InMemoryVectorStore` is empty again after a restart. An app uses a store such as Chroma or PGVector
 
 ```python
@@ -166,9 +225,8 @@ Who won the football match?
    0.08 [travel.pdf p.1] Taxis are paid only after 22:00.
 ```
 
-- The first two questions share almost no words with the text they found. That is the point of embeddings
-- **Search always returns something,** even for football. Only the low score shows that nothing fits
-- **Check which way the score goes.** In this store **higher is closer**, and 1.0 is a perfect match. In others, as in the docs' example, it is a **distance**, and lower is closer. Test it with a text that you know is in the store
+- **Only the low score shows** that nothing fits the football question
+- **Check which way the score goes.** In this store higher is closer. In others, as in the docs' example, it is a **distance**, and lower is closer. Test it with a text that you know is in the store
 
 | Other ways to search | What you get |
 |---|---|
@@ -228,7 +286,7 @@ Can I return a gift card? -> [refunds.pdf p.2]
 
 ### Retrieval as an agent tool, with citations (*added by Claude*)
 
-The model decides **when** to search, and every chunk arrives labelled with its source.
+The model decides **when** to search, and every chunk arrives with its source.
 
 ```python
 from langchain.tools import tool
@@ -250,7 +308,7 @@ print(search_policies.invoke({"query": "Who won the football match?"}))
 No policy found for this question.
 ```
 
-- **The cut-off (0.2) lets the tool say "nothing found".** Without it the model gets unrelated text and may build an answer from it
+- **The cut-off (0.2) lets the tool say "nothing found".** Without it the model gets text that doesn't fit, and may build an answer from it
 - The number fits this embedding model only. How to find yours is in the next part
 
 ```python
@@ -281,12 +339,13 @@ ai: You get 24 days of paid holiday a year [leave.pdf p.1]. Up to 5 unused days 
 for your app: ['[leave.pdf p.1]', '[leave.pdf p.1]', '[travel.pdf p.2]']
 ```
 
-- **The model's replies are scripted** in this chapter. The search, the scores and the database are real
-- `content_and_artifact`: the model sees the labelled text. The `Document`s ride along on `ToolMessage.artifact`, for clickable sources in your app ([Chapter 5](05-tools.md), 5.11)
+- `content_and_artifact`: the model sees the text with its source. The `Document`s come along on `ToolMessage.artifact`, for clickable sources in your app ([Chapter 5](05-tools.md), 5.11)
 - The third chunk in the result doesn't fit the question. Search brings some noise, and the model has to ignore it
-- **The labels in the tool's output** and **the "say you don't know" rule** do more against invented answers than a bigger model
+- **The sources in the tool's output** and **the "say you don't know" rule** do more against invented answers than a bigger model
 
 ### Measure retrieval before tuning prompts
+
+A list of questions, and for each the page that holds the answer. How often is this page found?
 
 ```python
 CASES = [("How long is my vacation?", "leave.pdf", 1),
@@ -324,22 +383,27 @@ k=3, cut-off 0.3: 3/6
    missed: I lost the bill from the restaurant
 ```
 
-- **Hit rate:** for how many questions is the right page among the chunks found?
-- **This test chose both numbers for us.** One chunk is too few, and a cut-off of 0.3 throws away right answers
+- This number is called the **hit rate**
+- **The test chose both numbers for us.** One chunk is too few, and a cut-off of 0.3 throws away right answers
 - **No cut-off is perfect.** "Can I bring my dog to work?" isn't in any policy and scores 0.26, more than the real question about the certificate (0.22). So the rule "say you don't know" stays in the prompt
 - **Compare the page, not only the file.** With one PDF, every chunk comes from the right file, and the result is always 100%
 - A low hit rate means: fix the chunks, the filters or the embedding model, or fetch more chunks. A better prompt can't fix a missing chunk
 
 > [!IMPORTANT]
-> **🏭 In production**
-> - Retrieval quality decides answer quality: build a small set of real questions with known answer passages and measure hit rate before tuning prompts
-> - Hybrid search (keywords + vectors) and a re-ranker often beat a bigger model
-> - Store source and page metadata so every answer can cite where it came from
-> - **Permissions:** store the allowed groups there too, and filter by the logged-in user in your code. Never let the model choose that filter
-> - Text in a PDF can hold instructions for the model. Treat it as untrusted ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12)
-> - *Added by Claude.*
+> **🏭 In production.** *Added by Claude.*
+> - Measure the hit rate on real questions before you change the prompt
+> - Search by words **and** by meaning (hybrid search), and a second model that sorts the results (a re-ranker), often help more than a bigger model
+> - **Permissions:** store the allowed groups in the metadata too, and filter by the signed-in user in your code. Never let the model choose that filter
+> - Text in a PDF can hold instructions for the model. Don't trust it ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12)
 
 ## 16.2 SQL agent
+
+> [!IMPORTANT]
+> **🎤 "How do you let an agent query a database safely?"**
+>
+> *"The agent gets three tools: list the tables, show the columns, run a query. When a query fails, it reads the error and tries again. The model writes the SQL, so I don't trust it. The connection is read-only, and time and rows are limited in the code. A sentence in the prompt such as 'don't delete anything' protects nothing."*
+
+**Picture this.** You let a stranger into your archive to look something up. You don't just say "please don't throw anything away". You give them copies behind glass, and a guard who closes at six.
 
 ```mermaid
 flowchart TB
@@ -350,9 +414,7 @@ flowchart TB
     R -- "rows" --> A([Answer])
 ```
 
-- The agent lists the tables, reads the columns it needs, writes a query, runs it, fixes its own errors and answers
-- **You run SQL that a model wrote.** So the limits belong in the code and in the database user, not in the prompt
-- We use the docs' sample database, a music shop:
+**Why the prompt isn't enough.** This is the query tool from the docs page, on their sample database, a music shop:
 
 ```python
 import shutil
@@ -389,11 +451,27 @@ SELECT COUNT(*) FROM Genre -> Error: no such table: Genre
 SELECT * FROM Track -> 294258 characters
 ```
 
-- **`DROP TABLE` deleted the table.** The docs' prompt forbids changes, but nothing in their code stops one
-- **`DELETE` did nothing, and gave no error.** `sqlite3` undoes it, because nobody called `commit()`. The model sees `[]` and may report success
-- **One careless `SELECT *` sends the whole table to the model,** and you pay for every row
+**What happened?**
+
+1. **`DROP TABLE` really deleted the table.** The docs' prompt forbids changes, but nothing in their code stops one
+2. **`DELETE` did nothing, and gave no error.** `sqlite3` undoes it, because nobody called `commit()`. The model sees `[]` and may report success
+3. **One careless `SELECT *`** sends the whole table to the model, and you pay for every row
+
+**So put four limits into the code:**
+
+| Limit | What it prevents |
+|---|---|
+| **1. Read-only** | `DROP`, `DELETE`, `UPDATE` |
+| **2. Only this one file** | Reading another database on the same machine |
+| **3. Limited time** | One slow query that blocks everything |
+| **4. Limited rows** | A huge result in the chat |
+
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 16.3. The rest of 16.2 is for later.
 
 ### Three tools with four limits
+
+The numbers 1 to 4 in `fetch` are the four limits from the table:
 
 ```python
 from langchain.tools import tool
@@ -464,11 +542,11 @@ SELECT COUNT(*) FROM Track, Track b, Track c -> Error: interrupted
 SELECT * FROM Track -> 4578 characters, ending with (only the first 50 rows)
 ```
 
-- **Four limits in `fetch`,** and all four held. The second needs Python 3.11. Without it, a read-only connection could still read another SQLite file on the machine
+- All four limits held. The second needs Python 3.11. Without it, a read-only connection could still read another SQLite file on the machine
 - **Errors come back as text,** so the model can read them and try again
 - The sample rows help the model see how values are written. They also show real data: for `Customer` they hold names and email addresses
 - **So give the agent its own database user** that may read only the tables it needs. In PostgreSQL that is `GRANT SELECT`, best on views without personal columns
-- The docs have a fourth tool, `sql_db_query_checker`. It asks a model to look for typical mistakes before the query runs. That costs one more model call per query, and it doesn't protect the data
+- The docs have a fourth tool, `sql_db_query_checker`. It asks a model to look for typical mistakes before the query runs. That costs one more model call for each query, and it doesn't protect the data
 
 ### The agent at work
 
@@ -512,7 +590,7 @@ RESULT [('Sci Fi & Fantasy', 48.5), ('Science Fiction', 43.8), ('Drama', 42.9)]
 ANSWER Sci Fi & Fantasy has the longest tracks, 48.5 minutes on average, then Science Fiction (43.8) and Drama (42.9).
 ```
 
-- **The repair loop:** the first query failed, the model read the error, and the second one worked
+- **It repaired itself:** the first query failed, the model read the error, and the second one worked
 - Long calls and results are cut here
 - **A query can run fine and still give a wrong number,** for example with a wrong `JOIN`. Show the SQL next to the answer, and keep some questions with known answers as a test ([Chapter 15](15-testing-agents-and-tracing.md), 15.4)
 - An agent that keeps failing is stopped with `ToolCallLimitMiddleware` ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.2). The modes of `stream()` are in [Chapter 6](06-agents-and-memory.md), 6.14
@@ -520,23 +598,18 @@ ANSWER Sci Fi & Fantasy has the longest tracks, 48.5 minutes on average, then Sc
 - Approval doesn't replace the four limits. After ten harmless queries, people click "yes" without reading
 
 > [!IMPORTANT]
-> **🏭 In production**
-> - Connect the SQL agent with a read-only database user and a row limit in code; prompts are not permissions
+> **🏭 In production.** *Added by Claude.*
 > - Use a copy of the database (a read replica), so a slow query can't slow down your app
-> - Log every generated query with the user and question for audit
-> - *Added by Claude.*
+> - Log every query with the user and the question
 
 ## 16.3 Voice agent: the sandwich
 
-- Every voice agent must **listen, think, speak**. There are two ways to build one:
+> [!IMPORTANT]
+> **🎤 "How does a voice agent work?"**
+>
+> *"It listens, thinks and speaks. In the common way, that is three parts: one turns speech into text, then a normal agent answers, and one turns the text into speech. It is called a sandwich, with the agent in the middle. All parts work at the same time, so it already speaks while the model is still writing. The other way is one model that takes sound and gives sound."*
 
-| | Sandwich: speech to text, agent, text to speech | Speech to speech: one model |
-|---|---|---|
-| How | Three parts, each can be swapped | A multimodal model takes audio and returns audio |
-| Good | Control over each part, newest text models, you can read what happens | Simpler, often faster, hears the tone of your voice |
-| Bad | More services to run. Turning speech into text loses tone and emotion | Fewer models, harder to switch, less control |
-
-- We build the sandwich, like the docs:
+**Picture this.** An interpreter at a meeting. They don't wait until the speech is over. They translate sentence by sentence, while the speaker goes on. A voice agent that waits for the whole answer feels slow and dead.
 
 ```mermaid
 flowchart TB
@@ -546,10 +619,25 @@ flowchart TB
     T -- audio --> L([Loudspeaker])
 ```
 
-- Each part is an **async generator**: it passes on every event it gets, and adds its own. So the first words are spoken while the model still writes the rest
-- **Text stands in for sound here,** so everything runs on your computer without any account
+**Two ways to build one:**
+
+| | Sandwich (three parts) | Speech to speech (one model) |
+|---|---|---|
+| **Good** | You can change each part, read every step, and use the newest text models | Simpler, often faster, and it hears the tone of your voice |
+| **Bad** | More services to run. The tone of the voice gets lost | Fewer models, harder to change, less control |
+
+> [!WARNING]
+> **The hard part is "Stop!"** When the caller interrupts, a simple voice agent talks on to the end of its answer, and only then hears it. You have to build that yourself (below).
+
+> [!TIP]
+> **First read done.** You know how search by meaning works, why SQL limits belong in the code, and how a voice agent is put together. Go on to [Chapter 17](17-interview-questions.md) for practice questions, or build one of the three.
+
+*Later reading.*
 
 ### The three parts
+
+- Each part is an **async generator**: it passes on every event it gets, and adds its own
+- **Text stands in for sound here,** so everything runs on your computer without any account
 
 ```python
 import asyncio
@@ -700,94 +788,78 @@ Okay.
 
 ## 16.4 Questions from the class
 
-- None in the class material for this chapter. It comes from the LangChain docs only
+- None. This chapter comes from the LangChain docs only
 
 ## 16.5 Interview corner
 
-**What interviewers listen for:** you can draw the **index vs query** pipeline, you know retrieval quality must be measured, and you lock down the database rather than trusting the prompt.
+**What interviewers listen for:** you can draw how a document gets into the search and how a question finds it, you **measure** the search, and you lock the database instead of trusting the prompt.
+
+The 🎤 boxes above are your first answers. These questions go a step further.
 
 ### 🟢 Basic
 
 <details class="qa"><summary>1. What is the difference between a vector store and a retriever?</summary>
 
-- A vector store adds and searches documents; a retriever is a Runnable that takes a query and returns documents
-- *Stronger answer:* a retriever can wrap anything, even an API; `as_retriever` wraps a vector store
+- A vector store adds and searches documents. A retriever only takes a question and returns documents, but it is a Runnable, so it has `invoke` and `batch`
+- *Stronger answer:* a retriever can wrap anything, even an API. `as_retriever` wraps a vector store
 
 </details>
 
-<details class="qa"><summary>2. Why split documents before indexing?</summary>
+<details class="qa"><summary>2. Why split documents before you store them?</summary>
 
-- A page is too coarse; small chunks with overlap keep a passage from being diluted by its surroundings
-- *Stronger answer:* `add_start_index` keeps the position so you can find the source text. And chunk size is a tested choice: try two sizes on your own questions
+- A whole page is about too many things. A small piece is about one, so it is found more easily
+- *Stronger answer:* the overlap keeps a sentence together at the cut. The size is something to test: two sizes, with your own questions
 
 </details>
 
 ### 🟡 Intermediate
 
-<details class="qa"><summary>3. How do you make a SQL agent safer?</summary>
+<details class="qa"><summary>3. Why do you return SQL errors as text?</summary>
 
-- A read-only connection and a database user that sees only the tables it needs
-- Limits on rows and time in the code, and human approval on `sql_db_query`
-- *Stronger answer:* the prompt is not enforcement; the database permission is. With the docs' demo tools, a `DROP TABLE` really deletes the table
-
-</details>
-
-<details class="qa"><summary>4. Why return SQL errors as text?</summary>
-
-- The model reads the error and rewrites the query, which is the repair loop
-- *Stronger answer:* limit the loop, for example with `ToolCallLimitMiddleware`, or a model that can't fix its query keeps paying for new tries
+- The model reads the error and writes a better query
+- *Stronger answer:* limit this loop, for example with `ToolCallLimitMiddleware`, or a model that can't repair its query keeps costing money
 
 </details>
 
 ### 🔴 Senior
 
-<details class="qa"><summary>5. Sandwich or speech to speech?</summary>
+<details class="qa"><summary>4. Your RAG answers are wrong, although the documents contain the answer. Where do you look?</summary>
 
-- Sandwich for control and newest models; speech to speech for simplicity and tone, at the cost of lock-in
-- *Stronger answer:* with the sandwich you also have a text of every step, so you can test, log and check it like any other agent
-
-</details>
-
-<details class="qa"><summary>6. Your RAG answers are wrong although the documents contain the answer. Where do you look?</summary>
-
-- Retrieval first: is the right chunk in the top-k? Check chunk size, overlap, embeddings and filters
-- *Stronger answer:* measure hit rate on a labelled set, add hybrid search or re-ranking, then fix the prompt; only then try a bigger model
+- At the search first: is the right piece among the results? Then chunk size, overlap, embedding model and filters
+- *Stronger answer:* measure the hit rate, add hybrid search or a re-ranker, then fix the prompt. Only then try a bigger model
 
 </details>
 
-<details class="qa"><summary>7. You loaded the new policy yesterday, but the bot still quotes the old one. Why?</summary>
+<details class="qa"><summary>5. You loaded the new policy yesterday, but the bot still quotes the old one. Why?</summary>
 
-- The old chunks are still in the store. Adding a new version doesn't remove the old one
-- Give chunks fixed ids, and delete the old ids of a file before you load it again
+- The old pieces are still in the store. Loading a new version doesn't remove the old one. Give the pieces fixed ids, and delete the old ids of a file first
 - *Stronger answer:* let `index()` do it, keep a date in the metadata, and test it: change one sentence, load again, and search for the old one
 
 </details>
 
-<details class="qa"><summary>8. Users ask things your documents don't cover, and the bot answers anyway. What do you change?</summary>
+<details class="qa"><summary>6. Users ask things that your documents don't cover, and the bot answers anyway. What do you change?</summary>
 
-- Search always returns something, so the model gets unrelated text. Add a cut-off on the score and the rule "say you don't know"
+- Search always returns something, so the model gets text that doesn't fit. Add a cut-off on the score and the rule "say you don't know"
 - *Stronger answer:* choose the cut-off with a hit rate test, because a high one also throws away right answers. And put questions without an answer into the eval set
 
 </details>
 
-<details class="qa"><summary>9. Your SQL agent is read-only. What can still go wrong?</summary>
+<details class="qa"><summary>7. Your SQL agent is read-only. What can still go wrong?</summary>
 
-- It can read personal data, send a huge result to the model, or slow down the database with one bad query
-- The worst case gives no error: a valid query with a wrong `JOIN` returns a wrong number
-- *Stronger answer:* views without personal columns, limits on rows and time, a read replica, and an eval set of questions with known numbers. Show the SQL next to the answer
+- It can read personal data, send a huge result to the model, or slow down the database. The worst case gives no error: a wrong `JOIN` returns a wrong number
+- *Stronger answer:* views without personal columns, limits on rows and time, a copy of the database, and test questions with known numbers. Show the SQL next to the answer
 
 </details>
 
-<details class="qa"><summary>10. A caller says "stop", but the voice agent keeps talking. Why, and how do you fix it?</summary>
+<details class="qa"><summary>8. A caller says "stop", but the voice agent keeps talking. Why, and how do you fix it?</summary>
 
-- The agent stage reads the next event only when its answer is complete
-- Run the answer as its own task and cancel it when new speech arrives
+- The agent part reads the next event only when its answer is complete. Run the answer as its own task, and cancel it when new speech arrives
 - *Stronger answer:* also drop the audio that is already waiting in the speech service and the browser, and decide what the memory should say about a half-spoken answer
 
 </details>
 
 > [!TIP]
-> **🧩 Design question to practise:** *"Build a policy Q&A bot over 2,000 internal PDFs that must cite sources."* Cover loading, chunking, metadata, the vector store, evaluation of retrieval, and keeping the index fresh.
+> **🧩 Design question to practise:** *"Build a policy Q&A bot over 2,000 internal PDFs that must cite sources."* How do the files get in, how do you keep them up to date, how do you measure the search, and who may read what?
 
 ## Cheat sheet
 
@@ -818,25 +890,34 @@ pipeline = (RunnableGenerator(stt_stream) | RunnableGenerator(agent_stream)
 
 ## Recap
 
-- Semantic search = split, embed, store, search; the retriever is the Runnable
-- Join the broken lines of a PDF, count pages from 1, and look out for scanned pages without text
-- Load with fixed ids, or a second run fills the results with copies
-- Search always returns something. Choose `k` and the cut-off with a hit rate test, not by feeling
-- SQL agent = list tables, read columns, query; errors go back to the model as text
-- The four limits of the SQL tool are in the code: read-only, one file, limited time, limited rows
-- Voice sandwich = speech to text, agent, text to speech, each an async generator
-- Fake components prove wiring, not quality
+- **Search by meaning:** load, split, embed, store, search. "Vacation" finds "paid holiday"
+- **It always returns something.** Use a cut-off and the rule "say you don't know"
+- **Measure the hit rate first,** then change the prompt
+- **SQL agent:** list the tables, read the columns, run a query, repair errors. The four limits are in the code: read-only, one file, limited time, limited rows
+- **Voice agent:** speech to text, agent, text to speech, all at the same time. "Stop" needs extra work
 
 ## Practice
 
-1. Take a PDF of your own through the whole chain. Does any page give the warning?
-2. Load it twice without ids and look at the top 4 results. Then add fixed ids
-3. Write ten questions with the right page and measure the hit rate for `k=1` and `k=3`. Then change `chunk_size` and measure again
-4. Ask the tool three questions that your PDF doesn't answer. Which cut-off refuses them, and does it cost right answers?
-5. Remove `mode=ro` and run `DROP TABLE` on a **copy** of the database. Put it back and try again
-6. Rebuild `agent_stream` so that "Stop" stops the answer at once
+**After the first read:**
+
+1. Say the answer of each 🎤 box aloud, without looking
+2. Put five sentences of your own into the smallest version. Ask with other words than the text uses. Then ask something that isn't there
+
+**After the later sections:**
+
+3. Take a PDF of your own through the whole chain. Does any page give the warning?
+4. Load it twice without ids and look at the top 4 results. Then add fixed ids
+5. Write ten questions with the right page and measure the hit rate for `k=1` and `k=3`. Then change `chunk_size` and measure again
+6. Ask the tool three questions that your PDF doesn't answer. Which cut-off refuses them, and does it cost right answers?
+7. Remove `mode=ro` and run `DROP TABLE` on a **copy** of the database. Put it back and try again
+8. Rebuild `agent_stream` so that "Stop" stops the answer at once
 
 ## How this chapter was checked
+
+- **Rewritten for a first read (2026-12-28).** The section numbers are the same as before. Each project starts with an answer to say aloud and an everyday story. The smallest version of the search (16.1) is new and was run on `langchain` 1.5.0 and 1.7.1 with identical output. **The other code and output boxes did not change,** so the check below still holds for them. Interview questions that only repeated a 🎤 box were removed
+- The stories, the 🎤 answers and the interview questions are added by Claude
+
+**Earlier check (2026-12-25):**
 
 - **2026-12-25, the output boxes:** every box is real output, from `langchain` 1.5.0 and 1.7.1 with the same text on both
 - **Also used:** `langgraph` 1.2.25 and 1.3.5, `langchain-core` 1.9.6, `langchain-text-splitters` 1.2.0, `langchain-huggingface` 1.3.0, `pypdf` 7.4.2, `fpdf2` 2.9.0, Python 3.13
@@ -855,7 +936,7 @@ pipeline = (RunnableGenerator(stt_stream) | RunnableGenerator(agent_stream)
   - 16.3: "Stop" with the answer in its own task stopped it at once, and the half answer was missing from the memory; without the `isinstance` check the tool's result is in the stream
 - **Not run:** a real chat model, OpenAI embeddings, Chroma and PGVector (their support for the threshold was read in their code), PostgreSQL, OCR, AssemblyAI, Cartesia, WebSockets, real sound. The 0.7 seconds are the docs' number
 - **Added by Claude:** the policy PDFs, joined lines, pages from 1, fixed ids, the cut-off, the citation tool, the hit rate, the four limits, and the "stop" test
-  - Also the 🏭 boxes, interview questions 6 to 10, the design question and the cheat sheet
+  - Also the 🏭 boxes, the design question and the cheat sheet
 
 ## Sources and further reading
 
