@@ -419,7 +419,7 @@ I am Mayank     -> Nice to meet you, Mayank!   (2 messages)
 next step: ()
 ```
 
-**Delete:** return `RemoveMessage` from a hook. A **hook** is your own function that the agent calls at a fixed moment ([Chapter 7](07-middleware.md), 7.3). This one keeps only the newest question and answer:
+**Delete:** return `RemoveMessage` from a hook. A **hook** is your own function that the agent calls at a fixed moment ([Chapter 7](07-middleware.md), 7.2). This one keeps only the newest question and answer:
 
 ```python
 from langchain.agents.middleware import after_model
@@ -444,7 +444,7 @@ Who am I?       -> I don't know your name yet.   (2 messages)
 
 - The count stays at 2, and the name is lost. **Deleting is forgetting,** and it is permanent
 - To remove everything: `RemoveMessage(id=REMOVE_ALL_MESSAGES)`, from `langgraph.graph.message`
-- To shorten the chat only for the model, or to summarise it instead: [Chapter 7](07-middleware.md), 7.5
+- To shorten the chat only for the model, or to summarise it instead: [Chapter 7](07-middleware.md), 7.5 and 7.10
 
 > [!WARNING]
 > **What is left must still make sense to the model's provider.**

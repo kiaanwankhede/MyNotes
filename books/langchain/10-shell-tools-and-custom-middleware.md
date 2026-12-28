@@ -419,7 +419,7 @@ files left: ['a.txt', 'b.txt'] | reply: I can only look here, not delete.
 
 > Hooks are extension points in custom middleware that let you intercept, inspect or modify agent execution at specific stages of the lifecycle.
 
-You write a small function and tell LangChain **where** in the run it should execute. The diagram and the two kinds of hook (node-style and wrap-style) are in [Chapter 7](07-middleware.md), 7.3. Here all six run in one agent, with one tool call:
+You write a small function and tell LangChain **where** in the run it should execute. The diagram and the two kinds of hook (node-style and wrap-style) are in [Chapter 7](07-middleware.md), 7.2. Here all six run in one agent, with one tool call:
 
 ```python
 from langchain.agents import create_agent
@@ -1663,7 +1663,7 @@ agent = create_agent(model, tools, middleware=[log_calls, one_tool_per_turn, Rul
   - 10.7: adding `wrap_model_call` to a `PIIMiddleware` subclass is harmless on 1.5.0 but switches off output redaction on a live stream on 1.7.1
   - 10.10: `request.system_message` can be `None`; the cost hook logged each call but never added them up; movie titles are now compared without upper and lower case; `parallel_tool_calls` works for Claude too
   - 10.11: a `TracePolicy` hides one hook's own spans, not the message. Custom stream transformers are deprecated since `langchain` 1.7.0 (removal in 2.0), so a hook with `get_stream_writer()` replaces them
-- **2026-12-22, one home per topic:** hook basics point to 7.3, choosing a model per call lives only in 10.5, the docs' best practices are merged into 10.9, the third call counter is gone, and ten class questions that repeated their own section were removed (10.1, 10.3 to 10.6, 10.8 and 10.11 answer them). The old "Added by Claude" section moved into 10.1, 10.6 and 10.9
+- **2026-12-22, one home per topic:** hook basics point to Chapter 7, choosing a model per call lives only in 10.5, the docs' best practices are merged into 10.9, the third call counter is gone, and ten class questions that repeated their own section were removed (10.1, 10.3 to 10.6, 10.8 and 10.11 answer them). The old "Added by Claude" section moved into 10.1, 10.6 and 10.9
 - **2026-12-23:** the 10.4 example passed one SQLite connection to every tool call. With four lookups in one turn, 3 of 141 turns crashed. Now each call opens its own connection, and 139 of 139 turns were right (both versions together)
 - **Checked, but not in a box** (same set-up, both versions):
   - 10.1: the tool's name and arguments; a temporary folder without `workspace_root`; `startup_commands`; a redaction rule; `Exit code: 2` with status `error` for a failing command; output cut after 100 lines; `curl` on a reply without a final line break; `restart` together with a command

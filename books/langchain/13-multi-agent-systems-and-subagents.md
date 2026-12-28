@@ -11,7 +11,7 @@
   - **Distributed development:** different teams own different capabilities
   - **Parallelisation:** specialised workers run subtasks at the same time
 - **Default to one agent first.** Add more only when tools, context, teams or latency really demand it
-  - The docs agree: one agent with the right (sometimes dynamic) tools and prompt can often do the job ([Chapter 7](07-middleware.md), 7.2)
+  - The docs agree: one agent with the right (sometimes dynamic) tools and prompt can often do the job ([Chapter 7](07-middleware.md), 7.4)
 - **Signals that you do need more** (docs):
   - one agent has **too many tools** and keeps choosing badly
   - a domain needs **long, specialised context**: its own prompts and its own tools

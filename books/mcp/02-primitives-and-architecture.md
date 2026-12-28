@@ -72,7 +72,7 @@ Four reasons. Understand each one, do not just memorise the list.
 - That is a real cost, and it can also **confuse the model** when there are many similar tools
 - What helps:
   - **Good tool descriptions**, so the model chooses well
-  - **Middleware or interceptors** that trim the list to the tools relevant to each request ([Langchain, Chapter 7](../langchain/07-middleware.md), 7.2, and [Chapter 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md), 9.3)
+  - **Middleware or interceptors** that trim the list to the tools relevant to each request ([Langchain, Chapter 7](../langchain/07-middleware.md), 7.4, and [Chapter 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md), 9.3)
 
 > [!IMPORTANT]
 > **🏭 In production: tool overload**

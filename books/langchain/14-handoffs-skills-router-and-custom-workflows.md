@@ -1191,7 +1191,7 @@ flowchart TD
 <details class="qa"><summary>3. Why can middleware not add a new tool at run time?</summary>
 
 - It can, but not with `wrap_model_call` alone. The model then sees a tool that the agent can't run, and LangChain stops with an error
-- A second hook, `wrap_tool_call`, must hand over the tool when it is called ([Chapter 7](07-middleware.md), 7.4)
+- A second hook, `wrap_tool_call`, must hand over the tool when it is called ([Chapter 7](07-middleware.md), 7.8)
 - *Stronger answer:* for a fixed set of steps you don't need this. Register every tool up front and show only the ones of the current step
 
 </details>
