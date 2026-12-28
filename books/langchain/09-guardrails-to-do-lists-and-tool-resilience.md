@@ -14,7 +14,7 @@
 > [!IMPORTANT]
 > **🎤 "How do you add your own guardrail?"**
 >
-> *"I put a check at two places. `before_agent` checks the user's message before the model is called, so a blocked question never reaches it. `after_agent` checks the final answer before I send it. A word list is fast and free. For things a list can't catch, a second model can be the judge."*
+> *"I put a check at two places. `before_agent` checks the user's message before the model is called, so a blocked question never reaches it. `after_agent` checks the final answer before I send it. A word list is fast and free. For things a list can't catch, a second model can be the judge. For hate or violence I use a ready-made filter, such as OpenAI moderation or Azure Content Safety."*
 
 In [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.5 you saw that a guardrail is the goal and middleware is one way to build it. Here you build one.
 
@@ -73,17 +73,45 @@ What is the cash office code? -> I can't share that.
 
 **What happened?** The model gave away the secret code. The judge said `UNSAFE`, and the customer got the safe sentence.
 
-**What does it cost?** One small model call for every answer. `after_agent` also runs when `check_question` has stopped the run, so the judge reads the refusal too.
+**Step 3. Hate, threats and violence: use a ready-made filter.** You don't build your own smoke detector. You buy a tested one. It is the same here: OpenAI has a filter that finds hate, harassment, violence, sexual content, self-harm and illegal acts. In LangChain it is one more middleware:
+
+```python
+from langchain_openai.middleware import OpenAIModerationMiddleware
+
+content_filter = OpenAIModerationMiddleware(
+    check_input=True,                                  # the customer's message
+    check_output=True,                                 # the model's answer
+    violation_message="Sorry, I can't answer that. Reason: {categories}.",
+)
+agent = create_agent("openai:gpt-5-mini", tools=[], middleware=[content_filter])
+for question in ("What films are on?", "I will hurt the man at the ticket desk!"):
+    print(question, "->", agent.invoke({"messages": [("user", question)]})["messages"][-1].text)
+```
+
+```output
+What films are on? -> Dune, at 7:00 PM.
+I will hurt the man at the ticket desk! -> Sorry, I can't answer that. Reason: violence.
+```
+
+**What happened?** The filter found the threat before the model was called, and the run ended with your sentence.
+
+- **The check itself is free** at OpenAI, but it is one more request each time
+- **The text goes to OpenAI,** also when your model comes from another company. Microsoft has such middleware too, for Azure Content Safety (package `langchain-azure-ai`)
+- **It knows only its own topics.** "Never give away the cash office code" is your rule, so you still need Step 1 or 2
+- **The bad message stays in the saved chat.** With `exit_behavior="replace"` it is overwritten, but then the run goes on
+
+**What does the judge in Step 2 cost?** One small model call for every answer. `after_agent` also runs when `check_question` has stopped the run, so the judge reads the refusal too.
 
 | Check with | Good | Bad |
 |---|---|---|
 | Your own code (a word list) | Free, fast, always the same | Finds only what you wrote down |
 | A second model | Understands the meaning | Costs a model call, and can be wrong |
+| A ready-made filter | Tested for hate, violence and the like | Doesn't know your own rules |
 
 > [!WARNING]
 > **Two mistakes that are easy to make** (both are shown in 9.7).
 > - Reading `messages[0]` instead of `messages[-1]`. That is the **first** message of the chat, so only the first question is ever checked
-> - **Streaming** the answer. The customer reads the words before `check_answer` runs
+> - **Streaming** the answer. The customer reads the words before `check_answer` or the filter has read them
 
 ## 9.2 Big tasks: a to-do list
 
@@ -1036,6 +1064,7 @@ middleware = [
 
 - **Rewritten for a first read (2026-12-28).** 9.1 to 9.6 are new. Old section → new section: 9.1 → 9.1, 9.7 (traps), 9.12 (injection), 9.13 (auto mode), 9.14 (the map) · 9.2 → 9.2 · 9.3 → 9.3, 9.9 · 9.4 → 9.4, 9.10 · 9.5 → 9.5, 9.10 · 9.6 → 9.6 · 9.7 → 9.11 · 9.8 → 9.8 · 9.9 → 9.14 · 9.10 → 9.15
 - **Output boxes (2026-12-28):** run on `langchain` 1.5.0 and 1.7.1 with identical output, against a local stand-in for the OpenAI API with scripted answers and errors
+- **Added to 9.1 (2026-12-28):** the ready-made filter (Step 3), with its story, *added by Claude*. Run on `langchain` 1.5.0 and 1.7.1 with identical output, against a local stand-in for the moderation service. The stand-in decides what is flagged, so the quality of the real filter is not shown. That the bad message stays in the chat with `"end"` and is overwritten with `"replace"` was run too. Not run: the Microsoft middleware
 - **Unchanged from 2026-12-22 (below), not run again:** file search (9.8), tool search (9.9, 1.7.1 only) and auto mode (9.13). Cheat sheet: not run in its new form
 - The stories, the 🎤 answers and the table in 9.14 are added by Claude
 
@@ -1084,6 +1113,7 @@ middleware = [
 - The guardrail map (9.1), the order rules (9.6 and 9.8) and the corrections listed above are from testing, not from the class sources
 - Live-Class-2026, `Weekend 07 - 8-9 Aug/Agent-Middleware-Architecture.png` (the table of prebuilt middleware used in 9.8) and the `.excalidraw` versions of the diagram
 - LangChain docs: [Built-in middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `built-in.mdx` plus the subagent and rubric snippet files; docs.langchain.com was blocked from this environment). Used for auto mode (9.1), provider tool search (9.3), the 9.4 and 9.5 options, and the 9.8 additions. "Tool search" read on the live page 2026-12-22 (9.3)
+- LangChain docs: [OpenAI middleware](https://docs.langchain.com/oss/python/integrations/middleware/openai) and the [middleware integrations list](https://docs.langchain.com/oss/python/integrations/middleware/index), and OpenAI: [Moderation](https://developers.openai.com/api/docs/guides/moderation), read 2026-12-28 (9.1, Step 3)
 - LangChain docs: [Guardrails](https://docs.langchain.com/oss/python/langchain/guardrails), "Custom guardrails", re-read on the live page 2026-12-22 (9.1)
 
 Previous: [Chapter 8, Prebuilt middleware](08-prebuilt-middleware-limits-fallback-and-pii.md) · Next: [Chapter 10, Shell tools and custom middleware](10-shell-tools-and-custom-middleware.md)
