@@ -4,8 +4,8 @@
 
 > [!NOTE]
 > **How to read this chapter**
-> - **First read: 10.1 to 10.8.** That is all you need for everyday work
-> - **Later: 10.9 to 10.17.** Special cases. Come back when you need one
+> - **First read: 10.1 to 10.7.** That is all you need for everyday work
+> - **Later: 10.8 to 10.16.** Special cases. Come back when you need one
 > - **Each section starts with 🎤 what to say** when someone asks you about it
 > - **In the output boxes,** a stand-in with scripted answers plays the model. The shell, the files, the hooks and the tools are real
 
@@ -71,7 +71,7 @@ on disk: []
 | `DockerExecutionPolicy()` | In a closed container, without a network | Everything else |
 
 > [!WARNING]
-> **In class, "delete all files in your workspace" worked at once.** The agent asked nobody. A rule in the prompt or a list of forbidden commands isn't enough, because there are many ways to delete a file. Use a container, and let a person approve (10.10).
+> **In class, "delete all files in your workspace" worked at once.** The agent asked nobody. A rule in the prompt or a list of forbidden commands isn't enough, because there are many ways to delete a file. Use a container, and let a person approve (10.9).
 
 ## 10.2 When do you write your own middleware?
 
@@ -84,9 +84,9 @@ on disk: []
 
 **CineBot's rules that no shop sells:**
 
-- A customer books at most two **different** movies in one chat (you build it in 10.8)
+- A customer books at most two **different** movies in one chat (you build it in 10.7)
 - Write it down when the bot names another cinema
-- Log every cancellation in our own format (both in 10.14)
+- Log every cancellation in our own format (both in 10.13)
 
 **Four rules for good middleware:**
 
@@ -95,19 +95,20 @@ on disk: []
 - Test it with a scripted model, as in this book
 - Look for a ready-made one first ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.14 has a table)
 
-## 10.3 The six places for your code
+## 10.3 All six hooks in one run
 
 > [!IMPORTANT]
 > **🎤 "Name the hooks in LangChain middleware."**
 >
-> *"There are six. `before_agent` and `after_agent` run **once** per request. `before_model` and `after_model` run around every model call. `wrap_model_call` and `wrap_tool_call` hold the call in their hands, so they can change it, skip it or repeat it. There is no `before_tool`: `wrap_tool_call` does that job."*
+> *"There are six. `before_agent` and `after_agent` run **once** per question. `before_model` and `after_model` run around every model call. `wrap_model_call` and `wrap_tool_call` hold the call in their hands, so they can change it, skip it or repeat it. There is no `before_tool`: `wrap_tool_call` does that job."*
 
-You met the six hooks in [Chapter 7](07-middleware.md), 7.2. Here you see all of them in **one** run:
+You know the hooks from [Chapter 7](07-middleware.md), 7.2, and you wrote your first ones in 7.3 and 7.4. New here: **all six together**, in a class, and **two** questions in one chat:
 
 ```python
 from langchain.agents import create_agent
 from langchain.agents.middleware import AgentMiddleware
 from langchain.tools import tool
+from langgraph.checkpoint.memory import InMemorySaver
 
 @tool
 def check_showtimes(movie: str) -> str:
@@ -132,11 +133,15 @@ class ShowSteps(AgentMiddleware):
         print("    <- the tool has answered")
         return result
 
-agent = create_agent("openai:gpt-5-mini", tools=[check_showtimes], middleware=[ShowSteps()])
-agent.invoke({"messages": [("user", "When is Dune on?")]})
+agent = create_agent("openai:gpt-5-mini", tools=[check_showtimes], middleware=[ShowSteps()],
+                     checkpointer=InMemorySaver())
+for question in ("When is Dune on?", "Thanks!"):
+    print("QUESTION:", question)
+    agent.invoke({"messages": [("user", question)]}, {"configurable": {"thread_id": "chat-1"}})
 ```
 
 ```output
+QUESTION: When is Dune on?
 before_agent
   before_model
     -> the model is called
@@ -149,73 +154,36 @@ before_agent
     <- the model has answered
   after_model
 after_agent
+QUESTION: Thanks!
+before_agent
+  before_model
+    -> the model is called
+    <- the model has answered
+  after_model
+after_agent
 ```
 
-**What happened?** One question needed two model calls and one tool call. So `before_agent` and `after_agent` came once, and `before_model` came twice.
+**What happened?**
 
-| You want to | Use |
-|---|---|
-| Prepare something once, or clean up | `before_agent`, `after_agent` |
-| Look at the chat, or add to the state | `before_model`, `after_model` |
-| Change, skip or repeat a **model** call | `wrap_model_call` |
-| Change, skip or repeat a **tool** call | `wrap_tool_call` |
-
-**A hook isn't a webhook.** A hook is a place inside your agent. A webhook is a message that another service sends you over the internet.
-
-## 10.4 A small hook: the decorator
-
-> [!IMPORTANT]
-> **🎤 "How do you write a simple middleware?"**
->
-> *"I write a normal function and put a decorator on it, for example `@before_model`. LangChain calls it with the state and the runtime. If I return `None`, nothing changes. If I return a dictionary, it's added to the agent's state."*
-
-```python
-from langchain.agents.middleware import after_agent, before_agent, before_model
-from langgraph.checkpoint.memory import InMemorySaver
-
-@before_agent
-def start(state, runtime):
-    print("start of the request")
-
-@before_model
-def log_messages(state, runtime):
-    print("  the model gets", len(state["messages"]), "message(s)")
-    return None                                        # None = I only looked
-
-@after_agent
-def finish(state, runtime):
-    print("end of the request")
-
-agent = create_agent("openai:gpt-5-mini", tools=[], middleware=[start, log_messages, finish],
-                     checkpointer=InMemorySaver())
-for text in ("How are you?", "And now?"):
-    agent.invoke({"messages": [("user", text)]}, {"configurable": {"thread_id": "chat-1"}})
-```
-
-```output
-start of the request
-  the model gets 1 message(s)
-end of the request
-start of the request
-  the model gets 3 message(s)
-end of the request
-```
-
-**What happened?** The second time, the model got three messages: your first question, its answer, and the new question.
+- The first question needed two model calls and one tool call, so `before_model` came twice
+- `before_agent` and `after_agent` came once **for each question**, not once for the whole chat
 
 > [!WARNING]
-> **"Once" means once per question, not once per chat.** Two questions gave two starts. So don't open a new database connection in `before_agent`. Open it once when your app starts, and pass it in the `context` (10.11).
+> **So don't open a new database connection in `before_agent`.** A chat with 20 questions would open 20. Open it once when your app starts, and pass it in the `context` (10.10).
 
-**Good to know:** what you return is **saved** in the chat. For something that only the next call should see, change the request in `wrap_model_call` instead (next section).
+**Good to know:**
 
-## 10.5 Choose the model for each call
+- **What a `before_` or `after_` hook returns is saved in the chat.** For something that only the next call should see, change the request in `wrap_model_call` instead (10.4)
+- **A hook isn't a webhook.** A hook is a place inside your agent. A webhook is a message that another service sends you over the internet
+
+## 10.4 Choose the model for each call
 
 > [!IMPORTANT]
 > **🎤 "How do you save money on model calls?"**
 >
 > *"I don't use the strongest model for everything. In a `wrap_model_call` hook I look at the request and choose: a cheap model for short chats, a strong one for long or difficult ones. It's one line, `request.override(model=...)`."*
 
-**Picture this.** For a cold you go to the general doctor. You don't need a heart surgeon.
+**Picture this.** For bread around the corner you walk. For a big suitcase to the airport you take a taxi. You don't take a taxi for the bread.
 
 ```python
 from langchain.agents.middleware import wrap_model_call
@@ -248,9 +216,9 @@ question 4 -> claude-sonnet-4-6
 - **You can change more than the model:** `messages`, `system_message`, `tools`, `tool_choice`, `response_format` and `model_settings`
 - This and choosing tools ([Chapter 7](07-middleware.md), 7.4) are the two uses you will see most in real projects
 
-**`handler` is the call itself, and you decide how often it runs:** once is normal, zero times means skip, and several times means retry (10.12).
+**`handler` is the call itself, and you decide how often it runs:** once is normal, zero times means skip, and several times means retry (10.11).
 
-## 10.6 Decorator or class?
+## 10.5 Decorator or class?
 
 > [!IMPORTANT]
 > **🎤 "Decorator or class?"**
@@ -322,12 +290,12 @@ Now every chat has its own number.
 
 **Good to know:**
 
-- You must declare the field with `state_schema`. An unknown field is dropped without an error (10.16)
+- You must declare the field with `state_schema`. An unknown field is dropped without an error (10.15)
 - A class can bring its own tools, too: `tools = [my_tool]`
 - In a class, the hook must have the exact name, and its second parameter must be called `runtime`
-- **Web apps use `ainvoke`.** Then a `wrap_*` hook needs a second, async version (10.13)
+- **Web apps use `ainvoke`.** Then a `wrap_*` hook needs a second, async version (10.12)
 
-## 10.7 Several middlewares: who runs first?
+## 10.6 Several middlewares: who runs first?
 
 > [!IMPORTANT]
 > **🎤 "In which order do middlewares run?"**
@@ -382,7 +350,7 @@ after_model   A
 
 **Why does it matter?** An error travels from the inside to the outside. That is why error handling stands **before** retry in the list ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.6).
 
-## 10.8 A real rule: at most two movies per chat
+## 10.7 A real rule: at most two movies per chat
 
 > [!IMPORTANT]
 > **🎤 "Give me an example of a middleware you wrote."**
@@ -442,12 +410,12 @@ Book Interstellar -> Not booked: at most two different movies per chat.
 - **A ready-made one is enough** if the rule were "at most two **bookings**": the tool call limit from [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.2
 
 > [!WARNING]
-> **The rule has a hole.** If the model books three movies **at the same moment**, all three calls see an empty list, and all pass. So the booking service must check it as well. How to close it: 10.14.
+> **The rule has a hole.** If the model books three movies **at the same moment**, all three calls see an empty list, and all pass. So the booking service must check it as well. How to close it: 10.13.
 
 > [!TIP]
 > **First read done.** You can write your own middleware, you know where to keep data, and you know who runs first. Go on to [Chapter 11](11-runtime-and-human-in-the-loop.md), and come back to the rest when you need it.
 
-## 10.9 The shell tool in detail
+## 10.8 The shell tool in detail
 
 *Later reading.*
 
@@ -521,7 +489,7 @@ seats: 42
 | `command_timeout`, `max_output_lines` | Belong to the policy. Defaults: 30 seconds, 100 lines |
 | `shell_command` | Default `/bin/bash`. **On Windows** use Git Bash or WSL, because PowerShell doesn't work (read in the source, not tested) |
 
-## 10.10 Make the shell tool safe
+## 10.9 Make the shell tool safe
 
 *Later reading.*
 
@@ -737,7 +705,7 @@ files left: ['a.txt', 'b.txt'] | reply: I can only look here, not delete.
 - For editing files, a tool that can only write in one folder is safer than a shell ([Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md))
 - Keep a log of every command (*added by Claude*)
 
-## 10.11 Database connections and other traps in `before` hooks
+## 10.10 Database connections and other traps in `before` hooks
 
 *Later reading.*
 
@@ -795,6 +763,7 @@ And BK2000? -> No such booking for this user.
 **Trap: a system message in the chat.**
 
 ```python
+from langchain.agents.middleware import before_model
 from langchain.messages import SystemMessage
 
 @before_model
@@ -816,11 +785,11 @@ anthropic:claude-sonnet-4-6 -> ValueError: Received multiple non-consecutive sys
 ```
 
 - What a hook returns is saved in the chat. Claude's package doesn't accept a second system message there
-- For a hint that only the next call needs, change the request (10.15)
+- For a hint that only the next call needs, change the request (10.14)
 
 **Trap: hiding data too early.** If `BK1044` is removed before the model, your tool gets the hidden value too. Use a vault ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.12).
 
-## 10.12 Skip or repeat a model call: cache and retry
+## 10.11 Skip or repeat a model call: cache and retry
 
 *Later reading.*
 
@@ -910,7 +879,7 @@ Retry 2/2 after OpenAIAPIError
 
 - In real projects use `ModelRetryMiddleware` ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8)
 
-## 10.13 Async: your hook crashes in the web app
+## 10.12 Async: your hook crashes in the web app
 
 *Later reading.*
 
@@ -995,7 +964,7 @@ load_history ends at 0.4 s
 
 - Async helps your **server**: while one user's hook waits, it can serve other users
 
-## 10.14 CineBot's three rules in one class
+## 10.13 CineBot's three rules in one class
 
 *Later reading.*
 
@@ -1004,7 +973,7 @@ load_history ends at 0.4 s
 >
 > *"Several calls in one turn. They run together and all see the same old state, so all of them pass. I can count in `after_model`, where I see all calls at once, or allow only one tool call per turn. And the real limit is always in the booking service."*
 
-10.8 had one rule. Here are all three from 10.2 (*added by Claude*; the class only named them):
+10.7 had one rule. Here are all three from 10.2 (*added by Claude*; the class only named them):
 
 ```python
 import json, logging, operator, sys
@@ -1131,7 +1100,7 @@ built-in:     ["Tool call limit exceeded. Do not call 'book_seats' again.", 'Boo
 - All three passed our rule. The ready-made limit counts before the tools run, so it refused one
 - **Allow one tool call per turn** in a `wrap_model_call` hook: `request.override(model_settings={**request.model_settings, "parallel_tool_calls": False})`. It works for OpenAI and Claude (checked)
 
-## 10.15 More examples
+## 10.14 More examples
 
 *Later reading.*
 
@@ -1274,7 +1243,7 @@ And tomorrow? tokens per call: [30, 26, 30, 42] | total: 128 tokens, $0.000034
 - `operator.add` adds the numbers up. Without it, each call would replace the one before
 - For a total per **user**, log the numbers with the user's id. LangSmith shows them, too ([Chapter 15](15-testing-agents-and-tracing.md), 15.5)
 
-## 10.16 Jumps, state and live progress
+## 10.15 Jumps, state and live progress
 
 *Later reading.*
 
@@ -1416,7 +1385,7 @@ custom | finished check_showtimes: success
 
 **Hide a hook's data in the trace** with `trace_policy = TracePolicy(process_inputs=omit_payload)` (needs 1.3.15). It hides only this hook's own entry, and the message is still in the others (checked). To hide it everywhere, use `LANGSMITH_HIDE_INPUTS` ([Chapter 15](15-testing-agents-and-tracing.md), 15.5).
 
-## 10.17 Change a ready-made middleware
+## 10.16 Change a ready-made middleware
 
 *Later reading.*
 
@@ -1459,7 +1428,7 @@ ExtendedPII
 - `ReplacedPII` only added a print, and the real address reached the model
 - **Check it again after each update.** A new version of the original can get a hook that yours then replaces
 
-## 10.18 Questions from the class
+## 10.17 Questions from the class
 
 - **Is middleware the same as an API gateway?** No. A gateway stands in front of your services and checks every request. Middleware works inside one agent and can read its chat. An LLM gateway, one place for keys, fallbacks and cost logs of all your apps, goes well with it *(added by Claude)*
 - **Is LangChain's execution graph a DAG?** No. The loop can cycle (model, tool, model again). LangGraph exposes that graph and lets you control it. LangChain builds and runs it for you
@@ -1474,10 +1443,10 @@ ExtendedPII
 - **After I edited a transfer amount and approved it, why did the agent ask for approval again?** That second request came from the **model**. It saw a partial transfer completed and reasoned that a balance remained. It is the model's judgement, not scripted by `HumanInTheLoopMiddleware`
 - **Does memory depend on which LLM I use?** No. The checkpointer and thread memory are LangChain mechanisms, independent of the model. Inconsistent remembering is more likely a setup issue, so re-test
 - **Why does my Groq/Llama agent call a `BraveSearch` tool I never defined?** Likely a model-specific quirk: some open models expect a particular search tool. Switching model or providing that tool fixed it. Not a bug in your code
-- **Is there such a thing as "middleware state"?** The class: no, the agent owns the state and middleware changes it. The docs (tested in 10.6): a middleware can declare a `state_schema`, and its fields are merged into the agent's state. Both hold: there is one state, and a middleware can add fields to it
+- **Is there such a thing as "middleware state"?** The class: no, the agent owns the state and middleware changes it. The docs (10.5): a middleware can declare a `state_schema`, and its fields are merged into the agent's state. Both hold: there is one state, and a middleware can add fields to it
 - **Is Docker the same as a virtual machine?** No. A container shares the host's kernel; a VM runs its own. That makes containers lighter, and it is why untrusted code often runs in stronger sandboxes, such as gVisor or microVMs like Firecracker *(added by Claude)*
 
-## 10.19 Interview corner
+## 10.18 Interview corner
 
 **What interviewers listen for:** you know the six hooks and their order, you keep user data in the state and not on `self`, and you know that a shell needs a container.
 
@@ -1557,24 +1526,25 @@ agent = create_agent(model, tools, middleware=[log_calls, choose, Rules()])
 **After the first read:**
 
 1. Say the answer of each 🎤 box aloud, without looking
-2. Run `ShowSteps` with a question that needs no tool. Which lines are missing?
-3. Write a `@before_model` hook that prints the last message
+2. A question needs two tools, one after the other. Say which lines `ShowSteps` prints, then try it
+3. Write a `@before_agent` hook that counts the questions of a chat
 4. Build `choose_model` with your own two models and your own rule
-5. Attach three `Layer` objects and say the order before you run it (10.7). This is also Assignment 2 (NovaBank), A2 Q6
+5. Attach three `Layer` objects and say the order before you run it (10.6). This is also Assignment 2 (NovaBank), A2 Q6
 6. Build `TwoMovies`, and book three movies one after the other
 
 **After the later sections:**
 
-7. Break `TwoMovies` with three bookings in one message, then close the hole (10.14)
-8. Let the shell agent delete files in spite of `block_dangerous_shell`, then try the allowed list (10.10)
-9. Call an agent with a `wrap_tool_call` hook with `ainvoke`, and fix the error (10.13)
-10. Extend `PIIMiddleware` without `super()`, see what you lose, and repair it (10.17)
+7. Break `TwoMovies` with three bookings in one message, then close the hole (10.13)
+8. Let the shell agent delete files in spite of `block_dangerous_shell`, then try the allowed list (10.9)
+9. Call an agent with a `wrap_tool_call` hook with `ainvoke`, and fix the error (10.12)
+10. Extend `PIIMiddleware` without `super()`, see what you lose, and repair it (10.16)
 
 ## How this chapter was checked
 
-- **Rewritten for a first read (2026-12-28).** 10.1 to 10.8 are new. Old section → new section: 10.1 → 10.1, 10.9, 10.10 · 10.2 → 10.2 · 10.3 → 10.3 · 10.4 → 10.4, 10.11 · 10.5 → 10.5, 10.12 · 10.6 → 10.6, 10.13, 10.16 (`CallLimit`) · 10.7 → 10.17 · 10.8 → 10.7 · 10.9 → 10.2 · 10.10 → 10.8, 10.14, 10.15 · 10.11 → 10.16 · 10.12 → 10.18 · 10.13 → 10.19
-- **Output boxes in 10.1 to 10.9 (2026-12-28):** run on `langchain` 1.5.0 and 1.7.1 with identical output, against a local stand-in for the OpenAI and Anthropic APIs with scripted answers. The shell and the files are real
-- **The boxes in 10.10 to 10.17** are unchanged from 2026-12-22 (below), not run again. Cheat sheet: not run in its new form
+- **Rewritten for a first read (2026-12-28).** 10.1 to 10.7 are new. Old section → new section: 10.1 → 10.1, 10.8, 10.9 · 10.2 → 10.2 · 10.3 → 10.3 · 10.4 → 10.3, 10.10 · 10.5 → 10.4, 10.11 · 10.6 → 10.5, 10.12, 10.15 (`CallLimit`) · 10.7 → 10.16 · 10.8 → 10.6 · 10.9 → 10.2 · 10.10 → 10.7, 10.13, 10.14 · 10.11 → 10.15 · 10.12 → 10.17 · 10.13 → 10.18
+- **After a review (2026-12-28):** the decorator section was joined with 10.3, because Chapter 7 (7.3) already teaches it
+- **Output boxes in 10.1 to 10.8 (2026-12-28):** run on `langchain` 1.5.0 and 1.7.1 with identical output, against a local stand-in for the OpenAI and Anthropic APIs with scripted answers. The shell and the files are real
+- **The boxes in 10.9 to 10.16** are unchanged from 2026-12-22 (below), not run again. Cheat sheet: not run in its new form
 - The stories, the 🎤 answers and `TwoMovies` are added by Claude
 
 **Earlier checks.** The section numbers in this list, and in the sources below, are the old ones:

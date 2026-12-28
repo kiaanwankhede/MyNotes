@@ -186,7 +186,7 @@ So use `ainvoke` or `astream`, and make everything around the agent async too:
 | Part | Use |
 |---|---|
 | Checkpointer | `InMemorySaver` works. `SqliteSaver` stops with "does not support async methods": take `AsyncSqliteSaver` or `AsyncPostgresSaver` |
-| Your own `wrap_tool_call` and `wrap_model_call` hooks | an `async def` version ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.13) |
+| Your own `wrap_tool_call` and `wrap_model_call` hooks | an `async def` version ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.12) |
 | Reading a saved chat | `await agent.aget_state(config)` |
 
 ### What you can connect to
@@ -1251,7 +1251,7 @@ the model reads: 210 characters
 your code gets:  160 seats
 ```
 
-- It has to be `async def`. The docs' own example is a plain `def` and crashes with `ainvoke` (checked, [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.13)
+- It has to be `async def`. The docs' own example is a plain `def` and crashes with `ainvoke` (checked, [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.12)
 - `request.tool.metadata["mcp"]["server"]["name"]` says which server a tool comes from
 
 ### The older package, for code you will meet

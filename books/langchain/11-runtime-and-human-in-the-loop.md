@@ -328,7 +328,7 @@ agent.invoke(question, context=CustomerContext("priya"))
 | `wrap_tool_call`, or `when` (11.12) | one `request` | `request.state` | `request.runtime.context`, ... and `request.tool_call` |
 
 - In a hook, `runtime` has no `.state`. The state is its own parameter (checked)
-- **Parameter names:** in a class, the second parameter of a node hook must be called `runtime`. With a decorator, any names work ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.6)
+- **Parameter names:** in a class, the second parameter of a node hook must be called `runtime`. With a decorator, any names work ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.5)
 - **A wrap hook must return** what `handler(request)` gives back. Without `return`: `AttributeError: 'NoneType' object has no attribute 'result'` (checked)
 - To let your editor know the fields, write `runtime: Runtime[CustomerContext]` in a hook (`from langgraph.runtime import Runtime`)
 
@@ -480,10 +480,10 @@ Agents often fail because the model did not get the right information, not becau
 
 | Lever | How you change it | Taught in |
 |---|---|---|
-| System prompt | `@dynamic_prompt`, or `request.override(system_message=...)` | above, [Ch 10](10-shell-tools-and-custom-middleware.md) 10.15 |
+| System prompt | `@dynamic_prompt`, or `request.override(system_message=...)` | above, [Ch 10](10-shell-tools-and-custom-middleware.md) 10.14 |
 | Messages for one call | `request.override(messages=...)` | below |
 | Tools the model sees | `request.override(tools=...)` | [Ch 7](07-middleware.md) 7.4 |
-| Which model | `request.override(model=...)` | [Ch 10](10-shell-tools-and-custom-middleware.md) 10.5 |
+| Which model | `request.override(model=...)` | [Ch 10](10-shell-tools-and-custom-middleware.md) 10.4 |
 | Answer format | `request.override(response_format=...)` | below, [Ch 4](04-structured-output.md) 4.7 |
 | What tools read and write | `ToolRuntime`, `Command(update=...)`, `runtime.store.put(...)` | [Ch 5](05-tools.md) 5.9, 5.11 |
 | Between the steps | node hooks, `SummarizationMiddleware`, guardrails | [Ch 7](07-middleware.md) 7.5, [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md) |
@@ -524,7 +524,7 @@ the saved chat has ['human', 'ai']
 - Put the note **last** (docs): models pay more attention to the last messages
 - `request.messages` is a copy of the state's messages, without the system prompt
 - Without `FilesState`, the input `uploaded_files` was dropped without an error (checked)
-- To change the chat for good, use a node hook, a tool's `Command`, or a wrap hook with `ExtendedModelResponse` ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.16)
+- To change the chat for good, use a node hook, a tool's `Command`, or a wrap hook with `ExtendedModelResponse` ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.15)
 
 ### Long-term memory in the prompt
 
@@ -691,7 +691,7 @@ updates | ['model']
 
 - Whatever the tool writes arrives on the `custom` channel, before the tool has finished
 - Under a plain `invoke` the messages go nowhere, and the tool works as usual (checked)
-- All channels: [Chapter 6](06-agents-and-memory.md), 6.14. Progress from a hook instead of a tool: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.16
+- All channels: [Chapter 6](06-agents-and-memory.md), 6.14. Progress from a hook instead of a tool: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.15
 
 ## 11.11 Human-in-the-loop, in depth
 

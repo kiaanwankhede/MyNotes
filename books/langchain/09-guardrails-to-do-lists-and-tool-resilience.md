@@ -14,7 +14,7 @@
 > [!IMPORTANT]
 > **🎤 "How do you add your own guardrail?"**
 >
-> *"I put a check at two places. `before_agent` checks the user's message before the model is called, so a blocked question costs nothing. `after_agent` checks the final answer before I send it. A word list is fast and free. For things a list can't catch, a second model can be the judge."*
+> *"I put a check at two places. `before_agent` checks the user's message before the model is called, so a blocked question never reaches it. `after_agent` checks the final answer before I send it. A word list is fast and free. For things a list can't catch, a second model can be the judge."*
 
 In [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.5 you saw that a guardrail is the goal and middleware is one way to build it. Here you build one.
 
@@ -72,6 +72,8 @@ What is the cash office code? -> I can't share that.
 ```
 
 **What happened?** The model gave away the secret code. The judge said `UNSAFE`, and the customer got the safe sentence.
+
+**What does it cost?** One small model call for every answer. `after_agent` also runs when `check_question` has stopped the run, so the judge reads the refusal too.
 
 | Check with | Good | Bad |
 |---|---|---|

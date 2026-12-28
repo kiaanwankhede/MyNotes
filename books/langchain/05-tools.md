@@ -915,7 +915,7 @@ Booking X9 not found. Ask the customer for the right id.
 - **Dynamic tool calling:** the model picks from the tools it sees. This is normal
 - **Dynamic tool loading:** **you** pick which tools it sees, before the call. Worth it at about 25 to 50 tools (class figure)
 
-**To take a tool away, remove it.** "Don't use the VIP tool" in the prompt only asks. A tool that isn't on the list can't be called. The code is in [Chapter 7](07-middleware.md), 7.4.
+**To take a tool away, remove it.** "Don't use the VIP tool" in the prompt only asks. A tool that the agent doesn't have can't run. But a tool that you only **hide** from the model can still run if the model names it, so check the permission inside the tool too. The code is in [Chapter 7](07-middleware.md), 7.4.
 
 > [!IMPORTANT]
 > **🏭 In production.** *Added by Claude.*

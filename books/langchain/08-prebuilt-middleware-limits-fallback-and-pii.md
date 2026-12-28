@@ -25,7 +25,7 @@ An agent works in a loop ([Chapter 6](06-agents-and-memory.md), 6.3). If the mod
 | Per meal | `run_limit` | With every `invoke` |
 | Per day | `thread_limit` | Never, in the same chat |
 
-**Step 1. Add the limits.** They are very low here, so that you can see them work:
+**Step 1. Add the limits.** They are very low here, so that you can see them work. `check_showtimes` is the tool from [Chapter 5](05-tools.md):
 
 ```python
 from langchain.agents import create_agent
@@ -62,6 +62,31 @@ question 3: Model call limits exceeded: thread limit (5/5)
 | 1 | 2 | 2 | The run limit |
 | 2 | 2 (it started again) | 4 | The run limit |
 | 3 | 1 | 5 | The thread limit |
+
+> [!WARNING]
+> **A full thread limit blocks this chat for good.** Every later message gets the same refusal, also tomorrow. The customer must start a new chat. So set `thread_limit` high.
+
+**The customer shouldn't read "Model call limits exceeded".** Let the limit raise an error, and write your own sentence:
+
+```python
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+
+cinebot = create_agent(
+    model="openai:gpt-5-mini",
+    tools=[check_showtimes],
+    middleware=[ModelCallLimitMiddleware(run_limit=2, thread_limit=5, exit_behavior="error")],
+    checkpointer=InMemorySaver(),
+)
+try:
+    result = cinebot.invoke({"messages": [{"role": "user", "content": "Any shows for Dune?"}]}, chat)
+    print(result["messages"][-1].text)
+except ModelCallLimitExceededError:
+    print("Sorry, I got stuck. Please start a new chat and ask me again.")
+```
+
+```output
+Sorry, I got stuck. Please start a new chat and ask me again.
+```
 
 **Which number is right?** Think of a normal task and add some room. A question about showtimes needs 2 or 3 calls, so 10 is a safe `run_limit`. If a run reaches the limit, look at it: something is usually wrong.
 
@@ -102,7 +127,7 @@ tool:    Tool call limit exceeded. Do not call 'cancel_booking' again.
 CineBot: I can't cancel more bookings in this chat. Please call us.
 ```
 
-**What happened?** Two cancellations went through. The third one never reached the tool. The model read the error and told the customer.
+**What happened?** Two cancellations went through. The third one never reached the tool. The model read the error and told the customer. The rest of the chat still works, but in **this** chat nothing can be cancelled any more. (`cancel_booking` is the tool from [Chapter 7](07-middleware.md), 7.6.)
 
 **A limit or an approval?** A limit only says no. If a **person** should decide, use human in the loop ([Chapter 7](07-middleware.md), 7.6).
 
@@ -257,7 +282,7 @@ from langchain.agents.middleware import (
 
 agent = create_agent(
     model="openai:gpt-5-mini",
-    tools=[check_showtimes, send_email],
+    tools=[check_showtimes, cancel_booking],
     checkpointer=InMemorySaver(),
     middleware=[
         PIIMiddleware("email", strategy="redact"),
@@ -265,9 +290,9 @@ agent = create_agent(
         ToolCallLimitMiddleware(run_limit=20),
         ModelFallbackMiddleware("anthropic:claude-sonnet-4-6"),
         ModelRetryMiddleware(max_retries=2, on_failure="error"),
-        ToolRetryMiddleware(max_retries=2),
+        ToolRetryMiddleware(max_retries=2, tools=["check_showtimes"]),     # never repeat a cancellation
         SummarizationMiddleware(model="openai:gpt-5.4-mini", trigger=("tokens", 8000), keep=("messages", 20)),
-        HumanInTheLoopMiddleware(interrupt_on={"send_email": True}),
+        HumanInTheLoopMiddleware(interrupt_on={"cancel_booking": True}),
     ],
 )
 print(agent.invoke({"messages": [{"role": "user", "content": "I am priya@example.com"}]}, chat)["messages"][0].text)
@@ -285,7 +310,9 @@ I am [REDACTED_EMAIL]
 | Summary | Long, slow and expensive chats |
 | Approval | Actions that can't be undone |
 
-- **Order matters:** the fallback stands **before** the retry. So the main model is tried again first, and only then the backup answers. Why: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8. All order rules: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.7
+- **Order matters:** the fallback stands **before** the retry. So the main model is tried again first, and only then the backup answers. Why: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8. All order rules: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.6
+- **A hidden value is hidden from the tools too.** An agent with this list and a `send_email` tool would send to `[REDACTED_EMAIL]` (tested). Take the address from the customer's login instead ([Chapter 7](07-middleware.md), 7.4), or use a vault (8.12)
+- **The two retries** are explained in [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.5 and 9.8
 - **Is it slow?** Checks in plain code cost almost no time. Only a middleware that calls a model, such as the summary, does
 - Start with this list, and take out what you don't need
 
@@ -301,32 +328,22 @@ I am [REDACTED_EMAIL]
 >
 > *"I choose it with `exit_behavior`. `end` stops the run with a normal message. `error` raises an exception that my code must catch. For tools there is also `continue`: only the extra call is refused, and the model carries on. That is the default for tools."*
 
-**Model calls:** `"end"` is the default. `"error"` looks like this. The second part shows a thread limit **without** a checkpointer:
+**Model calls:** `"end"` is the default, and 8.1 shows `"error"`. Here is a thread limit **without** a checkpointer:
 
 ```python
-from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError   # not exported from langchain.agents.middleware
-
-strict = create_agent("openai:gpt-5-mini", tools=[check_showtimes], checkpointer=InMemorySaver(),
-                      middleware=[ModelCallLimitMiddleware(run_limit=2, exit_behavior="error")])
-try:
-    strict.invoke({"messages": [("user", "Any shows for Dune?")]}, {"configurable": {"thread_id": "t1"}})
-except ModelCallLimitExceededError as e:
-    print("error:", e)
-
-no_saver = create_agent("openai:gpt-5-mini", tools=[], middleware=[ModelCallLimitMiddleware(thread_limit=1, exit_behavior="end")])
-for run in (1, 2):
-    result = no_saver.invoke({"messages": [("user", "Any shows for Dune?")]}, {"configurable": {"thread_id": "t2"}})
-    print(f"no checkpointer, run {run}:", result["messages"][-1].content)
+no_saver = create_agent("openai:gpt-5-mini", tools=[], middleware=[ModelCallLimitMiddleware(thread_limit=1)])
+for number in (1, 2):
+    result = no_saver.invoke({"messages": [("user", "Any shows for Dune?")]}, chat)
+    print(f"question {number}:", result["messages"][-1].text)
 ```
 
 ```output
-error: Model call limits exceeded: run limit (2/2)
-no checkpointer, run 1: Dune is at 7 PM.
-no checkpointer, run 2: Dune is at 7 PM.
+question 1: Dune is at 7 PM.
+question 2: Dune is at 7 PM.
 ```
 
 - The thread limit of 1 did nothing: without a checkpointer, every `invoke` starts counting from zero
-- The two error classes aren't in `langchain.agents.middleware`. Import them from their own modules, as here
+- The two error classes aren't in `langchain.agents.middleware`. Import them from their own modules, as in 8.1 and below
 
 **Tool calls:** the three ways side by side. The model asks for the tool twice, and only one call is allowed:
 
@@ -419,7 +436,7 @@ check_models(primary, backup)
 agent = create_agent(model=primary, tools=[check_showtimes], middleware=[fallback_on_outage(backup)])
 ```
 
-Now the main model fails in three ways:
+Now the main model fails in three ways. `standin` is our test server that plays the model, not a part of LangChain:
 
 ```python
 import sys
@@ -456,7 +473,7 @@ WARNING llm.fallback: primary model failed (OpenAIAPIError); using the backup
 >
 > *"By default nothing: the refusal looks like a normal, successful answer. `ModelRefusalMiddleware` turns it into an error. Then the fallback can try another model, or I show my own polite message."*
 
-It needs `langchain` 1.4.9 or later.
+It needs `langchain` 1.4.9 or later. As in 8.8, `standin` is our test server: here it plays two models that can refuse.
 
 ```python
 from langchain.agents import create_agent
@@ -550,7 +567,7 @@ powerful (answered by gpt-6.1-sol)  <- "Find the root cause of last night's doub
 - The simple question went to the cheap model, the hard one to the strong model
 - The choice holds for the whole run. You find it in `result["model_route"]`
 - It is **beta**, so the names may change. The docs use another classifier (`TypeSafeClassifier`), which is not installed here
-- A simpler rule in your own code, such as "long chat → strong model": [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.5
+- A simpler rule in your own code, such as "long chat → strong model": [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.4
 
 ## 8.11 More about finding personal data
 
@@ -767,7 +784,7 @@ Only the ones not answered above.
 | Should every agent have a backup model? | The mentor: yes, every provider has outages. But a silent change to a weaker model is a risk of its own, so log it (8.8) |
 | How many backups? | More than five is a sign that something is wrong. One from another provider is usually enough |
 | Can a hashed value be "unhashed"? | No, that was a slip in class. You need your own record, a vault (8.12) |
-| Do middlewares run in a random order? | No: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.7 |
+| Do middlewares run in a random order? | No: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.6 |
 | LangChain with middleware, or LangGraph? | [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1 |
 
 ## 8.14 Interview corner
@@ -867,8 +884,9 @@ reply.response_metadata["model_name"]                                       # wh
 ## How this chapter was checked
 
 - **Rewritten for a first read (2026-12-28).** 8.1 to 8.6 are new. Old section → new section: 8.1 → 8.1, 8.7 · 8.2 → 8.2, 8.7 · 8.3 → 8.3, 8.8 (hidden mistakes), 8.9 (refusals), 8.10 (router) · 8.4 → 8.4, 8.11, 8.12 (hash and vault) · 8.5 → 8.5 · 8.6 → 8.6 · 8.7 → 8.13 · 8.8 → 8.14 · 8.9 → 8.7, 8.11
-- **Output boxes in 8.1 to 8.6 and the card example in 8.11 (2026-12-28):** run on `langchain` 1.5.0 and 1.7.1 with identical output, against a local stand-in for the OpenAI and Anthropic APIs with scripted answers and errors
-- **The other boxes in 8.7 to 8.12** are unchanged from 2026-12-22 (below). Cheat sheet: not run in its new form
+- **Corrected after a review (2026-12-28):** a full thread limit blocks the chat, and a friendly message for it (8.1). The list in 8.6 hid emails and also had a tool that sends emails; now it has `cancel_booking`, and the tool retry repeats only `check_showtimes`
+- **Output boxes in 8.1 to 8.7 and the card example in 8.11 (2026-12-28):** run on `langchain` 1.5.0 and 1.7.1 with identical output, against a local stand-in for the OpenAI and Anthropic APIs with scripted answers and errors
+- **The boxes in 8.9, 8.10 and 8.12 and the stream in 8.11** are unchanged from 2026-12-22 (below). Cheat sheet: not run in its new form
 - The stories, the 🎤 answers, the list in 8.6 and the production notes are added by Claude
 
 **Earlier checks.** The section numbers in this list, and in the sources below, are the old ones:
