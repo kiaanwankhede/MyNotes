@@ -1,23 +1,151 @@
 # Chapter 14: Handoffs, skills, router and custom workflows
 
+[Chapter 13](13-multi-agent-systems-and-subagents.md) showed the first of LangChain's five patterns, subagents. Here are the other four, and how to choose between them all.
+
+**Running examples:** a repair service (handoffs), a cinema assistant and an SQL assistant (skills), a company search (router).
+
+> [!NOTE]
+> **How to read this chapter**
+> - **First read:** 14.1, 14.2, 14.4, 14.5, 14.6 and 14.7. Stop where you see 🛑. Each pattern starts with a small example
+> - **Later:** 14.3, and everything below a 🛑: the complete projects and what goes wrong
+> - **Each section starts with 🎤 what to say** when someone asks you about it
+> - **In the output boxes,** a stand-in with scripted answers plays the model. So they show how the code works, not how well a model chooses. The agents, tools, middleware and state are real
+
 ## 14.1 Pattern 2: handoffs
 
-- Behaviour changes **with state**. Tools update a state variable (`current_step` or `active_agent`) that survives across turns
-- The system reads that variable to change the prompt and tools, or to route to another agent
-- The word "handoffs" was coined by OpenAI for tool calls such as `transfer_to_sales` that pass control between agents or states
-  - It came from OpenAI's experimental **Swarm** project, where a handoff is a function that returns the next agent. AutoGen's docs credit their handoff pattern to Swarm, as the class said
-  - Today Swarm is replaced by the **OpenAI Agents SDK**, and the AutoGen repository is **archived** (Microsoft points new users to Microsoft Agent Framework). Both checked 2026-11-15
-- **Key traits:** state-driven behaviour, tool-based transitions, **direct conversation with the user** in every state, and state that persists across turns
-- **Use it when:** sequential constraints (unlock a capability only after a precondition), or a multi-stage conversation, such as collecting a movie and showtime before unlocking seat choice
-- **Against subagents:** there is **no supervisor reasoning about where to route**. State alone decides what is active now
-- **Decide early** (docs): what each agent sees of the chat, and whether a handoff tool only changes state or also does something, such as opening a ticket
+> [!IMPORTANT]
+> **🎤 "What is a handoff?"**
+>
+> *"The state remembers which step or which agent is active, for example 'step 2'. A tool changes it when a step is finished. The next model call then gets a different prompt and different tools. The user talks directly to whoever is active. Nobody above decides, as a supervisor would."*
 
-| Approach | What it is | Use when |
+**Picture this.** You call a repair service. Desk 1 asks about your warranty and passes you on. Desk 2 asks what is broken and passes you on. Desk 3 solves it. A note travels with you, so you don't have to tell everything again. **The note is the state.**
+
+| | Subagents (Chapter 13) | Handoffs |
 |---|---|---|
-| **One agent plus middleware** | The same agent, with prompt and tools swapped per state | Most cases. Simpler |
-| **Separate agent subgraphs** | Distinct agents as graph nodes | Each agent is a bespoke build, perhaps a complex graph itself |
+| Who talks to the user | Always the supervisor | Whoever is active now |
+| Who decides what comes next | The supervisor, new every time | The state |
+| Good for | Separate jobs | Stages in a fixed order |
+
+**There are two ways to build it:**
+
+| Way | What it is | Take it when |
+|---|---|---|
+| **One agent, changing its role** (14.2) | The same agent gets another prompt and other tools for each step | Almost always. It is simpler |
+| **Separate agents** (14.3) | Each desk is an agent of its own | The agents are really built differently |
+
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 14.2. The rest of 14.1 is for later.
+
+- **Where the word comes from:** OpenAI's experimental **Swarm** project, where a handoff is a function that returns the next agent. AutoGen took its pattern from there
+- **Today:** Swarm is replaced by the **OpenAI Agents SDK**. The AutoGen repository is **archived**, and Microsoft points new users to Microsoft Agent Framework (both checked 2026-11-15)
+- **Decide early** (docs): what does each agent see of the chat? Does a handoff only change the state, or does it also do something, such as opening a ticket?
 
 ## 14.2 Handoffs with one agent: customer support
+
+> [!IMPORTANT]
+> **🎤 "How do you build a chat that goes through fixed steps?"**
+>
+> *"With one agent and a state key, `current_step`. A table says which prompt and which tools belong to each step. A middleware reads the step before every model call and sets them. A tool writes the next step. In short: the state decides what the agent can do, and the tools decide the state. And it needs a checkpointer, or the step is forgotten after every message."*
+
+**Picture this.** One actor plays all the roles. Before each scene, the make-up artist looks at the script and changes the costume. The actor is the agent, **the middleware is the make-up artist**, and `current_step` is the page in the script.
+
+### A small version with two steps
+
+**Step 1. The state, and a tool that moves on:**
+
+```python
+from langchain.agents import AgentState, create_agent
+from langchain.agents.middleware import wrap_model_call
+from langchain.messages import ToolMessage
+from langchain.tools import ToolRuntime, tool
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
+from typing_extensions import NotRequired
+
+class RepairState(AgentState):
+    current_step: NotRequired[str]                      # the page in the script
+
+@tool
+def record_warranty(status: str, runtime: ToolRuntime) -> Command:
+    """Record if the device is under warranty."""
+    answer = ToolMessage(f"Warranty: {status}", tool_call_id=runtime.tool_call_id)
+    return Command(update={"current_step": "repair", "messages": [answer]})
+
+@tool
+def book_repair(problem: str) -> str:
+    """Book a repair."""
+    return f"Repair booked: {problem}"
+```
+
+`record_warranty` does two things: it answers the model, and it **sets the next step**.
+
+**Step 2. The table.** One line for each step:
+
+```python
+STEPS = {
+    "warranty": {"prompt": "Ask about the warranty, then record it.", "tools": [record_warranty]},
+    "repair":   {"prompt": "Ask what is broken, then book a repair.", "tools": [book_repair]},
+}
+```
+
+**Step 3. The middleware changes the costume** before every model call:
+
+```python
+@wrap_model_call
+def apply_step(request, handler):
+    step = request.state.get("current_step", "warranty")            # the first step
+    names = [t.name for t in STEPS[step]["tools"]]
+    print(f"   [step: {step}] the model sees {names}")
+    return handler(request.override(system_prompt=STEPS[step]["prompt"],
+                                    tools=STEPS[step]["tools"]))
+```
+
+**Step 4. Build it and talk to it:**
+
+```python
+repair_agent = create_agent("openai:gpt-5-mini", tools=[record_warranty, book_repair],
+                            state_schema=RepairState, middleware=[apply_step],
+                            checkpointer=InMemorySaver())
+config = {"configurable": {"thread_id": "1"}}
+
+for text in ("My phone doesn't work", "Yes, it has a warranty", "The screen is cracked"):
+    print("user: ", text)
+    result = repair_agent.invoke({"messages": [("user", text)]}, config)
+    print("agent:", result["messages"][-1].text)
+```
+
+```output
+user:  My phone doesn't work
+   [step: warranty] the model sees ['record_warranty']
+agent: Is it still under warranty?
+user:  Yes, it has a warranty
+   [step: warranty] the model sees ['record_warranty']
+   [step: repair] the model sees ['book_repair']
+agent: Good. What is broken?
+user:  The screen is cracked
+   [step: repair] the model sees ['book_repair']
+   [step: repair] the model sees ['book_repair']
+agent: Your repair is booked.
+```
+
+**What happened?** Each line with `[step: ...]` is one model call.
+
+1. **First message:** step "warranty". The model sees one tool, and asks
+2. **Second message:** the model records the warranty. The step changes **at once**, so the next model call already asks about the problem
+3. **Third message:** still step "repair", because the checkpointer saved it
+
+> [!WARNING]
+> **Three things you must not forget**
+> - **A checkpointer.** Without it, every message starts at step 1 again
+> - **A `ToolMessage` in every `Command`.** The model waits for an answer to its tool call. Without one, LangChain stops with an error
+> - **Hidden isn't forbidden.** The model doesn't see the other tools, but if it names one, it **runs**. For a tool that costs money, refuse it too (below)
+
+**Good to know:** all tools go into `create_agent`. That costs nothing. What costs tokens is sending every tool's description with **every model call**, and the middleware prevents that ([Chapter 7](07-middleware.md), 7.4).
+
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 14.4. The rest of 14.2 is for later.
+
+### The full version: three steps and a way back
 
 ```mermaid
 stateDiagram-v2
@@ -29,10 +157,7 @@ stateDiagram-v2
     resolution_specialist --> [*]: provide_solution
 ```
 
-- The agent collects the warranty status, classifies the issue, then gives a solution or escalates
-- **Each step is the same agent in a different configuration**
-
-**1. State.** `current_step` is the core of the machine.
+**1. State.** Next to the step, it now also keeps what the customer said:
 
 ```python
 from typing import Literal
@@ -48,7 +173,7 @@ class SupportState(AgentState):
     issue_type: NotRequired[Literal["hardware", "software"]]
 ```
 
-**2. Tools that move the workflow.** They return a `Command` that updates the data **and** `current_step`.
+**2. Tools that move the workflow.** They save the data **and** the next step:
 
 ```python
 from langchain.messages import ToolMessage
@@ -93,10 +218,9 @@ def escalate_to_human(reason: str) -> str:
     return f"Ticket opened: {reason}"
 ```
 
-- **Every `Command` update needs a `ToolMessage`** carrying `tool_call_id=runtime.tool_call_id`, because the model is still waiting for an answer to its tool call. `answer_and_update` always adds it
-- *Checked:* without it, LangChain stops with `ValueError: Expected to have a matching ToolMessage in Command.update for tool ...`. The docs' own "go back" tool has this mistake
+- `answer_and_update` always adds the `ToolMessage`. Without it: `ValueError: Expected to have a matching ToolMessage in Command.update for tool ...` (checked). The docs' own "go back" tool has this mistake
 
-**3. One table for all steps.** Each step has a prompt, its tools, and the state it needs.
+**3. One table for all steps.** Each step has a prompt, its tools, and the state it needs:
 
 ```python
 from langchain.chat_models import init_chat_model
@@ -119,10 +243,10 @@ STEP_CONFIG = {
 }
 ```
 
-- **Adding a step is adding a dictionary entry**
+- **A new step is a new entry** in this table
 - **A step can also choose its model:** a cheap one for the simple steps, a strong one for the hard step
 
-**4. Middleware applies the step.** The `print` is only there to show you each model call.
+**4. Middleware applies the step.** The `print` only shows you each model call:
 
 ```python
 from langchain.agents.middleware import ModelRequest, ModelResponse, wrap_model_call
@@ -142,12 +266,11 @@ def apply_step_config(request: ModelRequest, handler) -> ModelResponse:
     return handler(request)
 ```
 
-- The `requires` check **fails loudly** if a step is skipped. *Checked:* starting at step 3 with an empty state raised "warranty_status must be set before reaching resolution_specialist"
-- **Pass a model object, not a model id.** *Checked:* `request.override(model="openai:gpt-5-mini")` failed with `AttributeError: 'str' object has no attribute 'bind_tools'`
-- `cfg.get("model", request.model)` keeps the agent's own model for a step without one
-- `.format()` reads braces as a slot. If a step prompt contains JSON, double them: `{{` and `}}`
+- The `requires` check **fails loudly** if a step is skipped. Starting at step 3 with an empty state raised "warranty_status must be set before reaching resolution_specialist" (checked)
+- **Pass a model object, not a model id.** `request.override(model="openai:gpt-5-mini")` failed with `AttributeError: 'str' object has no attribute 'bind_tools'` (checked)
+- `.format()` reads braces as a slot. If a step's prompt contains JSON, double them: `{{` and `}}`
 
-**5. The agent needs a checkpointer.** Then talk to it:
+**5. The agent.** Then talk to it:
 
 ```python
 from langchain.agents import create_agent
@@ -184,19 +307,14 @@ user:  The screen is cracked
 agent: Good news: under warranty, a cracked screen is repaired for free.
 ```
 
-- **The model's replies are scripted, here and in every example of this chapter,** so they show how the code works, not how well a model chooses. The agent, tools, middleware and state are real
-- **One line in square brackets is one model call:** the step, the model, and the only tools that model could see. Only the last step used the strong model
-- **The step changes inside a turn.** "Yes, it is still under warranty" was recorded in step 1, and the reply came from step 2
-- The tool list is built from the step table, so the two can't drift apart
-- **The key line: state decides configuration, tools decide state**
-- **Without a checkpointer** `current_step` is lost after every message. *Checked:* "The screen is cracked" was answered with "Is it still under warranty?"
-- **Class pictures:** one actor playing every role, with the middleware as the make-up artist who changes the costume before each scene. Or a customer-care call, transferred from desk to desk
-- **Why narrow the tools per step:** registering every tool costs nothing. Sending every tool's description on **every model call** does
-  - Here all five descriptions are about 330 tokens per call, and step 1 sends only 77. The mechanism is the one from [Chapter 7](07-middleware.md), 7.4
+- Only the last step used the strong model
+- The tool list is built from the table, so the two can't drift apart
+- **What it saves:** all five descriptions are about 330 tokens for each call. Step 1 sends only 77
+- **Without a checkpointer,** "The screen is cracked" was answered with "Is it still under warranty?" (checked)
 
 ### Letting the customer go back
 
-- `go_back` is a step tool like the others, listed in step 3 and mentioned in that step's prompt. Same thread, next message:
+`go_back` is a tool of step 3 like the others. Same thread, next message:
 
 ```python
 say("Sorry, I was wrong. The warranty has ended")
@@ -212,13 +330,12 @@ agent: Then the repair is not free. I opened a ticket: a colleague will call you
 ```
 
 - Step 3 went back to step 1, recorded the new status, and jumped **straight to step 3**, because the issue type was already known. The customer didn't have to repeat it
-- The `Literal` type allows only real steps. *Checked:* `go_back("refund_desk")` was refused, and the answer listed the two valid names, so the model can try again
-- A workflow that needs arbitrary jumps between most steps is probably the wrong shape. This pattern fits **a clear forward path with occasional backward corrections**
+- The `Literal` type allows only real steps. `go_back("refund_desk")` was refused, and the answer listed the two valid names (checked)
+- If your chat needs jumps between almost all steps, this is the wrong pattern. It fits **a clear way forward with a few steps back**
 
 ### Hidden is not refused
 
-- The middleware hides the other steps' tools from the model. It does not stop them: every registered tool can still run
-- Here the model names a tool it was never shown. First without a lock, then with one:
+Here the model names a tool that it was never shown. First without a lock, then with one:
 
 ```python
 from langchain.agents.middleware import wrap_tool_call
@@ -254,7 +371,7 @@ the model calls: provide_solution -> Not possible in this step. Use: record_warr
 
 - Both times the model saw only `record_warranty_status`. Without the lock, `provide_solution` ran in step 1 anyway
 - The lock refuses it and says what is possible now, so the model can correct itself
-- How does a model know a hidden tool? After `go_back`, the calls of step 3 are still in the chat. Or the user asks for it by name
+- **How does a model know a hidden tool?** After `go_back`, the calls of step 3 are still in the chat. Or the user asks for it by name
 - **For a tool that costs money or deletes data, hide it and refuse it**
 
 > [!WARNING]
@@ -264,17 +381,21 @@ the model calls: provide_solution -> Not possible in this step. Use: record_warr
 > - **Two moves in one reply** (`go_back` called twice) end the run with `InvalidUpdateError`. Allow one tool call per reply: `parallel_tool_calls` ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.14)
 > - **`ainvoke` needs async versions of both hooks** (10.6 shows how)
 
-- **Long conversations:** add `SummarizationMiddleware` ([Chapter 7](07-middleware.md), 7.5). The step, the warranty and the issue live in state, so a summary doesn't lose them (checked)
+- **Long conversations:** add `SummarizationMiddleware` ([Chapter 7](07-middleware.md), 7.5). The step, the warranty and the issue live in the state, so a summary doesn't lose them (checked)
 
 > [!IMPORTANT]
-> **🏭 In production**
-> - Record `current_step` (or `active_agent`) with the thread id on every change. That list is the story of a conversation, and shows where people get stuck
+> **🏭 In production.** *Added by Claude.*
+> - Log `current_step` with the thread id at every change. That list tells the story of a chat, and shows where people get stuck
 > - Give the agent a database checkpointer, or a restart sends every customer back to step 1
-> - *Added by Claude.*
 
 ## 14.3 Handoffs between separate agents
 
-- Each agent is a graph node. A **handoff tool** moves control with `Command(goto=..., graph=Command.PARENT)`
+*Later reading.*
+
+> [!IMPORTANT]
+> **🎤 "How does one agent hand the chat over to another one?"**
+>
+> *"Both agents are nodes in one graph. A handoff tool returns a `Command` with `goto` and `graph=Command.PARENT`, so it changes the outer graph. It saves who is active now, and it passes on two messages: its own tool call and the answer to it, with a short summary. Not the whole chat."*
 
 ```mermaid
 flowchart TD
@@ -313,11 +434,11 @@ def transfer_tool(to: str, description: str):
     return transfer
 ```
 
-- **`graph=Command.PARENT`** is what lets a tool called **inside the booking agent's own subgraph** redirect the **outer** graph
-- **You decide what messages pass between agents.** Pass the tool call that triggered the handoff **plus a `ToolMessage`** that answers it. Models expect every tool call to have its response
-- Do **not** pass the whole sub-agent history. It keeps the receiver focused. The `summary` argument carries what the next agent needs to know
+- **`graph=Command.PARENT`:** the tool runs **inside** the booking agent, but it has to change the **outer** graph
+- **You decide what the next agent sees.** Pass the tool call that started the handoff **and a `ToolMessage`** that answers it. Models expect an answer to every tool call
+- Don't pass the first agent's whole history. The `summary` carries what the next agent needs to know
 
-**2. The agents and the graph.**
+**2. The agents and the graph:**
 
 ```python
 from langgraph.graph import START, StateGraph
@@ -351,10 +472,10 @@ desk = (StateGraph(DeskState)
         .compile(checkpointer=InMemorySaver()))
 ```
 
-- The agents are added as nodes, without a wrapper function. No edge connects them: the handoff tool does that
+- The agents are added as nodes. No edge connects them: the handoff tool does that
 - An agent that answers without a handoff ends the turn, and the user can reply
 
-**3. Two messages from a guest.**
+**3. Two messages from a guest:**
 
 ```python
 def show(messages):
@@ -387,35 +508,97 @@ active agent: refunds
 ```
 
 - **"Yes, please" went straight to the refunds agent.** `active_agent` was saved with the thread
-- **The booking agent's own lookup is not in the shared chat.** The `ToolMessage` brought its result along
+- **The booking agent's own lookup isn't in the shared chat.** The `ToolMessage` brought its result along
 - An agent that hands over adds only these two messages. An agent that finishes adds everything it did (checked)
 
 > [!WARNING]
 > **What breaks this pattern (all checked)**
 > - **No checkpointer:** `active_agent` is forgotten, and "Yes, please" goes to the booking agent
 > - **`active_agent` not declared in the state:** LangGraph drops the value without an error, with the same result
-> - **Copying the whole last `AIMessage`** into the update, as the docs do. If the model also called another tool in that reply, that call stays unanswered. The docs call such a history malformed. So the code above copies only the handoff call
+> - **Copying the whole last `AIMessage`** into the update, as the docs do. If the model also called another tool in that reply, that call stays unanswered. So the code above copies only the handoff call
 > - **Two handoffs in one reply:** only one agent gets the chat, and which one is random. In 24 runs, 19 went to one agent and 5 to the other. Allow one tool call per reply (10.14)
 > - **Ping-pong:** two agents that keep handing over stop only after about 10,000 steps. Set `recursion_limit` in the config
 
-- Use this version when agents are **structurally different**, not just differently prompted. Otherwise 14.2 is simpler
-- **Ready-made:** the `langgraph-swarm` package builds this graph for you: `create_handoff_tool` and `create_swarm` (0.1.0 runs with `langchain` 1.7.1, checked). Its handoff passes on the whole chat of the agent
+- **Ready-made:** the `langgraph-swarm` package builds this graph for you, with `create_handoff_tool` and `create_swarm` (0.1.0 runs with `langchain` 1.7.1, checked). Its handoff passes on the whole chat of the agent
 
 ## 14.4 Pattern 3: skills
 
-- Specialist capability packaged as a **prompt the agent loads on demand**. It is **progressive disclosure**: the agent sees a short description up front, and the full content only when it asks
-- Same idea as Agent Skills, and as progressive disclosure in `llms.txt`, applied to prompts and domain knowledge. Class: it is also how Claude Code works inside
-- **Traits:** prompt-driven, loaded when needed, **teams can maintain skills independently**, lighter than a sub-agent, and a skill can **point to other assets** (files, scripts) and say when to read them
-- **Use it when:** one agent with many specialisations, no hard boundary needed between them. Examples: a skill per language, per knowledge domain, per output format
-- **Use subagents instead** when a specialisation needs its **own conversation state**, or tools the main agent should not have by default
-- **Why it is worth it:** less context (only the needed skills load), it scales to dozens or hundreds of skills, and the history stays simple, with one agent and one thread
-- **The price:** the **first** load costs one extra tool round trip
+> [!IMPORTANT]
+> **🎤 "What is a skill?"**
+>
+> *"Instructions that the agent loads only when it needs them. The prompt holds just a short list: the name of each skill and one line about it. When a request fits, the agent calls a tool, `load_skill`, and gets the full text. So one agent can know a hundred topics without carrying all of them in every call."*
+
+**Picture this.** A cook doesn't learn a thousand recipes by heart. There is a shelf of cookbooks, and the cook reads the **titles**. For a curry, the cook takes out one book and opens it. The titles are always visible, the pages only when needed.
+
+You may know this from Claude: skills there work the same way (class).
+
+**Step 1. Two skills.** A short description, and the full text:
+
+```python
+SKILLS = {
+    "refund_policy": {
+        "description": "Rules for giving money back",
+        "text": "Full refund until 2 hours before the show. After that, 50% credit."},
+    "group_booking": {
+        "description": "Rules for groups of 10 or more",
+        "text": "15% off from 10 people. The group pays 3 days before the show."},
+}
+titles = "\n".join(f"- {name}: {skill['description']}" for name, skill in SKILLS.items())
+print(titles)
+```
+
+```output
+- refund_policy: Rules for giving money back
+- group_booking: Rules for groups of 10 or more
+```
+
+**Step 2. The tool that opens the book:**
+
+```python
+@tool
+def load_skill(name: str) -> str:
+    """Load the full text of one skill, by its exact name."""
+    return SKILLS[name]["text"]
+```
+
+**Step 3. The agent sees only the titles:**
+
+```python
+agent = create_agent("openai:gpt-5-mini", tools=[load_skill],
+                     system_prompt=f"You help cinema guests. Load a skill first:\n{titles}")
+ask = {"messages": [("user", "The show starts in 1 hour. Can I get my money back?")]}
+for m in agent.invoke(ask)["messages"]:
+    print(f"{m.type:5} | {m.text or 'calls ' + str(m.tool_calls[0]['args'])}")
+```
+
+```output
+human | The show starts in 1 hour. Can I get my money back?
+ai    | calls {'name': 'refund_policy'}
+tool  | Full refund until 2 hours before the show. After that, 50% credit.
+ai    | A little: 1 hour before the show you get 50% credit.
+```
+
+**What happened?** The agent read two titles and opened one book. The text about groups was never sent.
+
+- **What it costs:** one extra tool call, the first time. After that the text stands in the chat
+- **What it saves:** a hundred short titles are about 1,700 tokens. A hundred full texts would be sent with every single call
+
+| Skills or subagents? | |
+|---|---|
+| **Skill** | The agent only needs **knowledge**: rules, steps, a style |
+| **Subagent** | The job needs its **own context** or its own tools ([Chapter 13](13-multi-agent-systems-and-subagents.md)) |
+
+> [!WARNING]
+> **The model may forget to load a skill and guess instead.** The prompt is only a request. When it matters, let a tool refuse to work without the skill (below).
+
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 14.5. The rest of 14.4 is for later.
 
 ### The SQL assistant project
 
-- Two skills, `sales_analytics` and `inventory_management`. Each has a short `description` (shown up front) and long `content` (the tables and the business rules, loaded on demand)
+Two skills, `sales_analytics` and `inventory_management`. Each has a short `description` and a long `content` with the tables and the company's rules.
 
-**1. The skills, and the tool that loads one.**
+**1. The skills, and the tool that loads one:**
 
 ```python
 import operator
@@ -454,13 +637,12 @@ def load_skill(skill_name: str, runtime: ToolRuntime) -> Command:
     return answer_and_update(runtime, skill["content"], skills_loaded=[skill_name])
 ```
 
-- **`load_skill(skill_name)` is the whole mechanism:** it puts the skill's text into the chat as a tool result
-- It also writes the name to `skills_loaded`. The rule below needs that
-- **Refuse helpfully** (*added by Claude*). The answer names the skills that exist, so a model that guessed a name can retry
-  - In the class run with a real model, the names were removed from the docstring. It asked for `refund_and_cancellation_policy`: a skill that does not exist. With the names listed, it asked for `refund_policy`
-- **A skill can steer tool use.** Its text can say which registered tool to call next, and in what order. The class's refund skill pointed to a `process_refund` tool
+- `load_skill` puts the text into the chat and writes the name into `skills_loaded`. The rule further down needs that
+- **Refuse helpfully** (*added by Claude*). The answer names the skills that exist, so a model that guessed can try again
+  - In the class run with a real model, the names were missing in the tool's description. It asked for `refund_and_cancellation_policy`, which doesn't exist. With the names listed, it asked for `refund_policy`
+- **A skill can guide the use of tools.** Its text can say which tool to call next. The class's refund skill pointed to a `process_refund` tool
 
-**2. A middleware that lists the skills.**
+**2. A middleware that lists the skills:**
 
 ```python
 from langchain.agents.middleware import AgentMiddleware
@@ -486,16 +668,13 @@ Skills you can load with load_skill:
 - inventory_management: Products, warehouses and stock
 ```
 
-- **Why a middleware builds the list:** names typed into the tool's docstring need an edit for every new skill. The middleware builds the list from the registry on every call
-- It brings its own tool and its own state key, so one line gives any agent these skills
-- **The list is sent on every call.** Only names and descriptions, so it stays small
-  - Class estimate: 20–30 tokens per skill, about 2,000 for 100 skills. *Checked:* 100 short descriptions came to about 1,700 tokens
-  - The full content costs tokens only after it is loaded
+- **Why a middleware?** Names typed into the tool's description need an edit for every new skill. The middleware builds the list new at every call
+- It brings its own tool and its own state key. One line gives any agent these skills
+- **The list is sent with every call,** so keep it short. The class estimated 20 to 30 tokens for each skill. A hundred short descriptions came to about 1,700 tokens (checked)
 
 ### Make loading a rule, not a request
 
-- Basic skills rely on **prompting, not hard rules**: the model may skip `load_skill` and guess
-- A tool can insist. Here `write_sql_query` reads `skills_loaded` and refuses to work without the skill:
+Here `write_sql_query` looks into `skills_loaded` and refuses to work without the skill:
 
 ```python
 @tool
@@ -534,17 +713,17 @@ two skills in one reply: ['sales_analytics', 'inventory_management']
 ```
 
 - The first query guessed a column that doesn't exist. The refusal sent the model to `load_skill`, and the second query uses the real column and the company's rule
-- **The constraint is enforced in code, not just suggested in the prompt**
+- **The rule is in the code, not only in the prompt**
 - The skill's text now stands in the chat, so the next sales question needs no second load
 - **The list must add up.** In the last line, the reducer `operator.add` collected both names
-- **A real bug in the class code, and in the docs tutorial:** the tool returns `"skills_loaded": [skill_name]` without a reducer, which **replaces** the list. After loading sales and then inventory, a sales query was **refused** (checked with both)
+- **A real bug in the class code, and in the docs tutorial:** without a reducer, the new list **replaces** the old one. After loading sales and then inventory, a sales query was **refused** (checked with both)
 
 > [!WARNING]
 > **Don't repair that bug inside the tool**, with `runtime.state["skills_loaded"] + [skill_name]` and no reducer. When the model loads two skills in one reply, both calls write the same key and the run ends with `InvalidUpdateError` (checked).
 
 ### An on/off switch per skill
 
-- The class idea: give each skill an `allowed` flag, so it can be switched off. The class compared it to switching a skill or connector off in Claude's settings; how Claude does it inside is not public
+The class's idea: each skill gets an `allowed` flag, like switching a skill off in Claude's settings. How Claude does it inside isn't public.
 
 ```python
 SKILLS["inventory_management"]["allowed"] = False         # switched off, no rebuild
@@ -565,13 +744,12 @@ ai      I can't help with stock right now. I can answer questions about orders a
 ```
 
 - **Hide it *and* refuse it** (*added by Claude*). The list leaves the skill out, but a model can still ask for it by name. So `load_skill` refuses too
-- `allowed_skills()` runs on every call, so the switch works at once. A skill that is already in the chat stays there
-- In a real app the flag can come from a database or a per-user setting. Read it per request, and key it by user when users differ (*added by Claude*)
+- `allowed_skills()` runs at every call, so the switch works at once. A skill that is already in the chat stays there
+- In a real app the flag can come from a database, for each user *(added by Claude)*
 
 ### Skills that bring tools
 
-- Idea (docs): loading a skill should also give the agent new tools. Loading `database_admin` adds `backup`, `restore`, `migrate`
-- **The working way:** register **all** tools at `create_agent(...)`, and **show only the tools whose skill is loaded**:
+Loading a skill can also give the agent new tools (docs): `database_admin` brings `backup`, `restore` and `migrate`. **The way that works:** register **all** tools in `create_agent`, and **show only those whose skill is loaded**:
 
 ```python
 @tool
@@ -603,13 +781,12 @@ agent: Done: 10 laptops are on order.
 ```
 
 - The first call loaded the skill, and `order_stock` appeared from the second call on
-- Hidden is not refused here either (14.2): a model that named `order_stock` too early could run it (checked). Guard such a tool like `write_sql_query`, with a look at `skills_loaded`
-- **The notebook's demo does not do this.** `load_skill_with_tools` builds the `new_tools` list and never uses it
+- Showing isn't enforcing (14.2). For a dangerous tool, let the tool itself look at `skills_loaded`
+- **The notebook's demo doesn't do this.** `load_skill_with_tools` builds the `new_tools` list and never uses it
 
 ### Long chats can lose a skill
 
-- `SummarizationMiddleware` ([Chapter 7](07-middleware.md), 7.5) swaps old messages for a summary. The skill's text goes with them, but `skills_loaded` still says "loaded"
-- Then the model works without the rules, and nothing tells you. **Fix:** put the text back when it is missing
+`SummarizationMiddleware` ([Chapter 7](07-middleware.md), 7.5) replaces old messages by a summary. The skill's text goes with them, but `skills_loaded` still says "loaded". Then the model works without the rules, and nothing tells you. **The fix:** put the text back when it is missing.
 
 ```python
 from langchain.agents.middleware import SummarizationMiddleware
@@ -648,33 +825,113 @@ user:  What is our revenue?
 agent: SELECT SUM(total) FROM orders WHERE status = 'completed'
 ```
 
-- The limits are tiny here, so the summary comes with the third question. The skill's text was gone, and the middleware put it into the system prompt. So the model still has the tables and the rules
+- The limits are tiny here, so the summary comes with the third question. The skill's text was gone, and the middleware put it into the system prompt
 - The same helps when you trim old messages
 
 ### Other shapes
 
-| Dimension | Options |
+| | Options |
 |---|---|
-| **Storage** | In memory (this project), files on disk (the Claude Code approach, skills as directories), remote (S3, a database, Notion, an API) |
-| **Discovery** | List in the system prompt (this project), scan the file system, a registry service, or a `list_skills` tool |
-| **Loading** | One load (this project), paginated for large skills, search inside a skill, or hierarchical (overview first, then drill in) |
+| **Where the skills are** | In memory (this project), files in folders (Claude Code), or far away: S3, a database, Notion, an API |
+| **How the agent finds them** | A list in the prompt (this project), a scan of the folders, a registry service, or a `list_skills` tool |
+| **How they are loaded** | All at once (this project), in pages, by search, or an overview first and then the details |
 
-- **Size guide** (the docs call it uncalibrated, so measure your own):
-  - under about **1K tokens**, put it straight in the system prompt (and benefit from prompt caching)
-  - **1 to 10K:** load it on demand
-  - **over 10K:** paginate or search inside the skill
-- **Hierarchical skills:** loading `data_science` could surface `pandas_expert` and `visualization`
-- A skill can also bring **few-shot examples**, such as sample queries that fit the question, next to its tables (docs)
-- **Ready-made:** Deep Agents' `SkillsMiddleware` reads skills from a folder ([Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md), 2.2)
+**How long may a skill be?** (The docs call these numbers uncalibrated, so measure your own.)
+
+- Under about **1K tokens:** put it straight into the system prompt
+- **1 to 10K:** load it when needed
+- **Over 10K:** in pages, or with a search inside the skill
+
+**More ideas:** `data_science` could lead on to `pandas_expert` and `visualization`. A skill can also bring examples, such as queries that fit the question (docs). Different teams can look after their own skills.
+
+**Ready-made:** Deep Agents' `SkillsMiddleware` reads skills from a folder ([Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md), 2.2).
 
 ### Skill or RAG?
 
-- Both fetch text only when it is needed. The docs even call skills a form of RAG: each skill is one unit, fetched by its name
-- **A skill** is one named block that the model loads whole. It fits procedures and rules
-- **RAG** searches a large body of facts, cut into chunks, for the few that match the question ([Deep Agents, Chapter 1](../deep-agents/01-retrieval-and-rag.md))
-- **Combine them:** a skill that says *how* to answer (search first, cite the section), with retrieval as a tool
+| | Skill | RAG |
+|---|---|---|
+| **What it fetches** | One named text, whole | The few pieces that fit the question |
+| **Good for** | Rules and steps | A large body of facts, such as a 200-page manual |
+
+- The docs even call skills a form of RAG: each skill is one unit, fetched by its name. More about RAG: [Deep Agents, Chapter 1](../deep-agents/01-retrieval-and-rag.md)
+- **Combine them:** a skill that says *how* to answer (search first, name the section), with the search as a tool
 
 ## 14.5 Pattern 4: router
+
+> [!IMPORTANT]
+> **🎤 "What is a router, and how is it different from a supervisor?"**
+>
+> *"A router looks at the request once and sends it to the right agents, often several at the same time. Then the answers are put together. It is usually one cheap model call, not a full agent, and it doesn't remember the chat. A supervisor is a full agent: it decides again at every step, and it can also just answer by itself."*
+
+**Picture this.** In a hospital, somebody at the entrance asks what is wrong and sends you to the right department. This person doesn't treat you, and doesn't remember you tomorrow.
+
+**The smallest router** has no graph at all: one model call picks, plain code sends.
+
+**Step 1. Two specialists:**
+
+```python
+from typing import Literal
+
+from langchain.chat_models import init_chat_model
+from pydantic import BaseModel
+
+@tool
+def search_code(query: str) -> str:
+    """Search the source code."""
+    return "src/auth.py: def login(token)"
+
+@tool
+def search_documents(query: str) -> str:
+    """Search the company's documents."""
+    return "API guide: a token lasts 30 days"
+
+agents = {"code": create_agent("openai:gpt-5-mini", tools=[search_code]),
+          "documents": create_agent("openai:gpt-5-mini", tools=[search_documents])}
+```
+
+**Step 2. The person at the entrance.** Structured output ([Chapter 4](04-structured-output.md)) allows only these three answers:
+
+```python
+class Choice(BaseModel):
+    """The source that can answer the question."""
+    source: Literal["code", "documents", "none"]
+
+picker = init_chat_model("openai:gpt-5-nano").with_structured_output(Choice)
+```
+
+**Step 3. Pick, then send:**
+
+```python
+def route(question):
+    source = picker.invoke(question).source
+    if source == "none":                                 # nothing fits, such as "hi"
+        return "I can answer questions about our code and documents."
+    result = agents[source].invoke({"messages": [("user", question)]})
+    return f"({source}) {result['messages'][-1].text}"
+
+print(route("Where is the login code?"))
+print(route("hi"))
+```
+
+```output
+(code) In src/auth.py.
+I can answer questions about our code and documents.
+```
+
+**What happened?** The first question went to the code agent. The second one fits nowhere, so the router needs an answer of its own.
+
+> [!WARNING]
+> **Always plan for "nothing fits".** A supervisor simply answers "hi". A router can't: it only sorts.
+
+**Good to know:**
+
+- **Take a small, cheap model to pick.** It runs at every request
+- **What is missing here:** asking several sources at the same time, and making one answer out of all. For that you use LangGraph (below)
+
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 14.6. The rest of 14.5 is for later.
+
+### The full router: several sources at once
 
 ```mermaid
 flowchart TD
@@ -688,12 +945,8 @@ flowchart TD
     M --> Y[Synthesise answer]
 ```
 
-- A **classification step** sends a query to specialised agents **in parallel**, and a **synthesis step** combines the answers. It suits distinct **verticals**
-- The router decomposes the query. Zero or more agents run **at the same time**. One response comes back
-- **Router against subagents:** a router is a dedicated classification step, often **one structured-output call**, and keeps no conversation. A supervisor is a full agent that decides turn by turn
-  - Use a router for clear categories and explicit parallelism, a supervisor for flexible orchestration
-- The project: a **GitHub agent**, a **Notion agent** and a **Slack agent**. Asked "How do I authenticate API requests?", the router writes one sub-question per source
-- **Three agents defined are not yet a multi-agent system.** It becomes one only when a workflow connects them: here, the graph below. Class trap: most people answer "yes, there are three agents"
+- The project has a **GitHub agent**, a **Notion agent** and a **Slack agent**. For "How do I authenticate API requests?" the router writes a question of its own for each source
+- **Three agents are not yet a multi-agent system.** They become one when a workflow connects them, here the graph below. Class trap: most people answer "yes, there are three agents"
 - **Why LangGraph here:** the entry point is a plain function (`classify_query`), not an agent
 
 ### Three state shapes
@@ -719,12 +972,12 @@ class RouterState(TypedDict):
     final_answer: str
 ```
 
-- Import `TypedDict` from **`typing_extensions`**. *Checked on Python 3.11:* with `typing.TypedDict`, Pydantic stops with "Please use `typing_extensions.TypedDict` instead of `typing.TypedDict` on Python < 3.12"
+- Import `TypedDict` from **`typing_extensions`**. On Python 3.11 with `typing.TypedDict`, Pydantic stops with "Please use `typing_extensions.TypedDict` instead of `typing.TypedDict` on Python < 3.12" (checked)
 - `Literal` turns an invented source into an error right away (checked)
 
 ### The specialists and the graph
 
-- Three small agents, each with its own search tool. The tools return fixed text, as in the class project. Real ones can come from MCP servers ([Chapter 12](12-mcp-in-langchain.md))
+Three small agents, each with its own search tool. The tools return fixed text, as in the class project. Real ones can come from MCP servers ([Chapter 12](12-mcp-in-langchain.md)):
 
 ```python
 FACTS = {"github": "src/auth.py expects a token in the Authorization header",
@@ -745,7 +998,7 @@ def specialist(source: str):
 AGENTS = {source: specialist(source) for source in FACTS}
 ```
 
-**The nodes:** classify, one node per specialist, and synthesise.
+**The nodes:** classify, one node for each specialist, and synthesise:
 
 ```python
 from langgraph.errors import GraphBubbleUp
@@ -793,10 +1046,8 @@ def synthesize_results(state: RouterState) -> dict:
     return {"final_answer": reply.text}
 ```
 
-- **Classify** uses structured output, not text parsing. Irrelevant sources are simply left out
-- **Use a small, cheap model to classify.** It runs on every request (class)
-- **`Send(node, payload)` fans out.** Returning several `Send` objects makes LangGraph run those nodes at once, each receiving **only** its own narrow input (`AgentInput`), not the whole router state
-- **`Command(goto=agent)`** routes to **one** agent. `[Send(...), ...]` fans out to several
+- **`Send(node, payload)` starts a node with its own small input.** Several `Send` objects run at the same time. Each specialist gets **only** its question, not the whole state
+- **`Command(goto=agent)`** goes to **one** agent, a list of `Send` objects to several
 
 **The graph**, and a question for it:
 
@@ -835,14 +1086,13 @@ answer: Create a token under Settings and send it in the Authorization header.
 ```
 
 - Slack was left out, and GitHub and Notion got a question of their own
-- **Synthesize** waits for every dispatched branch, and gets the original query, so the answer addresses what was asked
+- **Synthesize** waits for all of them. It also gets the original question, so the answer fits what was asked
 - This took 6 model calls: 1 to classify, 2 for each specialist, 1 to synthesise (checked)
   - With a single source there is nothing to combine. Return its answer as it is (unless it failed), and you save the last call
 
 ### When nothing matches: "hi"
 
-- The classifier keeps no conversation and has no "just answer" option. A supervisor answers "hi" itself ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6)
-- So `route_to_agents` has a **fallback** (*added by Claude*): with nothing picked, it goes straight to synthesis
+`route_to_agents` has a **fallback** (*added by Claude*): with nothing picked, it goes straight to the synthesis:
 
 ```python
 run_router("hi")
@@ -853,7 +1103,7 @@ question: hi
 answer: Hello! Ask me about our code, documents or discussions.
 ```
 
-- Without the fallback, the graph **stopped after classify** with **no `final_answer`** (checked). A caller that reads it gets a `KeyError`
+- Without the fallback, the graph **stopped after classify** with **no `final_answer`** (checked). Code that reads it gets a `KeyError`
 
 ### When a source fails
 
@@ -879,19 +1129,17 @@ answer: Send a token in the Authorization header. Notion could not tell me how t
 
 ### The reducer gotcha
 
-- **Any state key written by more than one parallel node needs its own reducer.** Here that is `results`. It is the same thing `add_messages` does for `messages`
-- *Checked:* with a plain `list[AgentOutput]`, the run stops with `InvalidUpdateError: At key 'results': Can receive only one value per step. Use an Annotated key to handle multiple values`
-- The class README says the notebook found this error while verifying its own router
+- **A state key that several nodes write at the same time needs a reducer.** Here that is `results`. `add_messages` does the same for `messages`
+- With a plain `list[AgentOutput]`, the run stops with `InvalidUpdateError: At key 'results': Can receive only one value per step. Use an Annotated key to handle multiple values` (checked)
+- The class README says that the notebook found this error while it checked its own router
 
 ### Stateless and stateful routers
 
-| Approach | Behaviour |
+| | What it does |
 |---|---|
-| **Stateless** | Each request routed alone, no memory |
-| **Stateful, tool wrapper** | The stateless router becomes a **tool** of a conversational agent that has a checkpointer |
-| **Stateful, full persistence** | The router itself holds message history. More complexity |
-
-- **The tool wrapper is recommended.** The agent handles memory, the router stays a clean reusable step:
+| **No memory** | Each request is sorted alone |
+| **Router as a tool** (recommended) | A normal agent with a checkpointer has the router as a **tool**. The agent remembers, the router stays simple |
+| **Router with its own history** | More work. And the chat feels strange when each agent has another tone. Look at handoffs or subagents first |
 
 ```python
 @tool
@@ -920,25 +1168,31 @@ ai      It lasts 30 days. Then create a new one.
 ```
 
 - The router can't know what "it" is. The agent can, so it sends a complete question. The tool's description asks for that
-- The agent can also answer "hi" on its own, without the router
-- Full persistence needs custom history handling, and conversations feel disjointed if agents have different tones. Consider handoffs or subagents first
+- The agent can also answer "hi" by itself
 
 > [!IMPORTANT]
-> **🏭 In production**
-> - **Cap the fan-out.** Every picked source is a whole agent run. With many sources, cut the list in `route_to_agents`, for example `list(asks.items())[:3]`
-> - **Keep the sources' descriptions apart** and test them with real questions. Overlapping descriptions send a question to the wrong place, or to everyone
-> - *Added by Claude.*
+> **🏭 In production.** *Added by Claude.*
+> - **Limit the number of sources.** Every picked source is a whole agent run. Cut the list in `route_to_agents`, for example `list(asks.items())[:3]`
+> - **Keep the sources' descriptions apart** and test them with real questions. If they overlap, a question goes to the wrong place, or to everyone
 
 ## 14.6 Pattern 5: custom workflow
 
-- A LangGraph graph you design by hand: sequential steps, branches, loops, parallel runs. It mixes **deterministic code** with **agents**, and can embed any other pattern as a node
-- **There is no separate API.** It is the same `StateGraph`, `START` and `END` used everywhere above. The router is itself a custom workflow
-- **Use it when** the other four do not fit, or you want deterministic and agentic steps together: classify then route, or fixed steps around an agent
+> [!IMPORTANT]
+> **🎤 "When do you build your own workflow?"**
+>
+> *"When the steps are fixed, or when no other pattern fits. I draw the graph myself in LangGraph. Some nodes are plain code, some are one model call, some are whole agents. So I use a model only where I need judgement, and everything else stays cheap and predictable."*
+
+**Picture this.** A factory line. Most stations are machines that always do the same: that is plain code. At one station sits a person who has to think: that is the agent.
+
+- **There is no special API.** It is the same `StateGraph`, `START` and `END` as in 14.5. The full router is itself a custom workflow
+- **An agent can be a node,** because `create_agent` returns a graph: `.add_node("email_agent", email_agent)`
+
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 14.7. The rest of 14.6 is for later.
 
 ### The agent itself as a node
 
-- `create_agent` returns a compiled graph, so it can be added directly. It then runs as a **subgraph**, and its middleware goes with it: approvals, summaries, PII redaction, retries and your own hooks (docs)
-- Here plain code answers small talk, and an agent handles email. Sending needs an approval:
+As a node, the agent brings its middleware along: approvals, summaries, retries and your own hooks (docs). Here plain code answers small talk, and an agent writes emails. Sending needs an approval:
 
 ```python
 import re
@@ -993,7 +1247,7 @@ done: I told Bob that Friday works.
 - "hi" cost no model call (checked). That is the point of mixing code and agents
 - `re.findall(r"\w+", ...)` finds "email" in "email:" too. A plain `split()` keeps the colon, and this message would have gone to small talk (checked)
 - The agent's pause reached the caller of the **outer** graph. The answer goes in by the pause's id ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11)
-- The outer graph needs the checkpointer. *Checked:* without one, resuming fails with "Cannot use Command(resume=...) without checkpointer"
+- The outer graph needs the checkpointer. Without one, the answer fails with "Cannot use Command(resume=...) without checkpointer" (checked)
 
 **Two ways to put an agent in a graph:**
 
@@ -1005,7 +1259,7 @@ done: I told Bob that Friday works.
 
 ### Three kinds of node: a cinema help desk
 
-- The question goes through **`rewrite_query`** (one model call), **`search_notes`** (plain code) and **`call_agent`** (an agent with a tool)
+The question goes through **`rewrite_query`** (one model call), **`search_notes`** (plain code) and **`call_agent`** (an agent with a tool):
 
 ```python
 NOTES = ["Refunds: in full until 2 hours before the show, then 50% credit.",
@@ -1064,18 +1318,38 @@ search_notes -> {'notes': ['Refunds: in full until 2 hours before the show, then
 call_agent -> {'answer': 'Yes, until 17:00. That is 2 hours before the 19:00 show.'}
 ```
 
-- **Model node:** turns the guest's words into search words. The question itself never says "refund". Its own words find only the parking and the Dune note (checked)
-- **Deterministic node:** plain code, the same result every time, no model
-- **Agent node:** reasons over the found notes, and can still call a tool for live data. Here it looked up the showtimes
+- **The model node** turns the guest's words into search words. The question itself never says "refund". Its own words find only the parking and the Dune note (checked)
+- **The code node** gives the same result every time, without a model
+- **The agent node** thinks about the notes and can still use a tool. Here it looked up the showtimes
 - Three model calls in all (checked)
-- **Real retrieval** replaces the word search with embeddings and a vector store: [Deep Agents, Chapter 1](../deep-agents/01-retrieval-and-rag.md)
+- **Real search** uses embeddings and a vector store: [Deep Agents, Chapter 1](../deep-agents/01-retrieval-and-rag.md)
 
 > [!WARNING]
 > **Two traps from the class notebook (both checked)**
-> - It uses `DeterministicFakeEmbedding`, so the pipeline runs with no API key. Those embeddings are random: "Can I get a refund?" found a Dune showtimes line first. **Never judge retrieval quality with them**
+> - It uses `DeterministicFakeEmbedding`, so it runs without an API key. Those embeddings are random: "Can I get a refund?" found a line about Dune's showtimes first. **Never judge a search with them**
 > - Its rewrite is `q.replace("it", "the movie")`. That also changes the letters inside words: "with" became "wthe movieh". Match whole words, or ask a model
 
 ## 14.7 Choosing a pattern
+
+> [!IMPORTANT]
+> **🎤 "How do you choose between the patterns?"**
+>
+> *"I start with one agent. If the steps are fixed, I write a workflow. If the user goes through stages, I take handoffs. If one agent needs many kinds of knowledge, skills. If separate jobs each need a lot of context, subagents. If I only have to sort requests to sources, a router. And I always name the problem that made me go one step further."*
+
+**Ask these questions from the top. Stop at the first "yes":**
+
+| Question | If yes |
+|---|---|
+| 1. Is it one topic with fewer than about 10 tools? | **One agent** with middleware |
+| 2. Are the steps always the same? | **Custom workflow** |
+| 3. Does the user talk to one specialist for several turns? | **Handoffs** |
+| 4. Are there separate jobs, each with a lot of context? | **Subagents** |
+| 5. Is it mostly about loading the right instructions? | **Skills** |
+| 6. Otherwise: sort and send | **Router** |
+
+*(The order of these questions is added by Claude.)*
+
+**Side by side** (an empty cell means: possible, but no reason to pick it):
 
 | | Subagents | Handoffs | Skills | Router |
 |---|---|---|---|---|
@@ -1087,14 +1361,19 @@ call_agent -> {'answer': 'Yes, until 17:00. That is 2 hours before the 19:00 sho
 | **A separate team per part** | Yes | No | Yes | Partly |
 | **Best for** | Many domains, central control | Sequential steps with the user | Many specialities, load on demand. Simple, focused tasks | Several sources, one answer |
 
-- An empty cell means: possible, but no reason to pick that pattern
-- **Mixed fixed and agentic steps:** a **custom workflow**. There you decide all of this yourself
-- **Patterns combine freely.** A subagent can be a router inside. A handoff stage can use skills to manage its own context. **Pick per sub-problem, not once for the whole system**
+- **Patterns can be mixed.** A subagent can be a router inside. A handoff step can load skills. Choose for each part of the problem, not once for the whole system
+- Most answers end at question 1 or 2. Every further step adds model calls, waiting time and places to fail
+
+> [!TIP]
+> **First read done.** You can explain all five patterns, build a small version of handoffs, skills and a router, and say which one you would take. Go on to [Chapter 15](15-testing-agents-and-tracing.md).
+
+*Later reading.*
 
 ### What each pattern costs
 
-- *Checked:* the same two jobs, built in all four patterns with a scripted model. Counted are the model calls, and the tokens sent to the model
-  - **"Buy a coffee"** needs one tool. **"Compare Python, JS and Rust"** needs three guides of about 2,000 tokens each
+The same two jobs, built in all four patterns with a scripted model. Counted are the model calls and the tokens sent to the model (checked):
+
+- **"Buy a coffee"** needs one tool. **"Compare Python, JS and Rust"** needs three guides of about 2,000 tokens each
 
 | | Subagents | Handoffs | Skills | Router |
 |---|:-:|:-:|:-:|:-:|
@@ -1104,15 +1383,14 @@ call_agent -> {'answer': 'Yes, until 17:00. That is 2 hours before the 19:00 sho
 | Tokens: compare three topics | 8,200 | 10,300 | 6,500 | 8,000 |
 | Tokens: one more question after that | 1,900 | 4,600 | 6,400 | no memory |
 
-- **Subagents** cost one extra call, because the result **flows back through the main agent**. That is the price of central control. Later questions stay cheap
-- **Handoffs and skills** are **stateful**. The active step or the loaded skill is still there, so buying again takes 2 calls instead of 4 (subagents) or 3 (router)
+- **Subagents** cost one extra call, because the result goes back **through the main agent**. That is the price of central control. Later questions stay cheap
+- **Handoffs and skills** remember. The active step or the loaded skill is still there, so buying again takes 2 calls instead of 4 or 3
 - **Skills are cheap for the comparison and the most expensive afterwards.** All three guides stay in the chat, and every later call carries them
 - **Handoffs** ask one expert after the other, and the history grows at every step
-- **The router** pays its classification call every time. The 3 calls need a router that returns a single source's answer as it is. The graph in 14.5 makes 4
-- **The answers' length matters.** Here each expert answers in about 500 tokens. With about 45, all four need 6,400 to 7,200 tokens for the comparison
-  - The last row keeps its order: 400, 2,500 and 6,400
+- **The router** pays its sorting call every time. The 3 calls need a router that returns a single source's answer as it is. The graph in 14.5 makes 4
+- **The answers' length matters.** Here each expert answers in about 500 tokens. With about 45, all four need 6,400 to 7,200 tokens for the comparison. The last row keeps its order: 400, 2,500 and 6,400
 
-**The docs count the same requests.** Their pictures for one request, "Buy coffee":
+**The docs count the same requests.** Their pictures for "Buy coffee":
 
 ![Subagents, 4 calls (LangChain docs): the main agent decides (1), calls the coffee subagent, which decides (2), runs buy_coffee and answers (3), then the main agent answers the user (4)](images/oneshot-subagents.png)
 
@@ -1133,178 +1411,114 @@ call_agent -> {'answer': 'Yes, until 17:00. That is 2 hours before the 19:00 sho
 ![Router, 5 calls, about 9K tokens (LangChain docs): a router LLM (1K) fans out in parallel to three agents (2K each); a synthesis LLM combines them (2K)](images/multidomain-router.png)
 
 - **Why two of their numbers are higher:** their handoff agents make two calls each, here each one hands over at once. Their skills agent makes a third call, here it answers right after loading
-- The docs say subagents use 67% fewer tokens than skills here. Their own figures, 9K against 15K, make it 40%
+- The docs say that subagents use 67% fewer tokens than skills here. Their own figures, 9K against 15K, make it 40%
 
 > [!IMPORTANT]
-> **🏭 In production**
-> - Most production systems are a **custom workflow** with one or two agentic steps, not a fully autonomous swarm
-> - Measure your own case before you choose: count calls and tokens per request ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6)
-> - *Added by Claude.*
-
-### A decision path you can say out loud (*added by Claude*)
-
-```mermaid
-flowchart TD
-    S["New use case"] --> A{"One domain, &lt; ~10 tools?"}
-    A -- yes --> SA["Single agent + middleware<br/>(Ch 1–11)"]
-    A -- no --> B{"Fixed order of steps?"}
-    B -- yes --> CW["Custom workflow<br/>(code steps + 1–2 agent steps)"]
-    B -- no --> C{"User talks to one specialist<br/>for several turns?"}
-    C -- yes --> H["Handoffs"]
-    C -- no --> D{"Independent parts that can run<br/>in parallel, each with big context?"}
-    D -- yes --> SU["Subagents (supervisor)"]
-    D -- no --> E{"Mainly about which<br/>instructions to load?"}
-    E -- yes --> SK["Skills"]
-    E -- no --> R["Router"]
-```
-
-- Start at the top every time; most answers stop at "single agent" or "custom workflow"
-- Moving down the tree adds model calls, latency and debugging cost: justify each step with a measured problem (tool-choice errors, context overflow, slow serial calls)
-- In an interview, name the **signal** that pushed you to the next pattern, not just the pattern
+> **🏭 In production.** *Added by Claude.*
+> - Most systems are a **custom workflow** with one or two agent steps, not a free swarm of agents
+> - Measure your own case before you choose: calls and tokens for each request ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6)
 
 ### Questions from the class
 
-- **Is a handoff just dynamic prompting?** Mechanically, yes: the prompt and tools are chosen from state on each call
-  - Class answer: "Could the implementation be better in LangChain? Yes. Is this the right way of doing handoff? Yes"
-- **Skills or a config file?** Skills are just instructions. Use them for complex or repeated jobs you don't want to explain again, such as a code-review skill. Simple switches can stay in config
+| Question | Answer |
+|---|---|
+| Is a handoff just dynamic prompting? | Technically yes: the prompt and tools come from the state at each call. Class: "Could the implementation be better in LangChain? Yes. Is this the right way of doing handoff? Yes" |
+| Skills or a config file? | A skill is for complex or repeated jobs that you don't want to explain again, such as a code review. Simple switches can stay in the config |
 
 ## 14.8 Interview corner
 
-**What interviewers listen for:** you can match a **pattern to a problem** (handoffs for sequential steps with the user, router for parallel sources, skills for many specialities), and you explain the cost of each.
+**What interviewers listen for:** you match a **pattern to a problem**, and you know what each one costs.
 
-### 🟢 Basic
-
-<details class="qa"><summary>1. How do handoffs differ from subagents?</summary>
-
-- In handoffs one agent changes its prompt and tools from state, and talks to the user directly. In subagents a supervisor calls other agents as tools and the user only talks to the supervisor
-- *Stronger answer:* handoffs have no live routing reasoning, state decides
-
-</details>
-
-<details class="qa"><summary>2. How does a handoff step change?</summary>
-
-- A tool returns a `Command` updating `current_step` plus a `ToolMessage`. Middleware reads the step on the next model call and swaps prompt and tools
-- *Stronger answer:* tools decide state, state decides configuration
-
-</details>
-
-<details class="qa"><summary>3. Why can middleware not add a new tool at run time?</summary>
-
-- It can, but not with `wrap_model_call` alone. The model then sees a tool that the agent can't run, and LangChain stops with an error
-- A second hook, `wrap_tool_call`, must hand over the tool when it is called ([Chapter 7](07-middleware.md), 7.8)
-- *Stronger answer:* for a fixed set of steps you don't need this. Register every tool up front and show only the ones of the current step
-
-</details>
-
-<details class="qa"><summary>4. What must a handoff between separate agents pass on?</summary>
-
-- The tool call that triggered it and a `ToolMessage` that answers it, not the whole history, and `graph=Command.PARENT` to redirect the outer graph
-- *Stronger answer:* copy only the handoff call. If the model also called another tool in that reply, copying the whole `AIMessage` leaves that call unanswered. Facts for the next agent go into the tool's arguments
-
-</details>
+The 🎤 boxes above are your first answers. These questions go a step further.
 
 ### 🟡 Intermediate
 
-<details class="qa"><summary>5. What are skills, and how do they save context?</summary>
+<details class="qa"><summary>1. What must a handoff between separate agents pass on?</summary>
 
-- Short descriptions in the prompt, full content loaded through a tool only when needed
-- *Stronger answer:* the first load costs a round trip, it relies on prompting unless you enforce it in state, and in a long chat a summary can remove the loaded text (14.4)
-
-</details>
-
-<details class="qa"><summary>6. How do you enforce "load the skill first"?</summary>
-
-- Track loaded skills in state and make the tool refuse otherwise
-- *Stronger answer:* a plain list key gets replaced, not appended. Use a reducer. Appending inside the tool crashes when two skills are loaded in one reply
+- The tool call that started it, and a `ToolMessage` that answers it. Not the whole history. And `graph=Command.PARENT`, to change the outer graph
+- *Stronger answer:* copy only the handoff call. If the model also called another tool in that reply, copying the whole message leaves that call unanswered. Facts for the next agent go into the tool's arguments
 
 </details>
 
-<details class="qa"><summary>7. Why does a parallel router need a reducer?</summary>
+<details class="qa"><summary>2. How do you make sure that the skill is loaded first?</summary>
 
-- Two branches write the same key in one step, and LangGraph cannot merge them without one
-- *Stronger answer:* it raises `InvalidUpdateError` otherwise
+- Keep the loaded skills in the state, and let the tool refuse otherwise
+- *Stronger answer:* a plain list key gets replaced, not extended, so use a reducer. In a long chat a summary can remove the skill's text, so put it back when it is missing
+
+</details>
+
+<details class="qa"><summary>3. Why does a parallel router need a reducer?</summary>
+
+- Two branches write the same key in one step. Without a reducer LangGraph can't combine them
+- *Stronger answer:* it raises `InvalidUpdateError`
+
+</details>
+
+<details class="qa"><summary>4. How do you give a router memory?</summary>
+
+- Make the router a tool of an agent with a checkpointer
+- *Stronger answer:* the agent also turns "how long does it last?" into a complete question, which a router alone can't do
 
 </details>
 
 ### 🔴 Senior
 
-<details class="qa"><summary>8. How do you give a router memory?</summary>
+<details class="qa"><summary>5. Customer support has to check the warranty, classify the issue, then solve it. Which pattern, and why?</summary>
 
-- Wrap the stateless router as a tool of a conversational agent with a checkpointer
-- *Stronger answer:* the agent also turns "how long does it last?" into a complete question, which a router alone can't do
-
-</details>
-
-<details class="qa"><summary>9. When would you build a custom workflow?</summary>
-
-- When the four patterns do not fit, or you need deterministic and agentic steps together
-- *Stronger answer:* the router is itself a custom workflow
+- Handoffs: each step opens the next one, and the agent talks to the user all the time
+- *Stronger answer:* one agent with a step middleware, a `Command` with a `ToolMessage`, a checkpointer and a "go back" tool. Hide the other steps' tools, and refuse them when the model names one anyway
 
 </details>
 
-<details class="qa"><summary>10. Which pattern for repeated requests?</summary>
+<details class="qa"><summary>6. Your middleware hides the refund tool until the customer is verified. Is that safe?</summary>
 
-- Handoffs or skills, since they are stateful and skip re-routing or re-loading
-- *Stronger answer:* that saves calls, not always tokens. Large skills stay in the chat: 6,400 tokens for the next question, against 1,900 with subagents (14.7)
-
-</details>
-
-<details class="qa"><summary>11. Customer support needs: verify warranty, classify the issue, then resolve. Which pattern and why?</summary>
-
-- Handoffs: a state machine where each step unlocks the next and the agent talks to the user throughout
-- *Stronger answer:* one agent with step middleware, `Command` updates plus a `ToolMessage`, a checkpointer, and a "go back" tool. Hide the other steps' tools, and refuse them when the model names one anyway
-
-</details>
-
-<details class="qa"><summary>12. A teammate says "we have a multi-agent system: three agents in <code>agents.py</code>". What do you check?</summary>
-
-- Whether anything connects them: a supervisor with agents as tools, handoff state, or a router graph. Three agents alone are three separate agents
-- Who talks to the user, how control passes, and what state flows between them
-- Whether one agent with good tools would do ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.1)
-- *Stronger answer:* name the pattern and the signal that justified it (tool confusion, context size, parallel work), and show a trace of one request
-
-</details>
-
-<details class="qa"><summary>13. Add Claude-style skills, with an on/off switch, to a company assistant. How?</summary>
-
-- A registry: name, short description, long content, and an `allowed` flag, per user if needed
-- A middleware that lists only allowed names and descriptions on every call. A `load_skill` tool that returns the content, and refuses switched-off or unknown names while listing the valid ones (14.4)
-- Skill text can name the tools to call next. Track loaded skills in state, with a reducer, if tools depend on them
-- *Stronger answer:* measure the token cost of the list, and log which skills load per request so unused ones can be retired
-
-</details>
-
-<details class="qa"><summary>14. Skill or RAG for a 200-page policy manual?</summary>
-
-- RAG: split the manual into chunks, embed them, retrieve the few most similar chunks per question. It fits a large body of facts ([Projects, Chapter 3](../projects/03-meridian-ai-learner.md), 3.4)
-- A skill fits procedures and rules, not 200 pages. Combine them: a skill that says *how* to answer policy questions, with retrieval as a tool (14.4)
-- *Stronger answer:* by the size guide in 14.4, anything over about 10K tokens needs search or paging anyway. Retrieval quality then decides the answer, so evaluate it
-
-</details>
-
-<details class="qa"><summary>15. Your middleware hides the refund tool until the customer is verified. Is that safe?</summary>
-
-- No. Hiding only removes it from the model's list. If the model names it anyway, the agent still runs it
-- Check again when the tool runs: `wrap_tool_call`, or inside the tool itself (14.2)
+- No. Hiding only takes it out of the model's list. If the model names it anyway, the agent still runs it. Check again when the tool runs
 - *Stronger answer:* the last check belongs in the refund system, with the signed-in user from `runtime.context`, not in the agent
 
 </details>
 
-<details class="qa"><summary>16. Your router asks five sources, and one of them is down. What does the user get?</summary>
+<details class="qa"><summary>7. A user asks similar things again and again. Which pattern is cheapest?</summary>
 
-- By default nothing: one exception ends the whole run
-- Retry inside the specialist, then turn the error into a result, so the synthesis can use the other four and say what is missing (14.5)
+- Handoffs or skills. They remember, so they skip the sorting or the loading
+- *Stronger answer:* that saves calls, not always tokens. Large skills stay in the chat: 6,400 tokens for the next question, against 1,900 with subagents (14.7)
+
+</details>
+
+<details class="qa"><summary>8. A teammate says "we have a multi-agent system: three agents in <code>agents.py</code>". What do you check?</summary>
+
+- Does anything connect them? A supervisor, a handoff state, or a graph. Otherwise they are three separate agents. And would one agent do?
+- *Stronger answer:* I ask for the pattern, for the problem that made it necessary, and for a trace of one request
+
+</details>
+
+<details class="qa"><summary>9. Add skills with an on/off switch to a company assistant. How?</summary>
+
+- A registry with name, short description, long text and an `allowed` flag. A middleware lists only the allowed ones. `load_skill` returns the text and refuses the others
+- *Stronger answer:* measure the tokens of the list, and log which skills are loaded, so that unused ones can go
+
+</details>
+
+<details class="qa"><summary>10. Skill or RAG for a 200-page policy manual?</summary>
+
+- RAG: cut the manual into pieces and fetch the few that fit the question. A skill fits rules and steps, not 200 pages ([Projects, Chapter 3](../projects/03-meridian-ai-learner.md), 3.4)
+- *Stronger answer:* combine them. A skill says *how* to answer policy questions, the search is a tool. Then the quality of the search decides, so I evaluate it
+
+</details>
+
+<details class="qa"><summary>11. Your router asks five sources, and one of them is down. What does the user get?</summary>
+
+- By default nothing: one exception ends the whole run. Retry inside the specialist, then turn the error into a result, so that the other four still count
 - *Stronger answer:* let `GraphBubbleUp` through, or approvals inside a specialist disappear. Add a time limit too, because the synthesis waits for the slowest source
 
 </details>
 
 > [!TIP]
-> **🧩 Design question to practise:** *"An internal assistant answers questions from GitHub, Notion and Slack and remembers the conversation."* Cover router vs supervisor, parallel fan-out, the reducer, synthesis, and wrapping the router as a tool for memory.
+> **🧩 Design question to practise:** *"An internal assistant answers questions from GitHub, Notion and Slack and remembers the conversation."* Router or supervisor? How do the sources run at the same time, how do you join the answers, and where is the memory?
 
 > [!TIP]
-> **💡 Steer the interview** (class advice)
+> **💡 Lead the interview** (class advice)
 > - Show depth on purpose: "I use skills in Claude, and I know how to build the same with LangChain middleware."
-> - The natural follow-up is "tell me more", and that takes the interview onto ground you know
+> - The next question is then "tell me more", about something that you know well
 
 ## Cheat sheet
 
@@ -1337,30 +1551,40 @@ agent = create_agent("openai:gpt-5-mini", tools=all_step_tools, state_schema=Ste
 
 ## Recap
 
-- **Handoffs:** state decides configuration, tools decide state. One agent with middleware, or separate agents with `Command(goto=..., graph=Command.PARENT)`
-- Every `Command` update needs a `ToolMessage`. Both kinds of handoff need a checkpointer
-- A hidden tool can still run. **Hide it and refuse it**
-- Between agents, pass only the handoff call and its `ToolMessage`
-- **Skills:** descriptions up front, `load_skill` for the content. Enforce loading in state, with a reducer. Long chats can lose a loaded skill
-- **Router:** classify with structured output, `Send` to fan out, a **reducer** on any key written in parallel, then synthesise. Plan for "nothing fits" and for a dead source. Wrap it as a tool for memory
-- **Custom workflow:** a hand-built graph with agents in nodes. It can hold all the others
-- **Cost:** handoffs and skills save calls on the next request. Subagents keep later messages small. Loaded skills make them big
-- Patterns combine. Pick per sub-problem
+- **Handoffs:** the state decides what the agent can do, the tools decide the state. It needs a checkpointer, and a `ToolMessage` in every `Command`
+- **A hidden tool can still run.** Hide it and refuse it
+- **Skills:** short titles in the prompt, the full text through `load_skill`
+- **Router:** one cheap call sorts, then plain code sends. Plan for "nothing fits". For several sources at once: LangGraph, `Send` and a reducer
+- **Custom workflow:** your own graph of code, model calls and agents
+- **Choosing:** one agent first, then a workflow, and only then the rest. Name the problem that made you go further
 
 ## Practice
 
-1. Build the support state machine. Print the tools offered at each step and the value of `current_step` after each turn
-2. Let the model name a hidden tool. Watch it run, then add the lock
-3. Return a `Command` with no `ToolMessage` and read the error
-4. Build the two-agent handoff graph with `Command.PARENT`. Remove the checkpointer and see who answers the second message
-5. Build the SQL assistant with two skills. Remove the reducer, load both, then try a query for the first
-6. Build a router with `Send`. Remove the reducer and read the error
-7. Make one source fail. Keep the other answers, and let the user know what is missing
-8. Wrap the router as a tool of a conversational agent with a checkpointer. Ask a question with "it"
-9. Build the cinema help desk. Skip the rewrite and see which notes it finds
-10. Combine two patterns: a supervisor whose sub-agent is a router
+**After the first read:**
+
+1. Say the answer of each 🎤 box aloud, without looking
+2. Build the two-step repair agent. Remove the checkpointer and see what the third message does
+3. Return a `Command` without a `ToolMessage` and read the error
+4. Add a third skill to the cinema assistant. Which question makes the agent load it?
+5. Add a third source to the small router
+6. Take three ideas from your work and go through the questions in 14.7
+
+**After the later sections:**
+
+7. Let the model name a hidden tool. Watch it run, then add the lock
+8. Build the two-agent handoff graph. Remove the checkpointer and see who answers the second message
+9. Build the SQL assistant. Remove the reducer, load both skills, then try a query for the first one
+10. Build the full router. Remove the reducer and read the error. Then let one source fail
+11. Make the router a tool of an agent with a checkpointer. Ask a question with "it"
+12. Build the cinema help desk. Skip the rewrite and see which notes it finds
 
 ## How this chapter was checked
+
+- **Rewritten for a first read (2026-12-28).** The section numbers are the same as before. Each section starts with an answer to say aloud, and the everyday stories are new. The two-step repair agent (14.2), the two cinema skills (14.4) and the router without a graph (14.5) are new first examples. The complete projects stand below a 🛑. The decision path is a table now. Interview questions that only repeated a 🎤 box were removed
+- **Output boxes (2026-12-28):** run from top to bottom on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5) with identical output. A local stand-in for the OpenAI API played the model
+- The stories, the 🎤 answers, the interview questions and the production notes are added by Claude
+
+**Earlier check (2026-12-24):**
 
 - **2026-12-24, output blocks:** run on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5, Python 3.13). The output is identical. The cheat sheet was run on both versions too
 - **The models are scripted.** A local stand-in for the OpenAI API decides what they say and which tools they call. The agents, tools, middleware, state and checkpoints are real
@@ -1389,7 +1613,7 @@ agent = create_agent("openai:gpt-5-mini", tools=all_step_tools, state_schema=Ste
 - **Not run:** a real AI provider, so whether a real model picks the right step, skill or source was **not tested**
   - Also not run: how a provider reacts to an unanswered tool call. The docs call such a history malformed
 - **Class 25 recording:** the class's real-model behaviour (the invented skill name, a greeting sent to a specialist) was not reproduced
-- The eight call-flow pictures were copied from the docs. Q12 to Q16, the "Steer the interview" tip, the 🏭 boxes and the cheat sheet are Added by Claude
+- The eight call-flow pictures were copied from the docs. The cheat sheet is Added by Claude
 
 ## Sources and further reading
 

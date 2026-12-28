@@ -1,48 +1,75 @@
 # Chapter 12: MCP in LangChain
 
+**Running example:** CineBot. Until now you wrote every tool yourself, inside your own program. Now the tools come from **another** program, an MCP server. This chapter shows how an agent connects to it, and what can go wrong.
+
+> [!NOTE]
+> **How to read this chapter**
+> - **First read:** 12.1 to 12.6, 12.8 and 12.9. Stop where you see 🛑. That is all you need for everyday work
+> - **Later:** 12.7, 12.10, and everything below a 🛑
+> - **Each section starts with 🎤 what to say** when someone asks you about it
+> - **How to build a server** is in the [MCP book, Chapter 5](../mcp/05-building-mcp-servers.md). This chapter only **uses** servers
+> - **In the output boxes,** a stand-in with scripted answers plays the model. The servers, connections, pauses and errors are real
+
 ## 12.1 An agent just needs tools
 
-- An agent has a **brain** (the model). It reads each tool's **name and description** and decides which to call
-- For a long time those tools were functions written by hand
-- **MCP changes where tools come from.** The agent connects to tools that others built and published
-- Once connected, the agent uses an MCP server's tools **exactly like any other tool**. The agent loop does not change
-- LangChain **uses** MCP servers. It does not create them: building one is in the [MCP book, Chapter 5](../mcp/05-building-mcp-servers.md)
-- The only question: how does a LangChain agent, which speaks messages, tools and tool messages, connect to a server that speaks MCP?
+> [!IMPORTANT]
+> **🎤 "What does MCP change for an agent?"**
+>
+> *"Only where the tools come from. Before, I wrote every tool as a function in my own code. With MCP, the agent connects to a server and gets its tools from there. For the agent they look like any other tool, and the agent loop stays the same."*
+
+**Picture this.** You cook at home and make everything yourself. MCP is ordering from restaurants. You don't need to know their kitchen. You only need **the menu**: the name of each dish and what it is. That is exactly what the model reads: a tool's **name and description**.
+
+| | Your own tool | A tool from an MCP server |
+|---|---|---|
+| Who writes it | You | Anyone: your team, GitHub, Google |
+| Where it runs | In your program | In the server, on your machine or far away |
+| What the model sees | Name, description, arguments | **The same** |
+
+One question is left. An agent speaks "LangChain", the server speaks "MCP". Who translates?
 
 ## 12.2 The adapter: a translator on top of the FastMCP client
 
+> [!IMPORTANT]
+> **🎤 "How does LangChain talk to an MCP server?"**
+>
+> *"Through an adapter, `MCPAdapter`. It connects to the server and turns the server's tools into LangChain tools, and the results into LangChain messages. Under it works the FastMCP client, which handles the connection and the login."*
+
+**Picture this.** You are in a country whose language you don't speak. A **translator** stands next to you. You say everything in your language, and every answer comes back in your language.
+
 ```mermaid
 flowchart LR
-    AG[LangChain agent] --> AD[MCPAdapter<br/>langchain.mcp]
-    AD --> CL[FastMCP client]
-    CL -->|stdio| S1[Local server<br/>script]
-    CL -->|Streamable HTTP| S2[Remote server<br/>URL]
-    CL -->|in memory| S3[In-process<br/>FastMCP]
+    AG[LangChain agent] --> AD[MCPAdapter<br/>the translator]
+    AD --> CL[FastMCP client<br/>the connection]
+    CL -->|a program on<br/>your machine| S1[Local server]
+    CL -->|over the internet| S2[Remote server]
 ```
 
-- **The adapter** sits between the agent and any MCP server, local or remote
-- It is built on the **FastMCP client** ([MCP, Chapter 6](../mcp/06-deployment-and-building-a-client.md)), which handles four jobs so LangChain does not:
-  - **transport inference:** STDIO or HTTP
-  - **protocol negotiation:** legacy or modern ([MCP, Chapter 7](../mcp/07-legacy-vs-modern-mcp.md)). It is the same handshake as for any other MCP client
-  - **connection management**
-  - **authentication**
-- Class picture: **a universal translator.** Everything the server returns is re-expressed in LangChain's own words
-- **`adapter.list_tools()` and not `client.list_tools()`.** A plain client returns tools too, but not as LangChain tools. The adapter's whole job is compatibility. Class analogy: a **decorator** around the MCP client
-- **The same idea works for any framework.** A CrewAI, AutoGen or ADK adapter would be a translator from MCP into that framework's own vocabulary
+- **You ask the adapter for the tools,** `adapter.list_tools()`. A plain FastMCP client can list tools too, but the agent can't use those: nobody translated them
+- **The client does the rest:** it finds out whether to start a program or call a URL, agrees with the server on a version of MCP, and logs in ([MCP, Chapter 6](../mcp/06-deployment-and-building-a-client.md) and [Chapter 7](../mcp/07-legacy-vs-modern-mcp.md))
+- **Other frameworks do the same.** CrewAI or Google ADK need their own translator
 
 ## 12.3 Two packages, and why the class demo failed
 
-| | `langchain.mcp` (this chapter) | `langchain-mcp-adapters` (older) |
+> [!IMPORTANT]
+> **🎤 "Which package do you use for MCP in LangChain?"**
+>
+> *"`langchain.mcp`, which is built into LangChain: `pip install "langchain[mcp]"`. Many tutorials still use the older package `langchain-mcp-adapters`. I never install both in one environment, because they need different versions of the `mcp` package and break each other."*
+
+| | **`langchain.mcp`** (use this) | `langchain-mcp-adapters` (older) |
 |---|---|---|
 | Install | `pip install "langchain[mcp]>=1.5.3"` | `pip install langchain-mcp-adapters` |
-| Entry point | `MCPAdapter(target)`, then `await adapter.list_tools()` | `MultiServerMCPClient({...})`, then `await client.get_tools()` |
-| Built on | FastMCP | the official `mcp` package |
-| Status | **Beta:** the API may change. The import prints a `LangChainBetaWarning` | The docs say `langchain.mcp` replaces it |
+| You write | `MCPAdapter(target)`, then `await adapter.list_tools()` | `MultiServerMCPClient({...})`, then `await client.get_tools()` |
+| Status | **Beta:** it may still change, so pin your version | The docs say `langchain.mcp` replaces it |
 
-- The extra exists since `langchain` 1.4.0. Take **1.5.3 or newer:** before that, one lost connection ends the whole run (12.5). It is beta, so pin the version you tested
-- **Why the first class demo failed:** the notebook ran on `langchain` 0.3.25. That version has no `mcp` extra, and pip only printed a warning about it
+- **Take 1.5.3 or newer.** Before that, one lost connection ends the whole run (12.5)
+- **Why the first class demo failed:** the notebook ran on `langchain` 0.3.25. That version has no `mcp` part at all, and pip only printed a warning
 
-**Never install both in one environment.** pip gives no warning, and afterwards the new one is broken:
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 12.4. The rest of 12.3 is for later.
+
+### What happens when you install both
+
+pip gives no warning, and afterwards the new one is broken:
 
 ```bash
 pip install "langchain[mcp]"
@@ -65,20 +92,24 @@ ImportError: FastMCP client support is not installed. Install `fastmcp` or `fast
 
 - The older package needs version 1 of `mcp`, the new one version 2. pip swapped it, and `pip check` saw no problem
 - An older release, `langchain-mcp-adapters` 0.3.1, keeps version 2 of `mcp`. Then its own client fails on import (checked)
-- One virtual environment per package. How to move from one to the other: 12.10
+- So use one virtual environment for each package. How to move from one to the other: 12.10
 
 > [!WARNING]
-> **A third package with a confusingly close name: `langchain-mcp`**
-> - It is an older community project, imported as `langchain_mcp`. It is not LangChain's adapter
-> - It needs `langchain-core` 0.3, so pip refuses to install it next to LangChain 1.x. Installed on its own, it pulls `langchain-core` back to 0.3
-> - The class's Weekend 13 `pyproject.toml` lists it: one more reason that demo failed
-> - *Added by Claude.*
+> **A third package has almost the same name: `langchain-mcp`.** *Added by Claude.*
+> - It is an older community project, imported as `langchain_mcp`. It isn't LangChain's adapter
+> - It needs `langchain-core` 0.3, so pip refuses to install it next to LangChain 1.x. Installed alone, it pulls `langchain-core` back to 0.3
+> - The class's Weekend 13 `pyproject.toml` lists it: one more reason why that demo failed
 
-- **Check a package before it touches your environment.** `pip install --dry-run "langchain==1.7.1" "langchain-mcp==0.2.1"` installs nothing and stops with `ResolutionImpossible`
+**Check a package before it touches your environment.** `pip install --dry-run "langchain==1.7.1" "langchain-mcp==0.2.1"` installs nothing and stops with `ResolutionImpossible`.
 
 ## 12.4 Connecting: the quick start
 
-First the server. Write this file before you connect, because the adapter starts it for you:
+> [!IMPORTANT]
+> **🎤 "How do you give an agent the tools of an MCP server?"**
+>
+> *"Three lines. I point `MCPAdapter` at the server, a file or a URL. I call `await adapter.list_tools()`. Then I pass the tools to `create_agent` as usual. One thing is different: MCP tools are async, so I use `ainvoke` and not `invoke`."*
+
+**Step 1. The server.** Save this file. You don't start it yourself, the adapter does that:
 
 ```python
 # cinebot_mcp_server.py
@@ -112,52 +143,77 @@ if __name__ == "__main__":
     mcp.run()
 ```
 
-- The annotations tell a client what a tool does. The last tool has none, on purpose: 12.6 shows why that matters
+The `annotations` say what a tool does: only read, or destroy something. The last tool says nothing, on purpose. That becomes important in 12.6.
 
-Then the agent:
+**Step 2. Get the tools:**
 
 ```python
 from pathlib import Path
-from langchain.agents import create_agent
 from langchain.mcp import MCPAdapter
 
-async with MCPAdapter(Path("cinebot_mcp_server.py")) as adapter:
-    tools = await adapter.list_tools()
-
-print("tools:", [t.name for t in tools])
-print("type: ", type(tools[0]).__name__)
-
-def show(messages):
-    for m in messages:
-        print(f"{m.type:5} | {m.text or 'calls ' + m.tool_calls[0]['name']}")
-
-agent = create_agent("openai:gpt-5-mini", tools=tools)
-ask = {"messages": [("user", "What are the showtimes for Interstellar?")]}
-result = await agent.ainvoke(ask)
-show(result["messages"])
+adapter = MCPAdapter(Path("cinebot_mcp_server.py"))
+tools = await adapter.list_tools()
+print([t.name for t in tools])
 ```
 
 ```output
-tools: ['check_showtimes', 'get_seat_map', 'cancel_booking', 'wipe_all_bookings']
-type:  StructuredTool
+['check_showtimes', 'get_seat_map', 'cancel_booking', 'wipe_all_bookings']
+```
+
+**Step 3. Give them to the agent, as always:**
+
+```python
+from langchain.agents import create_agent
+
+agent = create_agent("openai:gpt-5-mini", tools=tools)
+ask = {"messages": [("user", "What are the showtimes for Interstellar?")]}
+result = await agent.ainvoke(ask)                    # ainvoke, not invoke
+for m in result["messages"]:
+    print(f"{m.type:5} | {m.text or 'calls ' + m.tool_calls[0]['name']}")
+```
+
+```output
 human | What are the showtimes for Interstellar?
 ai    | calls check_showtimes
 tool  | 7:00 PM and 10:15 PM
 ai    | Interstellar runs at 7:00 PM and 10:15 PM.
 ```
 
-- To the agent these are ordinary LangChain tools. It cannot see that they come from another program
-- **The tools work after the block.** Each one holds the client: a call opens a connection, runs, and closes it again (more in 12.8)
-- `list_tools()` opens the connection by itself, so there is a short form. The rest of the chapter uses it: `tools = await MCPAdapter(target).list_tools()`
-- **Who writes the answer?** The server returned only the times. The sentence the user reads is the model's
-- An MCP call costs no tokens by itself. But the model reads **every tool description and every result**, so many tools or long results cost tokens on every call
-- `await` at the top level works in a notebook. A script needs `async def main()` and `asyncio.run(main())`, which in turn fails in a notebook: "cannot be called from a running event loop"
-- **Never call your file `langchain.py`,** like the class's one-file script. Started from its own folder, Python finds it before the real package: `'langchain' is not a package`
-- **Run this lesson locally, not in Colab.** Class reason: STDIO servers and async code kept failing there, so the lesson moved to VS Code
+**What happened?** You know this list of messages from [Chapter 6](06-agents-and-memory.md). Nothing in it says "MCP". The tool ran in **another program**, and the agent didn't notice.
 
-✅ *Output, here and in the whole chapter: run on `langchain` 1.5.0 and 1.7.1 (differences are named). A local stand-in plays the model, so its tool calls and wording are scripted. Servers, connections, pauses and errors are real.*
+- **Who wrote the last line?** The model. The server only sent the times
+- **What costs tokens?** Not the call itself. But the model reads every tool **description** at every call, and every result. So many tools or long results cost money
 
-### MCP tools are async only
+**`await` works at the top level only in a notebook.** In a normal script you need this around it:
+
+```python
+import asyncio
+
+async def main():
+    tools = await MCPAdapter(Path("cinebot_mcp_server.py")).list_tools()
+    ...
+
+asyncio.run(main())
+```
+
+**What can you connect to?**
+
+| You write | What happens |
+|---|---|
+| `MCPAdapter(Path("server.py"))` | Starts a program on your machine |
+| `MCPAdapter("https://example.com/mcp")` | Calls a server over the internet |
+| `MCPAdapter(my_fastmcp_object)` | Uses a server from your own code. Ideal for tests |
+| `MCPAdapter({"mcpServers": {...}})` | Several servers at once (12.8) |
+
+> [!WARNING]
+> **Two mistakes that everybody makes once:**
+> - `agent.invoke(...)` fails with `StructuredTool does not support sync invocation.` Use `ainvoke`
+> - Never call your own file `langchain.py`, like the script in class. Python then finds **your** file instead of the real package: `'langchain' is not a package`
+
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 12.5. The rest of 12.4 is for later.
+
+### Everything around the agent must be async, too
 
 ```python
 # pip install langgraph-checkpoint-sqlite
@@ -181,27 +237,19 @@ invoke: StructuredTool does not support sync invocation.
 saved messages: 4
 ```
 
-So use `ainvoke` or `astream`, and make everything around the agent async too:
-
 | Part | Use |
 |---|---|
 | Checkpointer | `InMemorySaver` works. `SqliteSaver` stops with "does not support async methods": take `AsyncSqliteSaver` or `AsyncPostgresSaver` |
-| Your own `wrap_tool_call` and `wrap_model_call` hooks | an `async def` version ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.13) |
+| Your own `wrap_tool_call` and `wrap_model_call` hooks | An `async def` version ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.13) |
 | Reading a saved chat | `await agent.aget_state(config)` |
 
-### What you can connect to
+**Run this lesson locally, not in Colab.** In class, local servers and async code kept failing there, so the lesson moved to VS Code.
 
-| `MCPAdapter(...)` | What happens |
-|---|---|
-| `Path("server.py")` | started as a local program, over STDIO |
-| `"https://example.com/mcp"` | reached over Streamable HTTP |
-| a `FastMCP` object from your own code | connected in memory: no file, no network. Ideal for tests |
-| `{"mcpServers": {...}}` or a `ClientGroup` | several servers behind one adapter (12.8) |
-| `Client(target, timeout=..., auth=...)` | your own FastMCP client, for a time limit (12.5), a login (12.9) or the old protocol (12.7) |
-| `PythonStdioTransport(...)`, `StreamableHttpTransport(...)` | a transport you set up yourself, for a log file or extra headers |
+### More about what you can connect to
 
-- **A string has to be a URL.** `MCPAdapter("server.py")` stops with `MCP target 'server.py' is not a valid URL`
-- The reason: a string often comes from a settings file or from a model. A file name in it would start a program on your machine
+- **For a time limit, a login or the old protocol,** pass your own client: `MCPAdapter(Client(target, timeout=..., auth=...))` (12.5, 12.9, 12.7)
+- **For a log file or extra headers,** set up the connection yourself: `PythonStdioTransport(...)`, `StreamableHttpTransport(...)`
+- **A string must be a URL.** `MCPAdapter("server.py")` stops with `MCP target 'server.py' is not a valid URL`. The reason: a string often comes from a settings file or a model. A file name in it would start a program on your machine
 
 ### When the server does not start
 
@@ -226,43 +274,17 @@ a typo: Connection closed
 the log says: ModuleNotFoundError: No module named 'fastmpc'
 ```
 
-- When the server crashes at the start, your side only learns `Connection closed`. The real reason is in the server's own output, so give it a `log_file`
-- The log in the class folder shows the same kind of mistake: `ToolAnnotations` was used before it was imported
-
-### Call a tool without any agent
-
-The quickest way to test a server. Pass a **tool call** instead of plain arguments, and you get the full `ToolMessage` back, as in an agent:
-
-```python
-async def call(tools, name, **args):
-    """Call one tool the way an agent does, and return the ToolMessage."""
-    tool = next(t for t in tools if t.name == name)
-    return await tool.ainvoke({"name": name, "args": args, "id": "c1", "type": "tool_call"})
-
-message = await call(tools, "get_seat_map", movie_title="Interstellar")
-print("status:  ", message.status)
-print("text:    ", message.text)
-print("artifact:", message.artifact)
-```
-
-```output
-status:   success
-text:     {"movie":"Interstellar","available_rows":["A","B","C"],"sold_out_rows":["D"]}
-artifact: {'structured_content': {'movie': 'Interstellar', 'available_rows': ['A', 'B', 'C'], 'sold_out_rows': ['D']}}
-```
-
-- `text` is what the model reads. `artifact` is the same data for your code (12.5)
-- To click through a server instead, open it in an inspector ([MCP, Chapter 3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md), 3.10)
+When the server crashes at the start, your side only learns `Connection closed`. The real reason is in the server's own output, so give it a `log_file`. The log in the class folder shows the same kind of mistake: `ToolAnnotations` was used before it was imported.
 
 ### How long a local server lives
 
-- By default the server **keeps running** after the block, and later calls use it again. That saves its start-up time. It ends when your own program ends
-- `PythonStdioTransport(script_path=..., keep_alive=False)` stops it with the block and starts a fresh one for each later call. That suits one-off scripts and tests (both checked with a server that returns its process id)
+- **It keeps running,** and later calls use it again. That saves its start-up time. It ends when your own program ends
+- `PythonStdioTransport(script_path=..., keep_alive=False)` starts a fresh one for each call. That suits scripts and tests (both checked with a server that returns its process id)
 - One process also means that **all users of your app share it**. When that is a problem: 12.8
 
 ### The public LangChain docs server
 
-LangChain runs an MCP server for its own documentation. It needs no key, so it is a good first remote server:
+LangChain runs an MCP server for its own documentation. It needs no key, so it is a good first remote server (`call` is a small helper from 12.5):
 
 ```python
 docs_tools = await MCPAdapter("https://docs.langchain.com/mcp").list_tools()
@@ -282,22 +304,64 @@ one search: 10 results, 11,903 characters
 first result: Title: Add memory to Managed Agents
 ```
 
-- **Look at the sizes.** The descriptions go to the model on every call, and one search puts a whole pile of pages into the chat. Give the agent only the tools it needs, and shorten long results (12.10)
-- The second tool reads the docs like files (`rg`, `head`, `cat`). The third one sends feedback: the server marks it as not read-only, so the rule in 12.6 asks you first
+- **Look at the sizes.** The descriptions go to the model at every call, and one search puts a whole pile of pages into the chat. Give the agent only the tools it needs, and shorten long results (12.10)
+- The second tool reads the docs like files. The third one sends feedback: the server marks it as not read-only, so the rule in 12.6 asks you first
 - The same address works in Claude Code, Cursor and other coding tools
 - *Run against the real server on 2026-12-23. The numbers change when the docs change.*
 
 ## 12.5 What the adapter translates
 
-| The MCP server sends | You get in LangChain |
-|---|---|
-| A tool result | A `ToolMessage` whose **content blocks** the model reads |
-| Structured content | An **artifact** on that message, for your code. The model does not see the artifact |
-| A tool that ran and reported a failure | A `ToolMessage` with `status="error"` and the server's text |
-| Nothing: a timeout or a lost connection | Also `status="error"`, since `langchain` 1.5.3. Before that: an **exception that ends the run** |
-| A question for the user | A LangGraph **interrupt** (12.7) |
+> [!IMPORTANT]
+> **🎤 "What does the agent get back from an MCP tool?"**
+>
+> *"A normal `ToolMessage`. Its text is for the model. If the server also sends structured data, I find it in the `artifact`, for my own code. If the tool fails or takes too long, I get a message with `status="error"`, and the model can react to it."*
 
-One small server shows all of it. It lives in the same program, so it needs no file:
+To see it, call one tool **without an agent**. This is also the quickest way to test a server:
+
+```python
+async def call(tools, name, **args):
+    """Call one tool the way an agent does, and return the ToolMessage."""
+    tool = next(t for t in tools if t.name == name)
+    return await tool.ainvoke({"name": name, "args": args, "id": "c1", "type": "tool_call"})
+
+message = await call(tools, "get_seat_map", movie_title="Interstellar")
+print("status:  ", message.status)
+print("text:    ", message.text)
+print("artifact:", message.artifact)
+```
+
+```output
+status:   success
+text:     {"movie":"Interstellar","available_rows":["A","B","C"],"sold_out_rows":["D"]}
+artifact: {'structured_content': {'movie': 'Interstellar', 'available_rows': ['A', 'B', 'C'], 'sold_out_rows': ['D']}}
+```
+
+**What happened?** The same data came twice:
+
+| Part | For whom | What it is |
+|---|---|---|
+| `text` | **The model** | Text. It costs tokens |
+| `artifact` | **Your code** | Real data, for example to draw a seat map. The model doesn't see it |
+
+**All translations in one table:**
+
+| The server sends | You get |
+|---|---|
+| A result | A `ToolMessage` with text, or a picture |
+| Structured data | An `artifact` on that message |
+| "The tool failed" | A `ToolMessage` with `status="error"` and the server's text |
+| Nothing: too slow, or the connection is lost | Also `status="error"`, since `langchain` 1.5.3. Before that, **the run crashed** |
+| A question for the user | A pause, as in Chapter 11 (12.7) |
+
+> [!WARNING]
+> **Set a time limit yourself.** A client that you build waits **forever**: `MCPAdapter(Client(target, timeout=30))`, with `Client` from `fastmcp.client`.
+
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 12.6. The rest of 12.5 is for later.
+
+### A server to try it all
+
+It lives in the same program, so it needs no file:
 
 ```python
 import asyncio
@@ -358,9 +422,8 @@ all_seats_short
   your code gets 160 seats
 ```
 
-- **Content is what the model reads. The artifact is what your code can use.** Your code gets real data: a dictionary, no text to parse
-- **The model often gets the same data once more, as text.** That is what FastMCP does when a tool simply returns a dictionary
-- To keep the model's part short, the **server** sends its own short text next to the data (`ToolResult`, the second tool). For a server that is not yours, shorten the message in a hook (12.10)
+- **The model often gets the same data once more, as text.** That is what FastMCP does when a tool simply returns a dictionary: 2,009 characters here
+- To keep the model's part short, the **server** sends its own short text next to the data (`ToolResult`, the second tool). For a server that isn't yours, shorten the message in a hook (12.10)
 - A tool that sends no structured data has `artifact` set to `None`. In FastMCP even a plain string arrives with one: `{'result': '...'}`
 
 ### Pictures and other content
@@ -383,11 +446,11 @@ image: image/png iVBORw0KGgoAAAANSUhE...
 | Text | text |
 | Image | image, with the data in `base64` and its `mime_type` |
 | Link to an image | image, with its `url` |
-| Link to another file | file, with its `url`. OpenAI's Chat Completions API does not take it, and **the run ends** |
+| Link to another file | file, with its `url`. OpenAI's Chat Completions API doesn't take it, and **the run ends** |
 | Embedded resource | text, image or file, with the data inside |
-| Audio | **not supported:** `NotImplementedError` ends the run |
+| Audio | **Not supported:** `NotImplementedError` ends the run |
 
-- All rows were run here. A hook can replace a file link with its address as text (12.10)
+All rows were run here. A hook can replace a file link with its address as text (12.10).
 
 ### Errors and time limits
 
@@ -410,23 +473,28 @@ error   | Error calling tool 'find_booking': Invalid booking ID format: '12345'.
 error   | MCP tool 'yearly_report' timed out. It may still be running on the server, so retrying may repeat its work.
 ```
 
-- The agent can **read the error and correct itself**, like any tool error in this course
-- **The third line needs `langchain` 1.5.3 or newer.** On 1.5.0 and 1.5.2 the same code stopped with `MCPError: Request 'tools/call' timed out`, and in an agent that ends the whole run (checked)
-- The same goes for a server that is down, or that crashes during the call
-- **Set the time limit yourself.** A `Client(...)` you build waits without any limit until you pass `timeout=`. One the adapter builds waits 300 seconds (since 1.5.3, before that forever)
+- The agent can **read the error and correct itself**, as with any tool error
+- **The third line needs `langchain` 1.5.3 or newer.** On 1.5.0 and 1.5.2 the same code stopped with `MCPError: Request 'tools/call' timed out`, and in an agent that ends the whole run (checked). The same goes for a server that is down or crashes
+- A client that the adapter builds waits 300 seconds (since 1.5.3, before that forever)
 - **A timed-out call may still be running on the server.** Asking again can do the work twice, so make write tools safe to repeat ([MCP, Chapter 8](../mcp/08-interview-questions.md), 8.5)
 - `ToolRetryMiddleware` ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.5) repeats a call only when it **raises**. Since 1.5.3 it therefore does nothing for these failures (checked)
-- **These still raise:** the first connection (`list_tools()` on a server that is down), a missing file and audio. So catch errors where your app connects (12.8)
+- **These still raise:** the first connection (`list_tools()` on a server that is down), a missing file, and audio. So catch errors where your app connects (12.8)
 
 > [!CAUTION]
-> **🔒 The error text goes to the model**
+> **🔒 The error text goes to the model.** *Added by Claude.*
 > - A server that fails with "could not connect to postgres://admin:secret@..." sends exactly that text into the chat (checked)
 > - On your own server, `FastMCP("CineBot", mask_error_details=True)` sends only `Error calling tool 'find_booking'`
-> - *Added by Claude.*
 
 ## 12.6 Destructive tools and human-in-the-loop
 
-Tool **annotations** travel with each tool. The adapter puts them into the tool's `metadata`:
+> [!IMPORTANT]
+> **🎤 "How do you protect yourself from dangerous MCP tools?"**
+>
+> *"I ask a person first. MCP tools carry marks such as 'read-only' and 'destructive', and I build my approval list from them. My rule: ask for **every tool that isn't marked read-only**. A tool without a mark isn't safe, it only says nothing. And from a server that I don't trust, I don't trust the marks either."*
+
+**Picture this.** In a kitchen cupboard stand bottles. One label says "water", one says "poison", and one has **no label**. You wouldn't drink from the third one either.
+
+**Step 1. Read the labels.** The adapter puts them into the tool's `metadata`:
 
 ```python
 def marks(tool) -> dict:
@@ -445,7 +513,9 @@ cancel_booking     {'destructive_hint': True}
 wipe_all_bookings  {}
 ```
 
-So you can build the approval list **from what the server declared**, instead of listing tool names by hand. The question is which rule to use:
+`wipe_all_bookings` has **no** label, and it deletes everything.
+
+**Step 2. Two rules, and only one is safe.** The first asks for tools marked "destructive", as the class and the docs do. The second asks for everything that isn't marked "read-only":
 
 ```python
 from langchain.agents.middleware import HumanInTheLoopMiddleware
@@ -480,11 +550,12 @@ marked_destructive   asks first: False
 not_marked_read_only asks first: True
 ```
 
-- `wipe_all_bookings` has no annotation. The first rule reads that as harmless and lets it run
-- **No mark does not mean safe.** The MCP specification says the opposite: without a mark, a tool counts as one that may destroy something
-- So ask first for **every tool that is not marked read-only**. The worst case is one question too many
+**What happened?** With the first rule, all bookings were deleted without a question, because the tool has no label. With the second rule, the agent stopped and asked. The worst that can happen now is one question too many.
 
-The rest is Chapter 11: a checkpointer, a `thread_id`, and an answer by the pause's id ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11):
+> [!WARNING]
+> **No label doesn't mean safe.** The MCP specification says it clearly: without a mark, count a tool as one that may destroy something.
+
+**Step 3. The person says yes.** This is the same as in [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11:
 
 ```python
 from langgraph.types import Command
@@ -505,36 +576,34 @@ waiting: cancel_booking {'booking_id': 'BK9'}
 done:    Booking BK9 cancelled.
 ```
 
-- To ask only for some **arguments**, such as a protected folder or a large amount, add `when=` ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.12)
-- **An annotation is only a hint from the server's author.** The specification says never to trust it from a server you do not trust
-- So for someone else's server, keep your own list of tools you have looked at, and pass only those to the agent
-- Four questions to ask before you connect a stranger's server: [MCP, Chapter 6](../mcp/06-deployment-and-building-a-client.md), 6.9c
-- A list typed by hand has its own trap: a second server renames the tools (12.8)
+- **To ask only for some arguments,** such as a large amount, add `when=` ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.12)
+- **A mark is only a hint from the server's author.** For somebody else's server, keep your own list of tools that you have looked at, and give only those to the agent. Four questions before you connect a stranger's server: [MCP, Chapter 6](../mcp/06-deployment-and-building-a-client.md), 6.9c
 
 ## 12.7 Elicitation as a LangGraph interrupt
 
-- **Elicitation:** a server pauses a tool call to ask the user something ([MCP, Chapter 3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md), 3.9)
-- **The adapter's design:** it answers elicitation with a **LangGraph `interrupt()`**. The person already reviewing the agent's work answers, and the run **resumes**. It ties back to human-in-the-loop
-- **Why it must be a LangGraph interrupt:** a LangChain agent stops only for **its own kind** of interrupt. Class analogy: telling a Hindi speaker "ruko". A generic interrupt might be caught, but the agent **keeps working**
-- **Not every question is an elicitation.** When the model asks "for which day?" in its reply, that is ordinary chat. Elicitation is the **server** asking, in the middle of a tool call
+*Later reading.*
+
+> [!IMPORTANT]
+> **🎤 "What is elicitation, and how does LangChain handle it?"**
+>
+> *"Elicitation means that the **server** asks the user something in the middle of a tool call, for example 'which date?'. LangChain turns that into a pause, the same kind as an approval. My app shows the question, sends the answer back by the pause's id, and the tool goes on."*
+
+**Picture this.** You order a pizza by phone. Halfway, they ask: "Which size?" The **shop** asks, not your friend who makes the call. Your friend turns to you, you answer, and the friend passes it on.
+
+- **The shop** is the MCP server, **the friend** is the agent, and **you** are the user
+- **Not every question is an elicitation.** When the **model** asks "for which day?" in its answer, that is a normal chat
 
 ```mermaid
 sequenceDiagram
     participant A as Agent
-    participant D as Adapter
     participant S as MCP server
     participant P as Person
-    A->>D: call book_table
-    D->>S: tools/call
-    S-->>D: "I need a date first"
-    D-->>A: interrupt(), the graph pauses
-    A-->>P: your app shows the question
+    A->>S: call book_table
+    S-->>A: "I need a date first"
+    A-->>P: the agent pauses, your app shows the question
     P->>A: Command(resume=...)
-    A->>D: call book_table again
-    D->>S: tools/call
-    S-->>D: "I need a date first"
-    D->>S: tools/call, now with the answer
-    S-->>D: the result
+    A->>S: call book_table again, then with the answer
+    S-->>A: the result
 ```
 
 ### A server that asks
@@ -591,7 +660,7 @@ tool:    book_table
 - `requests` is a list: one pause can hold several questions, each with its own `key`
 - `requested_schema` describes the form. Your page can build its fields from it
 
-Send the answer back under the question's `key`:
+**Send the answer back under the question's `key`:**
 
 ```python
 def reply(pause, **answers) -> Command:
@@ -611,21 +680,19 @@ tool result: Booked a table for 4 on 2026-09-14.
 
 | Answer | Meaning |
 |---|---|
-| `accept` with `content` | here is the information, in the form the schema asks for |
-| `decline` | the user does not want to give it. This tool then returns `No booking (decline).` |
-| `cancel` | the user closed the question |
-
-- **Always answer by `pause.id`.** Two tables in one message mean two open questions, and without the id LangGraph refuses: "When there are multiple pending interrupts, you must specify the interrupt id when resuming" (checked)
-- A question can also be a **link** (`mode: 'url'`), for example a payment page. Show the link, then answer `accept` without `content` (checked)
-- An **approval** (12.6) for the same tool comes first, then the server's question. Your page tells the two pauses apart by `pause.value["type"]`: `tool_approval` or `mcp_elicitation` (checked)
-- The adapter answers only elicitation. A server that asks for sampling or roots ends the run with a `NotImplementedError` (checked for sampling)
-- It also works the other way round: an agent that a LangGraph server offers over MCP asks its caller like this when it pauses (docs)
+| `accept` with `content` | Here is the information, in the form that the schema asks for |
+| `decline` | The user doesn't want to give it. This tool then returns `No booking (decline).` |
+| `cancel` | The user closed the question |
 
 > [!WARNING]
-> **Answering runs the tool again from the top**
-> - Count the `[server]` lines: one run before the pause, then **two more** after the answer. The first of them asks again, the second one gets the answer
-> - So a line above the answer check runs **three times** per question. Anything that must happen once belongs **below** it
-> - Other calls of the same turn that are still waiting for their answer run again too. Finished ones do not (checked)
+> **Answering runs the tool again from the top.** Count the `[server]` lines: one before the pause, then **two more** after the answer. So a line above the answer check runs **three times**. Anything that must happen once belongs **below** it.
+
+- **Always answer by `pause.id`.** Two tables in one message are two open questions, and without the id LangGraph refuses: "When there are multiple pending interrupts, you must specify the interrupt id when resuming" (checked)
+- A question can also be a **link** (`mode: 'url'`), for example a payment page. Show the link, then answer `accept` without `content` (checked)
+- An **approval** (12.6) for the same tool comes first, then the server's question. Tell them apart by `pause.value["type"]`: `tool_approval` or `mcp_elicitation` (checked)
+- Other calls of the same turn that still wait for their answer run again too. Finished ones don't (checked)
+- The adapter answers only elicitation. A server that asks for sampling or roots ends the run with a `NotImplementedError` (checked for sampling)
+- It also works the other way round: an agent that a LangGraph server offers over MCP asks its caller like this when it pauses (docs)
 
 ### A wrong answer blocks the chat
 
@@ -692,7 +759,7 @@ refused:  date: 'date' is a required property
 accepted: Booked a table for 4 on 2026-09-14.
 ```
 
-- Without this check, an `accept` with missing content is not refused at all: the server's tool crashes on it, and the model gets an error (checked)
+Without this check, an `accept` with missing content isn't refused at all: the server's tool crashes on it, and the model gets an error (checked).
 
 ### Why the class demo showed an error
 
@@ -727,18 +794,16 @@ old protocol + handler: success | Cancelled.
 Two ways that work:
 
 1. **Change the server** so that it returns its question, as `book_table` does. Then the pause, the approval page and a restart in between all work as in Chapter 11
-2. **Keep the server** and give the client your own `elicitation_handler` with `mode="legacy"`. The handler has to answer while the call is waiting, so it suits a terminal more than a web app
+2. **Keep the server** and give the client your own `elicitation_handler` with `mode="legacy"`. It must answer while the call is waiting, so it suits a terminal more than a web app
 
 ## 12.8 Several servers: config or client group
 
-| | MCP config dictionary | Client group |
-|---|---|---|
-| What it is | One **aggregate** connection across several servers | **Independent** connections, one per server |
-| Protocol era | **Shared**: the fleet negotiates down to the oldest era any member needs | **Independent**: each member keeps its own era and auth |
-| One server is down | it is skipped, and only the log says so | the whole call fails |
-| Use when | Simple fleets | Servers that need different credentials or modes |
+> [!IMPORTANT]
+> **🎤 "How do you connect one agent to several MCP servers?"**
+>
+> *"With one dictionary that names all servers, and one adapter for it. Each tool gets the server's name in front, so two tools with the same name don't clash. But careful: my own lists with tool names must use the new names, or an approval quietly stops working. If the servers need different logins, I take a `ClientGroup`."*
 
-A second server, so there is something to combine. It also has a `cancel_booking`:
+**Step 1. A second server.** It also has a tool called `cancel_booking`:
 
 ```python
 # concert_server.py
@@ -755,36 +820,28 @@ if __name__ == "__main__":
     mcp.run()
 ```
 
-```python
-from fastmcp.client.group import ClientGroup
+**Step 2. Both servers in one dictionary:**
 
+```python
 fleet = {"mcpServers": {
     "cinema":   {"command": "python", "args": ["cinebot_mcp_server.py"]},
     "concerts": {"command": "python", "args": ["concert_server.py"]},
 }}
-group = ClientGroup({
-    "cinema":   Client(Path("cinebot_mcp_server.py")),
-    "concerts": Client(Path("concert_server.py")),
-})
-for label, target in (("config", fleet), ("group ", group)):
-    names = [t.name for t in await MCPAdapter(target).list_tools()]
-    print(label, len(names), "tools, two of them:", [n for n in names if "cancel" in n])
+for t in await MCPAdapter(fleet).list_tools():
+    print(t.name)
 ```
 
 ```output
-config 5 tools, two of them: ['cinema_cancel_booking', 'concerts_cancel_booking']
-group  5 tools, two of them: ['cinema_cancel_booking', 'concerts_cancel_booking']
+cinema_check_showtimes
+cinema_get_seat_map
+cinema_cancel_booking
+cinema_wipe_all_bookings
+concerts_cancel_booking
 ```
 
-- Both ways put the server's name in front, so two tools with the same name do not collide
-- A group **routes each call back to the client that advertised that tool**
-- **Class rule of thumb:** start with an MCP config dictionary. Move to a client group when a legacy and a modern server clash in one fleet, or when servers need different credentials
-- **What a clash looks like:** with one old server in the config, `book_table` (12.7) could not ask its question any more and returned an error. In a group it asked (checked)
-- **Version handling stays out of the agent's way.** FastMCP negotiates per connection. As the class put it, the agent should only worry about getting tools
+The server's name stands in front. So there are two different tools, `cinema_cancel_booking` and `concerts_cancel_booking`.
 
-### A second server renames your tools
-
-An approval list typed by hand, first with one server and then with two:
+**Step 3. The trap.** Your approval list says `"cancel_booking"`. It works with one server. Then somebody adds the second one:
 
 ```python
 by_hand = HumanInTheLoopMiddleware(interrupt_on={"cancel_booking": True},
@@ -807,8 +864,48 @@ two servers: asks first: False
     Booking BK9 cancelled.
 ```
 
-- With one server a config adds no prefix (a group always does). With the second one **every** tool gets a new name, the list matches nothing, and the booking is cancelled without a question. No error, no warning
-- So build the list from the tools you got, as in 12.6. Prompts and tests that name a tool need the same care
+**What happened?** With **one** server the names have no prefix. With two, **every** tool gets a new name. The list matches nothing any more, and the booking was cancelled without a question. No error, no warning.
+
+> [!WARNING]
+> **Don't type tool names by hand.** Build the approval list from the tools that you really got, as in 12.6.
+
+**Config or `ClientGroup`?**
+
+| | One dictionary (config) | `ClientGroup` |
+|---|---|---|
+| Use it | To start with | When servers need **different logins**, or an old and a new server clash |
+| Tool names | A prefix from the second server on | Always a prefix |
+| One server is down | It is skipped. **Only the log says so** | The whole call fails |
+| Version of MCP | All use the oldest that one of them needs | Each its own |
+
+> [!NOTE]
+> **🛑 First read: stop here** and go on to 12.9. The rest of 12.8 is for later.
+
+### The same with a client group
+
+```python
+from fastmcp.client.group import ClientGroup
+
+fleet = {"mcpServers": {
+    "cinema":   {"command": "python", "args": ["cinebot_mcp_server.py"]},
+    "concerts": {"command": "python", "args": ["concert_server.py"]},
+}}
+group = ClientGroup({
+    "cinema":   Client(Path("cinebot_mcp_server.py")),
+    "concerts": Client(Path("concert_server.py")),
+})
+for label, target in (("config", fleet), ("group ", group)):
+    names = [t.name for t in await MCPAdapter(target).list_tools()]
+    print(label, len(names), "tools, two of them:", [n for n in names if "cancel" in n])
+```
+
+```output
+config 5 tools, two of them: ['cinema_cancel_booking', 'concerts_cancel_booking']
+group  5 tools, two of them: ['cinema_cancel_booking', 'concerts_cancel_booking']
+```
+
+- A group sends each call back to the client that has the tool
+- **What a clash looks like:** with one old server in the config, `book_table` (12.7) could not ask its question any more and returned an error. In a group it asked (checked)
 
 ### Do not merge tool lists by hand
 
@@ -828,7 +925,7 @@ tools:  ['check_showtimes', 'get_seat_map', 'cancel_booking', 'wipe_all_bookings
 result: CONCERT booking BK9 cancelled.
 ```
 
-- Two tools are called `cancel_booking`. LangChain does not complain: **the last one wins**, and the model never sees the other one
+Two tools are called `cancel_booking`. LangChain doesn't complain: **the last one wins**, and the model never sees the other one.
 
 ### One server is down
 
@@ -867,25 +964,25 @@ failed:  {'crm': 'Client failed to connect: All connection attempts failed'}
 ```
 
 - **The config stays silent.** The agent simply lacks the tools of that server. Only the log says `Failed to connect to MCP server 'crm', skipping`
-- `connect` is the class notebook's idea: each server in its own `try`. One dead server does not stop a demo in front of an audience, and your app can say what is missing
+- `connect` is the class notebook's idea: each server in its own `try`. One dead server doesn't stop everything, and your app can say what is missing
 - Build the list inside a function, as here. The notebook added to one global list, and in its output one server's tools appear three times, probably because the cell ran again
-- Its three servers: CineBot, **Context7** (public, free) and the class's TimeTrack server on a hosted URL. The two remote ones were not run here
+- The notebook's three servers: CineBot, **Context7** (public, free) and the class's TimeTrack server. The two remote ones were not run here
 - In the class's live run the agent asked what "MCP" meant before it used Context7. Give such questions context, or the model will guess
 
 ### How long to keep a connection
 
-| Situation | Pattern |
+| Situation | What to do |
 |---|---|
-| Script, notebook, most agents | list the tools, build the agent, leave the block. Each tool call opens and closes its own connection |
-| Many calls in one run, or an old server with a session | keep `async with MCPAdapter(...)` open **around** the agent call: the tools reuse that connection |
-| Many concurrent runs in a deployment | build the agent per run (12.9), keep the tool list (below) and share one HTTP pool |
+| Script, notebook, most agents | List the tools, build the agent. Each tool call opens and closes its own connection |
+| Many calls in one run, or an old server with a session | Keep `async with MCPAdapter(...) as adapter:` open **around** the agent call |
+| Many users at the same time | Build the agent for each run (12.9), keep the tool list (below) and share one HTTP pool |
 
-- **The price:** over HTTP, one call with the block closed took three requests: hello, the tool list, the call. With the block open it took one (checked)
+- **The price:** over HTTP, one call took three requests: hello, the tool list, the call. With the block open it took one (checked)
 - **The pool** is a ready snippet on the docs' Connections page (`httpx_client_factory`). In a test with two servers, five calls opened 12 network connections without it and 2 with it
 
 ### A server that remembers things between calls
 
-This server keeps one cart per session, which is the careful way to do it:
+This server keeps one cart for each session, which is the careful way to do it:
 
 ```python
 # cart_server.py
@@ -927,7 +1024,7 @@ auto   | Arjun paid for []
 
 - **Old protocol:** the local server keeps running with one session, and all users of your app share it. Over HTTP every call gets a new session, unless the block stays open (checked)
 - **New protocol:** there are no sessions. The cart is empty at the next call, for Priya too
-- Do not count on a server's memory. A good tool returns an id for the cart and takes it back with each call ([MCP, Chapter 7](../mcp/07-legacy-vs-modern-mcp.md), 7.3)
+- **Don't count on a server's memory.** A good tool returns an id for the cart and takes it back with each call ([MCP, Chapter 7](../mcp/07-legacy-vs-modern-mcp.md), 7.3)
 
 ### Keep the tool list between runs
 
@@ -970,21 +1067,18 @@ one adapter for all runs:
 - **The docs' example builds a new adapter in each run,** with `cache_mode="use"`. That is the default, and it saves nothing there: each adapter starts with an empty cache
 - It takes three things: **one adapter that lives on**, `Client(..., cache=True)`, and a server that sets `cache_ttl`. Without a `cache_ttl` the list is fetched every time
 - `list_tools(cache_mode="refresh")` fetches a fresh list. `"bypass"` ignores the cache for one call. When a server's tools change: [MCP, Chapter 8](../mcp/08-interview-questions.md), 8.6
-- An adapter holds one login. With several users, keep **one adapter per user** (12.9)
+- An adapter holds one login. With several users, keep **one adapter for each user** (12.9)
 
 ## 12.9 Authentication, and the per-user trap
 
-**Auth is set on the FastMCP client, not on the adapter.** The adapter wraps whatever client you give it.
+> [!IMPORTANT]
+> **🎤 "Your agent reads mails through an MCP server. How do you handle the login?"**
+>
+> *"Every user gets their own client with their own token. The big mistake is one shared token for the whole app: then every user can read the mails of the person who signed in first. The login is set on the FastMCP client, and the user id never comes from the model."*
 
-| Need | Pattern |
-|---|---|
-| Bearer token | `Client(url, auth=token)` |
-| OAuth 2.1 (discovery, browser, token exchange) | `Client(url, auth="oauth")` |
-| OAuth that survives restarts | `OAuth(..., token_storage=...)`. By default tokens sit in memory, so every run repeats the browser step |
-| A different login per server | a client group, each member with its own `auth=`, or `"auth": token` inside each server of a config |
-| Per-user auth in a deployment | see below |
+**Picture this.** A hotel has one master key. The first guest gets it, and the reception hands the **same key** to everybody after that. Now every guest can open every room. A normal hotel gives each guest **their own** key card.
 
-A server that knows two users. The token table is for learning only ([MCP, Chapter 5](../mcp/05-building-mcp-servers.md), 5.10):
+**Step 1. A mail server that knows two users.** (The token table is for learning only.)
 
 ```python
 # mail_server.py
@@ -1006,7 +1100,9 @@ if __name__ == "__main__":
     mcp.run(transport="http", port=8000)
 ```
 
-Start it in a second terminal with `python mail_server.py`. Then:
+Start it in a second terminal with `python mail_server.py`.
+
+**Step 2. Connect with a token:**
 
 ```python
 URL = "http://localhost:8000/mcp"
@@ -1025,25 +1121,9 @@ wrong-token: MCPError: Server returned an error response
 None: MCPError: Server returned an error response
 ```
 
-- **Bearer tokens only apply over HTTP.** The check sits at a network boundary. A STDIO server has none
-- A wrong or missing token raises **while connecting**. When a token expires later, the agent gets an error message (since 1.5.3, before that the run ends)
-- **Your own login class** has to inherit from `httpx2.Auth`. The docs say `httpx.Auth`, but FastMCP 4 refuses that one: `Invalid "auth" argument` (checked)
-- **Which token does a server want?** Its documentation says so. Context7, for example, works without a key at lower limits, and a free key sent as `Authorization: Bearer ...` raises them (its README)
-- FastMCP also has ready providers for Auth0, WorkOS, Okta and others, and for programs without a user, called client credentials (docs)
-- OAuth was shown in class by connecting a Drive connector in Claude: the browser opens, you authorise, tokens are exchanged. Not run here
+The right token gets in. A wrong one, or none, fails **while connecting**.
 
-### The per-user trap
-
-```
-❌ One shared credential: you authorise Gmail once, and everyone using the app can reach your Gmail
-✅ Per-user credentials: each run reaches the MCP server as the user who started it
-```
-
-- **Class example:** if the deployed TimeTrack app let one person log in to an MCP server and then saved that token **application-wide**, every visitor would inherit that person's access
-- Claude itself authorises **per user and per server** for this reason
-- **Rule:** authorise at the user level. Never store one person's authorisation where everyone can use it
-
-So each user gets their own client:
+**Step 3. Each user gets their own agent with their own token:**
 
 ```python
 TOKENS = {"priya": "priya-token", "arjun": "arjun-token"}  # in reality: your login service
@@ -1063,65 +1143,35 @@ priya: Your Dune tickets
 arjun: Cricket on Sunday?
 ```
 
-### The same on a LangGraph server
-
-Two steps:
-
-1. **Authenticate the caller at the server** with a custom auth handler ([docs](https://docs.langchain.com/langsmith/auth)), so the user identity is in the runtime
-2. **Mint or exchange a credential for that user.** Inside the graph factory, build the MCP client with a **per-user token**
-
-The factory for step 2. The server calls it for every run:
-
-```python
-# mail_graph.py, named in langgraph.json as "./mail_graph.py:make_graph"
-from fastmcp.client import Client
-from langchain.agents import create_agent
-from langchain.mcp import MCPAdapter
-from langgraph_sdk.runtime import ServerRuntime
-
-TOKENS = {"priya": "priya-token", "arjun": "arjun-token"}  # in reality: your login service
-
-async def make_graph(runtime: ServerRuntime):
-    if runtime.user is None:
-        raise PermissionError("Sign in first")
-    token = TOKENS[runtime.user.identity]
-    client = Client("http://localhost:8000/mcp", auth=token, timeout=30)
-    tools = await MCPAdapter(client).list_tools()
-    return create_agent("openai:gpt-5-mini", tools=tools)
-```
-
-Started with `langgraph dev`. The auth handler of step 1 knows `key-p` as Priya and `key-a` as Arjun:
-
-```python
-from langgraph_sdk import get_client
-
-ask = {"messages": [{"role": "user", "content": "What is new in my inbox?"}]}
-for key in ("key-p", "key-a", "no-such-key"):
-    login = {"Authorization": f"Bearer {key}"}
-    server = get_client(url="http://localhost:2024", headers=login)
-    try:
-        done = await server.runs.wait(None, "mail", input=ask)
-        print(f"{key}: {done['messages'][-2]['content'][0]['text']}")
-    except Exception as e:
-        print(f"{key}: {str(e).splitlines()[0]}")
-```
-
-```output
-key-p: Your Dune tickets
-key-a: Cricket on Sunday?
-no-such-key: Client error '401 Unauthorized' for url 'http://localhost:2024/runs/wait'
-```
+**What happened?** Same server, same question. Priya sees only her mail, and Arjun only his, because each client carries its own token.
 
 > [!WARNING]
-> **The docs' version of this factory fails for two reasons** (checked with `langgraph dev`)
-> - It writes `make_graph(runtime)` **without the type**, so the server passes a plain dictionary: `'dict' object has no attribute 'user'`. Import `ServerRuntime` normally, not under `TYPE_CHECKING` (docs)
-> - It gives the login to a client built from a **config**: `Client(CONFIG, auth=...)` stops with `This transport does not support auth`. Use one URL per client, or put `"auth"` inside each server of the config
-> - It also treats a missing user as `"anonymous"`. Refuse instead
+> **Never save one person's login for the whole app.** In the class example, one person logs in to the TimeTrack app, and the token is saved for everybody. Now every visitor acts as this person.
 
-### The server does not see your `context`
+**Which login goes where:**
 
-- `context` ([Chapter 11](11-runtime-and-human-in-the-loop.md)) stays in your program. An MCP tool that needs the user id takes it as an ordinary argument, and then **the model fills it in**
-- So a customer can talk the model into another id. A hook puts the real one back:
+| You need | You write |
+|---|---|
+| A token or an API key | `Client(url, auth=token)` |
+| "Sign in with Google" in the browser (OAuth) | `Client(url, auth="oauth")` |
+| A different login for each server | A `ClientGroup`, each client with its own `auth=` |
+
+> [!TIP]
+> **First read done.** You can connect an agent to one or several servers, read what comes back, ask before dangerous tools, and give each user their own login. Go on to [Chapter 13](13-multi-agent-systems-and-subagents.md).
+
+### More about logins
+
+- **Tokens only work over HTTP.** A local program that you start yourself has no login
+- **OAuth that survives a restart:** `OAuth(..., token_storage=...)`. By default the tokens are only in memory, so every run opens the browser again
+- When a token expires later, the agent gets an error message (since 1.5.3, before that the run ends)
+- **Your own login class** has to inherit from `httpx2.Auth`. The docs say `httpx.Auth`, but FastMCP 4 refuses that one: `Invalid "auth" argument` (checked)
+- **Which token does a server want?** Its documentation says so. Context7, for example, works without a key at lower limits, and a free key sent as `Authorization: Bearer ...` raises them (its README)
+- FastMCP also has ready providers for Auth0, WorkOS, Okta and others, and for programs without a user, called client credentials (docs)
+- OAuth was shown in class by connecting a Drive connector in Claude. Not run here
+
+### The user id must not come from the model
+
+Your `context` ([Chapter 11](11-runtime-and-human-in-the-loop.md)) stays in your program. The MCP server doesn't get it. If a server's tool needs a user id, **the model fills it in**, and a customer can talk the model into another one. A hook puts the real one back:
 
 ```python
 from dataclasses import dataclass
@@ -1164,18 +1214,75 @@ with the hook    -> BK2000 is not a booking of u-priya.
 ```
 
 - Better still is a server that takes the user from the token, as `read_inbox` does. Then nobody can send a wrong id
-- The saved message still shows the id the model wrote. Only the call was corrected
+- The saved message still shows the id that the model wrote. Only the call was corrected
+
+### The same on a LangGraph server
+
+Two steps:
+
+1. **The server checks who is calling,** with your own auth handler ([docs](https://docs.langchain.com/langsmith/auth))
+2. **A function builds the agent for this user.** The server calls it for every run:
+
+```python
+# mail_graph.py, named in langgraph.json as "./mail_graph.py:make_graph"
+from fastmcp.client import Client
+from langchain.agents import create_agent
+from langchain.mcp import MCPAdapter
+from langgraph_sdk.runtime import ServerRuntime
+
+TOKENS = {"priya": "priya-token", "arjun": "arjun-token"}  # in reality: your login service
+
+async def make_graph(runtime: ServerRuntime):
+    if runtime.user is None:
+        raise PermissionError("Sign in first")
+    token = TOKENS[runtime.user.identity]
+    client = Client("http://localhost:8000/mcp", auth=token, timeout=30)
+    tools = await MCPAdapter(client).list_tools()
+    return create_agent("openai:gpt-5-mini", tools=tools)
+```
+
+Started with `langgraph dev`. The auth handler of step 1 knows `key-p` as Priya and `key-a` as Arjun:
+
+```python
+from langgraph_sdk import get_client
+
+ask = {"messages": [{"role": "user", "content": "What is new in my inbox?"}]}
+for key in ("key-p", "key-a", "no-such-key"):
+    login = {"Authorization": f"Bearer {key}"}
+    server = get_client(url="http://localhost:2024", headers=login)
+    try:
+        done = await server.runs.wait(None, "mail", input=ask)
+        print(f"{key}: {done['messages'][-2]['content'][0]['text']}")
+    except Exception as e:
+        print(f"{key}: {str(e).splitlines()[0]}")
+```
+
+```output
+key-p: Your Dune tickets
+key-a: Cricket on Sunday?
+no-such-key: Client error '401 Unauthorized' for url 'http://localhost:2024/runs/wait'
+```
+
+> [!WARNING]
+> **The docs' version of this function fails for two reasons** (checked with `langgraph dev`)
+> - It writes `make_graph(runtime)` **without the type**, so the server passes a plain dictionary: `'dict' object has no attribute 'user'`. Import `ServerRuntime` normally, not under `TYPE_CHECKING` (docs)
+> - It gives the login to a client built from a **config**: `Client(CONFIG, auth=...)` stops with `This transport does not support auth`. Use one URL for each client, or put `"auth"` inside each server of the config
+> - It also treats a missing user as `"anonymous"`. Refuse instead
 
 > [!IMPORTANT]
-> **🏭 In production**
-> - Treat every MCP server as untrusted code: tool descriptions and results can carry prompt injection. Add guardrails ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md))
-> - Use per-user credentials so the server acts with the caller's rights, not one shared admin key
-> - Pin server versions and review new tools before they reach the agent; gate dangerous tools with approval (12.6)
-> - *Added by Claude.*
+> **🏭 In production.** *Added by Claude.*
+> - Treat every MCP server as code from a stranger: tool descriptions and results can carry orders for your model ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12)
+> - Pin server versions, and look at new tools before they reach the agent
+> - Give each user their own login, and ask before dangerous tools (12.6)
 
 ## 12.10 `langchain.mcp` against `langchain-mcp-adapters`
 
-Many tutorials use the older package. The table is also the way to move from one to the other:
+*Later reading.*
+
+> [!IMPORTANT]
+> **🎤 "You find `MultiServerMCPClient` in old code. How do you move it to the new package?"**
+>
+> *"I replace it with `MCPAdapter`, and `get_tools()` with `list_tools()`. Then I check three things that behave differently: the tool names get a prefix, errors arrive as messages instead of exceptions, and the old interceptors become a `wrap_tool_call` hook."*
 
 | | `langchain-mcp-adapters` (older) | `langchain.mcp` (beta, built in) |
 |---|---|---|
@@ -1190,13 +1297,13 @@ Many tutorials use the older package. The table is also the way to move from one
 | Resources and prompts | `get_resources`, `get_prompt` | through `adapter.client` |
 | Progress and log messages of a slow tool | `Callbacks(on_progress=..., on_logging_message=...)` | `Client(target, progress_handler=..., log_handler=...)`. Progress arrives only with `mode="legacy"` (checked) |
 
-- **Which one?** For new work `langchain.mcp`: the docs say it replaces the older package. It is still beta, so pin the version you tested
+- **Which one?** For new work `langchain.mcp`: the docs say that it replaces the older package. It is still beta, so pin the version you tested
 - One virtual environment for each (12.3)
 - **An old SSE server still works:** `MCPAdapter(Client(SSETransport(url)))`, with `SSETransport` from `fastmcp.client.transports` (checked). There is no WebSocket transport any more (docs)
 
 ### Resources and prompts through the client
 
-`MCPAdapter` has only two members, `list_tools` and `client`. The second one is the FastMCP client, and it can do everything MCP offers:
+`MCPAdapter` has only two members, `list_tools` and `client`. The second one is the FastMCP client, and it can do everything that MCP offers:
 
 ```python
 help_desk = FastMCP("HelpDesk")
@@ -1222,7 +1329,7 @@ resource: Refunds up to 2 hours before the show.
 prompt:   user | Write a short, polite reply to a complaint about Dune.
 ```
 
-- Put a resource into the system prompt, and send a prompt's text as the user message. Both are plain text by then
+Put a resource into the system prompt, and send a prompt's text as the user message. Both are plain text by then.
 
 ### A hook around every MCP call
 
@@ -1278,8 +1385,8 @@ print((await call(old_tools, "mail_read_inbox")).text)
 Your Dune tickets
 ```
 
-- **Always set `tool_name_prefix=True`.** Without it two servers with the same tool name collide, as in 12.8
-- With a user's token in the headers, build **one client per user** (12.9)
+- **Always set `tool_name_prefix=True`.** Without it, two servers with the same tool name collide, as in 12.8
+- With a user's token in the headers, build **one client for each user** (12.9)
 
 ## 12.11 A secret in the class code
 
@@ -1289,109 +1396,73 @@ Your Dune tickets
 
 ## 12.12 Questions from the class
 
-- **How do I restrict which tools a user may call?** It is ordinary engineering with middleware ([Chapter 7](07-middleware.md), 7.4), not an MCP feature ([MCP, Chapter 4](../mcp/04-operation-transports-and-shutdown.md), 4.4)
-- **Do I need to know how FastMCP wraps the raw client?** Not in depth. FastMCP and the official SDK are now very similar
-- **Interview question left for the project:** in an agentic loop, how do you handle two tools returning conflicting results? Class deferred it to the Google Cloud project
+| Question | Answer |
+|---|---|
+| How do I restrict which tools a user may call? | With middleware ([Chapter 7](07-middleware.md), 7.4). It isn't an MCP feature ([MCP, Chapter 4](../mcp/04-operation-transports-and-shutdown.md), 4.4) |
+| Do I need to know how FastMCP works inside? | Not in depth. FastMCP and the official SDK are now very similar |
+| Two tools return results that contradict each other. What then? | Left open in class, for the Google Cloud project |
 
 ## 12.13 Interview corner
 
-**What interviewers listen for:** you know MCP is a **protocol** for tools, the adapter turns MCP tools into LangChain tools, and you raise trust and per-user auth on your own.
+**What interviewers listen for:** you know that MCP is a **protocol** for tools and the adapter is the translator. And you talk about trust and about a login for each user before anybody asks.
 
-### 🟢 Basic
-
-<details class="qa"><summary>1. What does the LangChain MCP adapter do?</summary>
-
-- It translates between MCP and LangChain. It discovers a server's tools and returns them as LangChain tools, and converts results, errors and elicitation into messages, statuses and interrupts
-- *Stronger answer:* it sits on top of the FastMCP client, which does transport, protocol version, connection and auth
-
-</details>
-
-<details class="qa"><summary>2. Why <code>adapter.list_tools()</code> and not the client's?</summary>
-
-- The adapter returns tools in LangChain's form. The client's tools are MCP objects
-
-</details>
-
-<details class="qa"><summary>3. Single server, config, or client group?</summary>
-
-- One target for one server. A config dictionary for an aggregate with a shared protocol era. A client group when servers need their own auth or protocol mode
-- *Stronger answer:* both put the server's name in front of each tool. A config skips a dead server with only a log line, a group fails as a whole
-
-</details>
+The 🎤 boxes above are your first answers. These questions go a step further.
 
 ### 🟡 Intermediate
 
-<details class="qa"><summary>4. How does an MCP tool error reach the agent?</summary>
+<details class="qa"><summary>1. How does an error in an MCP tool reach the agent?</summary>
 
-- As a tool message with `status="error"`. The agent can read it and correct itself
-- A timeout or a lost connection arrives the same way since `langchain` 1.5.3. Before that it raised and ended the run
-- *Stronger answer:* a timed-out call may still finish on the server, so write tools must be safe to repeat. Connecting still raises, so the app catches errors there
-
-</details>
-
-<details class="qa"><summary>5. How do you guard destructive MCP tools?</summary>
-
-- Build the human-in-the-loop `interrupt_on` map from the annotations after `list_tools()`, and ask for every tool that is **not marked read-only**
-- *Stronger answer:* no mark does not mean safe, and a mark is only a hint. For a server you do not control, keep your own list of reviewed tools
+- As a tool message with `status="error"`. The agent can read it and correct itself. A timeout or a lost connection arrives the same way since `langchain` 1.5.3
+- *Stronger answer:* a timed-out call may still finish on the server, so write tools must be safe to repeat. The first connection still raises, so the app catches errors there
 
 </details>
 
-<details class="qa"><summary>6. How does elicitation work in LangChain?</summary>
+<details class="qa"><summary>2. Config or client group?</summary>
 
-- The adapter turns the server's question into a LangGraph interrupt. A person answers and the run resumes
-- *Stronger answer:* it needs a server that returns an input-required result. A legacy `ctx.elicit` server fails on a modern connection, unless the client runs in legacy mode with your own handler
+- A config for simple cases: one dictionary, one connection. A client group when servers need their own login or their own version of MCP
+- *Stronger answer:* a config skips a dead server with only a log line, a group fails as a whole. In both cases I check that all the tools I need are there
+
+</details>
+
+<details class="qa"><summary>3. What is missing from <code>langchain.mcp</code> compared with the older package?</summary>
+
+- Its own functions for resources and prompts. You reach them through `adapter.client`
+- *Stronger answer:* interceptors and the elicitation callback exist in another form, a `wrap_tool_call` hook and a pause. It is beta, so pin the version
 
 </details>
 
 ### 🔴 Senior
 
-<details class="qa"><summary>7. Why per-user credentials?</summary>
+<details class="qa"><summary>4. You add a third-party MCP server to your agent. What are the risks, and what do you do?</summary>
 
-- A shared token lets every user of the app act as whoever authorised it
-- *Stronger answer:* authenticate the caller at the server, then mint or exchange a token per user when building the client. Keep cached tool lists per user too
-
-</details>
-
-<details class="qa"><summary>8. What is missing from <code>langchain.mcp</code> compared with the older package?</summary>
-
-- Its own functions for resources and prompts. You reach them through `adapter.client`
-- Hooks and questions exist, only in another form: `@wrap_tool_call` for interceptors, an interrupt for the elicitation callback
-- *Stronger answer:* it is beta, so pin the version, and never install both packages in one environment
+- Risks: orders hidden in tool texts (prompt injection), too many rights, data that goes to the server, tools that change without notice
+- *Stronger answer:* a list of allowed servers and tools, a token for each user with few rights, approval for everything not marked read-only, pinned versions, and a trace of every call
 
 </details>
 
-<details class="qa"><summary>9. A third-party MCP server is added to your agent. What are the risks and controls?</summary>
+<details class="qa"><summary>5. You connect a second MCP server, and the agent suddenly cancels bookings without asking. What happened?</summary>
 
-- Risks: prompt injection in tool text, over-broad permissions, data leaving to the server, tools changing without notice
-- *Stronger answer:* allow-list servers and tools, per-user scoped tokens, approval for everything not marked read-only, pinned versions, and tracing of every MCP call
-
-</details>
-
-<details class="qa"><summary>10. An MCP tool asks the user for a date mid-call. How does your LangChain agent handle it, and what can go wrong?</summary>
-
-- The server returns its question (`InputRequiredResult`); the adapter turns it into a LangGraph interrupt. It needs a checkpointer
-- The app shows `pause.value["requests"]`, then resumes with `Command(resume={pause.id: {"responses": {key: {"action": "accept", "content": {...}}}}})` on the same `thread_id`
-- *Stronger answer:* a wrong answer blocks the chat, so check it first. And the tool runs three times per question, so side effects belong after the answer check
+- With two servers, `cancel_booking` became `cinema_cancel_booking`. The approval list typed by hand matched nothing, and there is no error
+- *Stronger answer:* build the list from `list_tools()`, and keep a test that every tool not marked read-only pauses
 
 </details>
 
-<details class="qa"><summary>11. A teammate ran <code>pip install langchain-mcp</code>, and <code>from langchain.mcp import MCPAdapter</code> still fails. Why?</summary>
+<details class="qa"><summary>6. An MCP tool asks the user for a date in the middle of a call. What can go wrong?</summary>
 
-- `langchain-mcp` on PyPI is a different, older community package (module `langchain_mcp`), not LangChain's adapter
-- LangChain's adapter ships inside `langchain` itself: install the extra, `pip install "langchain[mcp]>=1.5.3"`
-- *Stronger answer:* check with `pip install --dry-run` before changing an environment, keep one virtual environment per project, and pin versions
+- The adapter turns the question into a pause. It needs a checkpointer, and the answer goes back by the pause's id
+- *Stronger answer:* a wrong answer blocks the chat, so check it first. The tool runs three times for each question, so work that must happen once belongs after the answer check. And an old server with `ctx.elicit` fails on a modern connection
 
 </details>
 
-<details class="qa"><summary>12. You connect a second MCP server, and the agent suddenly cancels bookings without asking. What happened?</summary>
+<details class="qa"><summary>7. A teammate ran <code>pip install langchain-mcp</code>, and <code>from langchain.mcp import MCPAdapter</code> still fails. Why?</summary>
 
-- One server in a config has no prefix. With two, `cancel_booking` became `cinema_cancel_booking`, and the approval list typed by hand matched nothing. There is no error
-- *Stronger answer:* build the list from the tools after `list_tools()`, and keep a test that every tool not marked read-only pauses
+- `langchain-mcp` is a different, older community package. LangChain's adapter comes with `pip install "langchain[mcp]>=1.5.3"`
+- *Stronger answer:* check with `pip install --dry-run` first, keep one virtual environment for each project, and pin versions
 
 </details>
 
 > [!TIP]
-> **🧩 Design question to practise:** *"Connect your support agent to an internal CRM through MCP, used by 200 agents with different permissions."* Cover transport, auth per user, tool gating, caching of tool lists, and failure handling.
+> **🧩 Design question to practise:** *"Connect your support agent to an internal CRM through MCP, used by 200 agents with different permissions."* Cover the connection, a login for each user, who sees which tools, keeping the tool list, and what happens when the server is down.
 
 ## Cheat sheet
 
@@ -1422,30 +1493,41 @@ result = await agent.ainvoke(Command(resume={pause.id: answer}), config, version
 
 ## Recap
 
-- To an agent, MCP is a **source of tools**. The loop is unchanged, but it runs async only
-- **`langchain.mcp`** (beta, take `langchain[mcp]>=1.5.3`) is the built-in adapter on FastMCP. **`langchain-mcp-adapters`** is the older package. Never both in one environment
-- `MCPAdapter(target)`, then `await adapter.list_tools()`, then `create_agent(...)`. A bare string must be an http(s) URL
-- Results become content blocks, and **structured content becomes an artifact** for your code. The model usually gets the same data as text
-- Failures become messages with `status="error"`. Connecting still raises. Set `timeout=` on every client you build
-- **Ask first for every tool that is not marked read-only.** A missing mark is not a promise
-- Elicitation maps to a **LangGraph interrupt**. Check the answer before you send it, and expect the tool to run three times
-- Several servers: **config** (shared era, skips a dead server) or **client group** (independent era and auth). Tool names get the server's name in front as soon as there are two
-- Auth lives on the FastMCP client. **Per-user** credentials in any deployed app, and the user id never comes from the model
+- **MCP is a source of tools.** The agent loop stays the same, but it is async: `ainvoke`
+- **`langchain.mcp`** (beta, `langchain[mcp]>=1.5.3`) is the built-in one. Never install it next to `langchain-mcp-adapters`
+- **Three lines:** `MCPAdapter(target)`, `await adapter.list_tools()`, `create_agent(tools=...)`
+- **`text` is for the model, `artifact` is for your code.** Errors and timeouts are messages with `status="error"`
+- **Ask first for every tool that isn't marked read-only.** No label doesn't mean safe
+- **Two servers: every tool gets a prefix.** Never type tool names by hand
+- **One login for each user,** set on the FastMCP client. The user id never comes from the model
+- **Elicitation** = the server asks the user something. In LangChain it is a pause
 
 ## Practice
 
-1. Install `langchain[mcp]>=1.5.3` in a fresh environment. Connect to the CineBot server and list its tools
-2. Test each tool with `call`. Read the text and the artifact of `get_seat_map`
-3. Add a tool that raises an error and one that is slower than your `timeout=`. Compare the two messages
+**After the first read:**
+
+1. Say the answer of each 🎤 box aloud, without looking
+2. Install `langchain[mcp]>=1.5.3` in a fresh environment. Connect to the CineBot server and list its tools
+3. Test each tool with `call`. Read the text and the artifact of `get_seat_map`
 4. Build the approval list with both rules of 12.6 and see what each one misses. Then approve a cancellation
-5. Let a server ask for a date. Answer, decline, then send a wrong action and get the chat unstuck
-6. Connect two servers with a config and with a client group. Then stop one of them and compare
-7. Type an approval list by hand, add a second server and watch the approval disappear
-8. Put a token check on an HTTP server and connect with the right, wrong and no token
-9. Give two users their own client. Then act as the other user, with and without the `real_user` hook
-10. Sketch how you would give each user their own MCP credential in an app you know
+5. Type an approval list by hand, add a second server, and watch the approval disappear (12.8)
+6. Give two users their own client (12.9). How would you do it in an app that you know?
+
+**After the later sections:**
+
+7. Add a tool that raises an error and one that is slower than your `timeout=`. Compare the two messages (12.5)
+8. Let a server ask for a date. Answer, decline, then send a wrong action and get the chat unstuck (12.7)
+9. Connect two servers with a config and with a client group. Then stop one of them and compare
+10. Put a token check on an HTTP server and connect with the right, wrong and no token
+11. Act as the other user, with and without the `real_user` hook (12.9)
 
 ## How this chapter was checked
+
+- **Rewritten for a first read (2026-12-28).** The section numbers are the same as before. Each section starts with an answer to say aloud, the everyday stories are new, and the special cases stand below a 🛑. The quick start (12.4), the first tool call (12.5) and the two servers (12.8) are split into steps. Interview questions that only repeated a 🎤 box were removed
+- **Output boxes (2026-12-28):** run from top to bottom on `langchain` 1.5.0 and 1.7.1 (`fastmcp` 4.2.0 and 4.2.11) with identical output, except for the timeout line in 12.5, which needs 1.5.3. A local stand-in for the OpenAI API played the model. **Not run again,** so from the check below: the pip commands in 12.3, the docs server in 12.4, the LangGraph server in 12.9, the older package in 12.10 and the cheat sheet
+- The stories, the 🎤 answers, the interview questions and the production notes are added by Claude
+
+**Earlier check (2026-12-23):**
 
 - **2026-12-23, output blocks:** run on `langchain` 1.5.0 and 1.7.1 (`langgraph` 1.2.25 and 1.3.5, `fastmcp` 4.2.0 and 4.2.11, `mcp` 2.3.0 and 2.4.1) against a local stand-in for the OpenAI API, which scripts the model's tool calls and wording. The output is identical, except for the timeout line in 12.5, which needs 1.5.3
 - **In environments of their own:** the pip commands of 12.3 (a fresh `langchain[mcp]` 1.7.1), the older package 0.3.2 with `mcp` 1.30.0 (12.10), and the graph factory on a local server (`langgraph dev`, `langgraph-cli` 0.5.2 and `langgraph-api` 0.20.7, 12.9). The docs server of 12.4 is the real one, over the internet
@@ -1470,7 +1552,6 @@ result = await agent.ainvoke(Command(resume={pause.id: answer}), config, version
   - 12.10: the docs' plain `def` hook; the older package's error messages, lost connection, metadata and elicitation callback; progress and log messages in both protocol modes (on a modern connection the adapter does not pass the progress handler on); a server over SSE
 - **Not run:** a real AI provider, OAuth with a browser, Context7, the class's hosted TimeTrack server, a deployed LangGraph server, Colab
 - **About the class files:** `Langchain MCP.ipynb` is a failed demo on `langchain` 0.3.25. The folder's `cinebot_mcp_server.py` holds only `check_showtimes`, because the multi-server notebook overwrote it. `main.py` is the empty `uv init` file
-- The interview questions, 🏭 and 🔒 boxes and the cheat sheet are Added by Claude: standard engineering practice
 
 ## Sources and further reading
 
