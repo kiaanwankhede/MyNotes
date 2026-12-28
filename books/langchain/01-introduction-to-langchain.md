@@ -383,7 +383,7 @@ Not in the course material. Well-established practice, but check current docs be
 
 - **Prompt injection**
   - A fetched web page can contain text written to look like instructions. Treat tool output as **data**, never as instructions
-  - Do not give an agent that reads the open web tools that can also send, delete or spend, without a human approval step ([Chapter 11](11-runtime-and-human-in-the-loop.md)). A guardrail for it: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.1
+  - Do not give an agent that reads the open web tools that can also send, delete or spend, without a human approval step ([Chapter 11](11-runtime-and-human-in-the-loop.md)). A guardrail for it: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12
 - **SSRF** (the model steered to internal URLs) and the allow-list fix: [Chapter 5](05-tools.md), 5.14
 - **Set your own step limit**
   - On `langchain` 1.5.0, `create_agent` sets `recursion_limit=9999` (LangGraph's own default is 10007)

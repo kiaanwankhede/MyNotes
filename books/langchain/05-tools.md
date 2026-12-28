@@ -982,7 +982,7 @@ print(find_lines.invoke({"url": "http://169.254.169.254/secret", "text": "x"}))
 
 - **258 and 181:** the same numbers as Deep Agents, counted in milliseconds from the real book
 - The third call shows the **allow-list** at work. Without it, someone could make the agent open your company's internal addresses (this attack is called **SSRF**)
-- A web page can also contain fake instructions for the model: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.1
+- A web page can also contain fake instructions for the model: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12
 - **Use one fixed source.** Gutenberg's other copy of the same book gives 260 and 207
 
 For a checked final answer, add `response_format` ([Chapter 4](04-structured-output.md)) with fields such as `lines_with_gatsby: int | None`. The `None` lets the model say "I couldn't verify this".

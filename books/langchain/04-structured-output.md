@@ -628,7 +628,7 @@ print(out["parsed"], "|", isinstance(out["parsing_error"], ModelRefusalError))
 None | True
 ```
 
-- **On an agent,** `response_format` raises this error only if you add `ModelRefusalMiddleware` ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.3)
+- **On an agent,** `response_format` raises this error only if you add `ModelRefusalMiddleware` ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.9)
 - **A plain call** without a form returns a message with a `refusal` content block
 - Works for OpenAI, Anthropic and Gemini, with `langchain-core>=1.7.5`. Then also upgrade `langchain-openai` to 1.7.4+ and `langchain-google-genai` to 4.4.3+
 - Asking again with the same prompt rarely helps. Log it, and tell the user you can't help with that (*added by Claude*)

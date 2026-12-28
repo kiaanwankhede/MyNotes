@@ -336,7 +336,7 @@ k=3, cut-off 0.3: 3/6
 > - Hybrid search (keywords + vectors) and a re-ranker often beat a bigger model
 > - Store source and page metadata so every answer can cite where it came from
 > - **Permissions:** store the allowed groups there too, and filter by the logged-in user in your code. Never let the model choose that filter
-> - Text in a PDF can hold instructions for the model. Treat it as untrusted ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.1)
+> - Text in a PDF can hold instructions for the model. Treat it as untrusted ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12)
 > - *Added by Claude.*
 
 ## 16.2 SQL agent

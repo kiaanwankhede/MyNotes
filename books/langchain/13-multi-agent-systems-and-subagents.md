@@ -409,7 +409,7 @@ with the language in the input:
 ```
 
 - The user's id arrived, although the wrapper never passes it on. The `language` key arrived only when it was put in the input
-- **The subagent must declare the key too** (`state_schema=ChatState`). Without that it is dropped, and there is no error ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.11)
+- **The subagent must declare the key too** (`state_schema=ChatState`). Without that it is dropped, and there is no error ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.16)
 - Because callbacks are passed on, the token counter above and a LangSmith trace ([Chapter 15](15-testing-agents-and-tracing.md), 15.5) see the whole tree
 
 ### What the subagent receives: isolated or forked
@@ -866,7 +866,7 @@ with own_memory
 - It passes on only the messages. For other state keys, use the agent's own state class instead of `MessagesState` (checked)
 - **One call per turn.** When the supervisor called the same tutor twice in one turn, one of the two questions was lost in 119 of 120 test chats, and `own_memory` does not help. Two ways out:
   - `ToolCallLimitMiddleware(tool_name="ask_maths", run_limit=1)` on the supervisor ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.2)
-  - or one tool call per turn, with `parallel_tool_calls` ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.10)
+  - or one tool call per turn, with `parallel_tool_calls` ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.14)
 
 ### Sync and async
 

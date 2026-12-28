@@ -369,7 +369,7 @@ def check_api_keys(request):
   - A reasoning model's hidden thinking counts too. With a small cap the answer can come back **empty**, and you still pay
 - **One behaviour per test.** Avoid long multi-call scenarios when a single turn proves the point
 - **Run selectively:** only in CI or before deploy, using the marker above
-- A tool that is slow, costs money or doesn't exist yet can be played by a model: `LLMToolEmulator` ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.7)
+- A tool that is slow, costs money or doesn't exist yet can be played by a model: `LLMToolEmulator` ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.11)
 
 ### Record and replay HTTP calls
 

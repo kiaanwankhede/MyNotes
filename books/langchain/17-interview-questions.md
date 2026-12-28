@@ -46,7 +46,7 @@
 - **What does `ToolRuntime` give a tool, and why is it hidden from the model?** State, context, store and more, such as the tool call id. Hidden, so the model can't fill it in → [Ch 5](05-tools.md), 5.9
 - **How do you restrict a tool to certain users, and why is a system-prompt instruction not enough?** A prompt can be talked round. Remove the tool in `wrap_model_call`, and check again in the tool → [Ch 7](07-middleware.md), 7.4
 - **What is a multi-tool agent, and what is the risk of too many tools?** It picks a tool per question. With too many it picks badly, so filter them or split the agent → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.3
-- **`LLMToolSelectorMiddleware` versus `ProviderToolSearchMiddleware` (15 tools).** The selector works everywhere but costs a model call. Provider search needs Anthropic or OpenAI → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.3
+- **`LLMToolSelectorMiddleware` versus `ProviderToolSearchMiddleware` (15 tools).** The selector works everywhere but costs a model call. Provider search needs Anthropic or OpenAI → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.9
 - **What does `.as_retriever()` do?** It turns any vector store into a retriever, so the code stays the same when the store changes → [Ch 16](16-tutorials-knowledge-base-sql-and-voice.md), 16.1
 - **Two retriever `search_type` options?** There are three: `"similarity"`, `"mmr"` and `"similarity_score_threshold"` → [Ch 16](16-tutorials-knowledge-base-sql-and-voice.md), 16.1
 
@@ -56,7 +56,7 @@
 - **What does a checkpointer do, and what breaks without one?** It saves the chat. Without it the agent forgets, and a run waiting for approval can't go on → [Ch 6](06-agents-and-memory.md), 6.4
 - **`thread_id` against `context`?** `thread_id` finds the saved chat. `context` is data for this one run, such as the user id, and you pass it every time → [Ch 6](06-agents-and-memory.md), 6.6
 - **Three distinct "retry" mechanisms, and when each.** `ToolRetryMiddleware` for a tool, `ModelRetryMiddleware` for the model, `ModelFallbackMiddleware` for another model → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8
-- **The `LLMToolEmulator` `model` discrepancy.** The signature says `None`, the docstring names a Claude model. Relying on that is deprecated, so pass `model` → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.7
+- **The `LLMToolEmulator` `model` discrepancy.** The signature says `None`, the docstring names a Claude model. Relying on that is deprecated, so pass `model` → [Ch 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.11
 
 ## 17.2 Only in this chapter
 
@@ -135,7 +135,7 @@
 - `apply_to_input`: the customer types the number. This is the only one that is on by default
 - `apply_to_tool_results`: a balance tool returns it
 - `apply_to_output`: the model repeats it in its reply
-- *Stronger answer:* set all three, and know the gap: before `langchain` 1.7, the live stream still showed the number ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.4)
+- *Stronger answer:* set all three, and know the gap: before `langchain` 1.7, the live stream still showed the number ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.11)
 
 </details>
 
@@ -252,7 +252,7 @@ flowchart TB
 
 <details class="qa"><summary>5. Coding agent that edits a repo and runs tests</summary>
 
-- Shell and file tools inside a container, with no secrets and little network ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.1)
+- Shell and file tools inside a container, with no secrets and little network ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.10)
 - A to-do list for planning, approval for anything outside the project folder, a cap on long outputs
 - Call limits against loops, and evals on a fixed set of tasks
 

@@ -261,7 +261,7 @@ the model calls: provide_solution -> Not possible in this step. Use: record_warr
 > **Things that go wrong later (all checked)**
 > - **A new tool in the table needs a new agent.** The tool list is read once, in `create_agent`. Rebuild it with the **same checkpointer**, and the chat goes on at the same step
 >   - To add a tool while the agent runs, for example from an MCP server, use the two hooks at the end of 7.4
-> - **Two moves in one reply** (`go_back` called twice) end the run with `InvalidUpdateError`. Allow one tool call per reply: `parallel_tool_calls` ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.10)
+> - **Two moves in one reply** (`go_back` called twice) end the run with `InvalidUpdateError`. Allow one tool call per reply: `parallel_tool_calls` ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.14)
 > - **`ainvoke` needs async versions of both hooks** (10.6 shows how)
 
 - **Long conversations:** add `SummarizationMiddleware` ([Chapter 7](07-middleware.md), 7.5). The step, the warranty and the issue live in state, so a summary doesn't lose them (checked)
@@ -395,7 +395,7 @@ active agent: refunds
 > - **No checkpointer:** `active_agent` is forgotten, and "Yes, please" goes to the booking agent
 > - **`active_agent` not declared in the state:** LangGraph drops the value without an error, with the same result
 > - **Copying the whole last `AIMessage`** into the update, as the docs do. If the model also called another tool in that reply, that call stays unanswered. The docs call such a history malformed. So the code above copies only the handoff call
-> - **Two handoffs in one reply:** only one agent gets the chat, and which one is random. In 24 runs, 19 went to one agent and 5 to the other. Allow one tool call per reply (10.10)
+> - **Two handoffs in one reply:** only one agent gets the chat, and which one is random. In 24 runs, 19 went to one agent and 5 to the other. Allow one tool call per reply (10.14)
 > - **Ping-pong:** two agents that keep handing over stop only after about 10,000 steps. Set `recursion_limit` in the config
 
 - Use this version when agents are **structurally different**, not just differently prompted. Otherwise 14.2 is simpler

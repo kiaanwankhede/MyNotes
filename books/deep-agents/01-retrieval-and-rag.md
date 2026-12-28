@@ -178,7 +178,7 @@ agent = create_agent(model=init_chat_model("claude-sonnet-4-6", max_tokens=32_00
 > - Without an allow-list, the model (or text injected into a page it read) can make your server fetch internal URLs, such as cloud metadata endpoints
 > - The docs' prefix check includes the trailing `/`, so `https://docs.langchain.com.evil.com/` and `https://docs.langchain.com@evil.com/` are refused (checked)
 > - It does not stop **redirects**: `requests` follows them by default, so an allowed page that redirects elsewhere is still fetched. Pass `allow_redirects=False`, or check `response.url` again (*added by Claude*; not run against a real redirect)
-> - Treat fetched text as **data**, not instructions: a page can contain "ignore your rules" text ([Langchain, Chapter 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md), 9.1)
+> - Treat fetched text as **data**, not instructions: a page can contain "ignore your rules" text ([Langchain, Chapter 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md), 9.12)
 
 - The same idea with a vector store instead of the web, plus citations: [Langchain, Chapter 16](../langchain/16-tutorials-knowledge-base-sql-and-voice.md), 16.1, "Retrieval as an agent tool"
 - With Deep Agents, retrieved chunks can be written to the agent's file system and analysed by subagents (the docs' "RAG with Deep Agents" tutorial; not read yet)
