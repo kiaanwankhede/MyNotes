@@ -223,7 +223,7 @@ The review service can't be reached. Try again later.
 
 | Part | Why |
 |---|---|
-| `quote(...)` | Makes the title safe for a web address. `../admin` can't leave the folder |
+| `quote(...)` | Makes the title safe for a web address. `../admin` can't leave the folder. Only a title that is just `..` still goes up one step, so refuse that in a real server |
 | `timeout=10` | Never wait forever for somebody else |
 | `404` → empty list | "Unknown" isn't a failure (Chapter 4) |
 | `internal_id` is missing in the result | The model doesn't need it |
@@ -232,10 +232,10 @@ The review service can't be reached. Try again later.
 
 **Step 2: `async`, for many guests at once.** This tool mostly waits for the other company. **Picture this:**
 
-- **A normal function** is a restaurant with one waiter for each guest. The waiter stands in the kitchen until the soup is ready. Nobody blocks the others, because FastMCP gives each call its own **thread**. But 1,000 guests would need 1,000 waiters
-- **An `async` function** is one waiter who serves other tables in the meantime. That is enough for many guests
+- **Normal functions** are a restaurant with about 40 waiters. Each one takes one guest and stands in the kitchen until the soup is ready. With 40 guests, nobody waits for anybody else. **Guest 41 waits until a waiter is free.** In FastMCP, these waiters are called **threads**
+- **An `async` function** is a waiter who serves other tables in the meantime. So one waiter is enough for many guests
 
-So a normal function isn't wrong. `async` needs less when many calls wait at the same time. `async def` says "this function may wait", and `await` marks the place where it waits:
+I sent 100 calls at once, and each one waits a second. The normal function needed 3 seconds for all of them, the `async` one needed 1. So a normal function isn't wrong. `async` helps when **many** calls wait at the same time. `async def` says "this function may wait", and `await` marks the place where it waits:
 
 ```python
 @mcp.tool
@@ -245,7 +245,7 @@ async def get_reviews(movie_title: str) -> dict:
     ...  # the errors and the result as in step 1
 ```
 
-**What really blocks everybody** is the mix: `async def`, but inside it something that waits without `await`. I sent 5 calls at once, and each one waits a second:
+**What blocks everybody at once** is the mix: `async def`, but inside it something that waits without `await`. I sent 5 calls at once, and each one waits a second:
 
 | Tool | Time |
 |---|---|
@@ -519,7 +519,7 @@ Tool 'print_tickets' execution timed out after 3.0s
 **Three tools for slow work:** `ctx.report_progress(...)` shows how far it is, `timeout=3` is a limit in the server, and when the user presses "Stop", the app cancels the request.
 
 > [!WARNING]
-> **Stopped doesn't mean undone.** In this example, five tickets were already printed. After a time-out, check what really happened before you repeat.
+> **Stopped doesn't mean undone.** In this example, five tickets were already printed. After a time-out, check what really happened before you repeat. And a **normal** function can't be stopped at all: with a limit of 1 second and 3 seconds of work, the error came only after 3 seconds.
 
 ## 7.7 Jobs that take minutes: Tasks
 
@@ -626,7 +626,7 @@ You know middleware from LangChain. There it stands around the model and the too
 ## How this chapter was checked
 
 - **Run on 2026-12-29** with FastMCP 4.2.12, Python 3.13 and pytest 9.2. I copied the code out of this chapter and ran it. The outputs are real. In 7.1 and 7.2 they are written in one line
-- **Separate tests:** the 20 guests at the same moment, the 5 calls at once in 7.2, and all combinations in 7.4, also with `decline` and `cancel`
+- **Separate tests:** the 20 guests at the same moment, the 5 and 100 calls at once in 7.2, the time limit for a normal function in 7.6, and all combinations in 7.4, also with `decline` and `cancel`
 - **The OpenAPI example** used a small description that I wrote myself, with two addresses
 - **The percentages** come from a text search in 361 public servers from the Registry (28 December 2026) and are estimates
 - The stories, the 🎤 answers and the interview questions are *added by Claude*

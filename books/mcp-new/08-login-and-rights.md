@@ -4,7 +4,7 @@
 
 > [!NOTE]
 > **How to read this chapter**
-> - **First read: 8.1 to 8.8.** The idea of the login, a working example, and the four mistakes that people make
+> - **First read: 8.1 to 8.8.** The idea of the login, a working example, and the typical mistakes
 > - **Later: 8.9 to 8.12.** Programs without a person, big companies
 > - **Before an interview, also read 8.10.** The whole login step by step is a typical question
 > - **Only for online servers.** A local server (stdio) has no login. It gets its keys from the settings
@@ -250,7 +250,12 @@ priya, read and cancel: ['my_bookings', 'cancel_booking']
 > [!CAUTION]
 > **Keys that you make yourself are only for tests.** In real life, only the login service has the private key. Whoever has it can make a token for every user.
 
-`401` means "log in first (again)". The app then sends the user to the login page.
+**`401` means "log in first (again)".** But where? This small server doesn't say. I tried it with a real client, and its login failed. So choose by who calls:
+
+| Who calls your server? | What you need |
+|---|---|
+| Your own programs, which already have a token | `JWTVerifier` alone, as here |
+| Apps like Claude, where a person logs in | The same check, put inside `RemoteAuthProvider`. It also tells the app where the login page is (8.10). For GitHub, Google or Microsoft: `OAuthProxy` |
 
 > [!TIP]
 > **At work** you usually don't put one key into the settings (which login class fits is in 8.10). You give the address of the login service's keys, with `jwks_uri="https://..."`. Then the service can change its keys, and your server notices.
@@ -395,7 +400,7 @@ This file is readable on your computer. So use a key with few rights there, and 
 | Ask for more when it's needed ("step-up") | Ask for everything at the first login |
 | Rights for a short time | A key that is valid forever |
 
-**How asking for more works:** the server answers `403` with `insufficient_scope` and the name of the missing scope. The app asks the user, gets a new token, and tries again. But don't expect every app to do this well. If a tool is hidden, as in 8.4, the user simply doesn't see it.
+**How asking for more works:** the server answers `403` with `insufficient_scope` and the name of the missing scope. The app asks the user, gets a new token, and tries again. That's the rule in the specification. FastMCP does it differently: with `auth=` on a tool (8.3), the tool is hidden, and no app is asked for more rights.
 
 > [!TIP]
 > **First read done.** You can explain the hotel key card, check tokens, protect data by user, and name the forbidden shortcut. Go on to Chapter 9: what attackers try.
@@ -424,7 +429,7 @@ This file is readable on your computer. So use a key with few rights there, and 
 > [!IMPORTANT]
 > **🎤 "Walk me through the OAuth flow in MCP."**
 >
-> *"The app calls the server without a token and gets a 401 with an address. There it reads which login service is responsible. It opens the browser, the user logs in and agrees. The app gets a short code and exchanges it for a token, protected by PKCE. Then it repeats the call with the token."*
+> *"The app calls the server without a token and gets a 401 with an address. There it reads which login service is responsible. It introduces itself there with its client ID and opens the browser. The user logs in and agrees. The app gets a short code and exchanges it for a token, protected by PKCE. Then it repeats the call with the token."*
 
 | Step | What happens |
 |---|---|
@@ -432,7 +437,7 @@ This file is readable on your computer. So use a key with few rights there, and 
 | 2 | Server → app: `401`, and "read here how to log in" |
 | 3 | App reads the server's info page: which login service, which scopes? |
 | 4 | App reads the login service's info page: which addresses? |
-| 5 | App opens the browser. The user logs in and says "Allow" |
+| 5 | App introduces itself with its **client ID** (8.9) and opens the browser. The user logs in and says "Allow" |
 | 6 | The browser brings back a **code** that is valid only for a short time |
 | 7 | App → login service: the code. It gets the **token**, and often a **refresh token** |
 | 8 | App → server: the first call again, now with the token |
@@ -457,7 +462,7 @@ www-authenticate: Bearer scope="bookings:read", resource_metadata="https://mcp.m
 
 **And when the token expires?** It is valid only for a short time, for example an hour. After that, your server answers `401`. If the app has a **refresh token**, it gets a new token at the login service, and the user notices nothing. If not, the user logs in again.
 
-At the hotel: your card stops working on Friday. With your booking confirmation, the reception gives you a new one, without looking at your passport again. **The refresh token goes only to the login service,** never to your MCP server.
+At the hotel: your card stops working on Friday. With your booking confirmation, the reception gives you a new one, without looking at your passport again. **The refresh token goes only to the login service,** never to your MCP server. One exception: with `OAuthProxy` (below), your server also plays the login service, so it sees refresh tokens too.
 
 **Three protections with difficult names:**
 
@@ -473,9 +478,9 @@ You build none of this yourself. But you should be able to say what it's for.
 
 | Your situation | Class |
 |---|---|
-| Your company already gives out signed tokens (JWT) | `JWTVerifier`, as in 8.3 |
+| Your programs already have a signed token (JWT), and nobody has to log in | `JWTVerifier` alone, as in 8.3 |
 | Your login service lets **new apps in by itself**, in the second or third way from 8.9 | `RemoteAuthProvider` |
-| Somebody has to enter each app by hand, the first way from 8.9 (GitHub, Google, Microsoft) | `OAuthProxy`, or a ready one such as `GitHubProvider` |
+| It doesn't, as with GitHub, Google and Microsoft. You enter **your server** there once, and your server lets the AI apps in | `OAuthProxy`, or a ready one such as `GitHubProvider` |
 | Several kinds of login at once, for example people and programs | `MultiAuth` |
 | You want to build a whole login service yourself | `OAuthProvider`. The docs advise against it |
 | You only want to learn or test | `StaticTokenVerifier`, a fixed list of tokens |
@@ -565,7 +570,7 @@ All three must support it: the app, the login service and the server.
 <details class="qa"><summary>5. The token expires in the middle of the work. What happens?</summary>
 
 - The server answers `401`. The app gets a new token with its refresh token and repeats the call
-- *Stronger answer:* so tokens can stay short-lived. A stolen one is soon worthless. My server only checks the date and never sees the refresh token
+- *Stronger answer:* so tokens can stay short-lived. A stolen one is soon worthless. My server only checks the date. It sees the refresh token only if it plays the login service itself, as with `OAuthProxy`
 
 </details>
 
@@ -597,7 +602,7 @@ All three must support it: the app, the login service and the server.
 
 ## Practice
 
-1. Explain the hotel key card aloud in one minute, with all four roles
+1. Explain the hotel key card aloud in one minute, with the three roles and the token
 2. Look at `my_bookings`. What would you change so that a manager sees everything? Which scope would you invent?
 3. Find the mistake: `def refund(user_id: str, amount: float)`
 4. A tool returns the text "Error: key sk-123 is invalid". Name two mistakes
@@ -605,7 +610,7 @@ All three must support it: the app, the login service and the server.
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.12: the server and the test script from 8.3, copied out of this chapter, the read-only switch, and the `401` answer with its info page. The outputs are real. Those in 8.10 are shortened
+- **Run on 2026-12-29** with FastMCP 4.2.12: the server and the test script from 8.3, copied out of this chapter, the read-only switch, the failed login of a real client in 8.3, and the `401` answer with its info page. The outputs are real. Those in 8.10 are shortened
 - **No real login service was used.** I made the tokens with a test key. Steps 3 to 7 and the refresh token in 8.10 come from the specification, and the table of login classes comes from the FastMCP docs
 - **The study in 8.2:** [arXiv 2605.22333](https://arxiv.org/abs/2605.22333), 7,973 remote servers
 - The hotel, the stories, the 🎤 answers and the interview questions are *added by Claude*

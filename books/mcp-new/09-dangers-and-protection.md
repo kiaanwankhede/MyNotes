@@ -299,7 +299,7 @@ Even better: don't call system commands at all. Python can count words itself.
 | `http://169.254.169.254/...` | The cloud's info service, sometimes with keys |
 | `https://harmless.com`, which redirects inside | One detour, same goal |
 
-**Protection, from good to better:** block internal addresses with a tested library (not by hand, there are many ways to write an address) → allow only a list of domains → send all outgoing traffic through a proxy that blocks the rest.
+**Protection, from good to better:** block internal addresses with a tested library (not by hand, there are many ways to write an address) → allow only a list of domains → send all outgoing traffic through a **proxy**, a station in between that lets only allowed addresses pass.
 
 **The client can be hit too:** a bad server can send it a strange login address. So a client should check such addresses before it opens them.
 

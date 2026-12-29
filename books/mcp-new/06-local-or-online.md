@@ -17,7 +17,7 @@
 
 **Picture this.** You and a friend sit at the same table and pass notes to each other. Nobody else can join, and nobody needs an address.
 
-You did this in Chapter 2: `mcp.run()` uses stdio if you say nothing else.
+You did this in Chapter 2: `mcp.run()` uses stdio if you say nothing else. stdio is one of two **transports**. A transport is simply the way the messages travel. The other one is HTTP (6.2).
 
 | Good to know about stdio | Why |
 |---|---|
@@ -294,7 +294,7 @@ mcp.run(
 <details class="qa"><summary>6. A local HTTP server has no login "because it's only local". What do you say?</summary>
 
 - A web page in the browser, or another program on the same computer, could reach it
-- *Stronger answer:* check `Origin` and `Host`, listen only on 127.0.0.1, and add a token. Or use stdio, where no port is open at all
+- *Stronger answer:* check `Origin` and `Host`, listen only on 127.0.0.1, and add a login (Chapter 8). Or use stdio, where no port is open at all
 
 </details>
 

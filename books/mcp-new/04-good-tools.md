@@ -451,7 +451,7 @@ In a team, let the build stop when something is missing.
 |---|---|---|---|
 | "When is Dune on?" | `find_showtimes` | ✓ | ✓ |
 | "Two seats for Dune at 7, please" | `book_seats` | ✓ | ✓ |
-| "Is there still room at 9:30?" | `find_showtimes` | ✗ `book_seats` | ✓ |
+| "Can I see Dune at 9:30?" | `find_showtimes` | ✗ `book_seats` | ✓ |
 | "Thank you, bye!" | No tool | ✓ | ✓ |
 | **Right** | | **3 of 4** | **4 of 4** |
 

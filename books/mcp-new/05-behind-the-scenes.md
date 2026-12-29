@@ -94,7 +94,7 @@
 }
 ```
 
-*Shortened to the important part.*
+*Shortened to the important part.* The list of versions shows only the new way. FastMCP also understands old clients, but they use the old greeting (5.5).
 
 **`capabilities`** is the official word for what a server can do. This one can offer tools, resources and prompts. `listChanged: true` means "I can tell you when the list changes".
 
@@ -105,7 +105,7 @@
 > [!IMPORTANT]
 > **🎤 "MCP is stateless. What does that mean?"**
 >
-> *"The server doesn't have to remember the client between two requests. Each request brings its protocol version, the client's abilities and, if there is a login, its token. So any copy of the server can answer any request, which makes it easy to run several copies."*
+> *"The server doesn't have to remember the client between two requests. Each request brings its protocol version, the client's abilities and, if there is a login, its login token. So any copy of the server can answer any request, which makes it easy to run several copies."*
 
 **Picture this.** At one doctor's, everybody knows you, but only at that desk. At another, you bring your full card every time, and any of ten desks can help you. MCP works like the second one.
 

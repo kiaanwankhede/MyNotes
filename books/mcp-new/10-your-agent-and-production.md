@@ -152,7 +152,7 @@ main.mount(library, namespace="library")
 
 ## 10.4 An agent without LangChain
 
-**Way 1: write the loop yourself.** You know it from [LangChain, Chapter 6](../langchain/06-agents-and-memory.md): the model asks for a tool, your code calls it, the result goes back to the model, until it answers with text. With MCP, only the call is different: `await client.call_tool(name, values, raise_on_error=False)`. So the model sees an error and can react to it. And before this line, you decide whether the tool may run.
+**Way 1: write the loop yourself.** You know it from [LangChain, Chapter 6](../langchain/06-agents-and-memory.md): the model asks for a tool, your code calls it, the result goes back to the model, until it answers with text. With MCP, only the call is different: `await client.call_tool(name, values, raise_on_error=False)`. So the model sees an error and can react to it. Before this line, you decide whether the tool may run. And you set a maximum number of rounds, so that the agent can't go on forever.
 
 **Way 2: let the model's API do it.**
 
@@ -196,7 +196,7 @@ for block in answer.content:
 | | Claude API | OpenAI API |
 |---|---|---|
 | Where in the call? | `mcp_servers` and `tools` | One entry in `tools` with `"type": "mcp"` |
-| Which server? | Online, with a public address | The same. Private ones through a special tunnel |
+| Which server? | Online, with a public address. Private ones through a tunnel (preview, on request) | Online, with a public address. Private ones through a tunnel |
 | Asks before a call? | The docs describe no question. Switch off the tools that you don't want | Yes, by default. You can change it with `require_approval` |
 | Only some tools? | `configs`, with `enabled` for each tool | `allowed_tools` |
 | State | Beta | Part of the Responses API |
@@ -307,7 +307,7 @@ def check_showtimes(movie_title: str) -> str:
     return "7:00 PM, 9:30 PM"
 
 
-mcp_app = mcp.http_app(path="/")
+mcp_app = mcp.http_app(path="/mcp")
 app = FastAPI(lifespan=mcp_app.lifespan)
 
 
@@ -316,16 +316,20 @@ def shows() -> list[str]:
     return ["7:00 PM", "9:30 PM"]
 
 
-app.mount("/mcp", mcp_app)
+app.mount("/", mcp_app)  # always the last line
 ```
 
-Now `/api/shows` is for your website, and `/mcp/` is for AI apps. **Three rules, and what happens without them:**
+Now `/api/shows` is for your website, and `/mcp` is for AI apps. **Three rules, and what happens without them:**
 
 | Rule | If you forget it |
 |---|---|
-| Say `/mcp` only **once**. Here `mount` says it, so `http_app` gets `"/"` | The address becomes `/mcp/mcp` |
 | Give the `lifespan` to `FastAPI(...)` | The app starts, but the first MCP call fails |
-| Give out the address with the last slash: `/mcp/` | `/mcp` only redirects there. Behind a hosting service, this redirect may point to `http` instead of `https`, and the connection can fail |
+| `app.mount(...)` comes **last** | MCP takes all addresses. `/api/shows` answers "Not Found" |
+| Mount at `"/"`, not at `"/mcp"` | It works at first. But with a login (Chapter 8), apps don't find the page that says where to log in: `404` |
+
+Your website's own login doesn't protect the MCP tools. Give `FastMCP(...)` its own `auth=`. And the address check from 6.7 is off here, so switch it on in `http_app(...)` with the same two settings.
+
+*From version 0.169 on, FastAPI has a shorter way: `mcp = app.mcp()`. I only read about it, I didn't try it.*
 
 **Before you open it to others:**
 
@@ -343,7 +347,7 @@ Now `/api/shows` is for your website, and `/mcp/` is for AI apps. **Three rules,
 > [!IMPORTANT]
 > **🎤 "What do you log and measure for an MCP server?"**
 >
-> *"For each call: who, which tool, how long, and did it work? From that I get the error rate and the slowest tools for each tool. I don't log secrets or whole results. And I set an alert, for example when many calls fail or somebody suddenly cancels a hundred bookings."*
+> *"For each call: who, which tool, how long, and did it work? From that I get the error rate for each tool, and the slowest tools. I don't log secrets or whole results. And I set an alert, for example when many calls fail or somebody suddenly cancels a hundred bookings."*
 
 One middleware writes one line for each call:
 
@@ -591,7 +595,7 @@ With this extension, a tool can return a small interactive page inside the chat,
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.12: the client, the two joined servers, tool search, the FastAPI app (also with each rule broken), the log, the limits and two copies of the server with an old and a new client
+- **Run on 2026-12-29** with FastMCP 4.2.12: the client, the two joined servers, tool search, the FastAPI app (also with each rule broken, and with a login up to the info page), the log, the limits and two copies of the server with an old and a new client
 - **The container** was built with this Dockerfile and called from outside. Putting it online at a hosting service wasn't tested
 - **The Claude example in 10.4** was sent to a small stand-in on my own computer, to see that the package accepts it. The rest of the section comes from the docs of Anthropic and OpenAI
 - **LangChain 1.7.1:** a scripted stand-in played the model, so no API key was used
@@ -602,4 +606,4 @@ With this extension, a tool can return a small interactive page inside the chat,
 
 - MCP docs: [Client best practices](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices) (many tools), [About the Registry](https://modelcontextprotocol.io/registry/about), [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), [Skills](https://modelcontextprotocol.io/extensions/skills/overview) and [Events](https://modelcontextprotocol.io/extensions/events/overview)
 - FastMCP docs: [Client](https://gofastmcp.com/docs/clients/client), [HTTP deployment](https://gofastmcp.com/docs/deployment/http), [FastAPI](https://gofastmcp.com/docs/integrations/fastapi), [Composition](https://gofastmcp.com/docs/servers/composition), [Tool search](https://gofastmcp.com/docs/servers/transforms/tool-search) and [Telemetry](https://gofastmcp.com/docs/servers/telemetry)
-- Model APIs: [Claude, MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector) and [OpenAI, MCP servers](https://platform.openai.com/docs/guides/tools-connectors-mcp)
+- Model APIs: [Claude, MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector), [Claude, MCP tunnels](https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/overview) and [OpenAI, MCP servers](https://platform.openai.com/docs/guides/tools-connectors-mcp)

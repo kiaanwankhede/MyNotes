@@ -331,10 +331,10 @@ I put two `print` lines into the server and looked at what came out:
 
 | Where the `print` is | Where the text landed |
 |---|---|
-| Inside the tool | **Not** in the conversation. FastMCP moves it to the error output |
+| Inside the tool | **Not** in the conversation. FastMCP moves it to the error output (`stderr`) |
 | At the top of the file | **In** the conversation, before the first message |
 
-The test client ignored the extra line, but not every app does. **So don't use `print` in a local server.** Use logging, which writes to the error output:
+The test client ignored the extra line, but not every app does. **So don't use `print` in a local server.** Use logging, which writes to `stderr`, a second output next to the normal one:
 
 ```python
 import logging

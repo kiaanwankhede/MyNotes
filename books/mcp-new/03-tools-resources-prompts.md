@@ -23,7 +23,7 @@
 | The price list on the wall. You only **read** it | **Resources** | The **app** |
 | The form "Birthday party", with a few empty fields | **Prompts** | The **user** |
 
-**Remember it like this:** tools **do**, resources **inform**, prompts **start something**.
+**Remember it like this:** tools **do**, resources **inform**, prompts **start something**. The official word for all three together is **primitives**.
 
 The last column is what interviewers ask about. Why does it matter? Because a price list can't break anything, but a booking can. So the model may ask for a tool, but the app can first ask you.
 
