@@ -394,7 +394,7 @@ k=3, cut-off 0.3: 3/6
 > - Measure the hit rate on real questions before you change the prompt
 > - Search by words **and** by meaning (hybrid search), and a second model that sorts the results (a re-ranker), often help more than a bigger model
 > - **Permissions:** store the allowed groups in the metadata too, and filter by the signed-in user in your code. Never let the model choose that filter
-> - Text in a PDF can hold instructions for the model. Don't trust it ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12)
+> - Text in a PDF can hold instructions for the model. Don't trust it ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.2)
 
 ## 16.2 SQL agent
 

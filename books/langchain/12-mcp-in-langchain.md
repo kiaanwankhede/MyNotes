@@ -492,7 +492,7 @@ Priya was signed in, and the model asked for Arjun. Without the hook the server 
 - **Your own login class** has to inherit from `httpx2.Auth`. The docs say `httpx.Auth`, but FastMCP 4 refuses that one (checked)
 
 > [!IMPORTANT]
-> **🏭 In production.** *Added by Claude.* Treat every MCP server as code from a stranger: tool descriptions and results can carry orders for your model ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12). Pin server versions, and look at new tools before they reach the agent.
+> **🏭 In production.** *Added by Claude.* Treat every MCP server as code from a stranger: tool descriptions and results can carry orders for your model ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.2). Pin server versions, and look at new tools before they reach the agent.
 
 ## 12.10 `langchain.mcp` against `langchain-mcp-adapters`
 

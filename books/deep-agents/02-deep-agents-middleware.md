@@ -27,7 +27,7 @@
 | `SubAgentMiddleware`: a `task` tool, with a default `general-purpose` subagent | always |
 | Summarizing old history, prompt caching (Anthropic) | always |
 | `SkillsMiddleware`, `MemoryMiddleware` | only if you pass `skills=[...]` or `memory=[...]` |
-| `TodoListMiddleware`: a to-do list ([Langchain, Chapter 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md), 9.2) | **not since 0.7**: add it to `middleware=[...]` |
+| `TodoListMiddleware`: a to-do list ([Langchain, Chapter 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md), 9.10) | **not since 0.7**: add it to `middleware=[...]` |
 | `RubricMiddleware`: grade and revise | no, add it yourself |
 
 ```mermaid

@@ -45,7 +45,7 @@
     "Agents and memory",
     "Middleware basics",
     "Prebuilt middleware: limits, fallback and PII",
-    "Guardrails, to-do lists and tool resilience",
+    "Keep your agent safe and running",
     "Shell tools and custom middleware",
     "Runtime and human-in-the-loop",
     "MCP in LangChain",

@@ -9,7 +9,7 @@
 * [Agents and memory](06-agents-and-memory.md)
 * [Middleware basics](07-middleware.md)
 * [Prebuilt middleware: limits, fallback and PII](08-prebuilt-middleware-limits-fallback-and-pii.md)
-* [Guardrails, to-do lists and tool resilience](09-guardrails-to-do-lists-and-tool-resilience.md)
+* [Keep your agent safe and running](09-guardrails-to-do-lists-and-tool-resilience.md)
 * [Shell tools and custom middleware](10-shell-tools-and-custom-middleware.md)
 * [Runtime and human-in-the-loop](11-runtime-and-human-in-the-loop.md)
 * [MCP in LangChain](12-mcp-in-langchain.md)

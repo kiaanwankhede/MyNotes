@@ -912,7 +912,7 @@ _, changed = sql("update bookings set status = 'refunded'"
                  " where id = ? and status = 'active'", booking_id)
 ```
 
-In my test the wrong version paid $1,000 for a $500 ticket. With the right one, the second click got "Already refunded." Call the real payment service only after that step, with an idempotency key ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.10) *(added by Claude)*.
+In my test the wrong version paid $1,000 for a $500 ticket. With the right one, the second click got "Already refunded." Call the real payment service only after that step, with an idempotency key ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.5) *(added by Claude)*.
 
 ### Hours later, in another process
 

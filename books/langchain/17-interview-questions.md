@@ -204,7 +204,7 @@ Then **stop talking**. The next question comes by itself, and you chose the dire
 <details class="qa"><summary>24. <code>LLMToolSelectorMiddleware</code> versus <code>ProviderToolSearchMiddleware</code> (15 tools).</summary>
 
 - The selector works everywhere but costs a model call. Provider search needs Anthropic or OpenAI
-- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.9
+- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.3
 
 </details>
 
@@ -255,7 +255,7 @@ Then **stop talking**. The next question comes by itself, and you chose the dire
 <details class="qa"><summary>31. The <code>LLMToolEmulator</code> <code>model</code> discrepancy.</summary>
 
 - The signature says `None`, the docstring names a Claude model. Relying on that is deprecated, so pass `model`
-- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.11
+- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.10
 
 </details>
 
@@ -329,7 +329,7 @@ No other chapter answers these. The *stronger answer* is what you add when they 
 <details class="qa"><summary>9. <code>SummarizationMiddleware</code> or <code>ContextEditingMiddleware</code> for very long, chatty conversations with few simple tools?</summary>
 
 - `SummarizationMiddleware`: here the **chat** is long, and it shortens the chat ([Chapter 7](07-middleware.md), 7.5)
-- `ContextEditingMiddleware` clears old **tool results**. It helps when tools return a lot ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8)
+- `ContextEditingMiddleware` clears old **tool results**. It helps when tools return a lot ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.10)
 
 </details>
 

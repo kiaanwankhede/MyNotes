@@ -95,7 +95,7 @@ Hello
 - One middleware does **one thing**
 - An error in it must not break the agent. Put risky work in `try` and `except`
 - Test it with a scripted model, as in this book
-- Look for a ready-made one first ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.14 has a table)
+- Look for a ready-made one first ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.11 has a table)
 
 ## 10.4 All six hooks in one run
 
@@ -455,7 +455,7 @@ CINEBOT_KEY=sk-demo-123
 - **The whole machine:** `cd /` just works
 - **Your keys:** one command read the key from the program that had started the shell
 - **Other users' files:** all users of this agent share one folder. Give every user an own container
-- **Text from outside is dangerous here.** An email or a web page can tell the model to run a command ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12)
+- **Text from outside is dangerous here.** An email or a web page can tell the model to run a command ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.2)
 
 **The best protection is a container:**
 
@@ -1042,4 +1042,4 @@ class Rules(AgentMiddleware):
 - Live-Class-2026: class 14 (16 Aug), "Shell Tools & Custom Middleware": the summary, the recording transcript and the Weekend 08 README. Also `Assignment_2_Agents_and_Prebuilt_Middleware.ipynb` (questions only)
 - LangChain docs: [Custom middleware](https://docs.langchain.com/oss/python/langchain/middleware/custom), [Built-in middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in) (section "Shell tool")
 
-Previous: [Chapter 9, Guardrails, to-do lists and tool resilience](09-guardrails-to-do-lists-and-tool-resilience.md) · Next: [Chapter 11, Runtime and human-in-the-loop](11-runtime-and-human-in-the-loop.md)
+Previous: [Chapter 9, Keep your agent safe and running](09-guardrails-to-do-lists-and-tool-resilience.md) · Next: [Chapter 11, Runtime and human-in-the-loop](11-runtime-and-human-in-the-loop.md)

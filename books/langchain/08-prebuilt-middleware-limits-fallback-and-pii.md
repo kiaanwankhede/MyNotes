@@ -933,4 +933,4 @@ reply.response_metadata["model_name"]                                       # wh
 - Class recording transcripts, 8 Aug 2026 (class 12, teaching part 00:10–03:18) and 9 Aug 2026 (class 13, teaching part 00:00–03:11), uploaded by you; the doubt sessions after them were left out: the misspelled fallback demo, "more than five fallbacks", "every agent should have a fallback", the hash strategy and "I can unhash it"
 - Added by Claude: `fallback_on_outage`, `check_models` and the bullets around them in 8.3 (except the class's five-fallbacks rule), the token vault in 8.4, and interview questions 8–9
 
-Previous: [Chapter 7, Middleware basics](07-middleware.md) · Next: [Chapter 9, Guardrails, to-do lists and tool resilience](09-guardrails-to-do-lists-and-tool-resilience.md)
+Previous: [Chapter 7, Middleware basics](07-middleware.md) · Next: [Chapter 9, Keep your agent safe and running](09-guardrails-to-do-lists-and-tool-resilience.md)
