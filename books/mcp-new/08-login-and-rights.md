@@ -40,7 +40,7 @@
   "iss": "https://login.my-cinema.com",
   "aud": "https://mcp.my-cinema.com/mcp",
   "scope": "bookings:read",
-  "exp": 1798509600
+  "exp": 1798801200
 }
 ```
 
@@ -343,7 +343,7 @@ This file is readable on your computer. So use a key with few rights there, and 
 
 ```output
 HTTP/1.1 401 Unauthorized
-www-authenticate: Bearer resource_metadata="https://mcp.my-cinema.com/.well-known/oauth-protected-resource/mcp", scope="bookings:read"
+www-authenticate: Bearer scope="bookings:read", resource_metadata="https://mcp.my-cinema.com/.well-known/oauth-protected-resource/mcp"
 ```
 
 **And the page from step 3:**
