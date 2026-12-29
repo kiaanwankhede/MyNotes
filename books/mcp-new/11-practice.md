@@ -147,15 +147,15 @@ One or two sentences for each are enough.
 > [!IMPORTANT]
 > **🎤 "Design an MCP server for ..."**
 >
-> Don't start with code. Go through five points, and say them aloud:
+> *"First I'd like to ask who uses it, and what must never happen. Then I'll say how it works, what can break, what I leave out, and how I'd test it."*
 
-| Point | Question | A sentence to start with |
-|---|---|---|
-| **1. Goal** | Who uses it, for which tasks? What must never happen? | "First I'd like to ask who uses it ..." |
-| **2. How it works** | Which few tools? stdio or HTTP? Which login? | "I'd start with four tools ..." |
-| **3. What can break** | Twice, lost, too large, attacked, down? | "The dangerous moment is ..." |
-| **4. My choice** | What do I leave out, and why? | "I decide against ..., because ..." |
-| **5. Test** | How do I notice that it works, and stays that way? | "I'd measure ..." |
+**Don't start with code. Go through five points:**
+
+1. **Goal.** Who uses it, for which tasks? What must never happen?
+2. **How it works.** Which few tools? stdio or HTTP? Which login? *"I'd start with four tools ..."*
+3. **What can break.** Twice, lost, too large, attacked, down? *"The dangerous moment is ..."*
+4. **My choice.** What do I leave out, and why? *"I decide against ..., because ..."*
+5. **Test.** How do I notice that it works, and stays that way? *"I'd measure ..."*
 
 **One minute for the goal is well spent.** Many candidates begin with tools for a problem that nobody has.
 

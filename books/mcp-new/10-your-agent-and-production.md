@@ -421,7 +421,7 @@ priya ok: 3 of 10 Rate limit exceeded for client: priya
 tom ok: 2 of 2
 ```
 
-**Why only 3, when 5 are allowed at once?** Other messages count too, such as the question for the list of tools.
+**Why only 3, when 5 are allowed at once?** Every message counts, not only tool calls. The client also asked "What can you do?" (`server/discover`) and for the list of tools. 5 minus 2 is 3.
 
 > [!CAUTION]
 > **Don't forget `get_client_id`.** Without it, FastMCP counts everybody **together**. Then one busy user locks out all the others, which is exactly what you wanted to avoid. My first test showed it: `Rate limit exceeded for client: global`.

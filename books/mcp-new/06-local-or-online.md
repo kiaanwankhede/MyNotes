@@ -170,6 +170,8 @@ HTTP/1.1 400 Bad Request
 {"jsonrpc":"2.0","id":1,"error":{"code":-32020,"message":"mcp-name header does not match the request body's 'name' parameter"}}
 ```
 
+**An input can go into a header too.** The server marks it in the tool's schema with `x-mcp-header`. For example, an input `region` marked with the name `Region` is also sent as `Mcp-Param-Region: eu`. Then the gateway can send the call to the servers in Europe. Never do that with secrets, because headers often end up in logs.
+
 **The two kinds of answer:**
 
 - **One JSON answer:** done quickly, nothing in between
