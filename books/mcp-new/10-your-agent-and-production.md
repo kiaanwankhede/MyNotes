@@ -325,7 +325,9 @@ Now `/api/shows` is for your website, and `/mcp` is for AI apps. **Three rules, 
 |---|---|
 | Give the `lifespan` to `FastAPI(...)` | The app starts, but the first MCP call fails |
 | `app.mount(...)` comes **last** | MCP takes all addresses. `/api/shows` answers "Not Found" |
-| Mount at `"/"`, not at `"/mcp"` | It works at first. But with a login (Chapter 8), apps don't find the page that says where to log in: `404` |
+| Mount at `"/"`, not at `"/mcp"` | The address becomes `/mcp/mcp`, and `/mcp` answers "Not Found" |
+
+**In other examples you see `http_app(path="/")` and a mount at `/mcp`.** That works without a login. With one (Chapter 8), apps don't find the page that says where to log in.
 
 Your website's own login doesn't protect the MCP tools. Give `FastMCP(...)` its own `auth=`. And the address check from 6.7 is off here, so switch it on in `http_app(...)` with the same two settings.
 
@@ -427,6 +429,8 @@ I started the same server twice. An old client (`2025-11-25`) opened a session a
 ```python
 mcp.run(transport="http", stateless_http=True)
 ```
+
+**What does it cost?** The server can't ask **old** clients anything in the middle of a call any more, so the question from 7.4 fails for them. New clients aren't affected.
 
 **And look for your own memory:** a normal variable such as `CARTS = {}` (Chapter 5) exists once **per copy**. The cart is there, then gone, then there again. Such data belongs in a database that all copies share.
 
@@ -595,7 +599,7 @@ With this extension, a tool can return a small interactive page inside the chat,
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.12: the client, the two joined servers, tool search, the FastAPI app (also with each rule broken, and with a login up to the info page), the log, the limits and two copies of the server with an old and a new client
+- **Run on 2026-12-29** with FastMCP 4.2.12: the client, the two joined servers, tool search, the FastAPI app (also with each rule broken, and with a login up to the info page), the log, the limits, two copies of the server with an old and a new client, and the question from 7.4 in stateless mode
 - **The container** was built with this Dockerfile and called from outside. Putting it online at a hosting service wasn't tested
 - **The Claude example in 10.4** was sent to a small stand-in on my own computer, to see that the package accepts it. The rest of the section comes from the docs of Anthropic and OpenAI
 - **LangChain 1.7.1:** a scripted stand-in played the model, so no API key was used

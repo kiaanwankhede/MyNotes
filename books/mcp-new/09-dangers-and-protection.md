@@ -130,6 +130,8 @@ Remember too: a server at another company also sees everything that you send to 
 - Does it need local files at all? If it only calls a web service, use the online version. Then no foreign code runs on your computer
 - Connect only the servers you need. Each one can influence the others, because the model sees them all together
 
+**An example from the SAP world:** there's a community server for SAP Datasphere. It lets Claude list spaces and read data. Who? A community project, not SAP. How? With a technical user, so give that user read-only rights. What? Look for tools that write. May we? SAP's rules allow outside agents only through ways that SAP supports ([SAP AI book](../sap-ai/sap-ai-landscape.md), 1.7). For a company, the last answer decides.
+
 > [!WARNING]
 > **An entry in a list is no certificate.** The official Registry checks who owns the name, not whether the code is good.
 
@@ -238,7 +240,7 @@ The input is `dune.txt; cat secret.txt`. The `;` starts a second command:
 API key: 1234
 ```
 
-**The repair:** no `shell=True`, and a list instead of one text. Then the input is only a file name, whatever it says:
+**The repair:** no `shell=True`, and a list instead of one text. Then the input can't start a second command. But check the path as in attack 1 too, because `../secret.txt` still gets through:
 
 ```python
 subprocess.run(["wc", "-w", "--", f"posters/{name}"], ...)

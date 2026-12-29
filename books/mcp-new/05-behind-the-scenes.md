@@ -96,7 +96,7 @@
 
 *Shortened to the important part.* The list of versions shows only the new way. FastMCP also understands old clients, but they use the old greeting (5.5).
 
-**`capabilities`** is the official word for what a server can do. This one can offer tools, resources and prompts. `listChanged: true` means "I can tell you when the list changes".
+**`capabilities`** is the official word for what a server can do. When both sides tell each other what they can do, that's called **capability negotiation**. This one can offer tools, resources and prompts. `listChanged: true` means "I can tell you when the list changes".
 
 **Must the client call `server/discover` first?** No. It may also call a tool right away.
 
@@ -205,7 +205,7 @@ You'll still meet the old way in blog posts, older servers and interview questio
 2. **Server → client, the answer:** "Good, we use `2025-11-25`, and I can do this"
 3. **Client → server, `notifications/initialized`:** "I'm ready"
 
-Only then came `tools/list` and `tools/call`.
+Only then came `tools/list` and `tools/call`. In interviews you may hear the word **lifecycle** for this: greeting, work, end.
 
 **The same server can do both ways.** Here are steps 1 and 2 with our server from Chapter 2:
 

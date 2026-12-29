@@ -400,7 +400,7 @@ This file is readable on your computer. So use a key with few rights there, and 
 | Ask for more when it's needed ("step-up") | Ask for everything at the first login |
 | Rights for a short time | A key that is valid forever |
 
-**How asking for more works:** the server answers `403` with `insufficient_scope` and the name of the missing scope. The app asks the user, gets a new token, and tries again. That's the rule in the specification. FastMCP does it differently: with `auth=` on a tool (8.3), the tool is hidden, and no app is asked for more rights.
+**How asking for more works:** the server answers `403` with `insufficient_scope` and the name of the missing scope. The app asks the user, gets a new token, and tries again. That's the rule in the specification. FastMCP does it differently: with `auth=` on a tool (8.3), the tool is hidden, and no app is asked for more rights. If you check with its `AuthMiddleware` instead, the error names the missing scope.
 
 > [!TIP]
 > **First read done.** You can explain the hotel key card, check tokens, protect data by user, and name the forbidden shortcut. Go on to Chapter 9: what attackers try.
@@ -610,7 +610,7 @@ All three must support it: the app, the login service and the server.
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.12: the server and the test script from 8.3, copied out of this chapter, the read-only switch, the failed login of a real client in 8.3, and the `401` answer with its info page. The outputs are real. Those in 8.10 are shortened
+- **Run on 2026-12-29** with FastMCP 4.2.12: the server and the test script from 8.3, copied out of this chapter, the read-only switch, the failed login of a real client in 8.3, `AuthMiddleware` with a missing scope in 8.8, and the `401` answer with its info page. The outputs are real. Those in 8.10 are shortened
 - **No real login service was used.** I made the tokens with a test key. Steps 3 to 7 and the refresh token in 8.10 come from the specification, and the table of login classes comes from the FastMCP docs
 - **The study in 8.2:** [arXiv 2605.22333](https://arxiv.org/abs/2605.22333), 7,973 remote servers
 - The hotel, the stories, the 🎤 answers and the interview questions are *added by Claude*

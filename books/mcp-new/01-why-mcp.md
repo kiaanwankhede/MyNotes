@@ -126,7 +126,7 @@ flowchart LR
 > - The **client** isn't the user, and it isn't the app. It is the phone line inside the app
 > - A **server** doesn't have to be a big computer far away. It can be a small Python program on your own laptop. Chapter 6 shows both
 
-**One line for each client: why?** The cinema doesn't see what the calendar says, and if one line breaks, the others still work.
+**One line for each server: why?** The cinema doesn't see what the calendar says, and if one line breaks, the others still work.
 
 ## 1.4 One question, step by step
 

@@ -314,6 +314,8 @@ Claude would only say that the connection was closed. Here you see the real reas
 | Connection closed | A package is missing. Perhaps `--project` isn't in the command | Add it, as in 2.4 |
 | Connection closed | There's a typo in the code | Run the command in the terminal |
 | `uv` isn't found | Claude doesn't know where `uv` is | Write the full path of `uv` into `command` |
+| Works in the terminal, but not in Claude: a key is missing | Claude's server may not see the keys from your terminal | Put them under `env` in the settings file (8.7) |
+| A file isn't found, or your data is gone | Claude starts the server in another folder | Use full paths, as in 7.1 |
 | Connected, but no tools | `@mcp.tool` is missing | Put it above the function |
 | Nothing changed | Claude still has the old settings | Quit Claude completely and start it again |
 

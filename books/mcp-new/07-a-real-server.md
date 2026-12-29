@@ -25,13 +25,14 @@ The example uses **SQLite**, a small database that comes with Python. It has two
 ```python
 import sqlite3
 from contextlib import closing
+from pathlib import Path
 from typing import Annotated
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from pydantic import Field
 
-DB = "cinema.db"
+DB = Path(__file__).with_name("cinema.db")  # next to this file
 mcp = FastMCP("Cinema", mask_error_details=True)
 
 
@@ -519,7 +520,7 @@ Tool 'print_tickets' execution timed out after 3.0s
 **Three tools for slow work:** `ctx.report_progress(...)` shows how far it is, `timeout=3` is a limit in the server, and when the user presses "Stop", the app cancels the request.
 
 > [!WARNING]
-> **Stopped doesn't mean undone.** In this example, five tickets were already printed. After a time-out, check what really happened before you repeat. And a **normal** function can't be stopped at all: with a limit of 1 second and 3 seconds of work, the error came only after 3 seconds.
+> **Stopped doesn't mean undone.** In this example, five tickets were already printed. After a time-out, check what really happened before you repeat. And a **normal** function can't be stopped at all: with a limit of 1 second and 3 seconds of work, the error came only after 3 seconds. And if you hide error details (4.4), the model only reads "Error calling tool", not that it was a time-out.
 
 ## 7.7 Jobs that take minutes: Tasks
 
@@ -626,7 +627,7 @@ You know middleware from LangChain. There it stands around the model and the too
 ## How this chapter was checked
 
 - **Run on 2026-12-29** with FastMCP 4.2.12, Python 3.13 and pytest 9.2. I copied the code out of this chapter and ran it. The outputs are real. In 7.1 and 7.2 they are written in one line
-- **Separate tests:** the 20 guests at the same moment, the 5 and 100 calls at once in 7.2, the time limit for a normal function in 7.6, and all combinations in 7.4, also with `decline` and `cancel`
+- **Separate tests:** the 20 guests at the same moment, the 5 and 100 calls at once in 7.2, the time limit in 7.6 (with a normal function, and with hidden error details), the start from another folder in 7.1, and all combinations in 7.4, also with `decline` and `cancel`
 - **The OpenAPI example** used a small description that I wrote myself, with two addresses
 - **The percentages** come from a text search in 361 public servers from the Registry (28 December 2026) and are estimates
 - The stories, the 🎤 answers and the interview questions are *added by Claude*
