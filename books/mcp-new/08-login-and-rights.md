@@ -5,7 +5,8 @@
 > [!NOTE]
 > **How to read this chapter**
 > - **First read: 8.1 to 8.8.** The idea of the login, a working example, and the four mistakes that people make
-> - **Later: 8.9 to 8.12.** The whole login step by step, programs without a person, big companies
+> - **Later: 8.9 to 8.12.** Programs without a person, big companies
+> - **Before an interview, also read 8.10.** The whole login step by step is a typical question
 > - **Only for online servers.** A local server (stdio) has no login. It gets its keys from the settings
 > - **You don't build the login page yourself.** A login service does that, such as Microsoft Entra, Auth0 or Keycloak
 
@@ -14,7 +15,7 @@
 > [!IMPORTANT]
 > **🎤 "How does login work in MCP?"**
 >
-> *"With OAuth 2.1. There are three roles. The app wants to use the server. A separate login service checks who the user is and gives out a token. My MCP server never sees the password. It only checks the token on every request, and then decides what this user may do."*
+> *"With OAuth 2.1. There are three roles. The app is the client. The authorization server is the login service: it checks who the user is and gives out a token. My MCP server is the resource server. It never sees the password. It only checks the token on every request, and then decides what this user may do."*
 
 **Picture this.** You check in at a hotel:
 
@@ -79,6 +80,33 @@ A signature protects it all. If somebody changes one letter, the check fails.
 >
 > *"Four things: is the signature real, does it come from my login service, was it made for my server, and is it still valid? Then I look at the scopes to see what is allowed. A library does the checks, but I have to configure them."*
 
+**The heart of it is this check:**
+
+```python
+login = JWTVerifier(
+    public_key=os.environ["LOGIN_PUBLIC_KEY"],
+    issuer="https://login.my-cinema.com",
+    audience="https://mcp.my-cinema.com/mcp",
+    required_scopes=["bookings:read"],
+)
+mcp = FastMCP("Cinema", auth=login)
+```
+
+**The four lines in `JWTVerifier`:**
+
+| Line | It checks |
+|---|---|
+| `public_key` | Is the signature real? The key is public, it can only check, not sign |
+| `issuer` | Does the token come from **our** login service? |
+| `audience` | Was it made for **this** server? |
+| `required_scopes` | Does it allow at least `bookings:read`? |
+
+It always checks the date too.
+
+**Behind this door there are two tools:** `my_bookings` shows the user's own bookings. `cancel_booking` also needs the scope `bookings:cancel`.
+
+<details><summary>Show the whole server</summary>
+
 ```python
 import os
 
@@ -127,16 +155,7 @@ if __name__ == "__main__":
     mcp.run(transport="http", host="127.0.0.1", port=8010)
 ```
 
-**The four lines in `JWTVerifier`:**
-
-| Line | It checks |
-|---|---|
-| `public_key` | Is the signature real? The key is public, it can only check, not sign |
-| `issuer` | Does the token come from **our** login service? |
-| `audience` | Was it made for **this** server? |
-| `required_scopes` | Does it allow at least `bookings:read`? |
-
-It always checks the date too.
+</details>
 
 **Does it work? I tried six tokens.** In real life, a login service makes them. For the test, a small script plays the login service:
 
@@ -388,7 +407,7 @@ This file is readable on your computer. So use a key with few rights there, and 
 > [!IMPORTANT]
 > **🎤 "How does an MCP client register with a login service?"**
 >
-> *"There are three ways. Either somebody entered the app there in advance. Or the app's ID is a web address, and the login service reads the app's details there. That's the recommended way for apps that nobody knows yet. The old way, Dynamic Client Registration, is deprecated."*
+> *"There are three ways. Either somebody entered the app there in advance. Or with a Client ID Metadata Document: the app's ID is a web address, and the authorization server reads the app's details there. That's the recommended way for apps that nobody knows yet. The old way, Dynamic Client Registration, is deprecated."*
 
 **The problem:** a login service wants to know which app is asking. But any app may use an MCP server, also one that appears tomorrow.
 
@@ -400,7 +419,7 @@ This file is readable on your computer. So use a key with few rights there, and 
 
 ## 8.10 The whole login, step by step
 
-*Later reading.*
+*Later reading, but read it before an interview.*
 
 > [!IMPORTANT]
 > **🎤 "Walk me through the OAuth flow in MCP."**
@@ -415,7 +434,7 @@ This file is readable on your computer. So use a key with few rights there, and 
 | 4 | App reads the login service's info page: which addresses? |
 | 5 | App opens the browser. The user logs in and says "Allow" |
 | 6 | The browser brings back a **code** that is valid only for a short time |
-| 7 | App → login service: the code. It gets the **token** |
+| 7 | App → login service: the code. It gets the **token**, and often a **refresh token** |
 | 8 | App → server: the first call again, now with the token |
 
 **Step 2 looks like this in FastMCP** with `RemoteAuthProvider`:
@@ -436,6 +455,10 @@ www-authenticate: Bearer scope="bookings:read", resource_metadata="https://mcp.m
 }
 ```
 
+**And when the token expires?** It is valid only for a short time, for example an hour. After that, your server answers `401`. If the app has a **refresh token**, it gets a new token at the login service, and the user notices nothing. If not, the user logs in again.
+
+At the hotel: your card stops working on Friday. With your booking confirmation, the reception gives you a new one, without looking at your passport again. **The refresh token goes only to the login service,** never to your MCP server.
+
 **Three protections with difficult names:**
 
 | Name | Against what? | In simple words |
@@ -451,8 +474,8 @@ You build none of this yourself. But you should be able to say what it's for.
 | Your situation | Class |
 |---|---|
 | Your company already gives out signed tokens (JWT) | `JWTVerifier`, as in 8.3 |
-| New apps can register themselves at the login service | `RemoteAuthProvider` |
-| Somebody has to enter each app by hand (GitHub, Google, Microsoft) | `OAuthProxy`, or a ready one such as `GitHubProvider` |
+| Your login service lets **new apps in by itself**, in the second or third way from 8.9 | `RemoteAuthProvider` |
+| Somebody has to enter each app by hand, the first way from 8.9 (GitHub, Google, Microsoft) | `OAuthProxy`, or a ready one such as `GitHubProvider` |
 | Several kinds of login at once, for example people and programs | `MultiAuth` |
 | You want to build a whole login service yourself | `OAuthProvider`. The docs advise against it |
 | You only want to learn or test | `StaticTokenVerifier`, a fixed list of tokens |
@@ -539,16 +562,23 @@ All three must support it: the app, the login service and the server.
 
 </details>
 
+<details class="qa"><summary>5. The token expires in the middle of the work. What happens?</summary>
+
+- The server answers `401`. The app gets a new token with its refresh token and repeats the call
+- *Stronger answer:* so tokens can stay short-lived. A stolen one is soon worthless. My server only checks the date and never sees the refresh token
+
+</details>
+
 ### 🔴 Senior
 
-<details class="qa"><summary>5. Your MCP server must call another API in the user's name. How?</summary>
+<details class="qa"><summary>6. Your MCP server must call another API in the user's name. How?</summary>
 
 - Never forward the token. Exchange it at the login service for a new one, made for this API and with few rights
 - *Stronger answer:* the logs of both systems then show the user and my server. If exchange isn't possible, the user connects the other account once, and I store that token encrypted
 
 </details>
 
-<details class="qa"><summary>6. A customer says: "Our MCP server has no login, but nobody knows the address." What do you answer?</summary>
+<details class="qa"><summary>7. A customer says: "Our MCP server has no login, but nobody knows the address." What do you answer?</summary>
 
 - A secret address isn't protection. Addresses appear in logs, settings and messages
 - *Stronger answer:* I suggest a quick step now (reachable only from the company network, read-only, one key per program), and a plan for the real login
@@ -576,7 +606,7 @@ All three must support it: the app, the login service and the server.
 ## How this chapter was checked
 
 - **Run on 2026-12-29** with FastMCP 4.2.12: the server and the test script from 8.3, copied out of this chapter, the read-only switch, and the `401` answer with its info page. The outputs are real. Those in 8.10 are shortened
-- **No real login service was used.** I made the tokens with a test key. Steps 3 to 7 in 8.10 come from the specification, and the table of login classes comes from the FastMCP docs
+- **No real login service was used.** I made the tokens with a test key. Steps 3 to 7 and the refresh token in 8.10 come from the specification, and the table of login classes comes from the FastMCP docs
 - **The study in 8.2:** [arXiv 2605.22333](https://arxiv.org/abs/2605.22333), 7,973 remote servers
 - The hotel, the stories, the 🎤 answers and the interview questions are *added by Claude*
 

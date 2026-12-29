@@ -78,9 +78,9 @@ That is a complete MCP server. **What does each part do?**
 ## 2.2 Does it work? Test it without AI
 
 > [!IMPORTANT]
-> **🎤 "How do you test an MCP server?"**
+> **🎤 "Your tool doesn't work in the AI app. Where do you look first?"**
 >
-> *"First without a model. I list the tools and call each one myself, in the terminal or in the Inspector. If that works, I connect it to an AI app. So when something goes wrong later, I know whether the server or the model is the problem."*
+> *"I take the model out. I list the tools and call the tool myself, in the terminal or in the Inspector. If it fails there, the server is the problem. If it works, I look at the descriptions and at the app."*
 
 **Step 1: ask which tools there are.**
 
@@ -280,7 +280,7 @@ claude mcp list
 cinema: uv run --project C:\Users\you\cinema C:\Users\you\cinema\server.py - √ Connected
 ```
 
-**Good to know:** this works only in the folder where you typed it. Write `--scope user` after `add`, and it works in every folder.
+**Good to know:** this works only in the folder where you typed it. Write `--scope user` after `add`, and it works in every folder. VS Code can use your server too: [this page](https://code.visualstudio.com/docs/agent-customization/mcp-servers) shows how.
 
 ## 2.5 "Server disconnected": find the mistake
 

@@ -65,7 +65,7 @@
 > [!IMPORTANT]
 > **🎤 "How does a client find out what a server can do?"**
 >
-> *"It can call `server/discover`. The server answers with its versions and abilities. Then the client asks for the lists, for example with `tools/list`. It gets each tool with its name, description and input schema, and the app gives them to the model."*
+> *"It can call `server/discover`. The server answers with its versions and its capabilities, so whether it offers tools, resources or prompts. Then the client asks for the lists, for example with `tools/list`. It gets each tool with its name, description and input schema, and the app gives them to the model."*
 
 **From question to answer, for one request:**
 
@@ -96,7 +96,7 @@
 
 *Shortened to the important part.*
 
-`capabilities` are the server's abilities: it can offer tools, resources and prompts. `listChanged: true` means "I can tell you when the list changes".
+**`capabilities`** is the official word for what a server can do. This one can offer tools, resources and prompts. `listChanged: true` means "I can tell you when the list changes".
 
 **Must the client call `server/discover` first?** No. It may also call a tool right away.
 
@@ -345,12 +345,14 @@ Our cinema says `ttlMs: 0` and `private`. That's the careful setting.
 | Code | Meaning |
 |---|---|
 | `-32601` | This method doesn't exist |
-| `-32602` | Wrong parameters |
+| `-32602` | Something in the message is wrong or missing, for example the tool's name |
 | `-32020` | The HTTP headers don't match the message |
 | `-32021` | The client lacks an ability that is needed |
 | `-32022` | Version not supported |
 
-You don't have to learn them by heart. The specification has a page called "Schema Reference" with every field.
+**Careful, this isn't `-32602`:** somebody wants 20 seats, but only 8 are allowed. The message is fine, only the value is wrong. So the model gets a **tool error** (4.4), reads it and can try again with 8.
+
+You don't have to learn the codes by heart. The specification has a page called "Schema Reference" with every field.
 
 ## 5.11 Interview corner
 

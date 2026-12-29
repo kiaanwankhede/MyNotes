@@ -4,8 +4,9 @@
 
 > [!NOTE]
 > **How to read this chapter**
-> - **First read: 10.1 to 10.3, 10.5 and 10.6.** Client, agent, several servers, going online, watching it
-> - **Later: 10.4 and 10.7 to 10.14.** The agent loop, several copies, limits, and names that you should have heard
+> - **First read: 10.1 to 10.6.** Client, agent, several servers, going online, watching it
+> - **Later: 10.7 to 10.14.** Several copies, limits, and names that you should have heard
+> - **Before an interview, also read 10.7.** Several copies are a typical question
 > - **You know from LangChain:** agents and the loop. [LangChain, Chapter 12](../langchain/12-mcp-in-langchain.md) goes deeper into MCP there
 
 ## 10.1 Write a small client
@@ -151,18 +152,59 @@ main.mount(library, namespace="library")
 
 ## 10.4 An agent without LangChain
 
-*Later reading.*
+**Way 1: write the loop yourself.** You know it from [LangChain, Chapter 6](../langchain/06-agents-and-memory.md): the model asks for a tool, your code calls it, the result goes back to the model, until it answers with text. With MCP, only the call is different: `await client.call_tool(name, values, raise_on_error=False)`. So the model sees an error and can react to it. And before this line, you decide whether the tool may run.
+
+**Way 2: let the model's API do it.**
 
 > [!IMPORTANT]
-> **🎤 "Explain the agent loop without any framework."**
+> **🎤 "Can you use an MCP server without writing a client?"**
 >
-> *"The model never calls a tool itself. It only answers: 'I'd like this tool with these values.' My code calls the tool, adds the result to the messages, and asks the model again. That repeats until the model answers with text. And I set a maximum number of rounds."*
+> *"Yes, if the server is online. I give the Claude or OpenAI API the server's address and a token. Then their side is the client: it lists the tools, calls them and gives me the finished answer. That's little code, but I have less control. For local servers, or if my own code must check each call, I write the client myself."*
 
-You know this loop from [LangChain, Chapter 6](../langchain/06-agents-and-memory.md). With MCP, only one line is different: instead of your own function, you call `await client.call_tool(name, values, raise_on_error=False)`.
+**Picture this.** Way 1: you call the cinema yourself and tell your friend the answer. Way 2: you give your friend the phone number.
 
-- **`raise_on_error=False`:** the model should see an error and react to it
-- **Just before this line** you decide: may this tool run? Ask the user?
-- **Several tools at once?** Send all results back together, each with the ID of its call
+With Claude it looks like this:
+
+```python
+import os
+
+import anthropic
+
+client = anthropic.Anthropic()
+
+answer = client.beta.messages.create(
+    model="claude-opus-5-6",
+    max_tokens=16000,
+    messages=[{"role": "user", "content": "When is Dune on?"}],
+    mcp_servers=[{
+        "type": "url",
+        "name": "cinema",
+        "url": "https://mcp.my-cinema.com/mcp",
+        "authorization_token": os.environ["CINEMA_TOKEN"],
+    }],
+    tools=[{"type": "mcp_toolset", "mcp_server_name": "cinema"}],
+    betas=["mcp-client-2026-11-21"],
+)
+
+for block in answer.content:
+    if block.type == "text":
+        print(block.text)
+```
+
+**Two parts belong together:** `mcp_servers` says where the server is, and `tools` says "use its tools".
+
+| | Claude API | OpenAI API |
+|---|---|---|
+| Where in the call? | `mcp_servers` and `tools` | One entry in `tools` with `"type": "mcp"` |
+| Which server? | Online, with a public address | The same. Private ones through a special tunnel |
+| Asks before a call? | The docs describe no question. Switch off the tools that you don't want | Yes, by default. You can change it with `require_approval` |
+| Only some tools? | `configs`, with `enabled` for each tool | `allowed_tools` |
+| State | Beta | Part of the Responses API |
+
+*This comes from the official docs of both companies. I only checked that the Python package sends this call. I had no API key, so no model answered.*
+
+> [!WARNING]
+> **Your data takes another way here.** The tool's results go straight from the server to the model's company. Your own code can't check or shorten them first. So connect only servers that you trust, and think of Chapter 9.
 
 ## 10.5 Put the server online
 
@@ -277,12 +319,13 @@ def shows() -> list[str]:
 app.mount("/mcp", mcp_app)
 ```
 
-Now `/api/shows` is for your website, and `/mcp` is for AI apps. **Two rules, and what happens without them:**
+Now `/api/shows` is for your website, and `/mcp/` is for AI apps. **Three rules, and what happens without them:**
 
 | Rule | If you forget it |
 |---|---|
 | Say `/mcp` only **once**. Here `mount` says it, so `http_app` gets `"/"` | The address becomes `/mcp/mcp` |
 | Give the `lifespan` to `FastAPI(...)` | The app starts, but the first MCP call fails |
+| Give out the address with the last slash: `/mcp/` | `/mcp` only redirects there. Behind a hosting service, this redirect may point to `http` instead of `https`, and the connection can fail |
 
 **Before you open it to others:**
 
@@ -361,7 +404,7 @@ FastMCP can send traces to tools that understand **OpenTelemetry**, a common sta
 
 ## 10.7 Several copies of the server
 
-*Later reading.*
+*Later reading, but read it before an interview.*
 
 > [!IMPORTANT]
 > **🎤 "Your server works with one copy, but sometimes fails behind a load balancer. Why?"**
@@ -531,6 +574,7 @@ With this extension, a tool can return a small interactive page inside the chat,
 
 - **The client** lists and calls tools. **The app** decides. **The model** only asks
 - **The loop:** model → wish → your code calls → result → model. With a limit
+- **Without your own client:** the Claude or OpenAI API calls an online server directly. Less code, less control
 - **Several servers:** a prefix, only the needed tools, only trusted servers
 - **Online:** container, `https`, login, health check, database, secret store
 - **One log line per call:** who, what, how long, worked or not
@@ -540,7 +584,7 @@ With this extension, a tool can return a small interactive page inside the chat,
 ## Practice
 
 1. Write a client that prints all tools of your server from Chapter 7
-2. Explain the agent loop aloud. In which line does MCP come in?
+2. Explain aloud: when do you write the client yourself, and when do you let the model's API call the server?
 3. Build the container and call the health check
 4. Add the audit log to your server. Which field would you add for your boss?
 5. Explain aloud why a cart in memory disappears "sometimes"
@@ -549,6 +593,7 @@ With this extension, a tool can return a small interactive page inside the chat,
 
 - **Run on 2026-12-29** with FastMCP 4.2.12: the client, the two joined servers, tool search, the FastAPI app (also with each rule broken), the log, the limits and two copies of the server with an old and a new client
 - **The container** was built with this Dockerfile and called from outside. Putting it online at a hosting service wasn't tested
+- **The Claude example in 10.4** was sent to a small stand-in on my own computer, to see that the package accepts it. The rest of the section comes from the docs of Anthropic and OpenAI
 - **LangChain 1.7.1:** a scripted stand-in played the model, so no API key was used
 - **MCP Apps, Skills, Events and the Registry steps** come from the official docs and weren't tried
 - The stories, the 🎤 answers, the steps in 10.14 and the interview questions are *added by Claude*
@@ -557,3 +602,4 @@ With this extension, a tool can return a small interactive page inside the chat,
 
 - MCP docs: [Client best practices](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices) (many tools), [About the Registry](https://modelcontextprotocol.io/registry/about), [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), [Skills](https://modelcontextprotocol.io/extensions/skills/overview) and [Events](https://modelcontextprotocol.io/extensions/events/overview)
 - FastMCP docs: [Client](https://gofastmcp.com/docs/clients/client), [HTTP deployment](https://gofastmcp.com/docs/deployment/http), [FastAPI](https://gofastmcp.com/docs/integrations/fastapi), [Composition](https://gofastmcp.com/docs/servers/composition), [Tool search](https://gofastmcp.com/docs/servers/transforms/tool-search) and [Telemetry](https://gofastmcp.com/docs/servers/telemetry)
+- Model APIs: [Claude, MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector) and [OpenAI, MCP servers](https://platform.openai.com/docs/guides/tools-connectors-mcp)

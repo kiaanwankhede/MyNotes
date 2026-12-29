@@ -16,7 +16,7 @@
 >
 > *"MCP is an open standard that connects AI apps with tools and data. Before, every app needed its own connector for every system. Now I build one MCP server, and every app that speaks MCP can use it. A server offers tools, resources and prompts. The app sits in the middle: the model only asks for a tool, and the app calls it. Locally they talk over stdio, online over HTTP. Since July 2026 the protocol is stateless. For real use, the hard part isn't the server itself, but login, rights and safety."*
 
-**Then add one sentence about yourself.** For example: *"I built a booking server with a database, tests and a login, and I attacked it to see where it breaks."* Say only what you really did. After this book and its exercises, you did.
+**Then add one sentence about yourself.** For example: *"I built a booking server with a database, tests and a login, and I attacked it to see where it breaks."* **Say it only if you really built it.** If you only read this book, say it like this: *"I know how it works and I've studied complete examples, but I haven't run my own server in production yet."* That's honest, and a good interviewer notices the difference anyway. Build the examples from Chapters 2, 7 and 8 once, and you may say the first sentence.
 
 ## 11.2 Twenty quick questions
 

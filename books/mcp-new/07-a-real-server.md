@@ -74,7 +74,18 @@ def find_showtimes(movie_title: Annotated[str, "Exact movie title"]) -> list[dic
 - **The `?`** is a gap that the database fills in safely. Never build the query with an f-string. Otherwise somebody can hide a command inside the movie title
 - **`closing(...)`** closes the connection in every case, even after an error
 
-**The booking tool:**
+**The booking tool** does four things, one after the other:
+
+| Step | Code | In simple words |
+|---|---|---|
+| 1 | `BEGIN IMMEDIATE` | "One moment, nobody else may write now" |
+| 2 | `SELECT ... request_id` | Was this order here before? Then return the old number |
+| 3 | `UPDATE ... seats_left >= ?` | Take the seats, but only if enough are free |
+| 4 | `INSERT`, then `COMMIT` | Save the booking. Now everything counts |
+
+If something goes wrong, `ROLLBACK` undoes it all.
+
+<details><summary>Show the booking tool</summary>
 
 ```python
 @mcp.tool(annotations={"destructiveHint": False, "idempotentHint": True})
@@ -87,9 +98,14 @@ def book_seats(
     """Book seats for one show tonight."""
     with closing(connect()) as db:
         db.execute("BEGIN IMMEDIATE")
-        old = db.execute("SELECT id FROM bookings WHERE request_id = ?", (request_id,)).fetchone()
+        old = db.execute(
+            "SELECT bookings.id, movie, time, seats FROM bookings "
+            "JOIN shows ON shows.id = show_id WHERE request_id = ?", (request_id,)
+        ).fetchone()
         if old:
             db.execute("ROLLBACK")
+            if (old["movie"], old["time"], old["seats"]) != (movie_title, time, seats):
+                raise ToolError("This request_id belongs to another booking. Use a new one.")
             return f"Booking number {old['id']}"
         done = db.execute(
             "UPDATE shows SET seats_left = seats_left - ? WHERE movie = ? AND time = ? AND seats_left >= ?",
@@ -113,16 +129,7 @@ if __name__ == "__main__":
     mcp.run()
 ```
 
-**Read it in four steps:**
-
-| Step | Code | In simple words |
-|---|---|---|
-| 1 | `BEGIN IMMEDIATE` | "One moment, nobody else may write now" |
-| 2 | `SELECT ... request_id` | Was this order here before? Then return the old number |
-| 3 | `UPDATE ... seats_left >= ?` | Take the seats, but only if enough are free |
-| 4 | `INSERT`, then `COMMIT` | Save the booking. Now everything counts |
-
-If something goes wrong, `ROLLBACK` undoes it all.
+</details>
 
 **Try it.** I sent the same order for 2 seats twice, and then asked for the showtimes:
 
@@ -132,12 +139,12 @@ Booking number 1
 [{"time": "7:00 PM", "seats_left": 3}, {"time": "9:30 PM", "seats_left": 40}]
 ```
 
-**What happened?** Five seats minus two is three. The second call changed nothing. And the data stays there, even when the server starts again.
+**What happened?** Five seats minus two is three. The second call changed nothing. A **different** order with the same ID gets an error, as in 4.6. And the data stays there, even when the server starts again.
 
 **And the last seat?** In a fresh database, 20 guests tried to book one of the 5 seats at the same moment. Exactly 5 got one, and 15 got the error text.
 
 > [!TIP]
-> **At work** you'll often use PostgreSQL or MySQL instead of SQLite. The idea stays the same: fixed queries, gaps for the values, one transaction. Give the server its own database user with only the rights that it needs.
+> **At work** you'll often use PostgreSQL or MySQL instead of SQLite. The idea stays the same: fixed queries, gaps for the values, one transaction. Give the server its own database user with only the rights that it needs. And with a login (Chapter 8), save the user next to the `request_id`, so that two guests can't get in each other's way.
 
 ## 7.2 A server in front of an API
 
@@ -223,7 +230,12 @@ The review service can't be reached. Try again later.
 
 **This version is good enough for a start.** The next two steps make it faster when many people use it.
 
-**Step 2: `async`, so that waiting blocks nobody.** Most of the time, this tool only waits for the other company. **Picture this:** a waiter doesn't stand in the kitchen until your soup is ready. In the meantime, they serve other tables. In Python, `async def` says "this function may wait", and `await` marks the place where it waits:
+**Step 2: `async`, for many guests at once.** This tool mostly waits for the other company. **Picture this:**
+
+- **A normal function** is a restaurant with one waiter for each guest. The waiter stands in the kitchen until the soup is ready. Nobody blocks the others, because FastMCP gives each call its own **thread**. But 1,000 guests would need 1,000 waiters
+- **An `async` function** is one waiter who serves other tables in the meantime. That is enough for many guests
+
+So a normal function isn't wrong. `async` needs less when many calls wait at the same time. `async def` says "this function may wait", and `await` marks the place where it waits:
 
 ```python
 @mcp.tool
@@ -232,6 +244,16 @@ async def get_reviews(movie_title: str) -> dict:
         answer = await api.get(f"/reviews/{quote(movie_title.lower(), safe='')}")
     ...  # the errors and the result as in step 1
 ```
+
+**What really blocks everybody** is the mix: `async def`, but inside it something that waits without `await`. I sent 5 calls at once, and each one waits a second:
+
+| Tool | Time |
+|---|---|
+| Normal function with `time.sleep(1)` | 1 s |
+| `async def` with `await asyncio.sleep(1)` | 1 s |
+| **`async def` with `time.sleep(1)`** | **5 s** |
+
+**The rule:** `async def` only with `await`. If your package can't do that, for example `requests`, stay with a normal function.
 
 **Step 3: open the connection only once.** Step 2 opens a new connection for each call. That's like hanging up the phone after each sentence. A **lifespan** is code that runs once when the server starts, and once when it stops:
 
@@ -281,7 +303,7 @@ async def get_reviews(movie_title: str, ctx: Context) -> dict:
 
 **The first step costs nothing and takes a second.** You need the packages `pytest` and `pytest-asyncio`, and a file `pytest.ini` with the setting `asyncio_mode = auto`.
 
-**`test_server.py`:**
+<details><summary>Show the three tests</summary>
 
 ```python
 import pytest
@@ -320,6 +342,8 @@ async def test_too_many_seats_is_a_helpful_error():
     assert result.is_error
     assert "Not enough free seats" in result.content[0].text
 ```
+
+</details>
 
 ```bash
 uv run pytest -q
@@ -602,7 +626,7 @@ You know middleware from LangChain. There it stands around the model and the too
 ## How this chapter was checked
 
 - **Run on 2026-12-29** with FastMCP 4.2.12, Python 3.13 and pytest 9.2. I copied the code out of this chapter and ran it. The outputs are real. In 7.1 and 7.2 they are written in one line
-- **Separate tests:** the 20 guests at the same moment, and all combinations in 7.4, also with `decline` and `cancel`
+- **Separate tests:** the 20 guests at the same moment, the 5 calls at once in 7.2, and all combinations in 7.4, also with `decline` and `cancel`
 - **The OpenAPI example** used a small description that I wrote myself, with two addresses
 - **The percentages** come from a text search in 361 public servers from the Registry (28 December 2026) and are estimates
 - The stories, the 🎤 answers and the interview questions are *added by Claude*
@@ -610,4 +634,4 @@ You know middleware from LangChain. There it stands around the model and the too
 ## Sources and further reading
 
 - MCP specification: [Elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation), [Multi round-trip requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr), [Progress](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress), [Cancellation](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation) and the [Tasks extension](https://modelcontextprotocol.io/extensions/tasks/overview)
-- FastMCP docs: [Lifespan](https://gofastmcp.com/docs/servers/lifespan), [OpenAPI](https://gofastmcp.com/docs/integrations/openapi), [Testing](https://gofastmcp.com/docs/servers/testing), [Elicitation](https://gofastmcp.com/docs/servers/elicitation), [Tasks](https://gofastmcp.com/docs/servers/tasks) and [Middleware](https://gofastmcp.com/docs/servers/middleware)
+- FastMCP docs: [Tools](https://gofastmcp.com/docs/servers/tools) (normal and `async`), [Lifespan](https://gofastmcp.com/docs/servers/lifespan), [OpenAPI](https://gofastmcp.com/docs/integrations/openapi), [Testing](https://gofastmcp.com/docs/servers/testing), [Elicitation](https://gofastmcp.com/docs/servers/elicitation), [Tasks](https://gofastmcp.com/docs/servers/tasks) and [Middleware](https://gofastmcp.com/docs/servers/middleware)

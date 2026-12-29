@@ -163,6 +163,11 @@ claude mcp add --transport http cinema http://127.0.0.1:8000/mcp
 >
 > *"So that a load balancer or a gateway can read it without opening the message. It can count calls or block one tool. The server compares the header with the message and refuses the call if they differ. Otherwise somebody could show one tool to the gateway and call another."*
 
+**Two words from this answer:**
+
+- **Load balancer:** it stands in front of several copies of a server and gives each call to one of them, like the person who sends you to the next free desk
+- **Gateway:** one common entrance in front of several servers, which checks and counts (10.10)
+
 **These headers travel with a request:**
 
 | Header | Example | Purpose |

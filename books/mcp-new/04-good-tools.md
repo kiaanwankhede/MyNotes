@@ -256,7 +256,10 @@ def book_seats(
 ) -> Booking:
     """Book seats for one show tonight. Ask the user before you call this."""
     if request_id in BOOKINGS:
-        return BOOKINGS[request_id]
+        old = BOOKINGS[request_id]
+        if (old.movie_title, old.time, old.seats) != (movie_title, time, seats):
+            raise ToolError("This request_id belongs to another booking. Use a new one.")
+        return old
     ...  # check the time, as in 4.4
     booking = Booking(
         booking_id=f"B{len(BOOKINGS) + 1}",
@@ -283,6 +286,12 @@ B1 B1
 ```
 
 **What happened?** The second call found the ID `a1` and returned the old booking. Without this check you'd get `B1 B2`, and pay for four seats.
+
+**And a different order with the same ID?** I sent `a1` again, but for 9:30 PM and 5 seats. The server must not simply answer "B1", or the guest believes that the new order worked:
+
+```output
+This request_id belongs to another booking. Use a new one.
+```
 
 > [!TIP]
 > **Good to know.** The model has to send the same ID again, and it can make mistakes. Where money is involved, also check on the server: does this user already have the same booking from the last minute?
@@ -383,7 +392,10 @@ def book_seats(
 ) -> Booking:
     """Book seats for one show tonight. Ask the user before you call this."""
     if request_id in BOOKINGS:
-        return BOOKINGS[request_id]
+        old = BOOKINGS[request_id]
+        if (old.movie_title, old.time, old.seats) != (movie_title, time, seats):
+            raise ToolError("This request_id belongs to another booking. Use a new one.")
+        return old
     times = SHOWS.get(movie_title, [])
     if time not in times:
         raise ToolError(f"No show of {movie_title} at {time}. Tonight's times: {', '.join(times) or 'none'}.")
@@ -432,6 +444,20 @@ MISSING TOOL: find_showtimes
 ```
 
 In a team, let the build stop when something is missing.
+
+**A new description needs another test: does the model still pick the right tool?** Write down 20 to 50 typical questions, each with the tool that you expect. Send each question to the model with your list of tools, and only look at which tool it asks for. Nothing has to be booked for that.
+
+| Question | Expected | Old text | New text |
+|---|---|---|---|
+| "When is Dune on?" | `find_showtimes` | ✓ | ✓ |
+| "Two seats for Dune at 7, please" | `book_seats` | ✓ | ✓ |
+| "Is there still room at 9:30?" | `find_showtimes` | ✗ `book_seats` | ✓ |
+| "Thank you, bye!" | No tool | ✓ | ✓ |
+| **Right** | | **3 of 4** | **4 of 4** |
+
+*This table is an invented example. I had no real model here.*
+
+A model doesn't always answer the same way, so ask each question a few times. **In an interview:** *"I have a list of real questions with the expected tool. I measure how often the model is right, before and after each change of a description."*
 
 ## 4.10 Very large results
 
