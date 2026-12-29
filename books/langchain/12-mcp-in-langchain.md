@@ -7,7 +7,7 @@
 > - **First read:** 12.1 to 12.6, 12.8 and 12.9. Stop where you see 🛑. That is all you need for everyday work
 > - **Later:** 12.7, 12.10, and everything below a 🛑
 > - **Each section starts with 🎤 what to say** when someone asks you about it
-> - **How to build a server** is in the [MCP book, Chapter 5](../mcp/05-building-mcp-servers.md). This chapter only **uses** servers
+> - **How to build a server** is in the [MCP book, Chapter 2](../mcp/02-your-first-server.md). This chapter only **uses** servers
 > - **In the output boxes,** a stand-in with scripted answers plays the model. The servers, connections, pauses and errors are real
 
 ## 12.1 An agent just needs tools
@@ -45,7 +45,7 @@ flowchart LR
 ```
 
 - **You ask the adapter for the tools,** `adapter.list_tools()`. A plain FastMCP client can list tools too, but the agent can't use those: nobody translated them
-- **The client does the rest:** it finds out whether to start a program or call a URL, agrees with the server on a version of MCP, and logs in ([MCP, Chapter 6](../mcp/06-deployment-and-building-a-client.md) and [Chapter 7](../mcp/07-legacy-vs-modern-mcp.md))
+- **The client does the rest:** it finds out whether to start a program or call a URL, agrees with the server on a version of MCP, and logs in ([MCP, Chapter 5](../mcp/05-behind-the-scenes.md) and [Chapter 8](../mcp/08-login-and-rights.md))
 - **Other frameworks do the same.** CrewAI or Google ADK need their own translator
 
 ## 12.3 Two packages, and why the class demo failed
@@ -476,7 +476,7 @@ error   | MCP tool 'yearly_report' timed out. It may still be running on the ser
 - The agent can **read the error and correct itself**, as with any tool error
 - **The third line needs `langchain` 1.5.3 or newer.** On 1.5.0 and 1.5.2 the same code stopped with `MCPError: Request 'tools/call' timed out`, and in an agent that ends the whole run (checked). The same goes for a server that is down or crashes
 - A client that the adapter builds waits 300 seconds (since 1.5.3, before that forever)
-- **A timed-out call may still be running on the server.** Asking again can do the work twice, so make write tools safe to repeat ([MCP, Chapter 8](../mcp/08-interview-questions.md), 8.5)
+- **A timed-out call may still be running on the server.** Asking again can do the work twice, so make write tools safe to repeat ([MCP, Chapter 4](../mcp/04-good-tools.md), 4.6)
 - `ToolRetryMiddleware` ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.5) repeats a call only when it **raises**. Since 1.5.3 it therefore does nothing for these failures (checked)
 - **These still raise:** the first connection (`list_tools()` on a server that is down), a missing file, and audio. So catch errors where your app connects (12.8)
 
@@ -577,7 +577,7 @@ done:    Booking BK9 cancelled.
 ```
 
 - **To ask only for some arguments,** such as a large amount, add `when=` ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.12)
-- **A mark is only a hint from the server's author.** For somebody else's server, keep your own list of tools that you have looked at, and give only those to the agent. Four questions before you connect a stranger's server: [MCP, Chapter 6](../mcp/06-deployment-and-building-a-client.md), 6.9c
+- **A mark is only a hint from the server's author.** For somebody else's server, keep your own list of tools that you have looked at, and give only those to the agent. Four questions before you connect a stranger's server: [MCP, Chapter 9](../mcp/09-dangers-and-protection.md), 9.4
 
 ## 12.7 Elicitation as a LangGraph interrupt
 
@@ -763,7 +763,7 @@ Without this check, an `accept` with missing content isn't refused at all: the s
 
 ### Why the class demo showed an error
 
-The class server asks in the **old way**, with `ctx.elicit(...)`: it sends its own request to the client while the call is running. A modern connection has no such way back ([MCP, Chapter 7](../mcp/07-legacy-vs-modern-mcp.md), 7.5):
+The class server asks in the **old way**, with `ctx.elicit(...)`: it sends its own request to the client while the call is running. A modern connection has no such way back ([MCP, Chapter 7](../mcp/07-a-real-server.md), 7.4 and 7.5):
 
 ```python
 old_style = FastMCP("OldStyle")
@@ -1024,7 +1024,7 @@ auto   | Arjun paid for []
 
 - **Old protocol:** the local server keeps running with one session, and all users of your app share it. Over HTTP every call gets a new session, unless the block stays open (checked)
 - **New protocol:** there are no sessions. The cart is empty at the next call, for Priya too
-- **Don't count on a server's memory.** A good tool returns an id for the cart and takes it back with each call ([MCP, Chapter 7](../mcp/07-legacy-vs-modern-mcp.md), 7.3)
+- **Don't count on a server's memory.** A good tool returns an id for the cart and takes it back with each call ([MCP, Chapter 5](../mcp/05-behind-the-scenes.md), 5.4)
 
 ### Keep the tool list between runs
 
@@ -1066,7 +1066,7 @@ one adapter for all runs:
 
 - **The docs' example builds a new adapter in each run,** with `cache_mode="use"`. That is the default, and it saves nothing there: each adapter starts with an empty cache
 - It takes three things: **one adapter that lives on**, `Client(..., cache=True)`, and a server that sets `cache_ttl`. Without a `cache_ttl` the list is fetched every time
-- `list_tools(cache_mode="refresh")` fetches a fresh list. `"bypass"` ignores the cache for one call. When a server's tools change: [MCP, Chapter 8](../mcp/08-interview-questions.md), 8.6
+- `list_tools(cache_mode="refresh")` fetches a fresh list. `"bypass"` ignores the cache for one call. When a server's tools change: [MCP, Chapter 5](../mcp/05-behind-the-scenes.md), 5.8
 - An adapter holds one login. With several users, keep **one adapter for each user** (12.9)
 
 ## 12.9 Authentication, and the per-user trap
@@ -1400,7 +1400,7 @@ Your Dune tickets
 
 | Question | Answer |
 |---|---|
-| How do I restrict which tools a user may call? | With middleware ([Chapter 7](07-middleware.md), 7.4). It isn't an MCP feature ([MCP, Chapter 4](../mcp/04-operation-transports-and-shutdown.md), 4.4) |
+| How do I restrict which tools a user may call? | With middleware ([Chapter 7](07-middleware.md), 7.4). Your own server can also check the rights itself ([MCP, Chapter 8](../mcp/08-login-and-rights.md), 8.4) |
 | Do I need to know how FastMCP works inside? | Not in depth. FastMCP and the official SDK are now very similar |
 | Two tools return results that contradict each other. What then? | Left open in class, for the Google Cloud project |
 

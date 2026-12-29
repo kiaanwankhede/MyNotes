@@ -211,7 +211,7 @@ In the course's words: SAP stands behind the service, not the answers.
 - **Read in full on 20 Nov 2026:** SAP's Responsible AI page; SAP Help, *Orchestration* and *Input Filtering*; the European Parliament's *EU AI Act* page (by a reading helper).
 - **Read in full by a reading helper:** the Hogan Lovells note on the Digital Omnibus agreement (7 May 2026).
 - **Not checked:** whether the Digital Omnibus has been formally adopted since May 2026.
-- **Condensed on 8 Dec 2026, at your request,** to what a GenAI developer needs: dropped the ten-principles table and SAP's governance bodies (2.3, folded into one line in 2.4), the assessment flowchart, the five-phase lifecycle table (one line in 2.5), the masking snippet (SAP's module does it, 2.7), the AI Terms' ownership, lifecycle and version-history rows, the community MCP server note (now in the MCP book, 6.9c), two interview questions and two practice items. Section numbers kept; 2.3 no longer exists.
+- **Condensed on 8 Dec 2026, at your request,** to what a GenAI developer needs: dropped the ten-principles table and SAP's governance bodies (2.3, folded into one line in 2.4), the assessment flowchart, the five-phase lifecycle table (one line in 2.5), the masking snippet (SAP's module does it, 2.7), the AI Terms' ownership, lifecycle and version-history rows, the community MCP server note (now in the MCP book, 9.4), two interview questions and two practice items. Section numbers kept; 2.3 no longer exists.
 
 ## Sources and further reading
 

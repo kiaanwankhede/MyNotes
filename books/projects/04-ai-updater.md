@@ -9,13 +9,13 @@
 > - **You practise:** "brain decides, tools act", prompting for quantities, checking output against sources
 > - **Status:** a live class demo; not code, not scheduled automatically
 > - **Level:** beginner · **Time to rebuild:** about 30 minutes
-> - **Builds on:** [MCP Ch 3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md), 3.11
+> - **Builds on:** [MCP Ch 2](../mcp/02-your-first-server.md), 2.4
 
 > [!WARNING]
 > **Short write-up**
 > - This project is documented briefly from the class material. More may be added later
 
-**Builds on:** [MCP Ch3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md), 3.11.
+**Builds on:** [MCP Ch 2](../mcp/02-your-first-server.md), 2.4 (connect Claude to a server).
 
 ## 4.1 What it is
 
@@ -49,6 +49,15 @@ flowchart LR
 - **Brain decides, tools act.** The model picks tools and arguments; data moves only through tool calls
 - **Say how much you want.** With no count per category, the model quietly dropped real stories
 - **Test the output** against the sources
+
+**From the live run** (class 18):
+
+- **Let Claude write the prompt.** It turned the rough diagram into a system prompt, after some questions with choices. Read the result before you use it: it had left out the Apple Notes folder
+- 🔒 **Keep personal details out.** The class added a line for that, because the same Claude account knows things from other work
+- **"Allow once" and "Always allow"** are the app asking a human before an action
+- **Ask for a format that the target app can show.** The post came back as Markdown, which Apple Notes doesn't display
+- **Homework:** stock ideas from the news with the Alpha Vantage connector (free API key). Buying is a different risk: a broker connector places real orders. Class advice: don't, or only tiny amounts. *Added by Claude:* always with a human approval
+- **Every day:** asked to run daily at 7 am, Claude pointed to Claude Cowork for scheduled tasks
 
 ## From demo to production
 
@@ -148,6 +157,6 @@ flowchart LR
 
 ## Sources and further reading
 
-- Live-Class-2026, class 18 summary; MCP Ch3, 3.11
+- Live-Class-2026, class 18 summary; the project section of the old MCP book (3.11), moved here on 2026-12-29
 
 Previous: [Chapter 3, Meridian AI learner](03-meridian-ai-learner.md)

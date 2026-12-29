@@ -299,7 +299,7 @@ print(prompt.splitlines()[1])
 - So: building your own agent in Joule Studio, or reading data through Business Data Cloud and documented destinations, is fine.
 - An outside agent that crawls OData services, or a bulk copy into a generic data lake for an outside AI, is not.
 - When the AI clause appeared: *Appendix A6*.
-- Before connecting a community MCP server to SAP data, run it through the four questions in the MCP book ([6.9c](../mcp/06-deployment-and-building-a-client.md)).
+- Before connecting a community MCP server to SAP data, run it through the four questions in the MCP book ([9.4](../mcp/09-dangers-and-protection.md)).
 
 > [!IMPORTANT]
 > **🏭 In production**

@@ -52,14 +52,14 @@ flowchart LR
 
 ## C
 
-- **Capability negotiation.** Each side of an MCP connection declares what it can do during the handshake, so neither assumes more than the other supports. [MCP, Ch 3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md)
+- **Capability negotiation.** Each side of an MCP connection declares what it can do during the handshake, so neither assumes more than the other supports. [MCP, Ch 5](../mcp/05-behind-the-scenes.md)
 - **Chain (LangChain Classic).** The older fixed sequence of steps, replaced by agents that decide their own steps. [Langchain, Ch 2](../langchain/02-langchain-family-and-harness-engineering.md)
 - **Chatbot.** A model plus history. See "AI model, chatbot, agent". [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
 - **Checkpointing.** Saving a conversation's state by `thread_id` so a later call resumes it. Without a checkpointer an agent forgets between calls. [Langchain, Ch 6](../langchain/06-agents-and-memory.md)
 - **Class-based middleware.** Middleware written as an `AgentMiddleware` subclass with hook methods. Better once it needs state, several hooks or reuse. [Langchain, Ch 10](../langchain/10-shell-tools-and-custom-middleware.md)
 - **`Command`.** The object that resumes a paused run (`Command(resume=...)`) or updates state and routes from a tool. [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
 - **Conditional interrupt (`when`).** Pause for human approval only when the call's data meets a rule, such as a refund over a set amount. [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
-- **Connectors and the config file.** Connectors are the easy way to add a hosted MCP server. The config file is what powers both and gives full control. [MCP, Ch 5](../mcp/05-building-mcp-servers.md)
+- **Connectors and the config file.** Connectors are the easy way to add a hosted MCP server. The config file is what powers both and gives full control. [MCP, Ch 2](../mcp/02-your-first-server.md) · [MCP, Ch 6](../mcp/06-local-or-online.md)
 - **Context (in `ToolRuntime`).** Fixed configuration passed at invoke time, readable in a tool, invisible to the model. [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
 - **`context_schema`.** Declares the shape of per-run information an agent expects, passed in with `context=`. [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
 - **Context window.** The model's fixed-size whiteboard. When it fills, the oldest content is dropped. Not the same as memory. [LLM, Ch 4](../llm/03-inside-the-model.md)
@@ -78,22 +78,22 @@ flowchart LR
 
 ## E
 
-- **Elicitation.** An MCP server asking the user for more information mid-task, through the client. Differs from human-in-the-loop, which approves an action. [MCP, Ch 7](../mcp/07-legacy-vs-modern-mcp.md) · [Langchain, Ch 12](../langchain/12-mcp-in-langchain.md)
+- **Elicitation.** An MCP server asking the user for more information mid-task, through the client. Differs from human-in-the-loop, which approves an action. [MCP, Ch 7](../mcp/07-a-real-server.md) · [Langchain, Ch 12](../langchain/12-mcp-in-langchain.md)
 - **`EmailStr`, `HttpUrl`, `SecretStr`.** Pydantic special types: check an email, check a URL, hide a secret when printed. [Pydantic, Ch 2](../pydantic/02-field-and-special-types.md)
 - **Embeddings.** See "Vector embeddings". [LLM, Ch 4](../llm/03-inside-the-model.md)
 - **Exponential backoff.** Retry delays that grow each time: `initial_delay` times `backoff_factor` to the power of the retry number. [Langchain, Ch 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md)
 
 ## F
 
-- **FastMCP.** The library that turns a plain Python function into an MCP tool with a decorator. Unrelated to FastAPI. [MCP, Ch 5](../mcp/05-building-mcp-servers.md)
-- **`FastMCP.from_fastapi()`.** Converts every FastAPI route into an MCP tool in one line. Fast, but with no prompts and rough tool names. [MCP, Ch 5](../mcp/05-building-mcp-servers.md)
+- **FastMCP.** The library that turns a plain Python function into an MCP tool with a decorator. Unrelated to FastAPI. [MCP, Ch 2](../mcp/02-your-first-server.md)
+- **`FastMCP.from_fastapi()`.** Converts every FastAPI route into an MCP tool in one line. Fast, but with no prompts and rough tool names. [Projects, Ch 2](../projects/02-time-tracker-mcp.md)
 - **Few-shot prompting.** Show the model a few example question and answer pairs before the real question, instead of a bloated system prompt. [Langchain, Ch 3](../langchain/03-models-messages-and-parameters.md)
 - **`Field()`.** Adds limits on the value, such as `gt=0` or `min_length=2`, not just the type. [Pydantic, Ch 2](../pydantic/02-field-and-special-types.md)
 - **`field_validator` and `model_validator`.** One checks a single field. The other runs after all fields and sees the whole model, so it can compare fields. [Pydantic, Ch 3](../pydantic/03-validators.md)
 - **Fine-tuning.** Further training a model on your own examples to fix a style, format or narrow skill. Poor at adding facts; try prompting and RAG first. [LLM, Ch 4](03-inside-the-model.md)
 - **Forward-Deployed Engineer (FDE).** A role the course covers alongside Harness Engineering. [LLM, Ch 1](../llm/01-course-roadmap-and-prerequisites.md)
 - **f-string.** A string written `f"..."` where `{ }` is replaced by a value. [Python, Ch 1](../python/01-setup-and-api-basics.md)
-- **Function calling (before MCP).** The 2023 ability of a model to request a call to a described tool. It worked, but each app wired tools its own way. [MCP, Ch 1](../mcp/01-why-mcp-exists.md)
+- **Function calling (before MCP).** The 2023 ability of a model to request a call to a described tool. It worked, but each app wired tools its own way. [MCP, Ch 1](../mcp/01-why-mcp.md)
 - **`functools.wraps`.** Keeps the original function's name when you wrap it in a decorator. [Python, Ch 2](../python/02-python-refresher.md)
 
 ## G
@@ -110,22 +110,22 @@ flowchart LR
 - **Headless tools.** Tools defined on the server but run on the user's own device, such as clipboard or location, through an interrupt. [Langchain, Ch 6](../langchain/06-agents-and-memory.md)
 - **HITL decisions.** Four answers to a human-in-the-loop pause: `approve`, `edit`, `reject`, `respond`. [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
 - **Hooks (six).** `before_agent`, `before_model`, `wrap_model_call`, `after_model`, `wrap_tool_call`, `after_agent`. [Langchain, Ch 10](../langchain/10-shell-tools-and-custom-middleware.md)
-- **Horizon.** The hosting service from Prefect that FastMCP's docs recommend. Connect a GitHub repo and get a public URL. [MCP, Ch 6](../mcp/06-deployment-and-building-a-client.md)
+- **Horizon.** The hosting service from Prefect that FastMCP's docs recommend. Connect a GitHub repo and get a public URL. [Projects, Ch 2](../projects/02-time-tracker-mcp.md)
 - **`HostExecutionPolicy`.** Gives the shell tool direct access to the host machine. For trusted sandboxes only. [Langchain, Ch 10](../langchain/10-shell-tools-and-custom-middleware.md)
-- **Host (MCP).** The app a person uses, such as Claude Desktop. It starts one client per server. [MCP, Ch 2](../mcp/02-primitives-and-architecture.md)
+- **Host (MCP).** The app a person uses, such as Claude Desktop. It starts one client per server. [MCP, Ch 1](../mcp/01-why-mcp.md)
 - **Human-in-the-loop (HITL).** Middleware that pauses before a sensitive tool call so a person can approve, edit or reject it. [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
 
 ## I
 
 - **Idempotent call.** A call that is safe to repeat with the same result, such as a read. Only idempotent calls should be retried automatically. [Python, Ch 1](../python/01-setup-and-api-basics.md)
 - **`init_chat_model`.** One entry point to any provider: change the `"provider:model"` string and nothing else. [Langchain, Ch 3](../langchain/03-models-messages-and-parameters.md)
-- **Initialization handshake.** The three-step MCP opening: `initialize` request, the server's reply, then the client's `initialized` notice. [MCP, Ch 3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md)
+- **Initialization handshake.** The three-step MCP opening until version `2025-11-25`: `initialize` request, the server's reply, then the client's `initialized` notice. [MCP, Ch 5](../mcp/05-behind-the-scenes.md)
 - **`InMemorySaver`.** A checkpointer that keeps history in RAM by `thread_id`. Lost when the process ends. [Langchain, Ch 6](../langchain/06-agents-and-memory.md)
 - **`InMemoryStore`.** A dictionary-like store that persists across conversations, for things such as saved preferences. [Langchain, Ch 6](../langchain/06-agents-and-memory.md)
 
 ## J
 
-- **JSON-RPC 2.0.** The message format MCP uses: either side can start a request, and notifications need no reply. [MCP, Ch 3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md)
+- **JSON-RPC 2.0.** The message format MCP uses: either side can start a request, and notifications need no reply. [MCP, Ch 5](../mcp/05-behind-the-scenes.md)
 - **JSON-schema tools.** A tool defined by a JSON schema instead of a Python function. Valid, but Pydantic is more practical. [Langchain, Ch 5](../langchain/05-tools.md)
 
 ## K
@@ -148,16 +148,16 @@ flowchart LR
 ## M
 
 - **`max_tokens` and `max_turns`.** `max_tokens` caps output length. `max_turns` caps how many times the loop may call the model. [LLM, Ch 6](../llm/02-the-agentic-loop-in-pure-python.md)
-- **MCP client.** The part a host creates to talk to exactly one server. Five servers means five clients. [MCP, Ch 2](../mcp/02-primitives-and-architecture.md)
-- **MCP Inspector.** A browser tool that connects to a server and lets you call its tools, resources and prompts directly. [MCP, Ch 3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md) · [MCP, Ch 5](../mcp/05-building-mcp-servers.md)
-- **MCP lifecycle.** Three phases in order: initialization, operation, shutdown. [MCP, Ch 3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md) · [MCP, Ch 4](../mcp/04-operation-transports-and-shutdown.md)
-- **MCP (Model Context Protocol).** An open standard so any AI host can use any compliant server's tools, resources and prompts. [MCP, Ch 1](../mcp/01-why-mcp-exists.md)
-- **MCP primitives.** What a server can offer: tools (do), resources (read), prompts (a form to fill in). [MCP, Ch 2](../mcp/02-primitives-and-architecture.md)
-- **MCP server.** The side that offers capabilities. Often a wrapper around APIs that already existed. [MCP, Ch 2](../mcp/02-primitives-and-architecture.md) · [MCP, Ch 5](../mcp/05-building-mcp-servers.md)
+- **MCP client.** The part a host creates to talk to exactly one server. Five servers means five clients. [MCP, Ch 1](../mcp/01-why-mcp.md)
+- **MCP Inspector.** A browser tool that connects to a server and lets you call its tools, resources and prompts directly. [MCP, Ch 2](../mcp/02-your-first-server.md)
+- **MCP lifecycle.** Until version `2025-11-25`, three phases in order: initialization, operation, shutdown. [MCP, Ch 5](../mcp/05-behind-the-scenes.md)
+- **MCP (Model Context Protocol).** An open standard so any AI host can use any compliant server's tools, resources and prompts. [MCP, Ch 1](../mcp/01-why-mcp.md)
+- **MCP primitives.** What a server can offer: tools (do), resources (read), prompts (a form to fill in). [MCP, Ch 3](../mcp/03-tools-resources-prompts.md)
+- **MCP server.** The side that offers capabilities. Often a wrapper around APIs that already existed. [MCP, Ch 1](../mcp/01-why-mcp.md) · [MCP, Ch 2](../mcp/02-your-first-server.md)
 - **Memory saver, store, cache, database.** Four different things: a saver resumes one thread, a store holds cross-conversation facts, a cache avoids repeating calls, a database is for everything else. [Langchain, Ch 6](../langchain/06-agents-and-memory.md) · [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
 - **Middleware.** Code that intercepts an agent at set points (around the model and tools) for cross-cutting control. [Langchain, Ch 7](../langchain/07-middleware.md)
 - **Middleware execution order.** `before_*` hooks run in declared order, `after_*` hooks in reverse, and `wrap_*` hooks nest with the first one outermost. A stack. [Langchain, Ch 10](../langchain/10-shell-tools-and-custom-middleware.md)
-- **MIME type.** Tells a client what kind of content a resource holds (text, PDF, audio). [MCP, Ch 4](../mcp/04-operation-transports-and-shutdown.md)
+- **MIME type.** Tells a client what kind of content a resource holds (text, PDF, audio).
 - **Model call limit.** Middleware that caps model calls in one run. The formal version of `max_turns`. [Langchain, Ch 8](../langchain/08-prebuilt-middleware-limits-fallback-and-pii.md)
 - **Model fallback.** Switches to a backup model when the primary fails hard. A failure fallback, not a smart router. [Langchain, Ch 8](../langchain/08-prebuilt-middleware-limits-fallback-and-pii.md)
 - **`model.profile`.** Looks up what a model supports (structured output, tools, multimodal) before you rely on it. [Langchain, Ch 4](../langchain/04-structured-output.md)
@@ -165,13 +165,13 @@ flowchart LR
 ## N
 
 - **Nested models.** A Pydantic model used as a field's type, matching nested JSON. [Pydantic, Ch 4](../pydantic/04-nested-models-and-inheritance.md)
-- **ngrok (tunnelling).** Exposes a local port as a public URL without deploying. [MCP, Ch 5](../mcp/05-building-mcp-servers.md)
+- **ngrok (tunnelling).** Exposes a local port as a public URL without deploying. [Projects, Ch 2](../projects/02-time-tracker-mcp.md)
 
 ## O
 
 - **Open-Meteo.** A free, keyless weather API used for the first real tool in TripMate. [Langchain, Ch 6](../langchain/06-agents-and-memory.md)
 - **OpenRouter.** One endpoint and one key for models from many providers, with exact token counts. [LLM, Ch 4](../llm/03-inside-the-model.md)
-- **Operation phase.** The MCP phase where the client discovers (`tools/list`) and then calls (`tools/call`). [MCP, Ch 4](../mcp/04-operation-transports-and-shutdown.md)
+- **Operation phase.** The MCP phase where the client discovers (`tools/list`) and then calls (`tools/call`). [MCP, Ch 5](../mcp/05-behind-the-scenes.md)
 
 ## P
 
@@ -179,7 +179,7 @@ flowchart LR
 - **`PIIMiddleware`.** Detects personal data (email, card, custom ids) before it reaches the model and applies a strategy. [Langchain, Ch 8](../langchain/08-prebuilt-middleware-limits-fallback-and-pii.md)
 - **PII strategies.** Four ways to handle detected personal data: `block`, `redact`, `mask`, `hash`. [Langchain, Ch 8](../langchain/08-prebuilt-middleware-limits-fallback-and-pii.md)
 - **Preference tuning (RLHF, DPO).** The training stage where ranked answers teach a model to be helpful, honest and safe. Turns a base model into a chat model. [LLM, Ch 4](03-inside-the-model.md)
-- **Primitive functions.** Tools have `list` and `call`; resources have `list` and `read`; prompts have `list` and `get`. [MCP, Ch 2](../mcp/02-primitives-and-architecture.md) · [MCP, Ch 4](../mcp/04-operation-transports-and-shutdown.md)
+- **Primitive functions.** Tools have `list` and `call`; resources have `list` and `read`; prompts have `list` and `get`. [MCP, Ch 3](../mcp/03-tools-resources-prompts.md) · [MCP, Ch 5](../mcp/05-behind-the-scenes.md)
 - **Prompt caching.** A provider feature that reuses a repeated prompt prefix (system prompt, tool schemas) at lower cost and latency. [LLM, Ch 4](03-inside-the-model.md) · [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
 - **Prompt injection.** An attempt to override instructions through the message itself. A field limit can stop its effect. [Langchain, Ch 1](../langchain/01-introduction-to-langchain.md)
 - **Provider strategy and tool strategy.** Two ways to get structured output: the provider's native feature, or a synthetic tool call that works almost anywhere. [Langchain, Ch 4](../langchain/04-structured-output.md)
@@ -202,9 +202,9 @@ flowchart LR
 - **`state` (in `ToolRuntime`).** Short-term memory inside a tool: the messages and mutable data of this conversation. [Langchain, Ch 5](../langchain/05-tools.md)
 - **Stateless.** A raw model call remembers nothing. The whole history is resent each time. [LLM, Ch 4](../llm/03-inside-the-model.md) · [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
 - **State versus runtime.** State is mutable and persists across calls in a conversation. Runtime context is fixed for the run. [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
-- **STDIO (transport).** Client and server as parent and child processes on one machine. Fast and private, local only. [MCP, Ch 4](../mcp/04-operation-transports-and-shutdown.md)
+- **STDIO (transport).** Client and server as parent and child processes on one machine. Fast and private, local only. [MCP, Ch 6](../mcp/06-local-or-online.md)
 - **`store` (in `ToolRuntime`).** Long-term memory inside a tool that persists across separate conversations. [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
-- **Streamable HTTP.** The MCP transport for servers anywhere on the internet: JSON-RPC over POST to one `/mcp` URL. Replaced HTTP+SSE. [MCP, Ch 4](../mcp/04-operation-transports-and-shutdown.md)
+- **Streamable HTTP.** The MCP transport for servers anywhere on the internet: JSON-RPC over POST to one `/mcp` URL. Replaced HTTP+SSE. [MCP, Ch 6](../mcp/06-local-or-online.md)
 - **Streaming (`.stream()`).** Returns output chunk by chunk. It does not make the answer faster, only the wait shorter. [Langchain, Ch 3](../langchain/03-models-messages-and-parameters.md)
 - **`stream_writer`.** Lets a tool send live progress updates while it runs. [Langchain, Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
 - **Strict mode (Pydantic).** `ConfigDict(strict=True)`: no type conversion, so `"28"` is rejected for an `int`. [Pydantic, Ch 1](../pydantic/01-why-pydantic-and-basemodel.md)
@@ -226,7 +226,7 @@ flowchart LR
 - **Tool retry middleware.** Retries a failed tool with exponential backoff up to `max_retries`. [Langchain, Ch 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md)
 - **`ToolRuntime`.** A parameter that gives a tool access to state, context, store and more, all hidden from the model. [Langchain, Ch 5](../langchain/05-tools.md)
 - **Tool schema.** The name, description and parameters sent to the model. It never sees the function. [LLM, Ch 6](../llm/02-the-agentic-loop-in-pure-python.md)
-- **Transport layer.** How an MCP client and server are connected: STDIO locally, Streamable HTTP over the internet. [MCP, Ch 4](../mcp/04-operation-transports-and-shutdown.md)
+- **Transport layer.** How an MCP client and server are connected: STDIO locally, Streamable HTTP over the internet. [MCP, Ch 6](../mcp/06-local-or-online.md)
 - **`TypedDict`.** A type hint for the shape of a plain dict, such as a chat message. Checked by editors, not at run time. [Python, Ch 2](../python/02-python-refresher.md)
 
 ## U
@@ -239,7 +239,7 @@ flowchart LR
 
 - **`ValidationError`.** The error Pydantic raises when data fails a check. [Pydantic, Ch 1](../pydantic/01-why-pydantic-and-basemodel.md)
 - **Vector embeddings.** A word or idea as a point in a high-dimensional space where similar meanings are close. [LLM, Ch 4](../llm/03-inside-the-model.md)
-- **Version negotiation.** The client proposes its latest version; the server accepts it or answers with its own latest. [MCP, Ch 3](../mcp/03-lifecycle-json-rpc-and-capability-negotiation.md)
+- **Version negotiation.** The client proposes its latest version; the server accepts it or answers with its own latest. [MCP, Ch 5](../mcp/05-behind-the-scenes.md)
 - **Vibe coding.** Letting AI write most of an app. It gets you most of the way, but the code still needs a security and data review. [Python, Ch 2](../python/02-python-refresher.md) (class Q&A)
 - **VS Code and Google Colab.** Colab for learning step by step; VS Code for real multi-file projects. [LLM, Ch 1](../llm/01-course-roadmap-and-prerequisites.md)
 

@@ -9,9 +9,9 @@
 > - **You practise:** adding MCP to an existing app, sharing one data layer, client demos (sampling, elicitation, progress), deployment risks
 > - **Status:** class project, run locally with `fastmcp` 4.1.4; the public demo URLs were not reachable from here
 > - **Level:** intermediate · **Time to rebuild:** about 2 hours
-> - **Builds on:** [MCP Ch 5](../mcp/05-building-mcp-servers.md), [MCP Ch 6](../mcp/06-deployment-and-building-a-client.md), [MCP Ch 7](../mcp/07-legacy-vs-modern-mcp.md)
+> - **Builds on:** [MCP Ch 7](../mcp/07-a-real-server.md), [MCP Ch 10](../mcp/10-your-agent-and-production.md), [MCP Ch 5](../mcp/05-behind-the-scenes.md)
 
-**Builds on:** [MCP Ch5](../mcp/05-building-mcp-servers.md) (building TimeTrack), [MCP Ch6](../mcp/06-deployment-and-building-a-client.md) (deploy and client), [MCP Ch7](../mcp/07-legacy-vs-modern-mcp.md) (versions).
+**Builds on:** [MCP Ch 7](../mcp/07-a-real-server.md) (a real server), [MCP Ch 10](../mcp/10-your-agent-and-production.md) (client, going online), [MCP Ch 5](../mcp/05-behind-the-scenes.md) (versions, 5.5).
 
 > **Scope.** Python and text files only. The website files in `static/` (`.js`, `.html`, `.css`) were left out at your request.
 
@@ -52,7 +52,7 @@ flowchart LR
   - Queries use `?` placeholders, so values cannot inject SQL
 - **Database path, two versions:**
   - Client project: `Path(__file__).parent / "timetrack.db"`, a file next to the code
-  - Server project: `TIMETRACK_DB_PATH` environment variable, default `/tmp/timetrack.db`. Made for hosts where the code folder is read-only. A `/tmp` file may vanish on restart (MCP Ch6)
+  - Server project: `TIMETRACK_DB_PATH` environment variable, default `/tmp/timetrack.db`. Made for hosts where the code folder is read-only. A `/tmp` file may vanish on restart (2.5)
 - The server copy also adds `execute_query(query, params)`. See 2.7
 
 ## 2.4 One database, two front doors
@@ -76,6 +76,32 @@ flowchart LR
 - It also serves the website from `static/` (not covered)
 - Run: `uv run uvicorn main:app --reload`, MCP at `/mcp`
 
+```python
+import database as db
+from fastapi import FastAPI
+from fastmcp import FastMCP
+
+db.init_db()
+mcp = FastMCP("TimeTrack")
+
+
+@mcp.tool
+def get_project_summary(project: str) -> dict:
+    """Get total hours logged against a project, broken down by employee."""
+    return db.get_project_summary(project)
+
+
+# ... log_time, get_timesheet, list_projects, a resource and a prompt, the same way
+
+mcp_app = mcp.http_app(path="/")
+app = FastAPI(title="TimeTrack", lifespan=mcp_app.lifespan)
+# ... REST routes such as /api/entries call the same db functions
+app.mount("/mcp", mcp_app)
+```
+
+> [!WARNING]
+> **Fine without a login, not with one.** This is the class's way to mount MCP. As soon as you add a login, apps don't find the page that says where to log in. Then use `http_app(path="/mcp")` and mount it at `"/"` as the last line, as in [MCP Ch 10](../mcp/10-your-agent-and-production.md), 10.5.
+
 **`main_to_understand.py` (convert FastAPI to MCP):**
 
 - `FastMCP.from_fastapi(app=app)` turns every route into a tool
@@ -90,6 +116,34 @@ flowchart LR
 
 - `steps_to_remote_mcp.txt`: make a **clean separate repo** with `main.py`, `database.py`, `pyproject.toml`, `uv.lock`; push to GitHub; sign in to Horizon; pick the repo; set a server name and entrypoint `main.py:mcp`
 - `mcp_htttp_connection.txt`: two `curl` calls. First `initialize` with `Content-Type: application/json` and `Accept: application/json, text/event-stream`, then `tools/list` carrying the `Mcp-Session-Id` returned by the first. It uses protocol `2025-06-18` and a trailing-slash URL
+
+### Put it online: two ways from the class
+
+*None of these steps were run here. They come from classes 20 to 22.*
+
+**Way 1: Horizon, for the MCP server alone.** Horizon is the hosting service of Prefect, the company behind FastMCP. It is now also called FastMCP Gateway.
+
+1. Make a clean, separate repository: `main.py`, `database.py`, `pyproject.toml`, `uv.lock`, and a `.gitignore` for the environment and `.db` files
+2. Sign in to Horizon with GitHub and pick the repository
+3. Set a name and the entry point `main.py:mcp`. That is the `mcp` object, not the `app`
+4. Check it before with `fastmcp inspect main.py:mcp`. ✅ *Verified:* it listed 4 tools, 1 prompt and 1 resource
+5. Use the address `https://your-project-name.fastmcp.app/mcp` in Claude or another app
+
+- Every push to GitHub starts a new deployment
+- **The sign-in gate:** in class, users first had to sign in to Horizon and belong to the owner's organisation. That's why the class moved to Vercel
+
+**Way 2: Vercel, for the whole app** (website, REST API and `/mcp`).
+
+1. Import the GitHub repository into a new Vercel project. It recognised the FastAPI app
+2. Deploy
+3. **Settings → Deployment Protection:** turn off Vercel Authentication. While it's on, a connector can't reach `/mcp`
+4. Add `https://<your-project>.vercel.app/mcp` as a custom connector
+
+- **The database path must be writable.** With a fixed path, the app could read entries but not log time. So the path comes from `TIMETRACK_DB_PATH`
+- **The data was reset with every deployment,** because the file lives on the server. For real use you need a hosted database
+- 🔒 With the protection off and no login in the server, anybody with the address can read and write the data
+
+**Only for a short test:** a tunnel such as **ngrok** gives a port on your computer a public address, without any deployment.
 
 ## 2.6 The client project: `main.py` with seven tools
 
@@ -118,7 +172,7 @@ flowchart LR
 - `execute_query_dynamically(query, params)` runs whatever SQL the model sends
 - ✅ *verified* on a copy: a `SELECT` with a parameter worked. `SELECT COUNT(*)` failed because every row is forced into the six columns
 - ✅ *Verified:* a `DELETE` returned an empty list and **deleted nothing** (the helper never commits). A `DROP TABLE` **did** go through
-- Safer designs: named tools only, a read-only connection, or an allow-list of statements. Detail in MCP Ch5, 5.9
+- Safer designs: named tools only, a read-only connection, or an allow-list of statements. More in [MCP Ch 9](../mcp/09-dangers-and-protection.md), 9.7
 
 ## 2.8 The nine client demos
 
@@ -151,7 +205,7 @@ flowchart LR
 
 - Translates MCP tools to Anthropic's format: `name`, `description`, `input_schema`
 - Keeps the conversation in one `messages` list. Loops until `stop_reason` is not `tool_use`
-- ✅ *verified* with a stand-in that asked for two tools at once: **one** assistant message, then **one** user message holding both results. The order is right here, unlike the class's earlier loop (MCP Ch6)
+- ✅ *verified* with a stand-in that asked for two tools at once: **one** assistant message, then **one** user message holding both results. The order is right here, unlike the class's earlier loop
 - Weakness: the result is sent as `str(result)`, a Python repr. Send `result.data` or its text instead
 
 **Environment trap (05):**
@@ -196,10 +250,10 @@ flowchart LR
 
 | Upgrade | Why it impresses | Where it's taught |
 |---|---|---|
-| Replace the raw-SQL tool with narrow, parameterised tools | shows you understand tool safety and SQL injection | 2.7, [MCP Ch 5](../mcp/05-building-mcp-servers.md) |
-| In-memory pytest suite for every tool (+ `ToolError` cases) | servers you can change without fear | [MCP Ch 5](../mcp/05-building-mcp-servers.md), 5.10b |
-| `readOnlyHint` / `destructiveHint` on tools, approval on deletes | host-side safety signals | [MCP Ch 5](../mcp/05-building-mcp-servers.md) |
-| HTTP deploy with `/health`, per-user auth tokens | turns a laptop demo into a service | [MCP Ch 6](../mcp/06-deployment-and-building-a-client.md) |
+| Replace the raw-SQL tool with narrow, parameterised tools | shows you understand tool safety and SQL injection | 2.7, [MCP Ch 9](../mcp/09-dangers-and-protection.md), 9.7 |
+| In-memory pytest suite for every tool (+ `ToolError` cases) | servers you can change without fear | [MCP Ch 7](../mcp/07-a-real-server.md), 7.3 |
+| `readOnlyHint` / `destructiveHint` on tools, approval on deletes | host-side safety signals | [MCP Ch 4](../mcp/04-good-tools.md), 4.7 |
+| HTTP deploy with `/health`, per-user auth tokens | turns a laptop demo into a service | [MCP Ch 8](../mcp/08-login-and-rights.md) and [Ch 10](../mcp/10-your-agent-and-production.md), 10.5 |
 | A LangChain agent consuming it via `langchain-mcp-adapters` | proves the server works with any host | [Langchain Ch 12](../langchain/12-mcp-in-langchain.md) |
 
 **Resume bullet template:** *Built an MCP server (FastMCP) exposing a time-tracking database to AI hosts over STDIO and HTTP, with role-scoped tools, a pytest suite and a health-checked container deploy.*
@@ -277,7 +331,7 @@ flowchart LR
 ## 2.12 Added by Claude, not from the sources
 
 - **Make the demos repeatable.** Copy the database file before each run, or point `TIMETRACK_DB_PATH` at a temporary file
-- **Pin versions.** `fastmcp` 2, 3 and 4 behave differently on sampling, elicitation and ping (MCP Ch7)
+- **Pin versions.** `fastmcp` 2, 3 and 4 behave differently on sampling, elicitation and ping ([MCP Ch 5](../mcp/05-behind-the-scenes.md), 5.5)
 - **The stand-in API trick:** the Anthropic SDK honours `ANTHROPIC_BASE_URL`. A 30-line local server tests server-side model calls with no key. Stdio needs the variable forwarded through `env`, too
 - **Writes that never commit** fail silently in SQLite. Test a write by reading it back
 - The live Vercel URLs in demo 03 and in the concurrency script are not reachable from my environment
@@ -313,6 +367,7 @@ flowchart LR
 ## How this chapter was checked
 
 - **2026 review:** the project card, architecture diagram, "From demo to production", the pitch, graded interview and cheat sheet were added (Added by Claude); sections 2.1 to 2.10 are unchanged
+- **2026-12-29:** the code and the online steps in 2.5 were moved here from the old MCP book. The code was checked there; the online steps were never run
 
 - **Read fully:** both client READMEs, `database.py` (both versions), all three `main*.py`, `dummy.py`, the nine demos and their older versions (compared by differences), `concurrency_showcase.py`, the change-log text, both deployment notes
 - **Run:** the shared-data test in 2.4; demos 01, 02, 06, 07, 08, 09; demos 04 and 05 against a local stand-in for the API; the `auto` versus `legacy` comparison; `main_to_understand.py` with SQL statements; the concurrency script against a local server

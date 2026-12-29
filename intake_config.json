@@ -57,14 +57,17 @@
   "MCP": {
    "folder": "books/mcp",
    "chapters": [
-    "Why MCP exists",
-    "Primitives and architecture",
-    "Lifecycle, JSON-RPC and capability negotiation",
-    "Operation, transports and shutdown",
-    "Building MCP servers",
-    "Deployment and building a client",
-    "Legacy vs modern MCP",
-    "Interview questions"
+    "Why MCP?",
+    "Your first server",
+    "Tools, resources and prompts",
+    "Good tools",
+    "Behind the scenes",
+    "Local or online?",
+    "A real server",
+    "Login and rights",
+    "Dangers and protection",
+    "Your own agent, and production",
+    "Practice"
    ]
   },
   "Deep Agents": {
