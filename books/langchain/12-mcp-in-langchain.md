@@ -208,7 +208,7 @@ error | Error calling tool 'find_booking': A booking id starts with BK.
 | A question for the user | A pause, as in Chapter 11 (12.7) |
 
 > [!WARNING]
-> **Set a time limit yourself.** A client that you build waits **forever**: `MCPAdapter(Client(target, timeout=30))`, with `Client` from `fastmcp.client`.
+> **Set a time limit yourself.** The adapter's own client gives up after 300 seconds (since 1.5.3). A client that you build has **no limit**, so give it one: `MCPAdapter(Client(target, timeout=30))`, with `Client` from `fastmcp.client`.
 
 > [!NOTE]
 > **🛑 First read: stop here** and go on to 12.6. The rest of 12.5 is for later.

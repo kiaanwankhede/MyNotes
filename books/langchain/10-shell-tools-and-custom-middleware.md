@@ -264,6 +264,7 @@ Now every chat has its own number.
 - A class can bring its own tools, too: `tools = [my_tool]`
 - In a class, the hook must have the exact name, and its second parameter must be called `runtime`
 - **Web apps use `ainvoke`.** Then a `wrap_*` hook needs a second, async version (10.13)
+- `NotRequired` means that the field may be missing at the start
 
 ## 10.7 Several middlewares: who runs first?
 
@@ -374,6 +375,7 @@ No: at most two movies per chat.
 
 **What happened?** Dune twice is still one movie. Interstellar was the third one, so it was refused.
 
+- **In a real app,** don't count a failed booking, and treat "Dune" and "dune" as one movie
 - **Two answers are possible:** a `ToolMessage` alone, or a `Command` when you also want to write to the state ([Chapter 5](05-tools.md) explains both)
 - **A ready-made one is enough** if the rule were "at most two **bookings**": the tool call limit from [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.2
 

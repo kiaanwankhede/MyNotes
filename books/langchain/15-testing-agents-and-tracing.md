@@ -245,7 +245,7 @@ pytest -q -m integration   # on purpose
 
 ### Record and replay
 
-Like a video recorder: the first run makes the real call and saves it in a file, called a **cassette**. Later runs play the file, without network and without cost. Mark the test with `@pytest.mark.vcr`, and record once with `pytest --record-mode=once` (package `pytest-recording`).
+Like a video recorder: the first run makes the real call and saves it in a file, called a **cassette**. Later runs play the file, without network and without cost. Mark the test with `@pytest.mark.vcr` **instead of** `integration`, and record once with `pytest --record-mode=once` (package `pytest-recording`). The replay needs no real key, but the variable must be set. Any text will do.
 
 > [!WARNING]
 > **Two traps, both checked**
@@ -567,8 +567,8 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 <details class="qa"><summary>7. A refund agent must read the policy before it refunds, and must never call <code>send_payment</code> on its own. Which checks?</summary>
 
-- `strict` for the order: policy first, then refund. `subset`, so that no other tool is called
-- *Stronger answer:* `subset` alone passes an agent that did nothing, so combine it with `superset` or a check of the answer
+- `strict` alone: the same calls in the same order. A refund before the policy fails, and an extra `send_payment` fails, too
+- *Stronger answer:* `subset` isn't enough. It ignores the order, and it passes an agent that did nothing
 
 </details>
 

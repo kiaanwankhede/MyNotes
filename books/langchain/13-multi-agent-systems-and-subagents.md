@@ -79,6 +79,7 @@ The class example: "Reply to Sarah and confirm Thursday at 2 p.m." An agent with
 | **Chain** | An assembly line. Each step needs the one before |
 | **Parallel** | Four people each read one chapter. For independent tasks |
 | **Feedback loop** | A writer and an editor. For work that needs a check |
+| **Planner and executor** | An architect plans, builders build. For big jobs in steps |
 
 **Router or hierarchical?** Ask one question: **does the result come back to the top agent?** Yes: hierarchical. No: router.
 

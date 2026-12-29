@@ -117,7 +117,7 @@ Sorry, I can't answer that. (violence)
 | A second model | Understands the meaning | Costs a model call, can be wrong |
 | A ready-made filter | Tested for hate and violence | Doesn't know your own rules |
 
-Put the cheap checks first in the list. A blocked question then never reaches the expensive ones.
+Put the cheap checks first in the list. A blocked question then never reaches the expensive ones. Only an `after_agent` check still runs: the judge reads the refusal, too.
 
 > [!WARNING]
 > **Two mistakes that are easy to make** (both are shown in 9.7).
@@ -437,11 +437,13 @@ def check_facts(state, runtime):
     answer = messages[-1]
     facts = "\n".join(m.text for m in messages
                       if m.type == "tool")   # what the tools said
+    if not facts:
+        return                               # nothing to compare
     verdict = judge.invoke(
         f"FACTS:\n{facts}\n\nReply: {answer.text}\n\n"
         "Is every claim in the reply in the facts? YES or NO."
     ).text
-    if facts and verdict.startswith("NO"):
+    if verdict.startswith("NO"):
         no = AIMessage("Please ask at the desk.", id=answer.id)
         return {"messages": [no]}
 ```
@@ -473,7 +475,7 @@ Can you do my tax return?
 
 ### `ModelRetryMiddleware`: call the model again
 
-It works like the tool version in 9.5, with one difference: by default it repeats only errors that can go away, such as "too many requests". A wrong API key is not tried again. In this example, `gpt-5-mini` is down:
+It works like the tool version in 9.5, with one difference: by default it doesn't repeat a provider's error that can't go away, such as a wrong API key. "Too many requests" is tried again. In this example, `gpt-5-mini` is down:
 
 ```python
 from langchain.agents.middleware import (

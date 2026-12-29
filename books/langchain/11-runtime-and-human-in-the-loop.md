@@ -312,6 +312,8 @@ The model got your fixed rule **and** the name.
 
 **Start simple** (docs): a fixed prompt and fixed tools. Add one dynamic part at a time, and test it.
 
+**Three kinds of context** (docs): model context (what one call sees), tool context (what tools read and write), and life-cycle context (what happens between the steps, such as a summary).
+
 > [!NOTE]
 > **🛑 First read: stop here** and go on to 11.11. The rest of 11.8 is for later.
 
@@ -864,22 +866,23 @@ The first one is a normal `invoke`. This is the one behind the manager's button:
 MANAGERS = {"meera"}
 CHATS = {"chat-7": "priya"}      # which chat belongs to whom
 
-def approve(staff_id, thread_id, decision):
+def approve(staff_id, thread_id, pause_id, decision):
     if staff_id not in MANAGERS:
         return "not allowed"
     chat = {"configurable": {"thread_id": thread_id}}
-    pauses = agent.get_state(chat).interrupts
-    if not pauses:
+    waiting = [p.id for p in agent.get_state(chat).interrupts]
+    if pause_id not in waiting:
         return "already answered"
     # the customer's context, not the manager's
     customer = Customer(CHATS[thread_id])
-    answer = Command(resume={pauses[0].id: decision})
+    answer = Command(resume={pause_id: decision})
     result = agent.invoke(answer, chat, context=customer)
     return result["messages"][-1].text
 
 yes = {"type": "approve"}
+# pause_id: the page got it with the first request
 for who in ("priya", "meera", "meera"):
-    print(who, "->", approve(who, "chat-7", yes))
+    print(who, "->", approve(who, "chat-7", pause_id, yes))
 ```
 
 ```output
@@ -889,9 +892,9 @@ meera -> already answered
 ```
 
 - **An approval isn't a login.** Priya could not approve her own refund, because **your app** checked it
-- **Take the ids from the login session,** never from the request itself
+- **Take `staff_id` from the login session,** never from the request itself
 - **Go on with the customer's context.** With the manager's, the tool said "No such booking for this customer."
-- **Use `while`, not `if`.** One message can need several approvals, one after the other
+- **One message can need several approvals.** After each answer, look at `interrupts` again
 - **After a long wait, read prices and stock again before you act** (docs)
 
 ### Two clicks at the same moment
