@@ -201,6 +201,12 @@ API key: 1234
 `..` means "one folder up". **The repair:** find out where the path really ends, and check whether that's still inside:
 
 ```python
+from pathlib import Path
+
+from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+
+mcp = FastMCP("Cinema")
 POSTERS = Path("posters").resolve()
 
 
@@ -433,7 +439,7 @@ OWASP is a well-known organisation for software security. Its **MCP Top 10** was
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.11: both fingerprints and the three attacks, each against the weak and the repaired version. All of it on my own test server with invented data
+- **Run on 2026-12-29** with FastMCP 4.2.12: both fingerprints and the three attacks, each against the weak and the repaired version. All of it on my own test server with invented data
 - **The container from 9.11** was run with a small test server inside. It could read the shared folder, but it couldn't write there, change its own files, reach the network or open the folder with SSH keys
 - **The OWASP list** was read on 28 December 2026 and stood at "Beta Release and Pilot Testing"
 - The stories, the 🎤 answers and the interview questions are *added by Claude*

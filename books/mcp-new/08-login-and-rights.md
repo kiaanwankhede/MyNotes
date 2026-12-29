@@ -138,27 +138,103 @@ if __name__ == "__main__":
 
 It always checks the date too.
 
-**A token goes along like this:**
+**Does it work? I tried six tokens.** In real life, a login service makes them. For the test, a small script plays the login service:
+
+1. It makes a **pair of keys**. The private key signs tokens, the public key only checks them
+2. It starts the server and hands it the public key as `LOGIN_PUBLIC_KEY`
+3. It makes six tokens and tries each one
+
+<details><summary>Show the test script</summary>
 
 ```python
-async with Client("http://127.0.0.1:8010/mcp", auth=token) as client:
+import asyncio
+import os
+import subprocess
+import sys
+import time
+
+import httpx2
+from fastmcp import Client
+from fastmcp.server.auth.providers.jwt import RSAKeyPair
+
+URL = "http://127.0.0.1:8010/mcp"
+ISSUER = "https://login.my-cinema.com"
+AUDIENCE = "https://mcp.my-cinema.com/mcp"
+READ, CANCEL = "bookings:read", "bookings:cancel"
+
+our_keys = RSAKeyPair.generate()
+strange_keys = RSAKeyPair.generate()
+
+
+def token(keys=our_keys, audience=AUDIENCE, scopes=(READ,), seconds=3600):
+    return keys.create_token(
+        subject="priya", issuer=ISSUER, audience=audience,
+        scopes=list(scopes), expires_in_seconds=seconds,
+    )
+
+
+TOKENS = {
+    "no token": None,
+    "expired": token(seconds=-60),
+    "for another server": token(audience="https://other.com/mcp"),
+    "strange key": token(keys=strange_keys),
+    "priya, read": token(),
+    "priya, read and cancel": token(scopes=(READ, CANCEL)),
+}
+
+
+async def main():
+    for name, value in TOKENS.items():
+        headers = {"Authorization": f"Bearer {value}"} if value else {}
+        if httpx2.post(URL, headers=headers).status_code == 401:
+            print(f"{name}: refused, 401")
+            continue
+        async with Client(URL, auth=value) as client:
+            print(f"{name}: {[t.name for t in await client.list_tools()]}")
+            for booking_id in ("B2", "B1"):
+                result = await client.call_tool(
+                    "cancel_booking", {"booking_id": booking_id}, raise_on_error=False
+                )
+                print(f"  cancel {booking_id}: {result.content[0].text}")
+
+
+server = subprocess.Popen(
+    [sys.executable, "server.py"],
+    env={**os.environ, "LOGIN_PUBLIC_KEY": our_keys.public_key},
+)
+try:
+    time.sleep(4)  # wait until the server is ready
+    asyncio.run(main())
+finally:
+    server.terminate()
 ```
 
-**I tried six tokens.** For the test I made them with my own key:
+</details>
 
-| Token | Result |
-|---|---|
-| None | Refused, `401` |
-| Expired | Refused, `401` |
-| Made for another server | Refused, `401` |
-| Signed with a strange key | Refused, `401` |
-| Priya, `bookings:read` | She sees one tool: `my_bookings` |
-| Priya, `bookings:read` and `bookings:cancel` | She sees both tools |
+```output
+no token: refused, 401
+expired: refused, 401
+for another server: refused, 401
+strange key: refused, 401
+priya, read: ['my_bookings']
+  cancel B2: Unknown tool: 'cancel_booking'
+  cancel B1: Unknown tool: 'cancel_booking'
+priya, read and cancel: ['my_bookings', 'cancel_booking']
+  cancel B2: You have no booking B2.
+  cancel B1: B1 is cancelled
+```
+
+*The server's own log lines are left out.*
+
+**What happened?** The first four tokens don't even get through the door. The fifth shows Priya one tool, the sixth shows her both. The indented lines come in 8.4.
+
+> [!CAUTION]
+> **Keys that you make yourself are only for tests.** In real life, only the login service has the private key. Whoever has it can make a token for every user.
 
 `401` means "log in first (again)". The app then sends the user to the login page.
 
 > [!TIP]
-> **At work** you usually don't put one key into the settings. You give the address of the login service's keys, with `jwks_uri="https://..."`. Then the service can change its keys, and your server notices.
+> **At work** you usually don't put one key into the settings (which login class fits is in 8.10). You give the address of the login service's keys, with `jwks_uri="https://..."`. Then the service can change its keys, and your server notices.
 
 ## 8.4 Rights inside the server
 
@@ -175,13 +251,7 @@ async with Client("http://127.0.0.1:8010/mcp", auth=token) as client:
 | 2. The tool | May this person use this tool? | `auth=require_scopes("bookings:cancel")` |
 | 3. The data | Does **this booking** belong to them? | `booking["owner"] != current_user()` |
 
-**Lock 2: Priya only has `bookings:read`,** but calls the hidden tool by its name:
-
-```output
-Unknown tool: 'cancel_booking'
-```
-
-Hidden **and** locked. Hiding alone wouldn't be enough.
+**Lock 2: Priya only has `bookings:read`,** but calls the hidden tool by its name. In the output of 8.3, she gets `Unknown tool: 'cancel_booking'`. So it's hidden **and** locked. Hiding alone wouldn't be enough.
 
 **Lock 3: now she may cancel,** but tries it with Tom's booking `B2`, and then with her own `B1`:
 
@@ -212,7 +282,16 @@ B1 is cancelled
 ```python
 import os
 
+from fastmcp import FastMCP
+
+mcp = FastMCP("Cinema")
 READ_ONLY = os.environ.get("READ_ONLY", "yes") != "no"
+
+
+@mcp.tool
+def find_showtimes(movie_title: str) -> str:
+    """Find tonight's showtimes for one movie."""
+    return "7:00 PM"
 
 
 @mcp.tool(tags={"write"})
@@ -351,7 +430,7 @@ www-authenticate: Bearer scope="bookings:read", resource_metadata="https://mcp.m
 ```output
 {
   "resource": "https://mcp.my-cinema.com/mcp",
-  "authorization_servers": ["https://login.my-cinema.com/"],
+  "authorization_servers": ["https://login.my-cinema.com"],
   "scopes_supported": ["bookings:read"],
   "bearer_methods_supported": ["header"]
 }
@@ -366,6 +445,35 @@ www-authenticate: Bearer scope="bookings:read", resource_metadata="https://mcp.m
 | **`iss` check** | The answer comes from a false login service | The app checks who answered |
 
 You build none of this yourself. But you should be able to say what it's for.
+
+**Which login class in FastMCP?** It depends on your login service:
+
+| Your situation | Class |
+|---|---|
+| Your company already gives out signed tokens (JWT) | `JWTVerifier`, as in 8.3 |
+| New apps can register themselves at the login service | `RemoteAuthProvider` |
+| Somebody has to enter each app by hand (GitHub, Google, Microsoft) | `OAuthProxy`, or a ready one such as `GitHubProvider` |
+| Several kinds of login at once, for example people and programs | `MultiAuth` |
+| You want to build a whole login service yourself | `OAuthProvider`. The docs advise against it |
+| You only want to learn or test | `StaticTokenVerifier`, a fixed list of tokens |
+
+**A real login service: GitHub.** You register your server on GitHub once and get an ID and a secret. Then this is all:
+
+```python
+import os
+
+from fastmcp import FastMCP
+from fastmcp.server.auth.providers.github import GitHubProvider
+
+login = GitHubProvider(
+    client_id=os.environ["GITHUB_CLIENT_ID"],
+    client_secret=os.environ["GITHUB_CLIENT_SECRET"],
+    base_url="http://localhost:8000",
+)
+mcp = FastMCP("Cinema", auth=login)
+```
+
+*This comes from the FastMCP docs. I started it with invented values, and it refused a call without a token with `401`. I didn't try a real login with GitHub.*
 
 ## 8.11 No person there
 
@@ -467,8 +575,8 @@ All three must support it: the app, the login service and the server.
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.11: the server from 8.3 with six different tokens, the read-only switch, and the `401` answer with its info page. The outputs are real and shortened
-- **No real login service was used.** I made the tokens with a test key. Steps 3 to 7 in 8.10 come from the specification
+- **Run on 2026-12-29** with FastMCP 4.2.12: the server and the test script from 8.3, copied out of this chapter, the read-only switch, and the `401` answer with its info page. The outputs are real. Those in 8.10 are shortened
+- **No real login service was used.** I made the tokens with a test key. Steps 3 to 7 in 8.10 come from the specification, and the table of login classes comes from the FastMCP docs
 - **The study in 8.2:** [arXiv 2605.22333](https://arxiv.org/abs/2605.22333), 7,973 remote servers
 - The hotel, the stories, the 🎤 answers and the interview questions are *added by Claude*
 
@@ -476,4 +584,4 @@ All three must support it: the app, the login service and the server.
 
 - MCP specification: [Authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), [Client registration](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration) and [Security considerations](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations)
 - MCP docs: [Security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices) (token passthrough, scopes), [OAuth client credentials](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials) and [Enterprise-managed authorization](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization)
-- FastMCP docs: [Authentication](https://gofastmcp.com/docs/servers/auth/authentication), [Token verification](https://gofastmcp.com/docs/servers/auth/token-verification) and [Authorization](https://gofastmcp.com/docs/servers/authorization)
+- FastMCP docs: [Authentication](https://gofastmcp.com/docs/servers/auth/authentication) (which class fits), [GitHub login](https://gofastmcp.com/docs/integrations/github), [Token verification](https://gofastmcp.com/docs/servers/auth/token-verification) and [Authorization](https://gofastmcp.com/docs/servers/authorization)

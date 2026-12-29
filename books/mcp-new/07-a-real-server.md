@@ -7,6 +7,7 @@
 > - **First read: 7.1 to 7.3.** Database, API, tests. This is most of the daily work
 > - **Later: 7.4 to 7.8.** Asking the user in the middle, slow tools, long jobs, one rule for all tools
 > - **You need:** a little SQL. Only `SELECT`, `INSERT` and `UPDATE`
+> - **Long code is in boxes** that you can open. The text explains the important lines
 
 ## 7.1 Bookings in a database
 
@@ -17,7 +18,9 @@
 
 **Picture this.** One seat is left. Two guests click at the same moment. If the program first looks ("one seat is free") and then books, both see the free seat, and both get it. So looking and taking must be **one step**.
 
-**`server.py`.** It uses SQLite, a small database that comes with Python:
+The example uses **SQLite**, a small database that comes with Python. It has two tables: `shows` (with the free seats) and `bookings`.
+
+<details><summary>Show imports and tables</summary>
 
 ```python
 import sqlite3
@@ -50,6 +53,8 @@ def create_database():
                 VALUES ('Dune', '7:00 PM', 5), ('Dune', '9:30 PM', 40);
         """)
 ```
+
+</details>
 
 **The reading tool:**
 
@@ -119,36 +124,15 @@ if __name__ == "__main__":
 
 If something goes wrong, `ROLLBACK` undoes it all.
 
-**Try it.** The same order twice, then look at the seats:
-
-```bash
-uv run fastmcp call server.py book_seats movie_title=Dune "time=7:00 PM" seats=2 request_id=a1
-uv run fastmcp call server.py book_seats movie_title=Dune "time=7:00 PM" seats=2 request_id=a1
-uv run fastmcp call server.py find_showtimes movie_title=Dune
-```
+**Try it.** I sent the same order for 2 seats twice, and then asked for the showtimes:
 
 ```output
-{
-  "result": "Booking number 1"
-}
-{
-  "result": "Booking number 1"
-}
-{
-  "result": [
-    {
-      "time": "7:00 PM",
-      "seats_left": 3
-    },
-    {
-      "time": "9:30 PM",
-      "seats_left": 40
-    }
-  ]
-}
+Booking number 1
+Booking number 1
+[{"time": "7:00 PM", "seats_left": 3}, {"time": "9:30 PM", "seats_left": 40}]
 ```
 
-**What happened?** Five seats minus two is three. The second call changed nothing, and the data survived although each command started a new server.
+**What happened?** Five seats minus two is three. The second call changed nothing. And the data stays there, even when the server starts again.
 
 **And the last seat?** In a fresh database, 20 guests tried to book one of the 5 seats at the same moment. Exactly 5 got one, and 15 got the error text.
 
@@ -166,7 +150,9 @@ uv run fastmcp call server.py find_showtimes movie_title=Dune
 
 **This is probably the most common case at work:** the data already has an API, and the model should be able to use it.
 
-**First a small API to practise with.** Save it as `reviews_api.py`:
+**An API to practise with.** This small program plays the other company. For `dune` it knows two reviews, for all other movies it answers `404` ("not found"):
+
+<details><summary>Show the practice API</summary>
 
 ```python
 import uvicorn
@@ -190,92 +176,94 @@ if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=9000)
 ```
 
-You don't have to understand this file. It stands for the other company. Start it with `uv run python reviews_api.py` and leave it running.
+</details>
 
-**Now your server,** `reviews_server.py`:
+**Step 1: a normal function.** `httpx2` is a package for web calls, like `requests`. It comes with FastMCP:
 
 ```python
 from urllib.parse import quote
 
 import httpx2
-from fastmcp import Context, FastMCP
+from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
-from fastmcp.server.lifespan import lifespan
 
-
-@lifespan
-async def open_api(server):
-    async with httpx2.AsyncClient(base_url="http://127.0.0.1:9000", timeout=10) as api:
-        yield {"api": api}
-
-
-mcp = FastMCP("Reviews", lifespan=open_api, mask_error_details=True)
+API = "http://127.0.0.1:9000"
+mcp = FastMCP("Reviews", mask_error_details=True)
 
 
 @mcp.tool(annotations={"readOnlyHint": True})
-async def get_reviews(movie_title: str, ctx: Context) -> dict:
+def get_reviews(movie_title: str) -> dict:
     """Get the average stars and up to three reviews of one movie."""
-    api = ctx.lifespan_context["api"]
     try:
-        answer = await api.get(f"/reviews/{quote(movie_title.lower(), safe='')}")
+        answer = httpx2.get(f"{API}/reviews/{quote(movie_title.lower(), safe='')}", timeout=10)
     except httpx2.TransportError:
         raise ToolError("The review service can't be reached. Try again later.")
     if answer.status_code == 404:
         return {"average": None, "reviews": []}
-    if answer.status_code == 429:
-        raise ToolError("Too many requests. Wait a minute, then try again.")
     if answer.status_code >= 400:
         raise ToolError("The review service has a problem. Try again later.")
     items = answer.json()["items"]
     average = sum(i["stars"] for i in items) / len(items)
     return {"average": average, "reviews": [i["text"] for i in items[:3]]}
-
-
-if __name__ == "__main__":
-    mcp.run()
 ```
 
-```bash
-uv run fastmcp call reviews_server.py get_reviews movie_title=Dune
-```
+The tool called with `Dune`, and then once more after I stopped the API:
 
 ```output
-{
-  "average": 4.5,
-  "reviews": [
-    "Wow!",
-    "Long, but great."
-  ]
-}
+{"average": 4.5, "reviews": ["Wow!", "Long, but great."]}
+The review service can't be reached. Try again later.
 ```
-
-**What happened?**
 
 | Part | Why |
 |---|---|
-| `lifespan` | Opens the connection **once** when the server starts, and closes it at the end. Everything after `yield` is the closing |
-| `ctx: Context` | FastMCP hands this in. The model never sees it as an input |
 | `quote(...)` | Makes the title safe for a web address. `../admin` can't leave the folder |
 | `timeout=10` | Never wait forever for somebody else |
 | `404` → empty list | "Unknown" isn't a failure (Chapter 4) |
 | `internal_id` is missing in the result | The model doesn't need it |
 
-Now stop the API with `Ctrl+C` and call again:
+**This version is good enough for a start.** The next two steps make it faster when many people use it.
 
-```output
-Error: The review service can't be reached. Try again later.
+**Step 2: `async`, so that waiting blocks nobody.** Most of the time, this tool only waits for the other company. **Picture this:** a waiter doesn't stand in the kitchen until your soup is ready. In the meantime, they serve other tables. In Python, `async def` says "this function may wait", and `await` marks the place where it waits:
+
+```python
+@mcp.tool
+async def get_reviews(movie_title: str) -> dict:
+    async with httpx2.AsyncClient(base_url=API, timeout=10) as api:
+        answer = await api.get(f"/reviews/{quote(movie_title.lower(), safe='')}")
+    ...  # the errors and the result as in step 1
 ```
+
+**Step 3: open the connection only once.** Step 2 opens a new connection for each call. That's like hanging up the phone after each sentence. A **lifespan** is code that runs once when the server starts, and once when it stops:
+
+```python
+from fastmcp import Context
+from fastmcp.server.lifespan import lifespan
+
+
+@lifespan
+async def open_api(server):
+    async with httpx2.AsyncClient(base_url=API, timeout=10) as api:
+        yield {"api": api}  # before: starting. After: stopping
+
+
+mcp = FastMCP("Reviews", lifespan=open_api, mask_error_details=True)
+
+
+@mcp.tool
+async def get_reviews(movie_title: str, ctx: Context) -> dict:
+    api = ctx.lifespan_context["api"]
+    try:
+        answer = await api.get(f"/reviews/{quote(movie_title.lower(), safe='')}")
+    except httpx2.TransportError:
+        raise ToolError("The review service can't be reached. Try again later.")
+    ...  # the rest is the same as in step 1
+```
+
+`ctx: Context` is a helper object that FastMCP hands in. The model never sees it as an input. Here the tool uses it to find the open connection.
 
 **Where does the API key go?** Into an environment variable, and from there into the header of the connection: `headers={"Authorization": f"Bearer {os.environ['REVIEWS_KEY']}"}`. Never into a tool's input. Otherwise the model sees it.
 
-**Written by hand or converted automatically?** Many APIs publish a description called OpenAPI. FastMCP can turn it into tools with `FastMCP.from_openapi(...)`. For a small example API, I got this:
-
-```output
-get_reviews_reviews - Get Reviews
-clear_cache_admin_cache_delete - Clear Cache
-```
-
-Look at the second line: a tool that **deletes** the cache came along, and nobody asked for it.
+**Written by hand or converted automatically?** Many APIs publish a description called OpenAPI. FastMCP can turn it into tools with `FastMCP.from_openapi(...)`. But be careful: in my test, a tool that **deletes** a cache came along, and nobody had asked for it.
 
 | | Automatic | By hand |
 |---|---|---|
@@ -291,18 +279,7 @@ Look at the second line: a tool that **deletes** the cache came along, and nobod
 >
 > *"In three steps. First, normal automatic tests: a client talks to the server directly in memory, without a model. Then I click through it with the Inspector. And at the end I give a real model typical questions and check whether it picks the right tools."*
 
-**The first step costs nothing and takes a second.** You need two packages:
-
-```bash
-uv add --dev pytest pytest-asyncio
-```
-
-Write this into a file `pytest.ini`, so that async tests run:
-
-```text
-[pytest]
-asyncio_mode = auto
-```
+**The first step costs nothing and takes a second.** You need the packages `pytest` and `pytest-asyncio`, and a file `pytest.ini` with the setting `asyncio_mode = auto`.
 
 **`test_server.py`:**
 
@@ -375,28 +352,48 @@ uv run pytest -q
 
 **Picture this.** You buy two tickets, and the clerk asks: "Front, middle or back?" The clerk doesn't guess, and doesn't ask your friend.
 
+> [!WARNING]
+> **There are two ways to write it, and each works only with one kind of client.** Old clients (until `2025-11-25`) need the old way, new ones (`2026-07-28`) need the new way. Why? The new protocol is stateless (Chapter 5), so a tool can't stop in the middle and wait.
+
+**First the form.** It's the same for both ways: one field with three possible answers.
+
 ```python
+from typing import Literal
+
 from fastmcp import Context, FastMCP
-from mcp.types import ElicitRequest, ElicitRequestFormParams, InputRequiredResult
+from pydantic import BaseModel
 
 mcp = FastMCP("Cinema")
 
 
+class Row(BaseModel):
+    row: Literal["front", "middle", "back"]
+```
+
+**The old way: ask and wait.** One line, easy to read:
+
+```python
 @mcp.tool
-async def reserve_row(movie_title: str, ctx: Context) -> str | InputRequiredResult:
+async def reserve_old(movie_title: str, ctx: Context) -> str:
+    """Reserve two seats together. The user chooses the row."""
+    answer = await ctx.elicit("Which row?", response_type=Row)
+    if answer.action != "accept":
+        return "Nothing reserved."
+    return f"Two seats for {movie_title}, {answer.data.row} row."
+```
+
+**The new way: answer "I need more".** The tool doesn't wait. It ends with a question, and is called again with the answer:
+
+```python
+from mcp.types import ElicitRequest, ElicitRequestFormParams, InputRequiredResult
+
+
+@mcp.tool
+async def reserve_new(movie_title: str, ctx: Context) -> str | InputRequiredResult:
     """Reserve two seats together. The user chooses the row."""
     if ctx.input_responses is None:
-        question = ElicitRequest(
-            method="elicitation/create",
-            params=ElicitRequestFormParams(
-                message="Which row?",
-                requested_schema={
-                    "type": "object",
-                    "properties": {"row": {"type": "string", "enum": ["front", "middle", "back"]}},
-                    "required": ["row"],
-                },
-            ),
-        )
+        form = ElicitRequestFormParams(message="Which row?", requested_schema=Row.model_json_schema())
+        question = ElicitRequest(method="elicitation/create", params=form)
         return InputRequiredResult(result_type="input_required", input_requests={"row": question})
 
     answer = ctx.input_responses["row"]
@@ -405,32 +402,41 @@ async def reserve_row(movie_title: str, ctx: Context) -> str | InputRequiredResu
     return f"Two seats for {movie_title}, {answer.content['row']} row."
 ```
 
-**The app's side.** Here a function plays the user, who chooses "back":
+**Four new names, one at a time.** Think of a letter:
+
+| Name | In the letter |
+|---|---|
+| `ElicitRequestFormParams` | The page with the question and the form |
+| `ElicitRequest` | The envelope around it. It says: "a question for the user" |
+| `InputRequiredResult` | The reply "I'm not done, please answer these letters first" |
+| `ctx.input_responses` | Your letter box. `None` = no answer yet, so ask |
+
+**All four combinations, tested.** A small function played the user, who chose "back":
+
+| | Old client | New client |
+|---|---|---|
+| **Old way** (`ctx.elicit`) | Two seats for Dune, back row. | Error: `unavailable on 2026-07-28 connections` |
+| **New way** (`InputRequiredResult`) | Error: `only exists at MCP 2026-07-28` | Two seats for Dune, back row. |
+
+*The error texts are shortened.*
+
+**One tool for both?** It asks first which version the client speaks:
 
 ```python
-from fastmcp import Client
-from fastmcp.client.elicitation import ElicitResult
-
-
-async def ask_user(message, response_type, params, ctx):
-    print("Question:", message)
-    return ElicitResult(action="accept", content=response_type(row="back"))
-
-
-async with Client(mcp, elicitation_handler=ask_user) as client:
-    result = await client.call_tool("reserve_row", {"movie_title": "Dune"})
-    print(result.data)
+@mcp.tool
+async def reserve_row(movie_title: str, ctx: Context) -> str | InputRequiredResult:
+    """Reserve two seats together. The user chooses the row."""
+    if ctx.request_context.protocol_version < "2026-07-28":
+        return await reserve_old(movie_title, ctx)
+    return await reserve_new(movie_title, ctx)
 ```
 
-```output
-Question: Which row?
-Two seats for Dune, back row.
-```
+This one worked with both clients.
 
 **The user has three choices:** `accept`, `decline` (no) and `cancel` (closed the window). Always handle all three.
 
 > [!WARNING]
-> - **Not every app can show questions.** Without that ability the call fails with `Elicitation not supported`. Often a normal input, `row`, is simpler
+> - **Not every app can show questions.** Then the call fails. Often a normal input, `row`, is simpler and works everywhere
 > - **Never ask for passwords, card numbers or keys in such a form.** For that, a server can send the user to a safe web page
 
 In a sample of 361 public servers, only about 4% used elicitation. Good to know, but not needed every day.
@@ -452,17 +458,18 @@ In a sample of 361 public servers, only about 4% used elicitation. Good to know,
 | 4 | App → server | The **same call again**, plus `inputResponses` |
 | 5 | Server → app | `resultType: "complete"` and the result |
 
-**That explains the code in 7.4.** The function runs twice, from the top. The first time `ctx.input_responses` is `None`, so it asks. The second time the answer is there.
+**So be careful:** the function runs twice, from the top. Everything above the question runs twice too. Don't book anything there.
 
-**So be careful:** everything above the question runs twice. Don't book anything there.
-
-**A note for later:** the server can also send a small sealed text along (`request_state`) and get it back in step 4. If several copies of the server run, they need the same secret key for it.
+**With several copies of the server:** the server can send a small sealed text along (`request_state`) and gets it back in step 4. Then all copies need the same secret key.
 
 ## 7.6 Slow tools: progress, cancel, time limit
 
 *Later reading.*
 
 ```python
+import asyncio
+
+
 @mcp.tool(timeout=3)
 async def print_tickets(count: int, ctx: Context) -> str:
     """Print tickets, one after the other."""
@@ -472,16 +479,7 @@ async def print_tickets(count: int, ctx: Context) -> str:
     return f"{count} tickets printed"
 ```
 
-The app decides how to show it. Here it simply prints each message:
-
-```python
-async def show(progress, total, message):
-    print(f"{progress:.0f} of {total:.0f}")
-
-
-async with Client(mcp, progress_handler=show) as client:
-    print((await client.call_tool("print_tickets", {"count": 3})).data)
-```
+I called it with 3 tickets, and then with 20. The app decides how to show the progress. My test client simply printed it:
 
 ```output
 1 of 3
@@ -490,17 +488,11 @@ async with Client(mcp, progress_handler=show) as client:
 3 tickets printed
 ```
 
-**With 20 tickets** it takes longer than 3 seconds, so FastMCP stops the tool:
-
 ```output
 Tool 'print_tickets' execution timed out after 3.0s
 ```
 
-| You want | How |
-|---|---|
-| Show progress | `ctx.report_progress(done, total)` |
-| A limit in the server | `@mcp.tool(timeout=3)` |
-| The user presses "Stop" | The app cancels the request, and your tool should stop as soon as possible |
+**Three tools for slow work:** `ctx.report_progress(...)` shows how far it is, `timeout=3` is a limit in the server, and when the user presses "Stop", the app cancels the request.
 
 > [!WARNING]
 > **Stopped doesn't mean undone.** In this example, five tickets were already printed. After a time-out, check what really happened before you repeat.
@@ -516,37 +508,9 @@ Tool 'print_tickets' execution timed out after 3.0s
 
 **Picture this.** At the photo shop you get a receipt with a number. You don't stand at the counter for an hour. You come back and ask.
 
-```bash
-uv add "fastmcp[tasks]"
-```
+**In FastMCP,** you install `fastmcp[tasks]`, switch on the extension (`TasksExtension`), and mark the slow tool with `@mcp.tool(task=True)`. The tool itself stays the same.
 
-```python
-import asyncio
-
-from fastmcp import Client, FastMCP
-from fastmcp_tasks import TasksExtension, call_tool_task
-
-mcp = FastMCP("Cinema")
-mcp.add_extension(TasksExtension())
-
-
-@mcp.tool(task=True)
-async def yearly_report(year: int) -> str:
-    """Create the report of one year. This takes a while."""
-    await asyncio.sleep(3)
-    return f"Report {year}: 48,210 tickets"
-
-
-async def main():
-    async with Client(mcp) as client:
-        task = await call_tool_task(client, "yearly_report", {"year": 2026})
-        print((await task.status()).status)
-        result = await task.result()
-        print(result.data)
-
-
-asyncio.run(main())
-```
+I tried it with a report that takes three seconds. The client asked for the status right away, and later for the result:
 
 ```output
 working
@@ -562,34 +526,9 @@ Report 2026: 48,210 tickets
 
 You know middleware from LangChain. There it stands around the model and the tools of **your agent**. Here it stands around the tools of **your server**, whoever calls them.
 
-```python
-import time
-
-from fastmcp.server.middleware import Middleware
-
-
-class Stopwatch(Middleware):
-    async def on_call_tool(self, context, call_next):
-        start = time.perf_counter()
-        result = await call_next(context)
-        ms = (time.perf_counter() - start) * 1000
-        print(f"{context.message.name}: {ms:.0f} ms")
-        return result
-
-
-mcp.add_middleware(Stopwatch())
-```
-
-A call to `check_showtimes`, with a small pause built in:
-
-```output
-check_showtimes: 203 ms
-```
+**The idea:** a call goes through your code before it reaches the tool, and the result goes through it on the way back. You write this once, and it counts for all tools. Section 10.6 shows a complete example: one log line for each call.
 
 **Typical uses:** measure time, write a log, limit the number of calls. FastMCP brings ready ones for logging, limits and errors. It's a feature of FastMCP, not of MCP itself.
-
-> [!WARNING]
-> With stdio, write to `stderr` or a log file instead of using `print` (Chapter 2).
 
 ## 7.9 Interview corner
 
@@ -649,7 +588,7 @@ check_showtimes: 203 ms
 - **Look and take in one step:** one transaction, and the condition in the `UPDATE`
 - **In front of an API:** pick the needed fields, translate errors, keep the key in the server
 - **Tests in memory** with `Client(server.mcp)` are quick and need no model
-- **Elicitation** asks the user. The server says "I need more", and the app calls again
+- **Elicitation** asks the user. Old clients wait, new clients get "I need more" and call again
 - **Long jobs:** give out a number and let the app ask later
 
 ## Practice
@@ -662,7 +601,8 @@ check_showtimes: 203 ms
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.11, Python 3.13 and pytest 9.2. All output blocks are real. The 20 guests at the same moment were a separate test
+- **Run on 2026-12-29** with FastMCP 4.2.12, Python 3.13 and pytest 9.2. I copied the code out of this chapter and ran it. The outputs are real. In 7.1 and 7.2 they are written in one line
+- **Separate tests:** the 20 guests at the same moment, and all combinations in 7.4, also with `decline` and `cancel`
 - **The OpenAPI example** used a small description that I wrote myself, with two addresses
 - **The percentages** come from a text search in 361 public servers from the Registry (28 December 2026) and are estimates
 - The stories, the 🎤 answers and the interview questions are *added by Claude*

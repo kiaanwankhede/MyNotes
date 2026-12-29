@@ -4,8 +4,8 @@
 
 > [!NOTE]
 > **How to read this chapter**
-> - **First read: 10.1 to 10.6.** Client, agent, several servers, going online, watching it
-> - **Later: 10.7 to 10.14.** Several copies, limits, very many tools, gateway, Registry, small screens
+> - **First read: 10.1 to 10.3, 10.5 and 10.6.** Client, agent, several servers, going online, watching it
+> - **Later: 10.4 and 10.7 to 10.14.** The agent loop, several copies, limits, and names that you should have heard
 > - **You know from LangChain:** agents and the loop. [LangChain, Chapter 12](../langchain/12-mcp-in-langchain.md) goes deeper into MCP there
 
 ## 10.1 Write a small client
@@ -58,7 +58,7 @@ check_showtimes - Get tonight's showtimes for one movie.
 > *"With the adapter in `langchain.mcp`. It asks the server for its tools and turns them into normal LangChain tools. Then I give them to `create_agent` as always. The agent doesn't notice that the tool runs in another program."*
 
 ```bash
-uv add "langchain[mcp]" langchain-openai
+uv add "langchain[mcp]==1.7.1" langchain-openai
 ```
 
 ```python
@@ -91,7 +91,14 @@ tool | 7:00 PM, 9:30 PM
 
 **Always `ainvoke`, not `invoke`.** MCP tools are async.
 
-Middleware, human confirmation and limits work here as with every other tool. The details are in [LangChain, Chapter 12](../langchain/12-mcp-in-langchain.md).
+> [!WARNING]
+> **`langchain.mcp` is still in beta.** When it starts, LangChain says so:
+>
+> `LangChainBetaWarning: langchain.mcp is in beta. It is actively being worked on, so the API may change.`
+>
+> So fix the version, as in the command above, and test before you update.
+
+**The rest is in [LangChain, Chapter 12](../langchain/12-mcp-in-langchain.md):** several servers (12.8), a login for each user (12.9), and the older package `langchain-mcp-adapters` that you'll still see in many projects (12.10).
 
 ## 10.3 Ten servers at once
 
@@ -144,66 +151,18 @@ main.mount(library, namespace="library")
 
 ## 10.4 An agent without LangChain
 
-*You can also read this later. But many interviewers like the question.*
+*Later reading.*
 
 > [!IMPORTANT]
 > **🎤 "Explain the agent loop without any framework."**
 >
 > *"The model never calls a tool itself. It only answers: 'I'd like this tool with these values.' My code calls the tool, adds the result to the messages, and asks the model again. That repeats until the model answers with text. And I set a maximum number of rounds."*
 
-Here a small function plays the model, so that you see every step without an API key:
+You know this loop from [LangChain, Chapter 6](../langchain/06-agents-and-memory.md). With MCP, only one line is different: instead of your own function, you call `await client.call_tool(name, values, raise_on_error=False)`.
 
-```python
-import asyncio
-from pathlib import Path
-
-from fastmcp import Client
-
-
-def fake_model(messages, tools):
-    """Plays the model: first it asks for a tool, then it answers."""
-    last = messages[-1]
-    if last["role"] == "user":
-        return {"tool_calls": [{"id": "c1", "name": "check_showtimes", "input": {"movie_title": "Dune"}}]}
-    return {"text": f"Dune is on tonight: {last['results'][0]['text']}."}
-
-
-async def main():
-    async with Client(Path("server.py")) as client:
-        tools = await client.list_tools()
-        messages = [{"role": "user", "text": "When is Dune on?"}]
-        for step in range(5):
-            answer = fake_model(messages, tools)
-            if "text" in answer:
-                print(answer["text"])
-                break
-            messages.append({"role": "assistant", **answer})
-            results = []
-            for call in answer["tool_calls"]:
-                print("The model wants:", call["name"], call["input"])
-                result = await client.call_tool(call["name"], call["input"], raise_on_error=False)
-                results.append({"id": call["id"], "text": result.content[0].text, "is_error": result.is_error})
-            messages.append({"role": "tool", "results": results})
-
-
-asyncio.run(main())
-```
-
-```output
-The model wants: check_showtimes {'movie_title': 'Dune'}
-Dune is on tonight: 7:00 PM, 9:30 PM.
-```
-
-**Four details that interviewers like:**
-
-| Detail | Why |
-|---|---|
-| `range(5)` | A model could go on forever. So there's a limit |
-| `raise_on_error=False` | The model should see the error and react to it |
-| The `id` goes back with the result | If the model wants two tools at once, it knows which result belongs where |
-| The place before `call_tool` | Here you check: may this tool run? Ask the user? |
-
-With a real model you replace `fake_model` by a call to your provider. Each one wants the messages in a slightly different form. If the model asks for several tools at once, send back **all** results before you call it again.
+- **`raise_on_error=False`:** the model should see an error and react to it
+- **Just before this line** you decide: may this tool run? Ask the user?
+- **Several tools at once?** Send all results back together, each with the ID of its call
 
 ## 10.5 Put the server online
 
@@ -247,7 +206,7 @@ A **health check** is a small address that only says "I'm alive". The hosting se
 **Step 2: pack it into a container.** Two files, `requirements.txt`:
 
 ```text
-fastmcp==4.2.11
+fastmcp==4.2.12
 ```
 
 and `Dockerfile`:
@@ -266,7 +225,7 @@ CMD ["python", "server.py"]
 
 | Line | Why |
 |---|---|
-| `fastmcp==4.2.11` | A fixed version. The next build gives the same result |
+| `fastmcp==4.2.12` | A fixed version. The next build gives the same result |
 | `useradd app`, `USER app` | The server doesn't run as administrator |
 | `HOST=0.0.0.0` | Inside a container the server must listen to the outside. On your laptop, stay with `127.0.0.1` |
 
@@ -290,6 +249,40 @@ Tools (1)
 ```
 
 **Step 4: give it an address.** Any service that runs containers will do. It usually also takes care of `https`.
+
+**You already have a FastAPI app?** Then you don't need a second server. Put MCP next to your normal addresses:
+
+```python
+from fastapi import FastAPI
+from fastmcp import FastMCP
+
+mcp = FastMCP("Cinema")
+
+
+@mcp.tool
+def check_showtimes(movie_title: str) -> str:
+    """Get tonight's showtimes for one movie."""
+    return "7:00 PM, 9:30 PM"
+
+
+mcp_app = mcp.http_app(path="/")
+app = FastAPI(lifespan=mcp_app.lifespan)
+
+
+@app.get("/api/shows")
+def shows() -> list[str]:
+    return ["7:00 PM", "9:30 PM"]
+
+
+app.mount("/mcp", mcp_app)
+```
+
+Now `/api/shows` is for your website, and `/mcp` is for AI apps. **Two rules, and what happens without them:**
+
+| Rule | If you forget it |
+|---|---|
+| Say `/mcp` only **once**. Here `mount` says it, so `http_app` gets `"/"` | The address becomes `/mcp/mcp` |
+| Give the `lifespan` to `FastAPI(...)` | The app starts, but the first MCP call fails |
 
 **Before you open it to others:**
 
@@ -435,27 +428,11 @@ With several copies, each one counts for itself. For an exact limit, count in a 
 > [!IMPORTANT]
 > **🎤 "You have 500 tools. How does the model find the right one?"**
 >
-> *"I don't show it all 500. It gets one tool for searching. It searches for 'cancel booking', gets one or two matching tools with their descriptions, and calls them. That saves many tokens. Another way: the model writes a small program that calls several tools at once."*
+> *"I don't show it all 500. It gets one tool for searching. It searches for 'cancel booking', gets one or two matching tools with their descriptions, and calls them. That saves many tokens."*
 
-**Way 1: search for tools.** With the two servers from 10.3:
+In FastMCP, one line does it: `main.add_transform(BM25SearchTransform(max_results=1))`. The model then sees only two tools: `search_tools` and `call_tool`. The MCP docs suggest it when the descriptions fill about 1% to 5% of the context.
 
-```python
-from fastmcp.server.transforms.search import BM25SearchTransform
-
-main.add_transform(BM25SearchTransform(max_results=1))
-```
-
-The list is now short, whatever you have behind it:
-
-```output
-['search_tools', 'call_tool']
-```
-
-The search for "find a book" returned `library_search` with its full description. Then `call_tool` starts it.
-
-**When is it worth it?** The MCP docs suggest switching when the descriptions fill about 1% to 5% of the context. With ten tools you don't need it.
-
-**Way 2: the model writes code** ("code mode", "programmatic tool calling"). Instead of 20 single calls, it writes a loop. Only the final result goes back to the model. That saves a lot, but the code must run in a locked environment.
+**A second way is "code mode":** the model writes a small program that calls several tools, and only the final result comes back. This program must run in a locked environment.
 
 ## 10.10 A gateway
 
@@ -464,56 +441,28 @@ The search for "find a book" returned `library_search` with its full description
 > [!IMPORTANT]
 > **🎤 "What does an MCP gateway do, and do you need one?"**
 >
-> *"It's one entrance in front of all servers. There you have the login, the rights, the limits and the logs in one place. With two or three servers I don't need it. With many teams and servers it saves everybody from building the same things again. But it must not become a single point where everything breaks."*
+> *"It's one entrance in front of all servers. There you have the login, the rights, the limits and the logs in one place. With two or three servers I don't need it. With many teams it saves everybody from building the same things again. But if it breaks, everything stands still."*
 
-**Picture this.** An office building with 30 companies. Each could hire its own doorman. Or there's one reception for the whole building.
-
-| Without a gateway | With a gateway |
-|---|---|
-| Each server checks the login itself | Once at the entrance |
-| Logs in 30 places | One place |
-| Each app needs 30 addresses | One address |
-| A bad server: tell everybody | Switch it off at the entrance |
-
-**The servers still check the rights for their own data.** The reception doesn't know which drawer you may open.
+**Picture this.** An office building with 30 companies has one reception, not 30 doormen. But the reception doesn't know which drawer you may open. So each server still checks the rights for its own data.
 
 ## 10.11 The Registry
 
 *Later reading.*
 
-The **MCP Registry** is the official public list of servers, still in a preview version. Three things to know:
-
-- **It's only a list.** The entry says where the server is: a package or a web address. The code itself lies elsewhere
-- **It checks the name.** `io.github.priya/cinema` can only be published by the GitHub account `priya`. It doesn't check whether the code is good
-- **It isn't for private servers.** Companies run their own list
-
-**To publish,** you write a file `server.json` with name, description, version and address, and send it with the tool `mcp-publisher`.
+The **MCP Registry** is the official public list of servers, still in a preview version. It says where a server is (a package or a web address), and it checks who owns the **name**. It doesn't check whether the code is good. Private servers don't belong there. To publish, you use the tool `mcp-publisher`.
 
 ## 10.12 MCP Apps: a small screen in the chat
 
 *Later reading.*
 
-> [!IMPORTANT]
-> **🎤 "What are MCP Apps?"**
->
-> *"An extension. A tool can return a small interactive page that appears inside the chat, for example a seat map to click on. The page runs locked in, so it can't touch the rest of the app. If the app doesn't support it, the user should still get the text."*
-
-"Row 5, seats 7 and 8 are free" is hard to imagine. A picture of the hall, where you click on two seats, is better. That's what MCP Apps are for.
-
-- **Useful for:** maps, tables with filters, forms, charts
-- **Not needed for:** a time or a yes/no
-- **Always return text too.** Some apps can't show the page, and the model needs text anyway
-
-Only about 3% of the servers in our sample used it.
+With this extension, a tool can return a small interactive page inside the chat, for example a **seat map** to click on. The page runs locked in. Always return text too, because some apps can't show the page. Only about 3% of the servers in our sample used it.
 
 ## 10.13 Two names to have heard
 
 *Later reading.*
 
-| Name | In one sentence |
-|---|---|
-| **Skills over MCP** | A server hands the agent not only tools, but also instructions for whole tasks, such as "How we handle a complaint" |
-| **Events** | The server reports by itself that something happened, such as "new booking", even when nobody asked. Still in a beta version |
+- **Skills over MCP:** a server gives the agent not only tools, but also instructions for whole tasks, such as "How we handle a complaint"
+- **Events:** the server reports by itself that something happened, such as "new booking". Still in a beta version
 
 ## 10.14 From the first server to the whole company
 
@@ -522,15 +471,7 @@ Only about 3% of the servers in our sample used it.
 > [!IMPORTANT]
 > **🎤 "How would you introduce MCP in a company?"**
 >
-> *"Small and in the right order. One real problem, one server, read-only, one team. Measure whether it helps. Then the login with the company account and logs, then single writing tools with confirmation. Only after that come more teams, a list of allowed servers, and perhaps a gateway."*
-
-| Step | What | Go on when |
-|---|---|---|
-| 1 | One problem, one read-only server, five users | People really use it |
-| 2 | Company login, logs, limits | You can say who did what |
-| 3 | A few writing tools, with confirmation | No bad surprise for some weeks |
-| 4 | More teams, a list of allowed servers | Each server has a responsible person |
-| 5 | A gateway, common rules, training | |
+> *"Small and in the right order. First one real problem, one read-only server and one team. Then the login with the company account, and logs. Then single writing tools with confirmation. Only after that come more teams, a list of allowed servers, and perhaps a gateway."*
 
 **The boss says: "All our APIs as MCP tools by next month!"** Ask back: "Which three tasks should become easier?" Hundreds of tools that nobody chose help nobody.
 
@@ -599,14 +540,14 @@ Only about 3% of the servers in our sample used it.
 ## Practice
 
 1. Write a client that prints all tools of your server from Chapter 7
-2. Change `fake_model` so that it asks for two movies at once. Does the loop still work?
+2. Explain the agent loop aloud. In which line does MCP come in?
 3. Build the container and call the health check
 4. Add the audit log to your server. Which field would you add for your boss?
 5. Explain aloud why a cart in memory disappears "sometimes"
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.11: the client, the loop, the two joined servers, tool search, the log, the limits and two copies of the server with an old and a new client
+- **Run on 2026-12-29** with FastMCP 4.2.12: the client, the two joined servers, tool search, the FastAPI app (also with each rule broken), the log, the limits and two copies of the server with an old and a new client
 - **The container** was built with this Dockerfile and called from outside. Putting it online at a hosting service wasn't tested
 - **LangChain 1.7.1:** a scripted stand-in played the model, so no API key was used
 - **MCP Apps, Skills, Events and the Registry steps** come from the official docs and weren't tried
@@ -615,4 +556,4 @@ Only about 3% of the servers in our sample used it.
 ## Sources and further reading
 
 - MCP docs: [Client best practices](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices) (many tools), [About the Registry](https://modelcontextprotocol.io/registry/about), [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), [Skills](https://modelcontextprotocol.io/extensions/skills/overview) and [Events](https://modelcontextprotocol.io/extensions/events/overview)
-- FastMCP docs: [Client](https://gofastmcp.com/docs/clients/client), [HTTP deployment](https://gofastmcp.com/docs/deployment/http), [Composition](https://gofastmcp.com/docs/servers/composition), [Tool search](https://gofastmcp.com/docs/servers/transforms/tool-search) and [Telemetry](https://gofastmcp.com/docs/servers/telemetry)
+- FastMCP docs: [Client](https://gofastmcp.com/docs/clients/client), [HTTP deployment](https://gofastmcp.com/docs/deployment/http), [FastAPI](https://gofastmcp.com/docs/integrations/fastapi), [Composition](https://gofastmcp.com/docs/servers/composition), [Tool search](https://gofastmcp.com/docs/servers/transforms/tool-search) and [Telemetry](https://gofastmcp.com/docs/servers/telemetry)

@@ -364,7 +364,7 @@ It works for prompts and templates, not for tools. The model doesn't need it.
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.11 and Python 3.13. All output blocks are real, without the start-up messages
+- **Run on 2026-12-29** with FastMCP 4.2.12 and Python 3.13. All output blocks are real, without the start-up messages
 - **The numbers** in "Good to know" come from a text search in the code of 361 public servers from the official MCP Registry (28 December 2026). They are estimates
 - The stories, the 🎤 answers, the tables and the interview questions are *added by Claude*
 

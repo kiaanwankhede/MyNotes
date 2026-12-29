@@ -6,6 +6,7 @@
 > **How to read this chapter**
 > - **First read: 4.1 to 4.8.** This is the most useful chapter for your work
 > - **Later: 4.9 and 4.10.** Changing tools that people already use, and very large results
+> - **You don't have to type anything.** The sections change `server.py` piece by piece. The whole finished file is at the end of 4.8, in a box that you can open
 > - **You know from LangChain:** names, descriptions and inputs of a tool. Here you see what is special when strangers use your tool
 
 ## 4.1 Names and descriptions: what the model reads
@@ -157,6 +158,7 @@ uv run fastmcp call server.py book_seats movie_title=Dune "time=7:00 PM" seats=2
 ```python
 from fastmcp.exceptions import ToolError
 
+times = SHOWS.get(movie_title, [])
 if time not in times:
     raise ToolError(f"No show of {movie_title} at {time}. Tonight's times: {', '.join(times) or 'none'}.")
 ```
@@ -170,6 +172,15 @@ Error: No show of Dune at 8:00 PM. Tonight's times: 7:00 PM, 9:30 PM.
 ```
 
 The model can now offer 7:00 or 9:30 by itself, without asking you.
+
+**A special case: a tool that doesn't exist.** A model sometimes invents a name, for example `fly_to_moon`. What comes back?
+
+| Who | What comes back |
+|---|---|
+| The MCP specification | A **protocol error** with the code `-32602` |
+| FastMCP | A **normal result** with `isError: true` and the text `Unknown tool: 'fly_to_moon'` |
+
+FastMCP's way has an advantage: the model can read the text and choose another tool. In an interview, name the rule first, then say that libraries may differ. If you write a client, expect both.
 
 > [!WARNING]
 > **An unexpected error can give away secrets.** Suppose the database fails with "Login failed for user admin with password 1234". With the normal setting, FastMCP sends this text to the client, and so to the model:
@@ -232,6 +243,7 @@ The program doesn't crash, and nobody notices the problem. But the guest hears "
 **The fix is a request ID.** Same ID = same booking:
 
 ```python
+PRICE = 12  # euros for one seat
 BOOKINGS = {}
 
 
@@ -245,9 +257,7 @@ def book_seats(
     """Book seats for one show tonight. Ask the user before you call this."""
     if request_id in BOOKINGS:
         return BOOKINGS[request_id]
-    times = SHOWS.get(movie_title, [])
-    if time not in times:
-        raise ToolError(f"No show of {movie_title} at {time}. Tonight's times: {', '.join(times) or 'none'}.")
+    ...  # check the time, as in 4.4
     booking = Booking(
         booking_id=f"B{len(BOOKINGS) + 1}",
         movie_title=movie_title,
@@ -327,6 +337,73 @@ def book_seats(...):
 
 **A good test:** give the model ten real questions, and look which tools it picks. Better labels often help more than new code.
 
+**The finished `server.py`.** It puts together everything from 4.1 to 4.7:
+
+<details><summary>Show the whole file</summary>
+
+```python
+from typing import Annotated
+
+from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from pydantic import BaseModel, Field
+
+mcp = FastMCP("Cinema", mask_error_details=True)
+
+SHOWS = {"Dune": ["7:00 PM", "9:30 PM"], "Inside Out": ["4:00 PM"]}
+PRICE = 12  # euros for one seat
+BOOKINGS = {}
+
+
+class Booking(BaseModel):
+    booking_id: str
+    movie_title: str
+    time: str
+    seats: int
+    total_euros: int
+
+
+@mcp.tool(annotations={"readOnlyHint": True})
+def find_showtimes(
+    movie_title: Annotated[str, "Exact movie title, for example 'Inside Out'"],
+) -> list[str]:
+    """Find tonight's showtimes for one movie.
+
+    Use this before you book. An empty list means: the movie isn't on tonight.
+    """
+    return SHOWS.get(movie_title, [])
+
+
+@mcp.tool(annotations={"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True})
+def book_seats(
+    movie_title: Annotated[str, "Exact movie title"],
+    time: Annotated[str, "Showtime from find_showtimes, for example '7:00 PM'"],
+    seats: Annotated[int, Field(description="Number of seats", ge=1, le=8)],
+    request_id: Annotated[str, "A new random ID for each new booking. If you repeat a call, send the same ID again"],
+) -> Booking:
+    """Book seats for one show tonight. Ask the user before you call this."""
+    if request_id in BOOKINGS:
+        return BOOKINGS[request_id]
+    times = SHOWS.get(movie_title, [])
+    if time not in times:
+        raise ToolError(f"No show of {movie_title} at {time}. Tonight's times: {', '.join(times) or 'none'}.")
+    booking = Booking(
+        booking_id=f"B{len(BOOKINGS) + 1}",
+        movie_title=movie_title,
+        time=time,
+        seats=seats,
+        total_euros=seats * PRICE,
+    )
+    BOOKINGS[request_id] = booking
+    return booking
+
+
+if __name__ == "__main__":
+    mcp.run()
+```
+
+</details>
+
 > [!TIP]
 > **First read done.** You can now build tools that a model understands: clear label, strict inputs, tidy results, helpful errors, safe to repeat. Go on to Chapter 5 and see what is really sent.
 
@@ -348,50 +425,13 @@ def book_seats(...):
 | New meaning for the same field | No, and nobody gets an error |
 | New description | Careful: the model may choose differently |
 
-**A small check** saves the names once, and compares them later:
-
-```python
-import asyncio
-import json
-from pathlib import Path
-
-from fastmcp import Client
-
-SAVED = Path("tools.json")
-
-
-async def main():
-    async with Client(Path("server.py")) as client:
-        tools = await client.list_tools()
-    now = {t.name: sorted(t.input_schema["properties"]) for t in tools}
-    if not SAVED.exists():
-        SAVED.write_text(json.dumps(now, indent=2))
-        print("Saved", len(now), "tools")
-        return
-    old = json.loads(SAVED.read_text())
-    for name, inputs in old.items():
-        if name not in now:
-            print("MISSING TOOL:", name)
-        elif missing := set(inputs) - set(now[name]):
-            print("MISSING INPUT:", name, missing)
-
-
-asyncio.run(main())
-```
-
-First run:
-
-```output
-Saved 3 tools
-```
-
-Then somebody renames `find_showtimes`. Second run:
+**A small test helps.** It saves the names of all tools and inputs once, and compares them before each release. I renamed `find_showtimes` to see what it says:
 
 ```output
 MISSING TOOL: find_showtimes
 ```
 
-Run it before each release. In a team, let the build stop when something is missing.
+In a team, let the build stop when something is missing.
 
 ## 4.10 Very large results
 
@@ -403,6 +443,9 @@ Run it before each release. In a team, let the build stop when something is miss
 > *"I never send them all. The tool has filters and a small limit, and it returns page by page, with a marker for the next page. If the user needs a total, the server calculates it. For a big file, I return a link instead of the content."*
 
 ```python
+ALL = [{"id": i, "movie": "Dune", "seats": 2} for i in range(1, 40_001)]
+
+
 @mcp.tool(annotations={"readOnlyHint": True})
 def list_bookings(
     movie_title: Annotated[str, "Exact movie title"],
@@ -416,7 +459,7 @@ def list_bookings(
     return {"bookings": page, "next_after_id": page[-1]["id"] if more else None}
 ```
 
-`ALL` stands for 40,000 bookings. The next page, with one booking:
+`ALL` stands for a table with 40,000 bookings. The next page, with one booking:
 
 ```bash
 uv run fastmcp call server.py list_bookings movie_title=Dune after_id=3 limit=1
@@ -484,16 +527,23 @@ uv run fastmcp call server.py list_bookings movie_title=Dune after_id=3 limit=1
 
 </details>
 
+<details class="qa"><summary>5. The model calls a tool that doesn't exist. What comes back?</summary>
+
+- By the specification, a protocol error with the code `-32602`
+- *Stronger answer:* some libraries, such as FastMCP, return a normal result with `isError: true` instead, so that the model can read it. My client handles both
+
+</details>
+
 ### 🔴 Senior
 
-<details class="qa"><summary>5. You wrap an API with 80 endpoints. How do you find the right tools?</summary>
+<details class="qa"><summary>6. You wrap an API with 80 endpoints. How do you find the right tools?</summary>
 
 - From the ten most common tasks of the users, not from the list of endpoints
 - *Stronger answer:* reading and changing apart, a small set first, then measure: does the model pick the right tool, how many calls does a task need, how many tokens? Add tools only for tasks that fail
 
 </details>
 
-<details class="qa"><summary>6. Your tool returns an empty list in every error case. Why is that dangerous?</summary>
+<details class="qa"><summary>7. Your tool returns an empty list in every error case. Why is that dangerous?</summary>
 
 - The model reports "nothing found", although nobody could look. A failure looks like a fact
 - *Stronger answer:* three separate cases, a test for each, and an alert when errors rise
@@ -521,8 +571,8 @@ uv run fastmcp call server.py list_bookings movie_title=Dune after_id=3 limit=1
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.11 and Python 3.13. The output blocks are real, some shortened where it says so
-- **The rules** for names, errors and hints were compared with the MCP specification of 2026-07-28
+- **Run on 2026-12-29** with FastMCP 4.2.12 and Python 3.13. I copied the finished file out of this chapter and ran it. The output blocks are real, some shortened where it says so
+- **The rules** for names, errors (also the unknown tool) and hints were compared with the MCP specification of 2026-07-28
 - The stories, the 🎤 answers, the examples and the interview questions are *added by Claude*
 
 ## Sources and further reading

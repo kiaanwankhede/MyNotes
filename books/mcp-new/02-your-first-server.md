@@ -33,7 +33,7 @@ uv run fastmcp version
 ```
 
 ```output
-FastMCP version: 4.2.11
+FastMCP version: 4.2.12
 MCP version: 2.4.1
 Python version: 3.13.18
 ```
@@ -496,7 +496,7 @@ The Inspector can also call a tool many times to see how fast your server is (**
 
 ## How this chapter was checked
 
-- **Run on 2026-12-28** with FastMCP 4.2.11, MCP SDK 2.4.1, Python 3.13 and Inspector 2.21.0, on Linux. All output blocks are real. Start-up messages of the server are left out, and in 2.4 and 2.5 the paths are changed to an example
+- **Run on 2026-12-28 and 29** with FastMCP 4.2.12, MCP SDK 2.4.1, Python 3.13 and Inspector 2.21.0, on Linux. All output blocks are real. Start-up messages of the server are left out, and in 2.4 and 2.5 the paths are changed to an example
 - **Checked:** the command from the settings file was started the way an app starts it, and it answered. Claude Code connected to the server
 - **Not checked:** Claude Desktop itself, and Windows. These steps come from the official pages below
 - The stories, the 🎤 answers, the tables and the interview questions are *added by Claude*

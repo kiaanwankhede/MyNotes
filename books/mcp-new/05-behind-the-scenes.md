@@ -199,7 +199,15 @@ You'll still meet the old way in blog posts, older servers and interview questio
 | Question to the user in the middle | The server sends its own request | The server answers "I need more", and the client asks again |
 | Remember something | Often in the session | With an ID, as in 5.4 |
 
-**The same server can do both.** Here an old client greets our server from Chapter 2:
+**The old greeting (handshake) had three steps:**
+
+1. **Client → server, `initialize`:** "Hello, I speak `2025-11-25`, and I can do this"
+2. **Server → client, the answer:** "Good, we use `2025-11-25`, and I can do this"
+3. **Client → server, `notifications/initialized`:** "I'm ready"
+
+Only then came `tools/list` and `tools/call`.
+
+**The same server can do both ways.** Here are steps 1 and 2 with our server from Chapter 2:
 
 ```json
 {"jsonrpc": "2.0", "id": 1, "method": "initialize",
@@ -213,7 +221,7 @@ You'll still meet the old way in blog posts, older servers and interview questio
   "id": 1,
   "result": {
     "protocolVersion": "2025-11-25",
-    "serverInfo": {"name": "Cinema", "version": "4.2.11"}
+    "serverInfo": {"name": "Cinema", "version": "4.2.12"}
   }
 }
 ```
@@ -249,6 +257,20 @@ A version is simply a date, such as `2026-07-28`. This is what our server says t
 }
 ```
 
+**And if one side only knows the old way, with the greeting?**
+
+"Both" means: this side knows the old and the new way.
+
+| Client | Old server | Both | New server |
+|---|---|---|---|
+| **Old** | Old way | Old way | **Fails** |
+| **Both** | Old way | New way | New way |
+| **New** | **Fails** | New way | New way |
+
+**Remember only this:** it works if both sides share one way. So for some time, it's best when a server knows both. FastMCP does that by itself.
+
+A client that knows both tries the new way first. If the server doesn't understand it, the client starts with the old greeting.
+
 **Extensions** are optional parts next to the core. Both sides must say that they know one, otherwise it isn't used. Official examples: **MCP Apps** (a small screen in the chat, Chapter 10) and **Tasks** (long jobs, Chapter 7).
 
 ## 5.7 What is on its way out
@@ -270,7 +292,9 @@ These parts still work, but don't start anything new with them:
 | **HTTP+SSE** | The old way for online servers | Streamable HTTP (Chapter 6) |
 | **Dynamic Client Registration** | An app registers itself at a login | A newer way (Chapter 8) |
 
-They may be removed in a version from **July 2027** on. HTTP+SSE could already have gone since September 2026.
+**What is SSE?** Server-Sent Events: the server keeps one HTTP answer open and sends one message after another, like a live ticker. Only the old **transport** that was built on it is on its way out. The technique itself stays (6.6).
+
+The parts in the table may be removed in a version from **July 2027** on. HTTP+SSE could already have gone since September 2026.
 
 **In a sample of 361 public servers,** only 3% used sampling and 1% used roots. You need them for the interview, hardly for work.
 
@@ -364,9 +388,16 @@ You don't have to learn them by heart. The specification has a page called "Sche
 
 </details>
 
+<details class="qa"><summary>5. An old client meets a server that only speaks the new version. What happens?</summary>
+
+- It fails. The client sends `initialize`, and the server doesn't know this message
+- *Stronger answer:* so I let the server support both ways for a while, look in the logs who still uses the old one, and then switch it off
+
+</details>
+
 ### 🔴 Senior
 
-<details class="qa"><summary>5. You must move an old server with sessions to the new version. What do you do?</summary>
+<details class="qa"><summary>6. You must move an old server with sessions to the new version. What do you do?</summary>
 
 - Find everything that is kept per session. Move it to a database, and return IDs from the tools
 - *Stronger answer:* support both versions for a while, measure which clients still use the old one, and replace server requests in the middle of a call by the "I need more" answer (Chapter 7)
@@ -393,6 +424,7 @@ You don't have to learn them by heart. The specification has a page called "Sche
 ## How this chapter was checked
 
 - **Run on 2026-12-29:** I sent these messages by hand to the server from Chapter 2, with the new version, the old version and an unknown version. The answers are real, and shortened where it says so
+- **The table in 5.6** comes from the specification. With FastMCP, I ran an old client, a new client and one that knows both against a server that knows both. All three worked
 - **The changes and the features on their way out** were compared with the changelog and the list of deprecated features of the version 2026-07-28
 - **The percentages** come from a text search in 361 public servers from the Registry (28 December 2026) and are estimates
 - The stories, the 🎤 answers and the interview questions are *added by Claude*

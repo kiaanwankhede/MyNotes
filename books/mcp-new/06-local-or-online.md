@@ -26,6 +26,14 @@ You did this in Chapter 2: `mcp.run()` uses stdio if you say nothing else.
 | Output belongs to MCP | Write your own notes to `stderr`, as in Chapter 2 |
 | Keys come from the settings, as environment variables | There is no login in stdio |
 
+**How does the app stop the server?** In three steps, from polite to hard:
+
+1. The app closes the server's input. That means: "Nothing more will come"
+2. The server notices it and ends by itself
+3. If it doesn't, the app waits a moment and then stops it by force
+
+Our server ended 0.3 seconds after step 1. If a local server crashes, the app should start it again. The request that was running is lost.
+
 > [!WARNING]
 > **A local server isn't locked in.** It runs with **your** rights and can read your files. Chapter 9 shows what to check before you install somebody else's.
 
@@ -141,6 +149,8 @@ claude mcp add --transport http cinema http://127.0.0.1:8000/mcp
 > [!WARNING]
 > **`127.0.0.1` doesn't work as a connector in the browser.** Claude's connectors come from the internet, not from your computer. There, "127.0.0.1" would be a different machine. Your server first needs a public address with `https` (Chapter 10). Claude Code runs on your own computer, so there it works.
 
+**Your app knows only local servers?** Then the small helper program `mcp-remote` can stand in between: the app starts it like a local server (`npx -y mcp-remote@0.20.0 https://...`), and it passes everything on to the web address. It doesn't come from the MCP project itself, so fix the version (9.5).
+
 > [!TIP]
 > **First read done.** You can run a server both ways and give a reason for your choice. Go on to Chapter 7, where bookings are really saved.
 
@@ -153,13 +163,13 @@ claude mcp add --transport http cinema http://127.0.0.1:8000/mcp
 >
 > *"So that a load balancer or a gateway can read it without opening the message. It can count calls or block one tool. The server compares the header with the message and refuses the call if they differ. Otherwise somebody could show one tool to the gateway and call another."*
 
-**Every request has these headers:**
+**These headers travel with a request:**
 
 | Header | Example | Purpose |
 |---|---|---|
 | `MCP-Protocol-Version` | `2026-07-28` | Which version |
 | `Mcp-Method` | `tools/call` | What is wanted |
-| `Mcp-Name` | `check_showtimes` | Which tool, prompt or resource |
+| `Mcp-Name` | `check_showtimes` | Which tool, prompt or resource. Only when you use one: `tools/call`, `prompts/get`, `resources/read` |
 | `Accept` | `application/json, text/event-stream` | "I can read both kinds of answer" |
 
 I sent a message for `check_showtimes`, but wrote `other` in the header. The server refused:
@@ -267,9 +277,16 @@ mcp.run(
 
 </details>
 
+<details class="qa"><summary>5. How does an app stop a stdio server?</summary>
+
+- It closes the server's input. The server notices that and ends. If it doesn't, the app stops it by force
+- *Stronger answer:* so my server must not hang at the end. And if it crashes, the app starts it again, but the running request is lost
+
+</details>
+
 ### 🔴 Senior
 
-<details class="qa"><summary>5. A local HTTP server has no login "because it's only local". What do you say?</summary>
+<details class="qa"><summary>6. A local HTTP server has no login "because it's only local". What do you say?</summary>
 
 - A web page in the browser, or another program on the same computer, could reach it
 - *Stronger answer:* check `Origin` and `Host`, listen only on 127.0.0.1, and add a token. Or use stdio, where no port is open at all
@@ -296,7 +313,8 @@ mcp.run(
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.11: the server over HTTP, both clients, the wrong header and the strange origin. The answers are real. Some header lines are left out
+- **Run on 2026-12-29** with FastMCP 4.2.12: the server over HTTP, both clients, the wrong header and the strange origin. The answers are real. Some header lines are left out
+- **Also run:** closing the input of a stdio server, and `mcp-remote` 0.20.0 in front of my HTTP server, with an old and a new client
 - **Claude's connector steps** come from the official MCP docs. I didn't click through them. The `claude mcp add` command was compared with its built-in help
 - The stories, the 🎤 answers and the interview questions are *added by Claude*
 
