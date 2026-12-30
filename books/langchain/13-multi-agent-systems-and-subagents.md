@@ -28,7 +28,7 @@ So look at your problem first:
 | Your problem | Try this first |
 |---|---|
 | The agent picks the wrong tool | Show it only the tools it needs now ([Chapter 7](07-middleware.md), 7.4) |
-| The steps are always the same | Fixed steps in plain code ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md)) |
+| The steps are always the same | Fixed steps in plain code ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.2) |
 | Long documents fill up the chat | **A subagent that reads them** (13.2) |
 | Separate jobs, one after the other, are too slow | **Subagents at the same time** (13.3) |
 | Two teams want to own and change their own part | **One subagent for each team** (13.3) |

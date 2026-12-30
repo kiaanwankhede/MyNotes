@@ -759,7 +759,7 @@ print(result["tags"])
 ```
 
 - `return_direct` works with a `Command` too
-- `Command(graph=Command.PARENT)` writes to a parent graph, for handoffs between agents ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.3)
+- `Command(graph=Command.PARENT)` writes to a parent graph, for handoffs between agents ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.6)
 
 ### Something for your app only: `artifact`
 

@@ -223,7 +223,7 @@ Customer(is_vip=True) -> The VIP lounge is booked for Dune.
 - **Don't forget `return handler(request)`.** Without it the model is never called, and the run fails
 
 > [!WARNING]
-> **Hidden is not locked.** The tool still exists. If the model names it anyway, for example because it is mentioned earlier in the chat, the agent runs it. So check the permission **inside the tool** too. A full example is in [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.2.
+> **Hidden is not locked.** The tool still exists. If the model names it anyway, for example because it is mentioned earlier in the chat, the agent runs it. So check the permission **inside the tool** too. A full example is in [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.4.
 
 ## 7.5 When the chat gets too long: summarise it
 
@@ -693,7 +693,7 @@ Only the ones not answered above.
 | Can it remember "always allow this tool"? | Not ready-made either. Your own middleware can skip the pause for a tool that was already approved |
 | Is RLHF a human in the loop? | No. RLHF uses people's feedback to **train** a model. Human in the loop is a person who approves a step **while the agent runs** |
 | Does the summary share the agent's chat? | No. It is a separate model call with its own text |
-| Does middleware run in a separate system? | No. It is part of the agent. If the agent becomes one step of a bigger workflow, its middleware goes with it ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.6) |
+| Does middleware run in a separate system? | No. It is part of the agent. If the agent becomes one step of a bigger workflow, its middleware goes with it ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.2) |
 
 ## 7.13 Interview corner
 

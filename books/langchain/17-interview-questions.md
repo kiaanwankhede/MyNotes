@@ -424,7 +424,7 @@ flowchart TB
 ```
 
 > [!WARNING]
-> **The most common mistake:** starting with five agents. Start with one, and name the problem that makes you add another ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.7).
+> **The most common mistake:** starting with five agents. Start with one, and name the problem that makes you add another ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.1).
 
 <details class="qa"><summary>1. Customer-support agent that can look up orders and issue refunds</summary>
 
@@ -455,7 +455,7 @@ flowchart TB
 
 <details class="qa"><summary>4. Internal assistant across GitHub, Notion and Slack</summary>
 
-- A **router:** it picks the sources, asks them at the same time and joins the answers. If one is down, the answer says so ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.5)
+- A **router:** it picks the sources, asks them at the same time and joins the answers. If one is down, the answer says so ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.3)
 - One MCP server per source, with the user's own token ([Chapter 12](12-mcp-in-langchain.md), 12.4)
 - For follow-up questions, make the router a tool of a chat agent with memory
 
