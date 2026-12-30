@@ -464,7 +464,7 @@ Here it is.
 - **From the store:** `request.runtime.store` works in the same way, for example for a customer's saved settings
 - **Why not a normal `if/else` before `create_agent`?** It runs once, before the chat starts. It can't see what happens **during** the run: the messages, the state, the store
 - **Old code** writes `request.tools = [...]`. That still works but is deprecated. Use `request.override(tools=...)`
-- **With `ainvoke` or `astream`,** a hook with a plain `def` that goes around a call crashes. The fix is in [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.13
+- **With `ainvoke` or `astream`,** a hook with a plain `def` that goes around a call crashes. The fix is in [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.10
 - **Don't hide 900 of 1,000 tools.** Then the design is wrong. How to choose from many tools: [Chapter 5](05-tools.md), 5.13
 
 ## 7.8 Tools that appear while the agent runs
@@ -667,7 +667,7 @@ Guard:  Stopped by the guard.
 ```
 
 - The camera shouted "Stop!", and the model answered anyway. LangChain only writes the error to the log
-- The guard answered itself, and the model was never called. `jump_to` means "go straight to the end" ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.16)
+- The guard answered itself, and the model was never called. `jump_to` means "go straight to the end" ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.11)
 - With `raise_error = True`, a callback can stop the run, but it still can't answer or change anything
 
 **The same idea has other names elsewhere:**

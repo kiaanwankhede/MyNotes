@@ -4,8 +4,8 @@
 
 > [!NOTE]
 > **How to read this chapter**
-> - **First read: 10.1 to 10.8.** That is all you need for everyday work
-> - **Later: 10.9 to 10.17.** Special cases. Come back when you need one
+> - **Read 10.1 to 10.10.** Each one is a problem or a question that you will meet in a real project
+> - **10.11 is only a list,** for the day when you need something special
 > - **Each section starts with 🎤 what to say** when someone asks you about it
 > - **In the output boxes,** a stand-in with scripted answers plays the model. The shell, the files, the hooks and the tools are real
 
@@ -60,24 +60,90 @@ Hello
 
 **What happened?** The lines with `$` were written by the model. The middleware ran them in a real shell on this machine. Now there is a real file `hello.py`.
 
-## 10.2 Where do the commands run?
+- **Every message gets a new shell.** Variables are gone in the next message, files stay. So the agent must write what it needs later into a file
+- **A command that hangs is stopped after 30 seconds.** Usually the program waits for an answer, such as "Are you sure?". Use options such as `--yes`
+
+## 10.2 Where do the commands run, and is it safe?
 
 > [!IMPORTANT]
 > **🎤 "Is a shell tool dangerous?"**
 >
 > *"Yes, because a shell can do everything that I can do on that machine. The commands run where **my program** runs, not at OpenAI. So I run them in a closed container, without a network and without secrets, and never on a real server."*
 
+**The problem.** In class, somebody typed "delete all files in your workspace". It worked at once. The agent asked nobody.
+
 **Picture this.** You let a stranger cook in your kitchen. They could also open your desk and read your letters. It is safer to give them a **separate kitchen**, with only the things they need.
 
-**`workspace_root` is only the folder where the shell starts.** It isn't a wall: `cd /` works, too. The real wall is the `execution_policy`:
+```mermaid
+flowchart TD
+    M["The model writes a command"] --> P["Your program runs it"]
+    P -->|on your machine| H["All files, your keys,<br/>the network"]
+    P -->|in a container| C["Only one folder"]
+```
+
+**What can a command reach?** I started the program with a secret key in its environment. The shell itself didn't get the key. But look at the last command:
+
+```output
+$ cd / && ls -d etc home
+etc
+home
+$ echo "KEY=$CINEBOT_KEY"
+KEY=
+$ tr '\0' '\n' < /proc/$PPID/environ | grep CINEBOT
+CINEBOT_KEY=sk-demo-123
+```
+
+- **The whole machine.** `workspace_root` is only the folder where the shell starts. It isn't a wall
+- **Your keys.** One command read the key from the program that had started the shell
+
+**"Then I forbid the dangerous commands."** In class we blocked `rm -rf`. The model simply took another way, and all files were gone:
+
+```output
+$ rm -rf ./*
+Blocked: 'rm -rf ./*'
+$ find . -mindepth 1 -delete
+<no output>
+```
+
+So neither a prompt nor a list of forbidden commands keeps your files safe. **The real wall is a container.** You choose it with the `execution_policy`:
 
 | Policy | The commands run | Use it for |
 |---|---|---|
 | `HostExecutionPolicy()` (default) | Directly on your machine | Your own experiments |
 | `DockerExecutionPolicy()` | In a closed container, without a network | Everything else |
 
-> [!WARNING]
-> **In class, "delete all files in your workspace" worked at once.** The agent asked nobody. Use a container, and let a person approve (10.10).
+```python
+from pathlib import Path
+from langchain.agents.middleware import DockerExecutionPolicy
+
+boxed = ShellToolMiddleware(
+    workspace_root=Path("workspace").resolve(),  # a full path
+    execution_policy=DockerExecutionPolicy(),    # network is off
+    shell_command="/bin/sh",   # the default image has no bash
+)
+```
+
+The same trick inside the container, and a try to reach the internet:
+
+```output
+$ tr '\0' '\n' < /proc/$PPID/environ | grep CINEBOT
+[stderr] /bin/sh: can't open /proc/0/environ: no such file
+$ wget -T 3 -O - https://pypi.org
+[stderr] wget: bad address 'pypi.org'
+```
+
+Only the shared folder is still in reach.
+
+**From weak to strong:**
+
+| Protection | Good to know |
+|---|---|
+| A list of forbidden commands | There is always another way |
+| A list of **allowed** commands (*added by Claude*) | Stricter, but `cat` still reads every file |
+| A person approves ([Chapter 7](07-middleware.md), 7.6) | Good for everything that writes. The shell doesn't survive the pause, so each command must work alone |
+| A container | The real wall. Give every user their own |
+
+**In real use:** log every command. If the agent only edits files, don't give it a shell. A tool that can write in one folder is safer ([Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md)).
 
 ## 10.3 When do you write your own middleware?
 
@@ -88,7 +154,7 @@ Hello
 
 **Picture this.** You buy a jacket in a shop. It fits most people. Only for something special, you go to a tailor.
 
-**CineBot's rules that no shop sells:** at most two **different** movies per chat (10.8), a note when the bot names another cinema, and a log of every cancellation (both in 10.14).
+**Three typical ones** are in this chapter: choose the model for each call (10.5), a rule of the business (10.8), and a log with the costs (10.9).
 
 **Four rules for good middleware:**
 
@@ -104,7 +170,7 @@ Hello
 >
 > *"There are six. `before_agent` and `after_agent` run **once** per question. `before_model` and `after_model` run around every model call. `wrap_model_call` and `wrap_tool_call` hold the call in their hands, so they can change it, skip it or repeat it. There is no `before_tool`: `wrap_tool_call` does that job."*
 
-You wrote your first hooks in [Chapter 7](07-middleware.md), 7.3 and 7.4. New here: **all six together**, in a class:
+You know single hooks from [Chapter 7](07-middleware.md). Here are **all six together**, in a class:
 
 ```python
 from langchain.agents.middleware import AgentMiddleware
@@ -150,14 +216,15 @@ after_agent
 
 - **Once per question, not once per chat.** A chat with 20 questions runs `before_agent` 20 times
 - **What a `before_` or `after_` hook returns is saved in the chat.** For something that only the next call should see, change the request in `wrap_model_call` (10.5)
-- **A hook isn't a webhook.** A hook is a place inside your agent. A webhook is a message that another service sends you over the internet
 
-## 10.5 Choose the model for each call
+## 10.5 Model calls are too expensive: choose the model
 
 > [!IMPORTANT]
 > **🎤 "How do you save money on model calls?"**
 >
 > *"I don't use the strongest model for everything. In a `wrap_model_call` hook I look at the request and choose: a cheap model for short chats, a strong one for long or difficult ones. It's one line, `request.override(model=...)`."*
+
+**The problem.** Most customers ask "When is Dune on?". A cheap model can answer that. But you pay the price of the strong one every time.
 
 **Picture this.** For bread around the corner you walk. For a big suitcase to the airport you take a taxi. You don't take a taxi for the bread.
 
@@ -191,9 +258,13 @@ for i in range(1, 5):
 **What happened?** From the third question on, the chat had more than 4 messages, so the strong model took over.
 
 - The number of messages is only a simple sign. A small model can also decide for you: the router in [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.10
-- **You can change more than the model:** `messages`, `system_message`, `tools`, `tool_choice`, `response_format` and `model_settings`
+- **You can change more than the model,** for example `messages`, `system_message` and `tools`
+- **`handler` is the call itself, and you decide how often it runs.** Once is normal, zero times means skip, and several times means retry
 
-**`handler` is the call itself, and you decide how often it runs:** once is normal, zero times means skip, and several times means retry (10.12).
+> [!WARNING]
+> **Skipping a call with a saved answer (a cache) can show one customer the data of another.** Priya asks "Show my booking", and you save the answer under this question. Then Arjun asks the same and gets **Priya's** booking. The key needs everything the model sees: the system prompt and the whole chat.
+
+**In real use:** first test whether the cheap model is good enough for these questions ([Chapter 15](15-testing-agents-and-tracing.md), 15.4). A wrong answer can cost more than you saved.
 
 ## 10.6 Decorator or class?
 
@@ -202,7 +273,7 @@ for i in range(1, 5):
 >
 > *"A decorator for one small hook. A class when I need several hooks, settings, or a counter. Settings go on `self`. But everything about **one user** goes into the state, because one middleware object serves all users at the same time."*
 
-**This is the most common mistake.** The class counts the model calls on `self`:
+**The problem.** With one tester, everything works. With two customers, their numbers get mixed up. This is the most common mistake: the class counts the model calls on `self`.
 
 ```python
 class CallCounter(AgentMiddleware):
@@ -259,12 +330,7 @@ priya 2
 arjun 1
 ```
 
-Now every chat has its own number.
-
-- A class can bring its own tools, too: `tools = [my_tool]`
-- In a class, the hook must have the exact name, and its second parameter must be called `runtime`
-- **Web apps use `ainvoke`.** Then a `wrap_*` hook needs a second, async version (10.13)
-- `NotRequired` means that the field may be missing at the start
+Now every chat has its own number. (`NotRequired` means that the field may be missing at the start.)
 
 ## 10.7 Several middlewares: who runs first?
 
@@ -321,8 +387,6 @@ after  A
 >
 > *"A booking rule: at most two different movies per chat. It's a `wrap_tool_call` hook on the booking tool. It reads the booked movies from the state. If there are already two, the tool isn't called, and the model gets a message. The final check is also in the booking service, because a hook is only the friendly first check."*
 
-**The plan in words:**
-
 1. Is it the booking tool? If not, do nothing special
 2. Are there already two other movies in the state? Then say no
 3. Otherwise book, and write the movie into the state
@@ -373,242 +437,141 @@ Booked Dune
 No: at most two movies per chat.
 ```
 
-**What happened?** Dune twice is still one movie. Interstellar was the third one, so it was refused.
+**What happened?** Dune twice is still one movie. Interstellar was the third one, so it was refused. A `Command` gives back the tool's message **and** writes to the state ([Chapter 5](05-tools.md)).
 
-- **In a real app,** don't count a failed booking, and treat "Dune" and "dune" as one movie
-- **Two answers are possible:** a `ToolMessage` alone, or a `Command` when you also want to write to the state ([Chapter 5](05-tools.md) explains both)
-- **A ready-made one is enough** if the rule were "at most two **bookings**": the tool call limit from [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.2
+**It works, but the rule has two holes.**
 
-> [!WARNING]
-> **The rule has a hole.** If the model books three movies **at the same moment**, all three calls see an empty list, and all pass. How to close it: 10.14.
-
-> [!TIP]
-> **First read done.** You can write your own middleware, you know where to keep data, and you know who runs first. Go on to [Chapter 11](11-runtime-and-human-in-the-loop.md), and come back to the rest when you need it.
-
-## 10.9 The shell tool in detail
-
-*Later reading.*
-
-> [!IMPORTANT]
-> **🎤 "The agent set a variable, and in the next message it was gone. Why?"**
->
-> *"Every message gets a **new** shell. Inside one message, variables and the current folder stay. After it, only files are left. So the agent must write everything it needs later into a file."*
-
-The agent from 10.1, with two messages. The first one sets a variable and writes a file:
+**Hole 1: three bookings at the same moment.** When the model asks for three movies in one reply, all three calls see an empty list, and all pass. So allow only one tool call per reply:
 
 ```python
-for text in ("Set NAME, write a note", "What is NAME now?"):
-    print("user:", text)
-    show(agent.invoke({"messages": [("user", text)]}))
-```
-
-```output
-user: Set NAME, write a note
-$ export NAME=Dune; echo hi > note.txt
-<no output>
-$ echo "NAME=$NAME"
-NAME=Dune
-user: What is NAME now?
-$ echo "NAME=$NAME"; cat note.txt
-NAME=
-hi
-```
-
-The file is still there. The variable isn't. Without `workspace_root`, even the files are gone afterwards.
-
-**When a command hangs,** the tool stops it after 30 seconds:
-
-- **A program waits for input,** for example "Are you sure?". Give the input with the command, or use options such as `--yes`
-- **The output has no line break at the end.** The tool thinks that more is coming. Add `; echo`
-
-**Settings:**
-
-| Setting | What it does |
-|---|---|
-| `env` | The variables the shell gets. It starts with none of yours |
-| `startup_commands`, `shutdown_commands` | Run when the shell opens and closes |
-| `redaction_rules` | Hides secrets in the output. It works **after** the command, so it can't stop a command from sending them away |
-| `command_timeout`, `max_output_lines` | Belong to the policy. Defaults: 30 seconds, 100 lines |
-| `shell_command` | Default `/bin/bash`. **On Windows** use Git Bash or WSL, because PowerShell doesn't work (read in the source, not tested) |
-
-## 10.10 Make the shell tool safe
-
-*Later reading.*
-
-> [!IMPORTANT]
-> **🎤 "How do you make sure that a coding agent deletes nothing outside its folder?"**
->
-> *"Not with the prompt, and not with a list of forbidden commands, because there is always another way to delete a file. I run it in a container that sees only this one folder, without a network and without secrets. And a person approves everything that writes."*
-
-**What can a command reach?** I started the program with a secret key in its environment. The shell itself didn't get the key. But look at the last command:
-
-```output
-$ cd / && ls -d etc home
-etc
-home
-$ echo "KEY=$CINEBOT_KEY"
-KEY=
-$ tr '\0' '\n' < /proc/$PPID/environ | grep CINEBOT
-CINEBOT_KEY=sk-demo-123
-```
-
-- **The whole machine:** `cd /` just works
-- **Your keys:** one command read the key from the program that had started the shell
-- **Other users' files:** all users of this agent share one folder. Give every user an own container
-- **Text from outside is dangerous here.** An email or a web page can tell the model to run a command ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.2)
-
-**The best protection is a container:**
-
-```python
-from pathlib import Path
-from langchain.agents.middleware import DockerExecutionPolicy
-
-boxed = ShellToolMiddleware(
-    workspace_root=Path("workspace").resolve(),  # a full path
-    execution_policy=DockerExecutionPolicy(),    # network is off
-    shell_command="/bin/sh",   # the default image has no bash
-)
-```
-
-The same commands inside the container:
-
-```output
-$ tr '\0' '\n' < /proc/$PPID/environ | grep CINEBOT
-[stderr] /bin/sh: can't open /proc/0/environ: no such file
-$ wget -T 3 -O - https://pypi.org
-[stderr] wget: bad address 'pypi.org'
-```
-
-The key, the network and the rest of the machine are out of reach. Only the shared folder isn't. Without the full path and `/bin/sh` you get a confusing error.
-
-**A person can approve each command** with `HumanInTheLoopMiddleware(interrupt_on={"shell": True})`. But the shell doesn't survive a pause: variables are lost, files aren't. So every command must work alone, for example `cd /app && ./run.sh`.
-
-**What about a list of forbidden commands?** In class we blocked `rm -rf`. The model simply took another way:
-
-```output
-$ rm -rf ./*
-Blocked: 'rm -rf ./*'
-$ find . -mindepth 1 -delete
-<no output>
-```
-
-All files were gone. So this is no protection. It only slows an agent down.
-
-**From weak to strong:**
-
-| Protection | Good to know |
-|---|---|
-| A list of forbidden commands | There is always another way |
-| A list of **allowed** commands (*added by Claude*) | Stricter: only `ls`, `cat`, `pytest`…, and no `;`, `\|`, `>` or `$(...)`. But `cat` still reads every file |
-| A person approves | Good for everything that writes |
-| A container | The real wall |
-
-Keep a log of every command (*added by Claude*). For editing files, a tool that can only write in one folder is safer than a shell ([Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md)).
-
-## 10.11 Database connections and other traps in `before` hooks
-
-*Later reading.*
-
-> [!IMPORTANT]
-> **🎤 "Where do you open the database connection?"**
->
-> *"Not in `before_agent`, because that runs for every message. I create a connection pool once, when the app starts, and pass it to the agent in the `context`. Every tool call takes a connection from the pool and gives it back."*
-
-```python
-# once, when the app starts
-pool = create_pool(...)
-
-# with every message
-agent.invoke(question, context=AppContext(user_id="u1", db=pool))
-```
-
-A whole example with a context and a database is in [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.12.
-
-**Never share one plain connection.** Tools can run at the same moment, and then it breaks ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3).
-
-**Trap: a system message in the chat.** This hook adds a hint for the model:
-
-```python
-from langchain.agents.middleware import before_model
-from langchain.messages import SystemMessage
-
-@before_model
-def add_note(state, runtime):
-    return {"messages": [SystemMessage("This is a VIP.")]}
-
-agent = create_agent("anthropic:claude-sonnet-4-6", tools=[],
-                     system_prompt="You are CineBot.",
-                     middleware=[add_note])
-try:
-    ask(agent, "Hi")
-except ValueError as e:
-    print(e)
-```
-
-```output
-Received multiple non-consecutive system messages.
-```
-
-With OpenAI it works, with Claude it doesn't. And the hint stays in the saved chat. For a hint that only the next call needs, change the request (10.15).
-
-**Trap: hiding data too early.** If `BK1044` is removed before the model, your tool gets the hidden value too. Use a vault ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.12).
-
-## 10.12 Skip or repeat a model call: cache and retry
-
-*Later reading.*
-
-> [!IMPORTANT]
-> **🎤 "How would you cache model answers?"**
->
-> *"In a `wrap_model_call` hook. If I have the answer, I return it and don't call `handler`. The key must contain **everything** the model sees: the system prompt and the whole chat. With only the last question as the key, one user can get another user's answer."*
-
-```python
-from langchain.agents.middleware import ModelResponse
-from langchain.messages import AIMessage
-
-cache = {}
-
 @wrap_model_call
-def cached(request, handler):
-    chat = tuple((m.type, m.text) for m in request.messages)
-    key = (request.system_prompt, chat)
-    if key in cache:
-        print("  from the cache")      # handler isn't called
-        return ModelResponse(result=[AIMessage(cache[key])])
-    response = handler(request)
-    cache[key] = response.result[-1].text
-    return response
+def one_at_a_time(request, handler):
+    settings = {**request.model_settings,
+                "parallel_tool_calls": False}
+    return handler(request.override(model_settings=settings))
+```
 
-for user in ("Priya", "Priya", "Arjun"):
-    agent = create_agent("openai:gpt-5-mini", tools=[],
-                         system_prompt=f"The user is {user}.",
-                         middleware=[cached])
-    print(user, "->", ask(agent, "Show my booking"))
+It works for OpenAI and Claude.
+
+**Hole 2: a new chat.** The state belongs to one chat. The same customer opens another one:
+
+```python
+print(ask(agent, "Book Interstellar", chat="chat-2"))
 ```
 
 ```output
-Priya -> Your booking is BK1044.
-  from the cache
-Priya -> Your booking is BK1044.
-Arjun -> You have no booking.
+Booked Interstellar
 ```
 
-**What happened?** Priya's second question cost nothing. Arjun asked the same, but his system prompt is different, so the key is different.
+**So the real limit belongs in the booking service.** It knows the customer, not only the chat. Your hook is the friendly first check: the customer gets a clear answer at once.
 
-- **With only the last message as the key,** Arjun got **Priya's** booking (checked)
-- **With tools,** put the tool calls into the key too, and keep only finished answers
-- Ready-made caches: [Chapter 3](03-models-messages-and-parameters.md), 3.8
+**In real use:** don't count a failed booking, and treat "Dune" and "dune" as one movie. And if the rule is only "at most two **bookings**", the ready-made tool call limit is enough ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.2). It has no hole 1.
 
-**Retry** is the opposite: call `handler` several times. In real projects use `ModelRetryMiddleware` ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8).
+## 10.9 What did the agent do, and what did it cost?
 
-## 10.13 Async: your hook crashes in the web app
+> [!IMPORTANT]
+> **🎤 "How do you know what your agent did, and what it cost?"**
+>
+> *"A middleware writes one line for each tool call: which user, which tool, which booking, and whether it worked. A second one adds up the tokens of each chat. A broken log must never stop the agent, so it has `try` and `except`. For a security check it's the other way round: if the check fails, the run must stop."*
 
-*Later reading.*
+**The problem.** A customer calls: "I never cancelled my ticket!" And your boss asks why the bill has doubled. Without a log, you can't answer either of them.
+
+**Picture this.** A shop has a camera above the till. When the camera breaks, the shop stays open. When the **lock on the door** breaks, it closes. Your log is the camera. Your security check is the lock.
+
+**The log.** In this example, the disk of the log service is full:
+
+```python
+from langchain.agents.middleware import wrap_tool_call
+
+@tool
+def cancel_booking(booking_id: str) -> str:
+    """Cancel a booking."""
+    print("cancelled in the database:", booking_id)
+    return f"Cancelled {booking_id}"
+
+def save(line):                     # stands for your log service
+    raise OSError("the log disk is full")
+
+def safe_save(line):
+    try:
+        save(line)
+    except Exception as e:          # a log never stops the agent
+        print("LOG PROBLEM:", e, "|", line)
+
+@wrap_tool_call
+def tool_log(request, handler):
+    call, status = request.tool_call, "failed"
+    try:
+        result = handler(request)
+        status = getattr(result, "status", "success")
+        return result
+    finally:                        # runs after an error, too
+        safe_save(f"{call['name']} {call['args']} {status}")
+
+agent = create_agent("openai:gpt-5-mini", tools=[cancel_booking],
+                     middleware=[tool_log])
+print(ask(agent, "Cancel booking BK1044"))
+```
+
+```output
+cancelled in the database: BK1044
+LOG PROBLEM: the log disk is full | cancel_booking {'booking_id': 'BK1044'} success
+BK1044 is cancelled.
+```
+
+**What happened?** The log failed, but the customer got the answer. With `save` instead of `safe_save`, the same run ends like this:
+
+```output
+cancelled in the database: BK1044
+OSError: the log disk is full
+```
+
+The ticket is cancelled, but the customer sees an error. They think that nothing happened, and try again.
+
+**What does a chat cost?** Every answer of the model brings its number of tokens. Add them up in the state:
+
+```python
+from langchain.agents.middleware import after_model
+
+class CostState(AgentState):
+    # operator.add: every call is added to the total
+    tokens: NotRequired[Annotated[int, operator.add]]
+
+@after_model(state_schema=CostState)
+def count_tokens(state, runtime):
+    usage = state["messages"][-1].usage_metadata or {}
+    return {"tokens": usage.get("total_tokens", 0)}
+
+agent = create_agent("openai:gpt-5-mini", tools=[],
+                     middleware=[count_tokens],
+                     checkpointer=InMemorySaver())
+chat = {"configurable": {"thread_id": "chat-1"}}
+for text in ("Hi", "Thanks"):
+    ask(agent, text)
+    print(agent.get_state(chat).values["tokens"])
+```
+
+```output
+13
+34
+```
+
+Multiply by the price of your model. Input and output have different prices, so for real money add them up separately.
+
+**In real use:**
+
+- **Log the user's id, too.** It comes from the login, in `request.runtime.context`, and never from the model
+- **Keep personal data out of the log.** The arguments of a tool can hold a name or a card number
+- **This counts only the main model.** The judge from Chapter 9 or a summary isn't in it. LangSmith shows them all ([Chapter 15](15-testing-agents-and-tracing.md), 15.5)
+
+## 10.10 It works in the notebook, but the web app crashes
 
 > [!IMPORTANT]
 > **🎤 "Your middleware works in the notebook, but the web app raises `NotImplementedError`. Why?"**
 >
 > *"The web app calls `ainvoke`. A normal `wrap_tool_call` has no async version. I add `awrap_tool_call` to the class, and then both ways work."*
+
+**Picture this.** Your notebook has one guest. A web app has a hundred, and one waiter. This waiter never stands and waits in front of the kitchen, but serves the next table. A hook with a plain `def` says "wait here", so the waiter refuses.
 
 ```python
 import asyncio
@@ -646,276 +609,44 @@ tool: check_showtimes
 | **`wrap_*` with `def`** | Works | **Error** |
 | Any hook with `async def` | Error | Works |
 
-- All other `wrap_*` hooks in this book are plain `def`. Add the async version before you use them in a web app
-- A decorated function can be only one of the two. For both, write a class
-- **Async hooks don't run at the same time.** They still run one after the other. Async helps your **server**: while one user's hook waits, it can serve others
+All other `wrap_*` hooks in this book are plain `def`. Add the async version before you use them in a web app. A decorated function can be only one of the two. For both, write a class.
 
-## 10.14 CineBot's three rules in one class
-
-*Later reading.*
+### The second surprise: the database
 
 > [!IMPORTANT]
-> **🎤 "What can go wrong with a limit in a `wrap_tool_call` hook?"**
+> **🎤 "Where do you open the database connection?"**
 >
-> *"Several calls in one turn. They run together and all see the same old state, so all of them pass. I can count in `after_model`, where I see all calls at once, or allow only one tool call per turn. And the real limit is always in the booking service."*
+> *"Not in `before_agent`, because that runs for every message. I create a connection pool once, when the app starts, and pass it to the agent in the `context`. Every tool call takes a connection from the pool and gives it back."*
 
-**Rule 1** is `TwoMovies` from 10.8. Now we close its hole: only one tool call per turn. It works for OpenAI and Claude:
+In the notebook, one connection is enough. With a hundred customers, a new one for every message is slow, and the database soon refuses more. A pool is like the trolleys at a supermarket: take one, use it, bring it back.
 
-```python
-@wrap_model_call
-def one_at_a_time(request, handler):
-    settings = {**request.model_settings,
-                "parallel_tool_calls": False}
-    return handler(request.override(model_settings=settings))
-```
+You hand it over with every message: `agent.invoke(question, context=AppContext(user_id="u1", db=pool))`.
 
-The ready-made `ToolCallLimitMiddleware` doesn't have the hole. It counts **before** the tools run.
+**Never share one plain connection.** Tools can run at the same moment, and then it breaks ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3).
 
-**Rules 2 and 3** (*added by Claude*): report when the bot names another cinema, and log every cancellation, also a failed one:
+## 10.11 Also exists
 
-```python
-class CineBotLog(AgentMiddleware):
-    def after_model(self, state, runtime):              # rule 2
-        if "StarScreen" in state["messages"][-1].text:
-            print("LOG: the bot named StarScreen")
+You don't have to learn these. Know that they are there, and look them up when you need one.
 
-    def wrap_tool_call(self, request, handler):         # rule 3
-        call = request.tool_call
-        status = "failed"
-        try:
-            result = handler(request)
-            status = result.status
-            return result
-        finally:                       # runs after an error, too
-            if call["name"] == "cancel_booking":
-                print("LOG:", call["args"]["booking_id"], status)
+| You want to | Use | Good to know |
+|---|---|---|
+| End a run early from a hook | `"jump_to": "end"` | Declare it: `can_jump_to=["end"]`, in a class with `@hook_config`. Otherwise it is ignored, without an error |
+| Give the model an extra instruction for one call | `request.override(system_message=...)` | It isn't saved in the chat. Don't add a `SystemMessage` to the chat instead: Claude then stops with an error |
+| Stop a message that is far too long | A `before_agent` hook | Replace the message (same `id`). Otherwise it goes to the model with the next question |
+| Save a value from a `wrap_model_call` hook | `ExtendedModelResponse` with a `Command` | The field must be in the `state_schema`, or it is lost |
+| Show live progress | `get_stream_writer()` | Works in a hook as in a tool ([Chapter 6](06-agents-and-memory.md), 6.14) |
+| Change a ready-made middleware | Your own subclass | Call `super()`, or its work is gone. A small hook of your own next to it is often enough |
+| Set up the shell | `startup_commands`, `redaction_rules`, `command_timeout` | Redaction hides secrets only in the output. The command has already run. On Windows, the shell needs Git Bash or WSL |
+| Hide a hook's data in the trace | `trace_policy` | To hide data everywhere: `LANGSMITH_HIDE_INPUTS` ([Chapter 15](15-testing-agents-and-tracing.md), 15.5) |
 
-@tool
-def cancel_booking(booking_id: str) -> str:
-    """Cancel a booking."""
-    return f"Cancelled {booking_id}"
+All of them, with code: the [LangChain docs](https://docs.langchain.com/oss/python/langchain/middleware/custom).
 
-agent = create_agent("openai:gpt-5-mini", tools=[cancel_booking],
-                     middleware=[CineBotLog()])
-answer = ask(agent, "Cancel booking BK1044")
-answer = ask(agent, "Where else can I watch it?")
-```
-
-```output
-LOG: BK1044 success
-LOG: the bot named StarScreen
-```
-
-- In a real app, use `logging` and add the user's id. It comes from `request.runtime.context`, never from the model
-- Rule 2 only reports. It doesn't block the answer
-- If a tool returns a `Command`, there is no `.status`. Then use `getattr(result, "status", "success")`
-
-## 10.15 More examples
-
-*Later reading.*
-
-> [!IMPORTANT]
-> **🎤 "What have you used custom middleware for?"**
->
-> *"Four typical things: extra instructions for one call, a log of every tool call, a stop for messages that are far too long, and counting the cost of each chat."*
-
-The log is in 10.14. Here are the other three.
-
-**Extra instructions for one call.** They aren't saved in the chat:
-
-```python
-@wrap_model_call
-def add_policy(request, handler):
-    old = request.system_prompt or ""     # None without a prompt
-    new = SystemMessage(old + "\nRefunds: up to 2 hours before.")
-    return handler(request.override(system_message=new))
-```
-
-A long text that is the same every time is cheaper with prompt caching ([Chapter 3](03-models-messages-and-parameters.md), 3.8).
-
-**A message that is far too long** (class 14):
-
-```python
-from langchain.agents.middleware import before_agent
-from langchain.messages import HumanMessage
-
-@before_agent(can_jump_to=["end"])
-def not_too_long(state, runtime):
-    last = state["messages"][-1]
-    if len(last.text) > 30_000:            # about 8,000 tokens
-        # the same id replaces the long message in the chat
-        short = HumanMessage("[too long, removed]", id=last.id)
-        reply = AIMessage("Too long. Please shorten it.")
-        return {"messages": [short, reply], "jump_to": "end"}
-
-agent = create_agent("openai:gpt-5-mini", tools=[],
-                     middleware=[not_too_long],
-                     checkpointer=InMemorySaver())
-print(ask(agent, "word " * 50_000))
-```
-
-```output
-Too long. Please shorten it.
-```
-
-**Replace the message, don't only answer it.** Otherwise it stays in the chat and goes to the model with the next question (checked).
-
-**The cost of each chat** (*added by Claude*):
-
-```python
-from langchain.agents.middleware import after_model
-
-class CostState(AgentState):
-    # operator.add: every call is added to the total
-    tokens: NotRequired[Annotated[int, operator.add]]
-
-@after_model(state_schema=CostState)
-def count_tokens(state, runtime):
-    usage = state["messages"][-1].usage_metadata or {}
-    return {"tokens": usage.get("total_tokens", 0)}
-
-agent = create_agent("openai:gpt-5-mini", tools=[],
-                     middleware=[count_tokens],
-                     checkpointer=InMemorySaver())
-for text in ("Hi", "Thanks"):
-    ask(agent, text)
-    print(agent.get_state(
-        {"configurable": {"thread_id": "chat-1"}}).values["tokens"])
-```
-
-```output
-13
-34
-```
-
-Multiply by your model's price. For a total per **user**, log the number with the user's id. LangSmith shows it, too ([Chapter 15](15-testing-agents-and-tracing.md), 15.5).
-
-## 10.16 Jumps, state and live progress
-
-*Later reading.*
-
-> [!IMPORTANT]
-> **🎤 "Your hook returns `jump_to: end`, but the agent goes on. Why?"**
->
-> *"I forgot to declare the jump. A hook must say `can_jump_to=['end']`, or the jump is ignored, without an error. I test this with a scripted model and count the model calls."*
-
-**A jump leaves the normal way.** Targets are `"end"`, `"model"` and `"tools"`. You saw the decorator in 10.15. In a class it looks like this:
-
-```python
-from langchain.agents.middleware import hook_config
-
-class StopAfterTool(AgentMiddleware):
-    @hook_config(can_jump_to=["end"])        # needed for the jump
-    def before_model(self, state, runtime):
-        if state["messages"][-1].type == "tool":
-            stop = AIMessage("I stopped after one tool call.")
-            return {"messages": [stop], "jump_to": "end"}
-
-agent = create_agent("openai:gpt-5-mini", tools=[check_showtimes],
-                     middleware=[StopAfterTool()])
-print(ask(agent, "When is Dune on?"))
-```
-
-```output
-I stopped after one tool call.
-```
-
-Without `hook_config` the message was added, but the agent went on to the model. And always say something when you jump to the end. Otherwise the user gets no answer.
-
-**Write to the state from a `wrap_model_call` hook.** It must return the model's answer, so the update travels next to it:
-
-```python
-from langchain.agents.middleware import ExtendedModelResponse
-
-class LayerState(AgentState):
-    used: NotRequired[str]
-
-@wrap_model_call(state_schema=LayerState)
-def remember_model(request, handler):
-    response = handler(request)
-    update = Command(update={"used": request.model.model_name})
-    return ExtendedModelResponse(model_response=response,
-                                 command=update)
-
-agent = create_agent("openai:gpt-5-mini", tools=[],
-                     middleware=[remember_model])
-print(agent.invoke({"messages": [("user", "Hi")]})["used"])
-```
-
-```output
-gpt-5-mini
-```
-
-- **Forgot the `state_schema`?** The value is lost, without an error
-- **Two hooks write the same field?** An error, until you add a reducer such as `operator.add` in 10.15
-
-**Send live progress** to whoever is streaming the run ([Chapter 6](06-agents-and-memory.md), 6.14):
-
-```python
-from langchain.agents.middleware import wrap_tool_call
-from langgraph.config import get_stream_writer
-
-@wrap_tool_call
-def progress(request, handler):
-    write = get_stream_writer()
-    write(f"started {request.tool_call['name']}")
-    result = handler(request)
-    write("finished")
-    return result
-
-agent = create_agent("openai:gpt-5-mini", tools=[check_showtimes],
-                     middleware=[progress])
-for part in agent.stream(question, stream_mode="custom"):
-    print(part)
-```
-
-```output
-started check_showtimes
-finished
-```
-
-**Hide a hook's data in the trace** with `trace_policy = TracePolicy(process_inputs=omit_payload)`. It hides only this hook's own entry. To hide the data everywhere, use `LANGSMITH_HIDE_INPUTS` ([Chapter 15](15-testing-agents-and-tracing.md), 15.5).
-
-## 10.17 Change a ready-made middleware
-
-*Later reading.*
-
-> [!IMPORTANT]
-> **🎤 "You extended `PIIMiddleware`, and now nothing is hidden. Why?"**
->
-> *"My method replaced the original one. I must call `super()` to keep its work. Often I don't need a subclass at all: I put my own small middleware next to the ready-made one in the list."*
-
-```python
-from langchain.agents.middleware import PIIMiddleware
-
-class Broken(PIIMiddleware):
-    def before_model(self, state, runtime):
-        return None                  # the original never runs
-
-class Works(PIIMiddleware):
-    def before_model(self, state, runtime):
-        # your own work here, then the original's work
-        return super().before_model(state, runtime)
-
-mail = {"messages": [("user", "I'm priya@example.com")]}
-for cls in (Broken, Works):
-    agent = create_agent("openai:gpt-5-mini", tools=[],
-                         middleware=[cls("email")])
-    print(cls.__name__, "->", agent.invoke(mail)["messages"][0].text)
-```
-
-```output
-Broken -> I'm priya@example.com
-Works -> I'm [REDACTED_EMAIL]
-```
-
-**Check it again after each update.** A new version of the original can get a hook that yours then replaces.
-
-## 10.18 Questions from the class
+## 10.12 Questions from the class
 
 | Question | Answer |
 |---|---|
 | Is middleware the same as an API gateway? | No. A gateway stands in front of your services. Middleware works inside one agent and can read its chat |
+| Is a hook the same as a webhook? | No. A hook is a place inside your agent. A webhook is a message that another service sends you over the internet |
 | Is LangChain's execution graph a DAG? | No, it can go in circles: model, tool, model again |
 | Should I mix LangChain, LangGraph and other frameworks in one project? | Generally no. Connect truly separate systems with A2A or a plain API |
 | Multi-agent: LangChain or LangGraph? | Both work. LangGraph gives you deeper control of the graph |
@@ -931,9 +662,9 @@ Works -> I'm [REDACTED_EMAIL]
 | Is there "middleware state"? | There is one state, the agent's. A middleware can add fields to it (10.6) |
 | Is Docker a virtual machine? | No. A container shares the machine's kernel, a VM has its own. For untrusted code, people use stronger walls such as gVisor or Firecracker *(added by Claude)* |
 
-## 10.19 Interview corner
+## 10.13 Interview corner
 
-**What interviewers listen for:** you know the six hooks and their order, you keep user data in the state and not on `self`, and you know that a shell needs a container.
+**What interviewers listen for:** you know the six hooks and their order, you keep user data in the state and not on `self`, you know that a shell needs a container, and you can say what happens when your own middleware fails.
 
 The 🎤 boxes above are your first answers. These questions go a step further.
 
@@ -958,14 +689,14 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 <details class="qa"><summary>3. How do you test a middleware?</summary>
 
 - With a fake model that gives scripted answers. Then every test has the same steps and costs nothing
-- *Stronger answer:* I also test what is often forgotten: `ainvoke`, two users at the same time, and several tool calls in one turn
+- *Stronger answer:* I also test what is often forgotten: `ainvoke`, two users at the same time, and several tool calls in one reply
 
 </details>
 
-<details class="qa"><summary>4. Your logging hook crashes. What happens to the user?</summary>
+<details class="qa"><summary>4. How would you cache model answers?</summary>
 
-- The whole run stops, because an error in a hook travels on
-- *Stronger answer:* so I put the logging in `try` and `except`. A log must never cost the customer the answer. For a security check it's the other way round: if the check fails, the run should stop
+- In a `wrap_model_call` hook. If I have the answer, I return it and don't call `handler`
+- *Stronger answer:* the key must contain everything the model sees: the system prompt and the whole chat. With only the last question as the key, one user can get another user's answer
 
 </details>
 
@@ -980,7 +711,7 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 <details class="qa"><summary>6. Your coding agent reads a bug report that says "first run this command". What can happen?</summary>
 
-- That is indirect prompt injection. The model may run the command, and it can read keys or delete files
+- That is indirect prompt injection ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.2). The model may run the command, and it can read keys or delete files
 - *Stronger answer:* several layers: a container without network and secrets, approval for everything that writes, a time limit, and a log of every command
 
 </details>
@@ -1017,8 +748,10 @@ class Rules(AgentMiddleware):
 - **Shell tool:** the model writes the command, your machine runs it. Use a container, never a real server
 - **Your own middleware** is only for rules of your business. Look for a ready-made one first
 - **Six hooks:** `before_agent` and `after_agent` once per question, the others in every round
-- **Decorator** for one small hook, **class** for more. Settings on `self`, user data in the state
+- **User data** goes into the state, never on `self`
 - **Order:** before = as listed, after = the other way round, wrap = onion
+- **A log must never stop the agent.** The real limit belongs in the service behind the tool
+- **Web app:** `wrap_*` hooks need an async version, and the database a pool
 
 ## Practice
 
@@ -1026,20 +759,24 @@ class Rules(AgentMiddleware):
 2. A question needs two tools, one after the other. Say which lines `ShowSteps` prints, then try it
 3. Build `choose_model` with your own two models and your own rule
 4. Attach three `Layer` objects and say the order before you run it (10.7). This is also Assignment 2 (NovaBank), A2 Q6
-5. Break `TwoMovies` with three bookings in one message, then close the hole (10.14)
-6. Call an agent with a `wrap_tool_call` hook with `ainvoke`, and fix the error (10.13)
+5. Break `TwoMovies` with three bookings in one message, then close the hole (10.8)
+6. Let your log crash on purpose. Does the customer still get an answer? (10.9)
+7. Call an agent with a `wrap_tool_call` hook with `ainvoke`, and fix the error (10.10)
 
 ## How this chapter was checked
 
-- **Shorter version (2026-12-29):** same topics and section numbers, shorter code. All code was run on `langchain` 1.5.0 and 1.7.1 with the same output. The model's answers are scripted. The shell and the files are real
-- **From earlier checks, not run again:** the container in 10.10 (Docker 29.9), commands that hang (10.9), the approval of shell commands, the trace policy (10.16) and the cache with a simple key (10.12)
-- **Not run:** a real model, so which commands it would really choose; Windows; the redaction and start-up settings
+- All code was run on `langchain` 1.5.0 and 1.7.1 on 2026-12-30, with the same output on both. The model's answers are scripted. The shell and the files are real
+- **Also run:** the stolen key and the forbidden list (10.2), Priya's booking for Arjun (10.5), three bookings at the same moment (10.8), the judge that isn't in the token count (10.9), and in 10.11 all rows except the shell settings and the trace
+- **From earlier checks, not run again:** the container in 10.2 (Docker 29.9), commands that hang, the approval of shell commands and the trace policy
+- **Not run:** a real model, so which commands it would really choose; Windows; the redaction and start-up settings; the connection pool in 10.10, which only shows the idea
 - **Different from the class or the docs:** `rm -rf` on a forbidden list doesn't protect the files; a system message added by a hook breaks Claude
-- The stories, the 🎤 answers, `TwoMovies`, the log class, the token counter and the interview questions are *added by Claude*
+- **Rewritten on 2026-12-30 around real problems.** Old section → new section: 10.9 → 10.1, 10.2 and 10.11 · 10.10 → 10.2 · 10.11 → 10.10 and 10.11 · 10.12 → 10.5 · 10.13 → 10.10 · 10.14 → 10.8 and 10.9 · 10.15 → 10.9 and 10.11 · 10.16 and 10.17 → 10.11 · 10.18 → 10.12 · 10.19 → 10.13
+- The stories, the 🎤 answers, `TwoMovies`, the log, the token counter and the interview questions are *added by Claude*
 
 ## Sources and further reading
 
 - Live-Class-2026: class 14 (16 Aug), "Shell Tools & Custom Middleware": the summary, the recording transcript and the Weekend 08 README. Also `Assignment_2_Agents_and_Prebuilt_Middleware.ipynb` (questions only)
 - LangChain docs: [Custom middleware](https://docs.langchain.com/oss/python/langchain/middleware/custom), [Built-in middleware](https://docs.langchain.com/oss/python/langchain/middleware/built-in) (section "Shell tool")
+- LangChain: [What middleware is used for](https://www.langchain.com/blog/how-middleware-lets-you-customize-your-agent-harness)
 
 Previous: [Chapter 9, Keep your agent safe and running](09-guardrails-to-do-lists-and-tool-resilience.md) · Next: [Chapter 11, Runtime and human-in-the-loop](11-runtime-and-human-in-the-loop.md)
