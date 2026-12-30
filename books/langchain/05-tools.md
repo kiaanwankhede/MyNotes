@@ -702,7 +702,7 @@ print([block["type"] for block in message.content_blocks])
 ['text', 'image']
 ```
 
-The model must be able to read images ([Chapter 3](03-models-messages-and-parameters.md), 3.3). MCP tools can return them too ([Chapter 12](12-mcp-in-langchain.md), 12.5).
+The model must be able to read images ([Chapter 3](03-models-messages-and-parameters.md), 3.3). MCP tools can return them too ([Chapter 12](12-mcp-in-langchain.md), 12.2).
 
 ### Changing the agent's state: `Command`
 

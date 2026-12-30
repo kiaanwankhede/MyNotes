@@ -463,7 +463,7 @@ print(sorted(speakers))
 
 ### Good to know
 
-- **A subagent with MCP tools needs an async wrapper:** `async def` with `await agent.ainvoke(...)` ([Chapter 12](12-mcp-in-langchain.md), 12.4)
+- **A subagent with MCP tools needs an async wrapper:** `async def` with `await agent.ainvoke(...)` ([Chapter 12](12-mcp-in-langchain.md), 12.1)
 - **Old projects use the package `langgraph-supervisor`** with `create_supervisor([...])`. It is no longer actively maintained (docs). Now you write `create_agent` with one wrapper tool for each agent
 
 ## 13.7 Questions from the class

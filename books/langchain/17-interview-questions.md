@@ -456,7 +456,7 @@ flowchart TB
 <details class="qa"><summary>4. Internal assistant across GitHub, Notion and Slack</summary>
 
 - A **router:** it picks the sources, asks them at the same time and joins the answers. If one is down, the answer says so ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.5)
-- One MCP server per source, with the user's own token ([Chapter 12](12-mcp-in-langchain.md), 12.9)
+- One MCP server per source, with the user's own token ([Chapter 12](12-mcp-in-langchain.md), 12.4)
 - For follow-up questions, make the router a tool of a chat agent with memory
 
 </details>
@@ -529,7 +529,7 @@ You get a symptom, and they watch **how you search**. A guess that is right by l
 
 <details class="qa"><summary>6. One user saw another user's data.</summary>
 
-- Stop it first. Then check three places: thread ids that can be guessed or are shared, a store without the user id in its key, one shared account for a tool or MCP server ([Chapter 12](12-mcp-in-langchain.md), 12.9)
+- Stop it first. Then check three places: thread ids that can be guessed or are shared, a store without the user id in its key, one shared account for a tool or MCP server ([Chapter 12](12-mcp-in-langchain.md), 12.4)
 - Fix: the user id comes only from your login, through `context`. Add a test in which one user asks for another's data
 
 </details>
