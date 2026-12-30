@@ -4,29 +4,29 @@
 
 > [!NOTE]
 > **How to read this chapter**
-> - **First read:** 15.1 to 15.5. Stop where you see 🛑
-> - **Later:** everything below a 🛑: saved API calls, ready-made scoring, LangSmith's settings
+> - **Read 15.1 to 15.5.** Each one is a question that comes up in a real project. The most important ones are 15.4 and 15.5
+> - **15.6 is only a list,** for the day you need something special
 > - **Each section starts with 🎤 what to say** when someone asks you about it
-> - **In the output boxes,** all model replies are scripted, also those of `gpt-5-mini`. They show how the code works, not how well a model chooses. The agents, tools and tests are real
+> - **In the output boxes,** all model answers are scripted. They show how the code works, not how well a model chooses. The agents, tools and tests are real
 
-## 15.1 Three layers of testing
+## 15.1 How do I test something that answers differently every time?
 
 > [!IMPORTANT]
 > **🎤 "How do you test an agent?"**
 >
-> *"In three layers. Unit tests use a fake model with fixed answers: fast, free, and they check my own code. Integration tests use the real model, and check only the structure, for example 'did it call the right tool'. And evals run real questions several times and give a score, so I see whether a change made the agent better or worse."*
+> *"In three layers. Unit tests use a fake model with fixed answers: fast, free, and they check my own code. A few integration tests use the real model, and check only the structure, for example 'did it call the right tool'. And evals run real questions several times and give a score, so I see whether a change made the agent better or worse."*
+
+**The problem.** You change one sentence in the prompt. The answer to your test question still looks good. Did you break something else? With normal code, a test tells you. But "12 seats are left" and "There are 12 free seats" are both right, so you can't just compare text.
 
 **Picture this.** You test a new car. First every part alone, on the workbench. Then one short drive. Then many drives in rain, at night and in the city, and you give marks. Nobody drives a hundred kilometres to find out that a screw is missing.
 
 | Layer | It answers | When |
 |---|---|---|
-| **Unit test:** a **fake** model with fixed answers | Is my code connected in the right way? | At every change. Free, takes seconds |
-| **Integration test:** the real model | Do key, model and tools work together? | Before a release |
-| **Eval:** the real model, many times | How often does it do the right thing? | Before you change a prompt, a model or a tool |
+| **Unit test** (15.2): a **fake** model | Is my code connected in the right way? | At every change. Free, takes seconds |
+| **Integration test** (15.3): the real model, once | Do key, model and tools work together? | Before a release |
+| **Eval** (15.4): the real model, many times | How often does it do the right thing? | Before you change a prompt, a model or a tool |
 
-**Why not just compare the answer text?** A model words its answer differently every time. "12 seats are left" and "There are 12 free seats" are both right.
-
-**Which layer do I need?** The cheapest one that can find the mistake. A tool that isn't connected shows up with a fake model. A badly chosen tool shows up only with a real one.
+**What companies report:** 87% of the teams in LangChain's survey run evals. But only **12%** are very confident that they would quickly notice when their live agent gets worse. That is why this chapter doesn't stop at the release (15.5).
 
 **The agent we will test:**
 
@@ -36,6 +36,7 @@ from langchain.agents import create_agent
 from langchain.tools import tool
 
 SEATS = {"Dune": 12}
+PROMPT = "Check the seats before you book."
 
 @tool
 def check_seats(movie: str) -> str:
@@ -48,21 +49,22 @@ def book_seats(movie: str, seats: int) -> str:
     SEATS[movie] -= seats
     return f"Booked {seats} seats"
 
-def build_agent(model, **options):
+def build_agent(model, prompt=PROMPT, **options):
     return create_agent(
         model, tools=[check_seats, book_seats],
-        system_prompt="Check the seats before you book.",
-        name="cinema_agent", **options)
+        system_prompt=prompt, name="cinema_agent", **options)
 ```
 
-**The model comes in from outside.** The app passes a real one, a test passes a fake. With the model fixed inside the function, every test would need an API key.
+**The model and the prompt come in from outside.** So a test can pass a fake model, and an eval can try a new prompt. With both fixed inside the function, you could test nothing without an API key.
 
-## 15.2 Unit tests with a fake model
+## 15.2 Does my own code work? Tests without a model
 
 > [!IMPORTANT]
 > **🎤 "How do you test an agent without calling the API?"**
 >
-> *"I replace the model by a fake one. I write down its answers in advance: first 'call this tool', then the final text. The agent and the tools really run. So I can check that the right tool ran with the right values. What I can't check is whether a real model would choose well."*
+> *"I replace the model by a fake one. I write down its answers in advance: first 'call this tool', then the final text. The agent, the tools and the middleware really run. So I can check, for example, that nothing is booked without an approval. What I can't check is whether a real model would choose well."*
+
+**The problem.** Somebody on your team tidies up the code and removes one line. Now the agent books without asking. No error, no warning. A test must notice it, at every change and for free.
 
 **Picture this.** In a film, the actor picks up the phone and talks. Nobody is on the line. But the actor, the room and the camera are real, so you can practise the whole scene.
 
@@ -117,16 +119,15 @@ tool | 12 seats left
 ai | 12 seats are left.
 ```
 
-**What happened?** Only the two `ai` lines are scripted. The agent and the tool **really ran**. These four messages together (question, tool call, result, answer) are called the **trajectory**.
+**What happened?** Only the two `ai` lines are scripted. The agent and the tool **really ran**. All messages of one run together are called the **trajectory**.
 
-> [!WARNING]
-> **The fake doesn't read the question,** it just gives the next answer. When the answers run out, you see `RuntimeError: generator raised StopIteration`. So build a new fake for every test.
-
-**Step 3. Make a test out of it:**
+**Step 3. Test the rule that must never break** (*added by Claude*): the agent asks before it books ([Chapter 7](07-middleware.md), 7.6). The test checks both, that it asked, and that nothing was booked:
 
 ```python
 # test_unit.py
-from cinema import build_agent
+from langchain.agents.middleware import HumanInTheLoopMiddleware
+from langgraph.checkpoint.memory import InMemorySaver
+from cinema import SEATS, build_agent
 from helpers import ask, call, fake, tools_called
 
 def test_checks_the_seats():
@@ -135,31 +136,6 @@ def test_checks_the_seats():
     messages = ask(agent, "Seats for Dune?")
     assert tools_called(messages) == ["check_seats"]
     assert "12" in messages[-1].text
-```
-
-```bash
-pytest -q test_unit.py
-```
-
-```output
-1 passed
-```
-
-The first check looks at the **tool**, the second one at the **answer**. The fake always says the same, so here you may compare text.
-
-> [!NOTE]
-> **🛑 First read: stop here** and go on to 15.3. The rest of 15.2 is for later.
-
-### Test that a risky tool waits for approval (*added by Claude*)
-
-The agent must stop and ask before it books ([Chapter 7](07-middleware.md), 7.6). The test checks both: it asked, and nothing was booked.
-
-```python
-# test_approval.py
-from langchain.agents.middleware import HumanInTheLoopMiddleware
-from langgraph.checkpoint.memory import InMemorySaver
-from cinema import SEATS, build_agent
-from helpers import call, fake
 
 def test_booking_waits():
     guard = HumanInTheLoopMiddleware(
@@ -176,19 +152,30 @@ def test_booking_waits():
     assert SEATS["Dune"] == 12          # nothing booked yet
 ```
 
+```bash
+pytest -q test_unit.py
+```
+
+```output
+2 passed
+```
+
 **See a new test fail once.** Take out the `middleware=` line, and it must say `AssertionError: it did not ask`. A safety test that can't fail protects nothing.
 
-### Good to know
+> [!WARNING]
+> - **The fake doesn't read the question,** it just gives the next answer. When the answers run out, you see `RuntimeError: generator raised StopIteration`. So build a new fake for every test
+> - **Test your code, not the scripted answer.** The answer looks right even when a rule is broken. So look at what the tools did, as in the second test
 
-- **Check what the model was shown, not the scripted answer.** The answer looks right even when the agent has lost its memory. So let the fake save the `messages` it gets, and look at them. The same check works for middleware, such as a summary or masked personal data
-- **For plain text only,** without tools, `FakeListChatModel(responses=["Yes", "No"])` is enough. It starts again at the first answer
+**What is worth a unit test?** Everything that would hurt: approvals, limits, who may see which tool, a tool that fails, personal data that must be masked.
 
-## 15.3 Integration tests
+## 15.3 Does it still work with the real model?
 
 > [!IMPORTANT]
 > **🎤 "How do you test with a real model, when the answer is different every time?"**
 >
-> *"I don't compare the text. I check the structure: was the right tool called, is the last message an answer, is it not empty. These tests cost money and time, so I mark them and leave them out of the normal run."*
+> *"I don't compare the text. I check the structure: was the right tool called, is the last message an answer, is it not empty. These tests cost money and time, so I have only a few, I mark them, and I leave them out of the normal run."*
+
+**The problem.** All unit tests are green, and in production nothing works: the API key is wrong, or the model's name has changed. A fake can't see that.
 
 **Picture this.** You ask three people for the way to the station. Each one says it differently. You don't check their words. You check whether you would arrive.
 
@@ -231,179 +218,126 @@ pytest -q -m integration   # on purpose
 **What happened?** The first command left out the paid test. The second command ran only the paid one.
 
 > [!WARNING]
-> **An API key never belongs into the code or into git.** On your computer it comes from `.env` ([Chapter 1](01-introduction-to-langchain.md), 1.4). On a build server it comes from the secret store, for example GitHub Actions secrets.
+> - **An API key never belongs into the code or into git.** On your computer it comes from `.env` ([Chapter 1](01-introduction-to-langchain.md), 1.4). On a build server it comes from the secret store, for example GitHub Actions secrets
+> - **Don't set the limit for the answer too low** to save money. A reasoning model's hidden thinking counts too, so the answer can come back empty, and you still pay
 
-> [!NOTE]
-> **🛑 First read: stop here** and go on to 15.4. The rest of 15.3 is for later.
-
-### Good to know
-
-- **A test that forgot its fake** calls the real API, slowly and for money. `pytest --block-network` makes it fail instead (package `pytest-recording`)
-- **Skip the integration tests when the key is missing,** not all tests. The docs' example skips every test, so a laptop without a key silently tests nothing (checked)
-- **If `.env` turns tracing on, unit tests send traces too** (15.5). Run them with `LANGSMITH_TRACING=false pytest`
-- **Keep it cheap:** a small model, one behaviour for each test, and a limit for the answer. But a reasoning model's hidden thinking counts too: with a small limit the answer can come back **empty**, and you still pay
-
-### Record and replay
-
-Like a video recorder: the first run makes the real call and saves it in a file, called a **cassette**. Later runs play the file, without network and without cost. Mark the test with `@pytest.mark.vcr` **instead of** `integration`, and record once with `pytest --record-mode=once` (package `pytest-recording`). The replay needs no real key, but the variable must be set. Any text will do.
-
-> [!WARNING]
-> **Two traps, both checked**
-> - **An old cassette may still pass.** By default, a request is compared by address only, **not by its body**. So you change the prompt, the old answer is played, and the test is green. Add `"body"` to `match_on`. The docs don't say this
-> - **Your key can end up in the file.** You must list every key header yourself. The docs' list misses Gemini and Azure
-
-```python
-# conftest.py
-import pytest
-
-KEYS = ["authorization", "x-api-key",       # OpenAI, Anthropic
-        "x-goog-api-key", "api-key"]        # Gemini, Azure
-
-@pytest.fixture(scope="session")
-def vcr_config():
-    return {"filter_headers": [(name, "XXXX") for name in KEYS],
-            "filter_query_parameters": [("key", "XXXX")],
-            "match_on": ["method", "scheme", "host", "port",
-                         "path", "query", "body"]}
-```
-
-Look into a cassette before you commit it: it also holds all prompts and answers, with any personal data in them. *(Added by Claude.)*
-
-## 15.4 Evals: scoring the trajectory
+## 15.4 Is the new prompt better or worse?
 
 > [!IMPORTANT]
 > **🎤 "What is an eval, and why isn't a test enough?"**
 >
-> *"A test says pass or fail once. An eval says how often. I take a list of real questions, run each one several times with the real model, and check two things: were the right tools called, and is the answer right? So I get a number, like four out of five, and I can compare it before and after a change."*
+> *"A test says pass or fail once. An eval says how often. I take a list of real questions, run each one several times with the real model, and check two things: were the right tools called, and is the answer right? So I get a number for the old version and one for the new version. If the number falls, the change doesn't go live."*
+
+**The problem.** Customers find the agent too stiff. So you want to change the prompt to "Be quick and friendly". You try it twice, and it looks great. Can it go live?
 
 **Picture this.** A basketball player scores once. Is the player good? You can't tell. Let the player throw twenty times, and you know. A model is the same: right once doesn't mean right always.
 
-**Your first eval set, with no extra library** (*added by Claude*). For each question: which tools **should** be used, and one word that the answer must contain.
+**Step 1. The list of questions.** For each one: which tools **should** be used, and one word that the answer must contain. No extra library needed (*added by Claude*):
 
 ```python
-from cinema import SEATS, build_agent
+from cinema import PROMPT, SEATS, build_agent
 
 CASES = [        # question, tools, word in the answer
     ("Seats for Dune?", ["check_seats"], "12"),
     ("Book 2 for Dune", ["check_seats", "book_seats"], "booked"),
     ("Hi!", [], "hello"),
 ]
-agent = build_agent("openai:gpt-5-mini")
 
-for question, tools, word in CASES:
-    tools_ok = answer_ok = 0
-    for run in range(5):
-        SEATS["Dune"] = 12           # the same start every time
-        messages = ask(agent, question)
-        tools_ok += tools_called(messages) == tools
-        answer_ok += word in messages[-1].text.lower()
-    print(question, "| tools", tools_ok, "| answer", answer_ok)
+def evaluate(prompt, runs=5):
+    agent = build_agent("openai:gpt-5-mini", prompt)
+    for question, tools, word in CASES:
+        tools_ok = answer_ok = 0
+        for _ in range(runs):
+            SEATS["Dune"] = 12       # the same start every time
+            messages = ask(agent, question)
+            tools_ok += tools_called(messages) == tools
+            answer_ok += word in messages[-1].text.lower()
+        print(f"{question:16} tools {tools_ok}/{runs}"
+              f"  answer {answer_ok}/{runs}")
+```
+
+**Step 2. Compare the old prompt with the new one:**
+
+```python
+print("OLD")
+evaluate(PROMPT)
+print("NEW")
+evaluate("Be quick and friendly.")
 ```
 
 ```output
-Seats for Dune? | tools 5 | answer 5
-Book 2 for Dune | tools 3 | answer 5
-Hi! | tools 5 | answer 5
+OLD
+Seats for Dune?  tools 5/5  answer 5/5
+Book 2 for Dune  tools 5/5  answer 5/5
+Hi!              tools 5/5  answer 5/5
+NEW
+Seats for Dune?  tools 5/5  answer 5/5
+Book 2 for Dune  tools 2/5  answer 5/5
+Hi!              tools 5/5  answer 5/5
 ```
 
-**What happened?** Look at the second line. The answer was right **five** times. But twice the agent booked **without checking the seats first**. The final answer looked perfect, and only the tool check saw the mistake.
+**What happened?** Look at the booking line of the new prompt. The answer was right **five** times: "booked". But three times the agent booked **without checking the seats first**. Reading the answers, you would never see it. So the new prompt doesn't go live. You put the old rule back in and measure again.
 
-- **So check both:** the path (which tools) and the result (the answer)
-- **Run each question several times.** One run says 0% or 100%. Five runs say 60%
-- **Let the list grow.** Every complaint from a user becomes a new line
-- **Run it before every change** of a prompt, a model or a tool. When the score falls, don't ship the change
+- **Check the path and the result:** the tools and the answer
+- **Run each question several times.** One run says 0% or 100%. Five runs say 40%
+- **Start with 20 questions.** Take them from real chats, and ask the people who know the job, not only developers
+- **Let the list grow.** Every complaint becomes a new line
+- **Make it a gate:** the evals run before a change is merged, and block it when the score falls. Look at cost and time next to the score
 
-**Two words for interviews:** **offline evals** run before a release, on questions that you chose. **Online evals** score real traffic after the release, where nobody knows the right answer.
+### When one word isn't enough: a model as the judge
 
-> [!NOTE]
-> **🛑 First read: stop here** and go on to 15.5. The rest of 15.4 is for later.
-
-### Ready-made: compare the path with `agentevals`
-
-You give a reference path, and choose how strict the comparison is:
-
-| Mode | It passes when | Take it for |
-|---|---|---|
-| **strict** | Same calls in the same order | First read the policy, then pay back |
-| **unordered** | Same calls, any order | Collecting information |
-| **subset** | **No extra** tool was called | An extra call would be dangerous |
-| **superset** | **No tool is missing**, extra ones are allowed | A certain check has to happen |
+"Is this answer polite and helpful?" You can't check that with `in`. So a second model gives the grade. In LangChain's survey, 70% of the companies do this:
 
 ```python
-from agentevals.trajectory.match import (
-    create_trajectory_match_evaluator)
+from langchain.chat_models import init_chat_model
+from pydantic import BaseModel, Field
 
-check = call("check_seats", movie="Dune")
-book = call("book_seats", movie="Dune", seats=2)
-good = ask(build_agent(fake(check, book, "Booked.")), "Book 2")
-lazy = ask(build_agent(fake("Booked.")), "Book 2")
+class Grade(BaseModel):
+    """Grade the answer of a cinema assistant."""
+    reason: str = Field(description="One short sentence")
+    good: bool = Field(description="True only if it is polite "
+                                   "and answers the question")
 
-for mode in ("strict", "unordered", "subset", "superset"):
-    compare = create_trajectory_match_evaluator(
-        trajectory_match_mode=mode)
-    result = compare(outputs=lazy, reference_outputs=good)
-    print(mode, "->", result["score"])
+judge = (init_chat_model("openai:gpt-5.4-mini")
+         .with_structured_output(Grade))
+
+for answer in ("12 seats are left. Shall I book some for you?",
+               "12. Anything else?!"):
+    grade = judge.invoke("Question: Seats for Dune?\n"
+                         f"Answer: {answer}")
+    print(grade.good, "|", grade.reason)
 ```
 
 ```output
-strict -> False
-unordered -> False
-subset -> True
-superset -> False
+True | Polite, with the number and a helpful offer.
+False | The number is there, but the tone is rude.
 ```
 
-> [!WARNING]
-> **`subset` passes an agent that did nothing.** The lazy agent said "Booked." without calling any tool, and that is also "no extra tool". Combine it with `superset`, or with a check of the answer. *(Found in testing; the docs don't say this.)*
+- **Ask yes or no, one question at a time.** "Give 1 to 10 points" gives a different number every day *(added by Claude)*
+- **Let it write the reason first.** Then you can check the judge
+- **Test the judge too:** grade about 20 answers yourself, and count how often it agrees with you *(added by Claude)*
+- **Does the answer match the facts?** That judge is in [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.7
 
-**Arguments must match exactly,** also "dune" and "Dune". `tool_args_match_overrides` takes your own compare function for each tool. Don't use `"ignore"` for amounts: it would pass a booking of 200 seats.
-
-### A model as the judge
-
-When there is no fixed path, or you want to judge quality, a second model gives the score:
-
-```python
-from agentevals.trajectory.llm import (
-    TRAJECTORY_ACCURACY_PROMPT, create_trajectory_llm_as_judge)
-
-judge = create_trajectory_llm_as_judge(
-    model="openai:gpt-5.4-mini",
-    prompt=TRAJECTORY_ACCURACY_PROMPT)
-```
-
-`judge(outputs=messages)` returns a `score` and the reason as `comment`.
-
-- **Always pass `prompt=`.** It decides what the judge sees. Your own prompt needs `{outputs}` in it, or the judge grades a run that it never saw
-- **Test the judge too** (*added by Claude*): grade about 20 runs yourself, and count how often the judge agrees
-
-### Evals in LangSmith
-
-There you save the results and compare them over time. Two ways: `@pytest.mark.langsmith` on a test, or `Client().evaluate(run_agent, data="cinema-cases", evaluators=[...], num_repetitions=3)` on a dataset.
-
-**The docs' examples have three mistakes (all checked):**
-
-- The test has no `assert`, so it passes whatever the judge says. Add `assert result["score"], result["comment"]`
-- `run_agent` returns a bare list. Then every score is `None`. It must return `{"messages": [...]}`
-- `upload_results=False` is said to record nothing. For a LangChain agent, the traces were still sent, with all questions and answers. Put `with ls.tracing_context(enabled=False):` around the call
-
-> [!IMPORTANT]
-> **🏭 In production.** *Added by Claude.* Turn real failures into eval cases. Run the evals before a change is merged, and block it when the score falls. Look at cost and time next to the score.
-
-## 15.5 Tracing with LangSmith
+## 15.5 A customer complains: what did the agent do?
 
 > [!IMPORTANT]
 > **🎤 "Your agent gave a wrong answer yesterday. How do you find out why?"**
 >
-> *"I open the trace. It shows every step of that run: what the model got, which tool it called, what came back, and how long it took. In LangChain I turn it on with environment variables, no code change. Then I see whether the model chose badly, or the tool returned something wrong."*
+> *"I open the trace. It shows every step of that run: what the model got, which tool it called, what came back, how long it took and what it cost. I find it by the run id or the user id, which I save with every answer. Then I see whether the model chose badly, or the tool returned something wrong. And the question becomes a new case in my evals."*
+
+**The problem.** "Your bot told me there are seats, and there were none!" The chat is over. The model won't give the same answer again. What now?
 
 **Picture this.** A plane has a flight recorder. You don't need it on a good day. When something goes wrong, it tells you what happened, second by second.
 
-**What a trace looks like.** This small tracer prints the tree of one run on your own machine, without an account (*added by Claude*):
+**What a trace looks like.** This small tracer prints one run on your own machine, without an account (*added by Claude*). We also give the run an id and the user's id:
 
 ```python
 from langchain_core.tracers import BaseTracer
+from langsmith import uuid7
 
 class TreeTracer(BaseTracer):
     def _persist_run(self, run):       # called when all is done
+        print("run", run.id == run_id, run.metadata["user_id"])
         self.show(run, "")
 
     def show(self, run, space):
@@ -411,11 +345,16 @@ class TreeTracer(BaseTracer):
         for child in run.child_runs:
             self.show(child, space + "  ")
 
+run_id = uuid7()                 # save it next to the answer
+config = {"run_id": run_id, "metadata": {"user_id": "u42"},
+          "callbacks": [TreeTracer()]}
 question = {"messages": [("user", "Seats for Dune?")]}
-result = agent.invoke(question, {"callbacks": [TreeTracer()]})
+agent = build_agent("openai:gpt-5-mini")
+result = agent.invoke(question, config)
 ```
 
 ```output
+run True u42
 chain: cinema_agent
   chain: model
     llm: ChatOpenAI
@@ -425,9 +364,9 @@ chain: cinema_agent
     llm: ChatOpenAI
 ```
 
-**What happened?** Read it from top to bottom: the model was asked, a tool ran, the model was asked again. That is the agent loop from [Chapter 6](06-agents-and-memory.md). LangSmith shows the same tree, with the inputs, the outputs and the time of every line.
+**What happened?** Read it from top to bottom: the model was asked, a tool ran, the model was asked again. That is the agent loop from [Chapter 6](06-agents-and-memory.md). **LangSmith** shows the same tree in the browser, with the inputs, outputs, tokens and time of every line. There you search for the `run_id` or the `user_id`.
 
-**Turn it on.** No code change. Set these variables and run the agent as usual:
+**Turn on LangSmith.** No code change. Set these variables and run the agent as usual:
 
 ```bash
 # .env
@@ -440,45 +379,11 @@ LANGSMITH_AGENT_ENVIRONMENT=local
 Before the first trace, create the agent in LangSmith once: "+ New agent", then "Connect an existing agent".
 
 > [!WARNING]
-> **A mistake in these settings loses the traces silently.** The agent still answers, and only the log says something. So after every change, check that one trace really arrives.
-
-> [!CAUTION]
-> **🔒 A trace stores everything that the agent saw,** also names and email addresses. How to keep them out: below. *Added by Claude.*
-
-> [!TIP]
-> **First read done.** You can test an agent without a key, keep the paid tests apart, measure how often it is right, and read a trace. Go on to [Chapter 16](16-tutorials-knowledge-base-sql-and-voice.md) for three projects, or to [Chapter 17](17-interview-questions.md) for practice questions.
-
-*Later reading.*
-
-### No traces arrive: what to check
-
-| Mistake | What the log says |
-|---|---|
-| A wrong environment name, such as `prod` | `... must be one of local, development, staging, production` |
-| `LANGSMITH_AGENT_ENVIRONMENT` is missing | `An address needs LANGSMITH_AGENT_ENVIRONMENT as well` |
-| `LANGSMITH_PROJECT` (the older way) next to the agent variables | `Unset one of them` |
-| A wrong API key | `LangSmithAuthError: Authentication failed` |
-| The program is killed right after the answer | Nothing. A normal exit waits for the upload |
-
-### Trace one call, and find it again
-
-```python
-import langsmith as ls
-
-run_id = ls.uuid7()              # log it next to the answer
-with ls.tracing_context(enabled=True, tags=["v1.0"],
-                        metadata={"user_id": "u42"}):
-    agent.invoke(question, {"run_id": run_id})
-```
-
-- **`enabled=False`** switches tracing off for a block
-- **One answer:** support opens exactly the trace with this `run_id`
-- **One conversation:** LangSmith groups traces by the `thread_id` that you pass for the checkpointer
-- **One user:** filter by the `user_id` in the metadata
+> **A mistake in these settings loses the traces silently.** The agent still answers, and only the log says something. So after every change, check that one trace really arrives. The usual mistakes are in 15.6.
 
 ### Keep personal data out of traces
 
-An **anonymizer** replaces what matches a pattern, before a trace leaves your machine:
+**A trace stores everything that the agent saw,** also names and email addresses. An **anonymizer** replaces them before a trace leaves your machine:
 
 ```python
 import langsmith as ls
@@ -497,23 +402,63 @@ ls.configure(client=ls.Client(anonymizer=mask))
 {'content': 'Write to <email>'}
 ```
 
-- Without it, one email address was in a single trace **10 times**, because every step stores the messages again (checked)
+- Without it, the email address from one single question was in the trace **6 times**, because every step stores the messages again (checked)
 - **To send no content at all:** `LANGSMITH_HIDE_INPUTS=true` and `LANGSMITH_HIDE_OUTPUTS=true`
-- Put ids into the metadata, never names or account numbers
+- Put ids into the metadata, never names
 
-### Plans, and an agent that reads your traces
+### After the release: look every week
 
-- **Free plan:** 5,000 traces a month for one person, kept for 14 days. **Plus:** $39 per person a month, with 10,000 traces (pricing page, December 2026; check before you plan a budget)
-- **LangSmith Engine** reads your traces, finds patterns that repeat, and proposes a fix as a pull request. It **never merges** by itself. It costs extra, so set a limit. Review its pull requests like those of a junior engineer
-- **Insights** sorts your traces into groups, so you see how people use the agent
+```mermaid
+flowchart TD
+    A[Live agent] --> B["Traces and<br/>thumbs down"]
+    B --> C[New eval case]
+    C --> D["Fix, and compare<br/>old and new"]
+    D --> A
+```
 
-## 15.6 Questions from the class
+| Look at | Because |
+|---|---|
+| Thumbs down, and chats handed to a person | Here the agent failed |
+| Cost and time for each chat | One loop can make a chat ten times as expensive |
+| Tools that fail | Often the tool is wrong, not the model |
+| 20 random traces, read by a person | You find mistakes that nobody reported |
 
-- None. This chapter comes from the LangChain docs only
+*(The table is added by Claude.)*
+
+**Two words for interviews:** **offline evals** run before a release, on questions that you chose (15.4). **Online evals** score real traffic after the release, usually with a judge, because nobody knows the right answer.
+
+## 15.6 Also exists
+
+You don't have to learn these. Know that they are there, and look them up when you need one.
+
+| You want to | Use | Good to know |
+|---|---|---|
+| Make a test fail when it calls the real API by mistake | `pytest --block-network` (package `pytest-recording`) | Good for all unit tests |
+| Save real API answers and play them again in tests | `@pytest.mark.vcr`, then `pytest --record-mode=once` (same package) | By default a changed **prompt** still gets the old answer. Add `"body"` to `match_on`. And your API key can end up in the saved file: list every key header in `filter_headers` |
+| Compare tool calls with a library | `agentevals`, with the modes `strict`, `unordered`, `subset` and `superset` | `subset` ("no extra tool") also passes an agent that did nothing. Combine it with `superset` |
+| Save eval results and compare them over months | LangSmith: `@pytest.mark.langsmith`, or `Client().evaluate(...)` | The test needs its own `assert`, or it passes whatever the judge says. The function must return `{"messages": [...]}`, not a list |
+| Save the user's thumbs down | `Client().create_feedback(run_id, key="thumbs", score=0)` | That is why you save the `run_id` |
+| Switch tracing off for one part | `with ls.tracing_context(enabled=False):` | If `.env` turns tracing on, unit tests send traces too |
+| Let an agent read your traces and propose fixes | **LangSmith Engine** | It opens a pull request and never merges by itself. It costs extra |
+| Sort traces into groups, to see how people use the agent | **Insights** in LangSmith | |
+
+**What does LangSmith cost?** Free: 5,000 traces a month for one person, kept for 14 days. Plus: $39 per person a month, with 10,000 traces (pricing page, December 2026; check before you plan a budget).
+
+**No traces arrive?** Look into the log:
+
+| Mistake | What the log says |
+|---|---|
+| A wrong environment name, such as `prod` | `... must be one of local, development, staging, production` |
+| `LANGSMITH_AGENT_ENVIRONMENT` is missing | `An address needs LANGSMITH_AGENT_ENVIRONMENT as well` |
+| `LANGSMITH_PROJECT` (the older way) next to the agent variables | `Unset one of them` |
+| A wrong API key | `LangSmithAuthError: Authentication failed` |
+| The program is killed right after the answer | Nothing. A normal exit waits for the upload |
+
+**From the class:** no questions, because this chapter comes from the LangChain docs only.
 
 ## 15.7 Interview corner
 
-**What interviewers listen for:** you test your own code **without a model**, you check structure and not words, and you have a list of questions that decides whether a change may ship.
+**What interviewers listen for:** you test your own code **without a model**, you have a list of questions that decides whether a change may go live, and you can find out what happened yesterday.
 
 The 🎤 boxes above are your first answers. These questions go a step further.
 
@@ -542,33 +487,33 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 </details>
 
-<details class="qa"><summary>4. When would you use an LLM judge?</summary>
+<details class="qa"><summary>4. When would you use an LLM judge, and how do you trust it?</summary>
 
-- When there is no fixed path and you want to judge quality
-- *Stronger answer:* it costs tokens and varies, so I use it in evals, not at every commit. Before I trust it, I compare its scores with my own on about 20 runs
+- For things that code can't check, such as tone or helpfulness. For tools and numbers, plain code is cheaper and always right
+- *Stronger answer:* I ask yes or no, with a reason. Before I trust it, I compare its grades with my own on about 20 answers
+
+</details>
+
+<details class="qa"><summary>5. You have no test data. How do you start with evals?</summary>
+
+- With 20 real questions: from old chats or emails, and from the people who answer customers today
+- *Stronger answer:* I include the difficult ones: unclear questions, things the agent must refuse, and one attack. After the release, every complaint becomes a new case
 
 </details>
 
 ### 🔴 Senior
 
-<details class="qa"><summary>5. You change the system prompt. How do you know that nothing broke?</summary>
+<details class="qa"><summary>6. You change the system prompt. How do you know that nothing broke?</summary>
 
-- Unit tests first, then the eval set, compared with the last release
-- *Stronger answer:* the eval set comes from real traces, runs each case several times, and also shows cost and time. I release to a few users first and watch the production traces
-
-</details>
-
-<details class="qa"><summary>6. Your integration tests are slow, cost money and fail at random. What do you change?</summary>
-
-- Check structure, never exact text. A small model, one behaviour for each test. Record and replay with cassettes
-- *Stronger answer:* match cassettes on the request **body**, or a changed prompt replays the old answer and still passes. And filter every provider's key header
+- Unit tests first, then the evals for the old and the new prompt, side by side
+- *Stronger answer:* each case runs several times, and I also compare cost and time. I release to a few users first and watch their traces
 
 </details>
 
-<details class="qa"><summary>7. A refund agent must read the policy before it refunds, and must never call <code>send_payment</code> on its own. Which checks?</summary>
+<details class="qa"><summary>7. A refund agent must read the policy before it refunds, and must never call <code>send_payment</code> on its own. How do you test it?</summary>
 
-- `strict` alone: the same calls in the same order. A refund before the policy fails, and an extra `send_payment` fails, too
-- *Stronger answer:* `subset` isn't enough. It ignores the order, and it passes an agent that did nothing
+- In every eval run, compare the list of tools with `["read_policy", "refund"]`: same tools, same order. A refund before the policy fails, and an extra `send_payment` fails, too
+- *Stronger answer:* an eval only tells me how often. For the payment, I don't give the agent this tool at all, or I put an approval in front, and a unit test proves it
 
 </details>
 
@@ -594,39 +539,47 @@ assert tools_called(messages) == ["check_seats"]
 # integration test: @pytest.mark.integration, structure only
 # pytest.ini:  addopts = -m "not integration"
 
-# eval: many questions, five runs each, tools AND answer
+# eval: 20 real questions, five runs each, tools AND answer,
+#       the old version next to the new one
 
 # trace: LANGSMITH_TRACING=true, ..._API_KEY,
 #        ..._AGENT_ID, ..._AGENT_ENVIRONMENT
+agent.invoke(question, {"run_id": run_id,
+                        "metadata": {"user_id": "u42"}})
 ```
 
 ## Recap
 
-- **Three layers:** unit tests with a fake model, integration tests with the real one, evals with a score
-- **The model comes in from outside,** so a test can pass a fake
-- **With a real model, check the structure,** never the exact words. Leave these tests out of the normal run
-- **An eval case has two checks:** the tools and the answer. Run it several times
-- **A trace** shows every step of one run. It is turned on with environment variables, and it stores everything that the agent saw
+- **Three layers:** unit tests with a fake model, a few integration tests with the real one, evals with a score
+- **The model and the prompt come in from outside,** so you can test them
+- **Unit-test what would hurt:** approvals, limits, permissions
+- **Before every change of a prompt or a model:** compare old and new on the same questions, several runs each. Check the tools and the answer
+- **A trace** shows every step of one run. Save the run id with each answer, and keep personal data out
+- **It is a loop:** a complaint becomes a trace, the trace becomes an eval case
 
 ## Practice
 
 1. Say the answer of each 🎤 box aloud, without looking
-2. Write a test with a fake model that proves that your agent calls a tool once
+2. Test that `book_seats` waits for approval. Then remove the middleware and see the test fail
 3. Add the `integration` marker and `pytest.ini`. Show that the normal run skips the paid test
 4. Write three eval cases for your own agent and run each five times. Which check fails more often, the tools or the answer?
-5. Test that `book_seats` waits for approval. Then remove the middleware and see the test fail
+5. Change one sentence in your prompt, and compare old and new
 6. Print a trace with `TreeTracer`
 
 ## How this chapter was checked
 
-- **Shorter version (2026-12-29):** same topics and section numbers, shorter code. All code and tests were run on `langchain` 1.5.0 and 1.7.1 with the same output (`agentevals` 0.0.9, `pytest` 9.2.0). All model replies are scripted. Of pytest's output only the summary is shown, without the time
-- **From an earlier check, not run again:** cassettes and key headers (15.3), the judge and the LangSmith examples (15.4), the settings table, run ids and trace contents (15.5). LangSmith was a local stand-in server that recorded what was sent
-- **Not run:** a real model or judge, a real LangSmith account, Engine, Insights and online evals. Prices were read, not tested
-- **Different from the docs:** the points marked "checked" in 15.3 and 15.4
-- **Added by Claude:** the stories, the 🎤 answers, the interview questions, the approval test, the eval set, `"body"` in `match_on` and `TreeTracer`
+- All code and all tests were run on `langchain` 1.5.0 and 1.7.1 (`pytest` 9.2) on 2026-12-30, with the same output on both. Of pytest's output only the last line is shown, without the time
+- **All model answers are scripted,** also the scores of the new prompt and the judge's grades. So the numbers in 15.4 show what an eval tells you, not how good this prompt is
+- **Also run:** a fake without answers, the approval test without its middleware (15.2) · run id, user id and email address in a trace, with and without the mask (15.5) · `--block-network`, the modes of `agentevals`, tracing off, a thumbs down (15.6). LangSmith was a local stand-in that recorded what was sent
+- **From earlier checks, not run again:** saved API answers and key headers, the LangSmith examples from the docs, the log texts (15.6), the empty answer of a reasoning model (read in OpenAI's guide)
+- **Not run:** a real model or judge, a real LangSmith account, Engine, Insights. Prices were read, not tested
+- **Different from the docs:** they don't say that `subset` passes an agent that did nothing, or that a changed prompt gets the old saved answer. Two of their LangSmith examples have the mistakes named in 15.6
+- **Rewritten on 2026-12-30 around real problems.** Old section → new section: 15.3 → 15.3 and 15.6 · 15.4 → 15.4, 15.5 and 15.6 · 15.5 → 15.5 and 15.6
+- **Added by Claude:** the stories, the 🎤 answers, the interview questions, the approval test, the eval set, the comparison of two prompts, the weekly table and `TreeTracer`
 
 ## Sources and further reading
 
+- What companies report: LangChain, [State of Agent Engineering](https://www.langchain.com/state-of-agent-engineering) (1,106 answers, November and December 2026; LangChain sells LangSmith)
 - LangChain docs: [Test](https://docs.langchain.com/oss/python/langchain/test/index), [Unit testing](https://docs.langchain.com/oss/python/langchain/test/unit-testing), [Integration testing](https://docs.langchain.com/oss/python/langchain/test/integration-testing), [Evals](https://docs.langchain.com/oss/python/langchain/test/evals), [LangSmith Observability](https://docs.langchain.com/oss/python/langchain/observability)
 - LangSmith docs: [Evaluation concepts](https://docs.langchain.com/langsmith/evaluation-concepts), [Trajectory evals](https://docs.langchain.com/langsmith/trajectory-evals), [pytest](https://docs.langchain.com/langsmith/pytest), [Create an agent](https://docs.langchain.com/langsmith/create-an-agent), [Mask inputs and outputs](https://docs.langchain.com/langsmith/mask-inputs-outputs), [Engine](https://docs.langchain.com/langsmith/engine), [pricing](https://www.langchain.com/pricing)
 - [`agentevals`](https://github.com/langchain-ai/agentevals), [`pytest-recording`](https://github.com/kiwicom/pytest-recording)

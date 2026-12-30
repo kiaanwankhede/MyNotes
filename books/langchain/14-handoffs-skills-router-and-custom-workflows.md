@@ -451,16 +451,17 @@ You don't have to learn these. Know that they are there, and look them up when y
 
 ### What each pattern costs
 
-The same two jobs with a scripted model. **Coffee** needs one tool. **Compare** needs three guides of about 2,000 tokens each. "Again" is Coffee a second time. The tokens are for Compare:
+The same two jobs with a scripted model. **Coffee** needs one tool. **Compare** needs three guides of about 2,000 tokens each. "Again" is Coffee a second time:
 
-| Calls | Coffee | Again | Compare | Tokens |
-|---|:-:|:-:|:-:|:-:|
-| **Subagents** | 4 | 4 | 5 | 8,200 |
-| **Handoffs** | 3 | 2 | 4 | 10,300 |
-| **Skills** | 3 | 2 | 2 | 6,500 |
-| **Router** | 3 | 3 | 5 | 8,000 |
+| Calls | Coffee | Again | Compare |
+|---|:-:|:-:|:-:|
+| **Subagents** | 4 | 4 | 5 |
+| **Handoffs** | 3 | 2 | 4 |
+| **Skills** | 3 | 2 | 2 |
+| **Router** | 3 | 3 | 5 |
 
 - **Handoffs and skills remember.** The stage or the loaded text is still there, so the second time is cheaper
+- **Tokens for Compare:** skills 6,500, router 8,000, subagents 8,200, handoffs 10,300
 - **But loaded skills stay in the chat.** One more question cost 6,400 tokens with skills, and only 1,900 with subagents
 
 <details><summary>The docs' pictures: how the calls run in each pattern</summary>
