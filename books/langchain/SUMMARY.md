@@ -10,7 +10,7 @@
 * [Middleware basics](07-middleware.md)
 * [Prebuilt middleware: limits, fallback and PII](08-prebuilt-middleware-limits-fallback-and-pii.md)
 * [Keep your agent safe and running](09-guardrails-to-do-lists-and-tool-resilience.md)
-* [Shell tools and custom middleware](10-shell-tools-and-custom-middleware.md)
+* [Your own middleware](10-shell-tools-and-custom-middleware.md)
 * [Runtime and human-in-the-loop](11-runtime-and-human-in-the-loop.md)
 * [MCP in LangChain](12-mcp-in-langchain.md)
 * [Multi-agent systems and subagents](13-multi-agent-systems-and-subagents.md)

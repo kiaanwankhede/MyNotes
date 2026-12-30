@@ -252,7 +252,7 @@ messages: 6
 
 **`thread_id` isn't the context.** The `thread_id` says **which chat**. The context says **who is asking**. If you use the user id as `thread_id`, everything this user ever wrote lands in one endless chat.
 
-Your own field in the state, such as a counter: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.6.
+Your own field in the state, such as a counter: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.4.
 
 ## 11.8 Context engineering: deciding what the model sees
 
@@ -305,7 +305,7 @@ The model got your fixed rule **and** the name.
 |---|---|---|
 | The system prompt | `@dynamic_prompt` | Here |
 | The tools the model sees | `request.override(tools=...)` | [Chapter 7](07-middleware.md), 7.4 |
-| The model | `request.override(model=...)` | [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.5 |
+| The model | `request.override(model=...)` | [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.3 |
 | A long chat | `SummarizationMiddleware` | [Chapter 7](07-middleware.md), 7.5 |
 | The messages, for one call | `request.override(messages=...)` | Below |
 | The answer format | `request.override(response_format=...)` | Below |
@@ -1088,4 +1088,4 @@ result.value["messages"][-1].text
 - LangChain docs: [Human-in-the-loop](https://docs.langchain.com/oss/python/langchain/human-in-the-loop), [overview of the modes](https://docs.langchain.com/oss/python/concepts/human-in-the-loop), [Runtime](https://docs.langchain.com/oss/python/langchain/runtime), [Context engineering](https://docs.langchain.com/oss/python/langchain/context-engineering)
 - LangGraph docs: [Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
 
-Previous: [Chapter 10, Shell tools and custom middleware](10-shell-tools-and-custom-middleware.md) · Next: [Chapter 12, MCP in LangChain](12-mcp-in-langchain.md)
+Previous: [Chapter 10, Your own middleware](10-shell-tools-and-custom-middleware.md) · Next: [Chapter 12, MCP in LangChain](12-mcp-in-langchain.md)

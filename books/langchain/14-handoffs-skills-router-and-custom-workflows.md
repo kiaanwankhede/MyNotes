@@ -173,7 +173,7 @@ Both times the model saw only `record_warranty`. Without the lock, the repair wa
 - **A step back** is a tool too: `go_back(step)` returns a `Command` with the earlier step. Give it a `Literal` type, so that only real steps are allowed. The docs' version forgets the `ToolMessage` and crashes (checked)
 - **A step can have more in the table:** its own model (cheap for easy steps, strong for the hard one), or facts that must be known before the step may start
 - **A new tool in the table needs a new agent,** because the tool list is read once. Use the same checkpointer, and the chat goes on at the same step
-- **Two moves in one reply** end the run with an error. Allow one tool call per reply ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.8)
+- **Two moves in one reply** end the run with an error. Allow one tool call per reply ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.6)
 - **A long chat can be summarised** without losing the step, because it lives in the state and not in the messages
 
 > [!IMPORTANT]

@@ -471,7 +471,7 @@ print(sorted(speakers))
 | Question | Answer |
 |---|---|
 | Can agents be defined in `agents.md` or `skills.md`? | Some tools support that for **defining** agents. When they run, they work the same way |
-| Which model should each request use, to save cost? | There is no single rule. Decide it in a hook before each model call ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.5) |
+| Which model should each request use, to save cost? | There is no single rule. Decide it in a hook before each model call ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.3) |
 | Interviews: definitions or depth? | Depth. Topics such as middleware are less known, so explain them properly |
 
 ## 13.8 Interview corner

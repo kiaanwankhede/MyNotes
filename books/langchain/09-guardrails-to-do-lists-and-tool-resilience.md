@@ -680,4 +680,4 @@ middleware = [
 - Live-Class-2026: class summaries 12 (8 Aug) and 13 (9 Aug), `MIddleware.ipynb` (cells 98 to 145) and `Assignment_2_Agents_and_Prebuilt_Middleware.ipynb` (questions only)
 - Added by Claude: the stories, the 🎤 answers, the fence in 9.2, 9.7, 9.9, the lines "In real use" and the interview questions
 
-Previous: [Chapter 8, Prebuilt middleware](08-prebuilt-middleware-limits-fallback-and-pii.md) · Next: [Chapter 10, Shell tools and custom middleware](10-shell-tools-and-custom-middleware.md)
+Previous: [Chapter 8, Prebuilt middleware](08-prebuilt-middleware-limits-fallback-and-pii.md) · Next: [Chapter 10, Your own middleware](10-shell-tools-and-custom-middleware.md)

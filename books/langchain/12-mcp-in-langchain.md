@@ -144,7 +144,7 @@ ai | Interstellar runs at 7:00 PM and 10:15 PM.
 
 ### Good to know when you build it
 
-- **Everything around the agent must be async, too:** `AsyncSqliteSaver` instead of `SqliteSaver`, `aget_state` instead of `get_state`, and an `async def` in your own wrap hooks ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.10)
+- **Everything around the agent must be async, too:** `AsyncSqliteSaver` instead of `SqliteSaver`, `aget_state` instead of `get_state`, and an `async def` in your own wrap hooks ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.8)
 - **The server crashes at the start?** Your side only learns `Connection closed`. The real reason is in the server's own output. The easiest way: run `python cinema_server.py` yourself and read the error
 - **A local server keeps running** and is used again for later calls. One process also means that **all users of your app share it** (12.8)
 - **A good first remote server** is LangChain's own documentation, `https://docs.langchain.com/mcp`. It needs no key

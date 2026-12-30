@@ -463,7 +463,7 @@ flowchart TB
 
 <details class="qa"><summary>5. Coding agent that edits a repo and runs tests</summary>
 
-- Shell and file tools inside a container, with no secrets and little network ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.2)
+- Shell and file tools inside a container, with no secrets and little network ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.9)
 - A to-do list for planning, approval for anything outside the project folder, a cap on long outputs
 - Call limits against loops, and evals on a fixed set of tasks
 

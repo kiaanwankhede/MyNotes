@@ -1,13 +1,14 @@
-# Chapter 10: Shell tools and custom middleware
+# Chapter 10: Your own middleware
 
-**Running example:** CineBot again, and a small helper that works with files. First you see how coding assistants such as Claude Code work. Then you write your own middleware, for rules that no ready-made one knows.
+**Running example:** CineBot again. The ready-made middleware from Chapters 8 and 9 does a lot, but it doesn't know the rules of your business. Now you write your own.
 
 > [!NOTE]
 > **How to read this chapter**
-> - **Read 10.1 to 10.10.** Each one is a problem or a question that you will meet in a real project
-> - **10.11 is only a list,** for the day when you need something special
+> - **Read 10.1 to 10.8.** Each one is a problem or a question that you will meet in a real project
+> - **10.9 is only for agents that run commands,** such as coding agents. A business bot doesn't need it
+> - **10.10 is only a list,** for the day when you need something special
 > - **Each section starts with 🎤 what to say** when someone asks you about it
-> - **In the output boxes,** a stand-in with scripted answers plays the model. The shell, the files, the hooks and the tools are real
+> - **In the output boxes,** a stand-in with scripted answers plays the model. The hooks and the tools are real
 
 `ask` is the small helper from Chapter 9. This time it can also continue a chat:
 
@@ -19,133 +20,7 @@ def ask(agent, question, chat="chat-1"):
     return result["messages"][-1].text
 ```
 
-## 10.1 How coding assistants work: the shell tool
-
-> [!IMPORTANT]
-> **🎤 "How does Claude Code change files on your computer?"**
->
-> *"It has a shell, which is a terminal. The model only writes the command, for example 'create this file'. My program runs it on my machine and sends the result back. In LangChain this is `ShellToolMiddleware`."*
-
-**Picture this.** A friend helps you with your computer **on the phone**. The friend says "now type this", you type it and read the answer aloud. The friend has the knowledge, but your hands do the work. The model is the friend, and the middleware is your hands.
-
-```python
-import os
-from langchain.agents import create_agent
-from langchain.agents.middleware import ShellToolMiddleware
-
-shell = ShellToolMiddleware(
-    workspace_root="workspace",        # the shell starts here
-    env={"PATH": os.environ["PATH"]},  # it gets only what you list
-)
-agent = create_agent("openai:gpt-5-mini", tools=[],
-                     middleware=[shell])
-
-def show(result):
-    """Print each command and what came back."""
-    for m in result["messages"]:
-        if m.type == "ai" and m.tool_calls:
-            print("$", m.tool_calls[0]["args"]["command"])
-        elif m.type == "tool":
-            print(m.text.strip())
-
-show(agent.invoke({"messages": [("user", "Create hello.py, run it")]}))
-```
-
-```output
-$ echo 'print("Hello")' > hello.py
-<no output>
-$ python3 hello.py
-Hello
-```
-
-**What happened?** The lines with `$` were written by the model. The middleware ran them in a real shell on this machine. Now there is a real file `hello.py`.
-
-- **Every message gets a new shell.** Variables are gone in the next message, files stay. So the agent must write what it needs later into a file
-- **A command that hangs is stopped after 30 seconds.** Usually the program waits for an answer, such as "Are you sure?". Use options such as `--yes`
-
-## 10.2 Where do the commands run, and is it safe?
-
-> [!IMPORTANT]
-> **🎤 "Is a shell tool dangerous?"**
->
-> *"Yes, because a shell can do everything that I can do on that machine. The commands run where **my program** runs, not at OpenAI. So I run them in a closed container, without a network and without secrets, and never on a real server."*
-
-**The problem.** In class, somebody typed "delete all files in your workspace". It worked at once. The agent asked nobody.
-
-**Picture this.** You let a stranger cook in your kitchen. They could also open your desk and read your letters. It is safer to give them a **separate kitchen**, with only the things they need.
-
-```mermaid
-flowchart TD
-    M["The model writes a command"] --> P["Your program runs it"]
-    P -->|on your machine| H["All files, your keys,<br/>the network"]
-    P -->|in a container| C["Only one folder"]
-```
-
-**What can a command reach?** I started the program with a secret key in its environment. The shell itself didn't get the key. But look at the last command:
-
-```output
-$ cd / && ls -d etc home
-etc
-home
-$ echo "KEY=$CINEBOT_KEY"
-KEY=
-$ tr '\0' '\n' < /proc/$PPID/environ | grep CINEBOT
-CINEBOT_KEY=sk-demo-123
-```
-
-- **The whole machine.** `workspace_root` is only the folder where the shell starts. It isn't a wall
-- **Your keys.** One command read the key from the program that had started the shell
-
-**"Then I forbid the dangerous commands."** In class we blocked `rm -rf`. The model simply took another way, and all files were gone:
-
-```output
-$ rm -rf ./*
-Blocked: 'rm -rf ./*'
-$ find . -mindepth 1 -delete
-<no output>
-```
-
-So neither a prompt nor a list of forbidden commands keeps your files safe. **The real wall is a container.** You choose it with the `execution_policy`:
-
-| Policy | The commands run | Use it for |
-|---|---|---|
-| `HostExecutionPolicy()` (default) | Directly on your machine | Your own experiments |
-| `DockerExecutionPolicy()` | In a closed container, without a network | Everything else |
-
-```python
-from pathlib import Path
-from langchain.agents.middleware import DockerExecutionPolicy
-
-boxed = ShellToolMiddleware(
-    workspace_root=Path("workspace").resolve(),  # a full path
-    execution_policy=DockerExecutionPolicy(),    # network is off
-    shell_command="/bin/sh",   # the default image has no bash
-)
-```
-
-The same trick inside the container, and a try to reach the internet:
-
-```output
-$ tr '\0' '\n' < /proc/$PPID/environ | grep CINEBOT
-[stderr] /bin/sh: can't open /proc/0/environ: no such file
-$ wget -T 3 -O - https://pypi.org
-[stderr] wget: bad address 'pypi.org'
-```
-
-Only the shared folder is still in reach.
-
-**From weak to strong:**
-
-| Protection | Good to know |
-|---|---|
-| A list of forbidden commands | There is always another way |
-| A list of **allowed** commands (*added by Claude*) | Stricter, but `cat` still reads every file |
-| A person approves ([Chapter 7](07-middleware.md), 7.6) | Good for everything that writes. The shell doesn't survive the pause, so each command must work alone |
-| A container | The real wall. Give every user their own |
-
-**In real use:** log every command. If the agent only edits files, don't give it a shell. A tool that can write in one folder is safer ([Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md)).
-
-## 10.3 When do you write your own middleware?
+## 10.1 When do you write your own middleware?
 
 > [!IMPORTANT]
 > **🎤 "When do you write your own middleware?"**
@@ -154,7 +29,7 @@ Only the shared folder is still in reach.
 
 **Picture this.** You buy a jacket in a shop. It fits most people. Only for something special, you go to a tailor.
 
-**Three typical ones** are in this chapter: choose the model for each call (10.5), a rule of the business (10.8), and a log with the costs (10.9).
+**Three typical ones** are in this chapter: choose the model for each call (10.3), a rule of the business (10.6), and a log with the costs (10.7).
 
 **Four rules for good middleware:**
 
@@ -163,7 +38,7 @@ Only the shared folder is still in reach.
 - Test it with a scripted model, as in this book
 - Look for a ready-made one first ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.11 has a table)
 
-## 10.4 All six hooks in one run
+## 10.2 All six hooks in one run
 
 > [!IMPORTANT]
 > **🎤 "Name the hooks in LangChain middleware."**
@@ -173,6 +48,7 @@ Only the shared folder is still in reach.
 You know single hooks from [Chapter 7](07-middleware.md). Here are **all six together**, in a class:
 
 ```python
+from langchain.agents import create_agent
 from langchain.agents.middleware import AgentMiddleware
 from langchain.tools import tool
 
@@ -215,9 +91,9 @@ after_agent
 **What happened?** The question needed two model calls and one tool call. So `before_model` came twice, but `before_agent` only once.
 
 - **Once per question, not once per chat.** A chat with 20 questions runs `before_agent` 20 times
-- **What a `before_` or `after_` hook returns is saved in the chat.** For something that only the next call should see, change the request in `wrap_model_call` (10.5)
+- **What a `before_` or `after_` hook returns is saved in the chat.** For something that only the next call should see, change the request in `wrap_model_call` (10.3)
 
-## 10.5 Model calls are too expensive: choose the model
+## 10.3 Model calls are too expensive: choose the model
 
 > [!IMPORTANT]
 > **🎤 "How do you save money on model calls?"**
@@ -266,7 +142,7 @@ for i in range(1, 5):
 
 **In real use:** first test whether the cheap model is good enough for these questions ([Chapter 15](15-testing-agents-and-tracing.md), 15.4). A wrong answer can cost more than you saved.
 
-## 10.6 Decorator or class?
+## 10.4 Decorator or class?
 
 > [!IMPORTANT]
 > **🎤 "Decorator or class?"**
@@ -332,7 +208,7 @@ arjun 1
 
 Now every chat has its own number. (`NotRequired` means that the field may be missing at the start.)
 
-## 10.7 Several middlewares: who runs first?
+## 10.5 Several middlewares: who runs first?
 
 > [!IMPORTANT]
 > **🎤 "In which order do middlewares run?"**
@@ -380,7 +256,7 @@ after  A
 
 **Why does it matter?** An error travels from the inside to the outside. That is why error handling stands **before** retry in the list ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.6).
 
-## 10.8 A real rule: at most two movies per chat
+## 10.6 A real rule: at most two movies per chat
 
 > [!IMPORTANT]
 > **🎤 "Give me an example of a middleware you wrote."**
@@ -465,9 +341,18 @@ Booked Interstellar
 
 **So the real limit belongs in the booking service.** It knows the customer, not only the chat. Your hook is the friendly first check: the customer gets a clear answer at once.
 
+```mermaid
+flowchart TD
+    A["Book a movie"] --> H{"Your hook:<br/>two movies in this chat?"}
+    H -->|yes| N["A friendly no"]
+    H -->|no| S{"Booking service:<br/>two for this customer?"}
+    S -->|yes| N
+    S -->|no| B["Booked"]
+```
+
 **In real use:** don't count a failed booking, and treat "Dune" and "dune" as one movie. And if the rule is only "at most two **bookings**", the ready-made tool call limit is enough ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.2). It has no hole 1.
 
-## 10.9 What did the agent do, and what did it cost?
+## 10.7 What did the agent do, and what did it cost?
 
 > [!IMPORTANT]
 > **🎤 "How do you know what your agent did, and what it cost?"**
@@ -564,7 +449,7 @@ Multiply by the price of your model. Input and output have different prices, so 
 - **Keep personal data out of the log.** The arguments of a tool can hold a name or a card number
 - **This counts only the main model.** The judge from Chapter 9 or a summary isn't in it. LangSmith shows them all ([Chapter 15](15-testing-agents-and-tracing.md), 15.5)
 
-## 10.10 It works in the notebook, but the web app crashes
+## 10.8 It works in the notebook, but the web app crashes
 
 > [!IMPORTANT]
 > **🎤 "Your middleware works in the notebook, but the web app raises `NotImplementedError`. Why?"**
@@ -624,7 +509,43 @@ You hand it over with every message: `agent.invoke(question, context=AppContext(
 
 **Never share one plain connection.** Tools can run at the same moment, and then it breaks ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3).
 
-## 10.11 Also exists
+## 10.9 Only if your agent runs commands: the shell
+
+> [!NOTE]
+> **For a business bot, you don't need this section.** Customer service, booking and document search work with normal tools. A shell is for coding agents, for agents that look after servers, and sometimes for data analysis. For an interview, the two 🎤 answers are enough.
+
+> [!IMPORTANT]
+> **🎤 "How does Claude Code change files on your computer?"**
+>
+> *"It has a shell, which is a terminal. The model only writes the command, for example 'create this file'. My program runs it on my machine and sends the result back. In LangChain this is `ShellToolMiddleware`."*
+
+> [!IMPORTANT]
+> **🎤 "Is a shell tool dangerous?"**
+>
+> *"Yes, because a shell can do everything that I can do on that machine. The commands run where **my program** runs, not at OpenAI. So I run them in a closed container, without a network and without secrets, and never on a real server."*
+
+**Picture this.** You let a stranger cook in your kitchen. They could also open your desk and read your letters. It is safer to give them a **separate kitchen**, with only the things they need.
+
+```python
+import os
+from langchain.agents.middleware import ShellToolMiddleware
+
+shell = ShellToolMiddleware(
+    workspace_root="workspace",        # the shell starts here
+    env={"PATH": os.environ["PATH"]},  # it gets only what you list
+)
+```
+
+**These two settings aren't a wall.** With `cd /` the agent leaves the folder. And in my test, one command read a secret key from the program that had started the shell. The wall is the `execution_policy`:
+
+| Policy | The commands run | Use it for |
+|---|---|---|
+| `HostExecutionPolicy()` (default) | Directly on your machine | Your own experiments |
+| `DockerExecutionPolicy()` | In a closed container, without a network | Everything else |
+
+**A list of forbidden commands doesn't help.** In class we blocked `rm -rf`. The model used `find . -delete` instead, and all files were gone. For everything that writes, let a person approve ([Chapter 7](07-middleware.md), 7.6).
+
+## 10.10 Also exists
 
 You don't have to learn these. Know that they are there, and look them up when you need one.
 
@@ -636,12 +557,11 @@ You don't have to learn these. Know that they are there, and look them up when y
 | Save a value from a `wrap_model_call` hook | `ExtendedModelResponse` with a `Command` | The field must be in the `state_schema`, or it is lost |
 | Show live progress | `get_stream_writer()` | Works in a hook as in a tool ([Chapter 6](06-agents-and-memory.md), 6.14) |
 | Change a ready-made middleware | Your own subclass | Call `super()`, or its work is gone. A small hook of your own next to it is often enough |
-| Set up the shell | `startup_commands`, `redaction_rules`, `command_timeout` | Redaction hides secrets only in the output. The command has already run. On Windows, the shell needs Git Bash or WSL |
 | Hide a hook's data in the trace | `trace_policy` | To hide data everywhere: `LANGSMITH_HIDE_INPUTS` ([Chapter 15](15-testing-agents-and-tracing.md), 15.5) |
 
 All of them, with code: the [LangChain docs](https://docs.langchain.com/oss/python/langchain/middleware/custom).
 
-## 10.12 Questions from the class
+## 10.11 Questions from the class
 
 | Question | Answer |
 |---|---|
@@ -659,12 +579,12 @@ All of them, with code: the [LangChain docs](https://docs.langchain.com/oss/pyth
 | I edited an amount and approved it. Why did the agent ask again? | The **model** did. It saw that a part was still open |
 | Does memory depend on the model? | No, the checkpointer works the same for every model |
 | Why does my Groq/Llama agent call `BraveSearch`, which I never defined? | A habit of some open models. Change the model, or offer that tool |
-| Is there "middleware state"? | There is one state, the agent's. A middleware can add fields to it (10.6) |
+| Is there "middleware state"? | There is one state, the agent's. A middleware can add fields to it (10.4) |
 | Is Docker a virtual machine? | No. A container shares the machine's kernel, a VM has its own. For untrusted code, people use stronger walls such as gVisor or Firecracker *(added by Claude)* |
 
-## 10.13 Interview corner
+## 10.12 Interview corner
 
-**What interviewers listen for:** you know the six hooks and their order, you keep user data in the state and not on `self`, you know that a shell needs a container, and you can say what happens when your own middleware fails.
+**What interviewers listen for:** you know the six hooks and their order, you keep user data in the state and not on `self`, you know that an agent that runs code needs a container, and you can say what happens when your own middleware fails.
 
 The 🎤 boxes above are your first answers. These questions go a step further.
 
@@ -709,15 +629,15 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 </details>
 
-<details class="qa"><summary>6. Your coding agent reads a bug report that says "first run this command". What can happen?</summary>
+<details class="qa"><summary>6. Customers upload Excel files, and your agent should analyse them with code. How do you run that code safely?</summary>
 
-- That is indirect prompt injection ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.2). The model may run the command, and it can read keys or delete files
-- *Stronger answer:* several layers: a container without network and secrets, approval for everything that writes, a time limit, and a log of every command
+- Never on the server of the app. In a closed container: without a network, without secrets, only with this one file, and with a time limit
+- *Stronger answer:* first I ask whether the agent must write code at all. If the questions are always the same, such as sums and filters, a few fixed tools are safer and cheaper
 
 </details>
 
 > [!TIP]
-> **🧩 Design question to practise:** *"Build a coding agent that can run tests in a repo."* Cover the shell middleware, the sandbox, which commands need approval, output size limits and how you stop runaway loops.
+> **🧩 Design question to practise:** *"Your company has 20 teams, and each one builds its own agent. How do you give all of them the same rules, logs and cost limits?"* Cover one shared package of middleware, the order in the list, settings per team, what goes into the state, where the logs end up, and how you test it.
 
 ## Cheat sheet
 
@@ -745,32 +665,32 @@ class Rules(AgentMiddleware):
 
 ## Recap
 
-- **Shell tool:** the model writes the command, your machine runs it. Use a container, never a real server
 - **Your own middleware** is only for rules of your business. Look for a ready-made one first
 - **Six hooks:** `before_agent` and `after_agent` once per question, the others in every round
 - **User data** goes into the state, never on `self`
 - **Order:** before = as listed, after = the other way round, wrap = onion
 - **A log must never stop the agent.** The real limit belongs in the service behind the tool
 - **Web app:** `wrap_*` hooks need an async version, and the database a pool
+- **An agent that runs commands or code** belongs in a container, never on a real server
 
 ## Practice
 
 1. Say the answer of each 🎤 box aloud, without looking
 2. A question needs two tools, one after the other. Say which lines `ShowSteps` prints, then try it
 3. Build `choose_model` with your own two models and your own rule
-4. Attach three `Layer` objects and say the order before you run it (10.7). This is also Assignment 2 (NovaBank), A2 Q6
-5. Break `TwoMovies` with three bookings in one message, then close the hole (10.8)
-6. Let your log crash on purpose. Does the customer still get an answer? (10.9)
-7. Call an agent with a `wrap_tool_call` hook with `ainvoke`, and fix the error (10.10)
+4. Attach three `Layer` objects and say the order before you run it (10.5). This is also Assignment 2 (NovaBank), A2 Q6
+5. Break `TwoMovies` with three bookings in one message, then close the hole (10.6)
+6. Let your log crash on purpose. Does the customer still get an answer? (10.7)
+7. Call an agent with a `wrap_tool_call` hook with `ainvoke`, and fix the error (10.8)
 
 ## How this chapter was checked
 
-- All code was run on `langchain` 1.5.0 and 1.7.1 on 2026-12-30, with the same output on both. The model's answers are scripted. The shell and the files are real
-- **Also run:** the stolen key and the forbidden list (10.2), Priya's booking for Arjun (10.5), three bookings at the same moment (10.8), the judge that isn't in the token count (10.9), and in 10.11 all rows except the shell settings and the trace
-- **From earlier checks, not run again:** the container in 10.2 (Docker 29.9), commands that hang, the approval of shell commands and the trace policy
-- **Not run:** a real model, so which commands it would really choose; Windows; the redaction and start-up settings; the connection pool in 10.10, which only shows the idea
+- All code was run on `langchain` 1.5.0 and 1.7.1 on 2026-12-30, with the same output on both. The model's answers are scripted
+- **Also run:** Priya's booking for Arjun (10.3), three bookings at the same moment (10.6), the judge that isn't in the token count (10.7), the stolen key and the forbidden list in a real shell (10.9), and all rows of 10.10 except the trace
+- **From earlier checks, not run again:** the container in 10.9 (Docker 29.9) and the trace policy
+- **Not run:** a real model; the connection pool in 10.8, which only shows the idea
 - **Different from the class or the docs:** `rm -rf` on a forbidden list doesn't protect the files; a system message added by a hook breaks Claude
-- **Rewritten on 2026-12-30 around real problems.** Old section → new section: 10.9 → 10.1, 10.2 and 10.11 · 10.10 → 10.2 · 10.11 → 10.10 and 10.11 · 10.12 → 10.5 · 10.13 → 10.10 · 10.14 → 10.8 and 10.9 · 10.15 → 10.9 and 10.11 · 10.16 and 10.17 → 10.11 · 10.18 → 10.12 · 10.19 → 10.13
+- **Rewritten on 2026-12-30 around real problems, with much less about the shell.** Old section → new section: 10.1, 10.2, 10.9 and 10.10 → 10.9 · 10.3 → 10.1 · 10.4 → 10.2 · 10.5 → 10.3 · 10.6 → 10.4 · 10.7 → 10.5 · 10.8 → 10.6 · 10.11 → 10.8 and 10.10 · 10.12 → 10.3 · 10.13 → 10.8 · 10.14 → 10.6 and 10.7 · 10.15 → 10.7 and 10.10 · 10.16 and 10.17 → 10.10 · 10.18 → 10.11 · 10.19 → 10.12
 - The stories, the 🎤 answers, `TwoMovies`, the log, the token counter and the interview questions are *added by Claude*
 
 ## Sources and further reading

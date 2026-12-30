@@ -46,7 +46,7 @@
     "Middleware basics",
     "Prebuilt middleware: limits, fallback and PII",
     "Keep your agent safe and running",
-    "Shell tools and custom middleware",
+    "Your own middleware",
     "Runtime and human-in-the-loop",
     "MCP in LangChain",
     "Multi-agent systems and subagents",
