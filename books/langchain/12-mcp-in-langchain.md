@@ -288,7 +288,7 @@ asks for: ['cancel_booking', 'wipe_all_bookings']
 waiting:  wipe_all_bookings
 ```
 
-Now nothing is deleted before a person says yes. The worst that can happen is one question too many. How the person answers: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11.
+Now nothing is deleted before a person says yes. The worst that can happen is one question too many. How the person answers: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.4.
 
 > [!WARNING]
 > **No label doesn't mean safe.** The MCP specification says it clearly: without a mark, count a tool as one that may destroy something.
@@ -339,7 +339,7 @@ Table booked for 14 Sep.
 > [!WARNING]
 > **Two traps**
 > - **The tool runs again from the top:** once before the pause, then **twice more** after the answer. Work that must happen only once belongs below the answer check in the server
-> - **A wrong answer blocks the chat,** for example the typo `"acept"`. It is saved before anyone checks it. So check the action and the required fields before you send them. The way out is the same as in batched approvals ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11)
+> - **A wrong answer blocks the chat,** for example the typo `"acept"`. It is saved before anyone checks it. So check the action and the required fields before you send them. The way out is the same as in batched approvals ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.8)
 
 **Why the class demo showed an error.** The class server asks in the **old way**, with `ctx.elicit(...)`. A modern connection doesn't allow that: `elicitation via server-initiated requests is unavailable`. Change the server so that it **returns** its question. If you can't change it, use `Client(server, mode="legacy", elicitation_handler=...)`.
 

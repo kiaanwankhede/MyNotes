@@ -586,7 +586,7 @@ The tool returned: 2 tickets for Interstellar
 | **`context`** | Facts your app passes in. Can't be changed | One run | User id, plan, permissions |
 | **`state`** | The conversation so far, and your own fields | One conversation | Reading earlier messages |
 | **`store`** | Long-term memory | Across conversations | Preferences |
-| **`stream_writer`** | Live progress messages | While the tool runs | Slow tools ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.10) |
+| **`stream_writer`** | Live progress messages | While the tool runs | Slow tools ([Chapter 6](06-agents-and-memory.md), 6.14) |
 | **`tool_call_id`** | The id of this request | One call | `Command` (5.11), logs |
 | **`execution_info`** | Thread id, run id, attempt number | One run | Logs, retries |
 | **`server_info`** | Assistant, graph and user, on LangSmith Agent Server. Otherwise `None` | | |
@@ -644,7 +644,7 @@ horror
 | `tool_call_id: Annotated[str, InjectedToolCallId]` | `runtime.tool_call_id` |
 | `get_runtime()` inside the tool | the `runtime` argument |
 
-The old forms still work (checked on 1.5.0). The docs show `state: InjectedState` without `Annotated`, which breaks. More about runtime: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3 to 11.10.
+The old forms still work (checked on 1.5.0). The docs show `state: InjectedState` without `Annotated`, which breaks. More about runtime: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.1 to 11.3.
 
 ## 5.10 `return_direct`: the tool's text goes straight to the user
 

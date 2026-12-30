@@ -182,7 +182,7 @@ email_agent = create_agent(
 > [!WARNING]
 > **The most common mistake:** the specialist does everything right and then only says "Done". The supervisor will see **nothing but this last message**. So the prompt says: repeat the facts.
 
-**The date in this prompt is fixed.** A server that runs for days needs a `@dynamic_prompt` that reads the clock ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.8).
+**The date in this prompt is fixed.** A server that runs for days needs a `@dynamic_prompt` that reads the clock ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3).
 
 ## 13.6 Pattern 1: subagents
 
@@ -380,7 +380,7 @@ The web search finds nothing, and the model keeps trying. A `recursion_limit` of
 
 ### Approval inside a subagent
 
-Put `HumanInTheLoopMiddleware` on the **specialist**, and a checkpointer only on the **supervisor**. The pause then reaches the top with the exact event in it. You answer it by its id, as in [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11:
+Put `HumanInTheLoopMiddleware` on the **specialist**, and a checkpointer only on the **supervisor**. The pause then reaches the top with the exact event in it. You answer it by its id, as in [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.4:
 
 ```python
 from langchain.agents.middleware import HumanInTheLoopMiddleware

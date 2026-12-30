@@ -583,7 +583,7 @@ Email Bob that Friday works -> I told Bob that Friday works.
 > [!NOTE]
 > **🛑 First read: stop here** and go on to 14.7. The rest of 14.6 is for later.
 
-- **As a node, the agent brings its middleware along,** also approvals. The pause reaches the outer graph, and only that one needs the checkpointer ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11)
+- **As a node, the agent brings its middleware along,** also approvals. The pause reaches the outer graph, and only that one needs the checkpointer ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.4)
 - **Two ways to use an agent in a graph:** as the node itself (it gets the whole chat), or called inside a node function (it gets only what you pass in, as in 14.5)
 - **A typical line for a help desk:** one model call rewrites the question into search words, plain code searches, an agent answers with the notes that were found
 

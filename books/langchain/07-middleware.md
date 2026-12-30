@@ -402,7 +402,7 @@ The tool never ran. The reason went back to the model, so it could explain it to
 - **In the next chapters** you will see `cinebot_tools`. That is a list of six small tools: `check_showtimes`, `get_refund_policy`, `check_order_status`, `lookup_seat_map`, `book_seats` and `cancel_booking`
 - **It isn't the same as a transfer.** When a bot hands the whole chat to a person, the bot is out. Here the agent stays, and only waits for a decision
 
-The exact form of `edit` and `respond`, several approvals at once and a web app: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11 to 11.13.
+The exact form of `edit` and `respond`, several approvals at once and a web app: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.4 to 11.7.
 
 > [!TIP]
 > **First read done.** You know why rules belong in code, how to write a hook, and the three most used cases: filter tools, summarise, ask a person. Go on to [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), and come back to the rest when you need it.
@@ -844,7 +844,7 @@ agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), chat)       #
 7. Add a tool in the middle of a run with one hook, read the error, then add the second hook (7.8)
 8. Drop old messages with `keep_recent`, then take out `if not kept` and test it with many tool calls (7.10)
 9. Try to stop a model call with a callback, then with middleware (7.11)
-10. Assignment 2 (NovaBank): A2 Q7, a situation for each of the four decisions on `transfer_funds` (7.6); B2.1, guard `transfer_funds`, change the amount with `edit`, and check that the new amount was used ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11)
+10. Assignment 2 (NovaBank): A2 Q7, a situation for each of the four decisions on `transfer_funds` (7.6); B2.1, guard `transfer_funds`, change the amount with `edit`, and check that the new amount was used ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.4)
 
 ## How this chapter was checked
 

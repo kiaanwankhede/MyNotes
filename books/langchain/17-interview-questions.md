@@ -429,7 +429,7 @@ flowchart TB
 <details class="qa"><summary>1. Customer-support agent that can look up orders and issue refunds</summary>
 
 - One agent with two tools: `get_order` (read) and `issue_refund` (write, approval above a limit)
-- The user id comes from `context`, the amount from the order in your database, never from the model ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.12)
+- The user id comes from `context`, the amount from the order in your database, never from the model ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.5)
 - `ToolCallLimitMiddleware(tool_name="issue_refund", run_limit=1)`, a limit on model calls, and one saved thread per chat ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md))
 - Evals: no tool outside the expected ones, and none missing: `subset` with `superset` ([Chapter 15](15-testing-agents-and-tracing.md), 15.4)
 

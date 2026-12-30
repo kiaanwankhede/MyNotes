@@ -507,7 +507,7 @@ In the notebook, one connection is enough. With a hundred customers, a new one f
 
 You hand it over with every message: `agent.invoke(question, context=AppContext(user_id="u1", db=pool))`.
 
-**Never share one plain connection.** Tools can run at the same moment, and then it breaks ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3).
+**Never share one plain connection.** Tools can run at the same moment, and then it breaks ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.1).
 
 ## 10.9 Only if your agent runs commands: the shell
 
