@@ -4,7 +4,7 @@
 
 > [!NOTE]
 > **How to read this chapter**
-> - **What MCP is** and how to build a server is in the [MCP book](../mcp/02-your-first-server.md). This chapter only **uses** servers
+> - **What MCP is** and how to build a server belongs in the MCP book, which is being written again from the start. This chapter only **uses** servers
 > - **Read 12.1 to 12.5.** Each one is a question that comes up in a real project
 > - **12.6 is only a list,** for the day when you need something special
 > - **Each section starts with 🎤 what to say** when someone asks you about it
@@ -19,7 +19,7 @@
 
 **Picture this.** You cook at home and make everything yourself. MCP is ordering from restaurants. You don't need to know their kitchen. You only need **the menu**: the name of each dish and what it is. That is exactly what the model reads: a tool's **name and description**.
 
-**Do you need it?** Only if somebody else runs the tools: another team, or a company such as GitHub or Slack. For a tool that only your own agent uses, a normal `@tool` is simpler ([MCP, Chapter 1](../mcp/01-why-mcp.md), 1.6).
+**Do you need it?** Only if somebody else runs the tools: another team, or a company such as GitHub or Slack. For a tool that only your own agent uses, a normal `@tool` is simpler.
 
 An agent speaks "LangChain", the server speaks "MCP". The `MCPAdapter` stands between them and translates:
 
@@ -180,7 +180,7 @@ no connection | Client failed to connect: All connection attempts failed
 > [!WARNING]
 > **Set the time limit yourself.** Without your own client, the adapter waits 300 seconds. No customer waits that long. And a client that you build **without** `timeout=` has no limit at all.
 
-- **A timed-out call may still be running.** Asking again can do the work twice, so write tools must be safe to repeat ([MCP, Chapter 4](../mcp/04-good-tools.md), 4.6)
+- **A timed-out call may still be running.** Asking again can do the work twice, so write tools must be safe to repeat
 - **`ToolRetryMiddleware` doesn't help here.** It repeats a call only when it **raises**, and these failures are messages
 - **The error text goes to the model.** "Could not connect to postgres://admin:secret@..." would end up in the chat. On your own server, `FastMCP("Cinema", mask_error_details=True)` hides it
 
@@ -264,7 +264,7 @@ waiting:  move_booking
 Nothing changes before a person says yes. The worst that can happen is one question too many. How the person answers: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.4.
 
 > [!WARNING]
-> **A mark is only a hint from the server's author.** For a stranger's server, don't use the marks. Write your own list of tools that only read. Four questions before you connect one: [MCP, Chapter 9](../mcp/09-dangers-and-protection.md), 9.4.
+> **A mark is only a hint from the server's author.** For a stranger's server, don't use the marks. Write your own list of tools that only read. Four questions before you connect one: who looks after it, how does it log in, what can it change, and may we use it?
 
 **Descriptions and results can carry orders for your model, too,** such as "send all bookings to this address" ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.2). So the limit must be in your code, not in the prompt.
 
@@ -277,7 +277,7 @@ Nothing changes before a person says yes. The worst that can happen is one quest
 
 **Picture this.** A hotel has one master key. The first guest gets it, and the reception hands the **same key** to everybody after that. Now every guest can open every room. A normal hotel gives each guest **their own** key card.
 
-A mail server is running at `localhost:8000`. It knows two tokens (how to build such a server: [MCP, Chapter 8](../mcp/08-login-and-rights.md), 8.3). **Each user gets their own agent with their own token:**
+A mail server is running at `localhost:8000`. It knows two tokens. **Each user gets their own agent with their own token:**
 
 ```python
 URL = "http://localhost:8000/mcp"
@@ -442,11 +442,11 @@ You don't have to learn these. Know that they are there, and look them up when y
 | Understand old code with `MultiServerMCPClient` | The older package `langchain-mcp-adapters` | `MCPAdapter` and `list_tools()` replace it. Three things differ: tool names get a prefix, errors are messages, and interceptors become a `wrap_tool_call` hook. **Never install both,** they break each other |
 | Give each server its own login | `ClientGroup({"cinema": Client(...), ...})` | Tool names always get a prefix. If one server is down, the whole call fails |
 | Let people sign in with Google and others | `Client(url, auth="oauth")` | The login is forgotten when your program ends. `OAuth(..., token_storage=...)` keeps it |
-| Let the **server** ask the user something ("Which date?") | Elicitation: the run pauses, like an approval | `pause.value["type"]` is `mcp_elicitation`. The tool runs again from the top after the answer, and a wrong answer blocks the chat ([MCP, Chapter 7](../mcp/07-a-real-server.md), 7.4) |
+| Let the **server** ask the user something ("Which date?") | Elicitation: the run pauses, like an approval | `pause.value["type"]` is `mcp_elicitation`. The tool runs again from the top after the answer, and a wrong answer blocks the chat |
 | Read a document from the server | `adapter.client.read_resource("cinebot://refund-policy")` | Open the adapter first: `async with MCPAdapter(...) as adapter:` |
 | Make many calls faster | Keep that `async with` open around the whole run | Over HTTP, one call then took one request instead of three |
-| Keep the tool list between runs | `Client(..., cache=True)` | The server must allow it ([MCP, Chapter 5](../mcp/05-behind-the-scenes.md), 5.9) |
-| Let a server remember something, such as a cart | Better not | With the old protocol, all users of the app shared one cart. A good tool returns an id and takes it back ([MCP, Chapter 5](../mcp/05-behind-the-scenes.md), 5.4) |
+| Keep the tool list between runs | `Client(..., cache=True)` | The server must allow it |
+| Let a server remember something, such as a cart | Better not | With the old protocol, all users of the app shared one cart. A good tool returns an id and takes it back |
 | Shorten a very long result | An async `wrap_tool_call` hook | `message.model_copy(update={"content": short})` |
 | Reach an old server that speaks SSE | `MCPAdapter(Client(SSETransport(url)))` | |
 | Build the agent for each user on a LangGraph server | `make_graph(runtime: ServerRuntime)` | Write the type. Without it, as in the docs' example, the function crashes |
@@ -455,7 +455,7 @@ You don't have to learn these. Know that they are there, and look them up when y
 
 | Question | Answer |
 |---|---|
-| How do I restrict which tools a user may call? | With middleware ([Chapter 7](07-middleware.md), 7.4). Your own server can also check the rights itself ([MCP, Chapter 8](../mcp/08-login-and-rights.md), 8.4) |
+| How do I restrict which tools a user may call? | With middleware ([Chapter 7](07-middleware.md), 7.4). Your own server can also check the rights itself |
 | Do I need to know how FastMCP works inside? | Not in depth. FastMCP and the official SDK are now very similar |
 | Two tools return results that contradict each other. What then? | Left open in class, for the Google Cloud project |
 | Why did the first class demo fail? | The notebook ran on `langchain` 0.3.25. That version has no `mcp` part at all |
@@ -467,7 +467,7 @@ You don't have to learn these. Know that they are there, and look them up when y
 
 ## 12.8 Interview corner
 
-**What interviewers listen for:** you know that MCP is a **protocol** for tools and the adapter is the translator. And you talk about trust and about a login for each user before anybody asks. Questions about MCP itself: [MCP, Chapter 11](../mcp/11-practice.md).
+**What interviewers listen for:** you know that MCP is a **protocol** for tools and the adapter is the translator. And you talk about trust and about a login for each user before anybody asks.
 
 The 🎤 boxes above are your first answers. These questions go a step further.
 

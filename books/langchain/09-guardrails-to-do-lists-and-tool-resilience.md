@@ -325,7 +325,7 @@ calls: 4
 > [!WARNING]
 > **Never repeat a booking or a payment without thinking.** The first call may have worked, and only the answer got lost. Then the retry books again. Two ways out:
 > - Retry only tools that read: `tools=["get_showtimes"]`
-> - Send an **idempotency key**, a unique number for each booking. The other side sees "I have done this already" and doesn't book twice. The code: [MCP, Chapter 4](../mcp/04-good-tools.md), 4.6
+> - Send an **idempotency key**, a unique number for each booking. The other side sees "I have done this already" and doesn't book twice.
 
 ## 9.6 Error and retry together
 

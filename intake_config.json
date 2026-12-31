@@ -54,22 +54,6 @@
     "Interview questions"
    ]
   },
-  "MCP": {
-   "folder": "books/mcp",
-   "chapters": [
-    "Why MCP?",
-    "Your first server",
-    "Tools, resources and prompts",
-    "Good tools",
-    "Behind the scenes",
-    "Local or online?",
-    "A real server",
-    "Login and rights",
-    "Dangers and protection",
-    "Your own agent, and production",
-    "Practice"
-   ]
-  },
   "Deep Agents": {
    "folder": "books/deep-agents",
    "chapters": [

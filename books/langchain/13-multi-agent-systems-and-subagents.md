@@ -383,7 +383,7 @@ You don't have to learn these. Know that they are there, and look them up when y
 | Run a long job in the background | Three tools: start, status, result | Like a dry cleaner: you get a ticket and come back. Keep the jobs in a database. Deep Agents has it ready-made |
 | Get subagents, planning and files ready-made | [Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md) | |
 | Understand old code with `create_supervisor` | The package `langgraph-supervisor` | No longer actively maintained (docs). Today: one wrapper tool for each agent |
-| Connect agents from different companies | **A2A**, a protocol ([MCP, Chapter 1](../mcp/01-why-mcp.md), 1.8) | |
+| Connect agents from different companies | **A2A**, a protocol | |
 
 **Names of shapes** that you may hear in an interview:
 

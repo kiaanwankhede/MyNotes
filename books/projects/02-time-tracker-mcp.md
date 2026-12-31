@@ -9,9 +9,9 @@
 > - **You practise:** adding MCP to an existing app, sharing one data layer, client demos (sampling, elicitation, progress), deployment risks
 > - **Status:** class project, run locally with `fastmcp` 4.1.4; the public demo URLs were not reachable from here
 > - **Level:** intermediate · **Time to rebuild:** about 2 hours
-> - **Builds on:** [MCP Ch 7](../mcp/07-a-real-server.md), [MCP Ch 10](../mcp/10-your-agent-and-production.md), [MCP Ch 5](../mcp/05-behind-the-scenes.md)
+> - **Builds on:** the basics of MCP: building a server, writing a client, protocol versions
 
-**Builds on:** [MCP Ch 7](../mcp/07-a-real-server.md) (a real server), [MCP Ch 10](../mcp/10-your-agent-and-production.md) (client, going online), [MCP Ch 5](../mcp/05-behind-the-scenes.md) (versions, 5.5).
+**Builds on:** the basics of MCP: a server with a database, a client, going online, and the protocol versions.
 
 > **Scope.** Python and text files only. The website files in `static/` (`.js`, `.html`, `.css`) were left out at your request.
 
@@ -100,7 +100,7 @@ app.mount("/mcp", mcp_app)
 ```
 
 > [!WARNING]
-> **Fine without a login, not with one.** This is the class's way to mount MCP. As soon as you add a login, apps don't find the page that says where to log in. Then use `http_app(path="/mcp")` and mount it at `"/"` as the last line, as in [MCP Ch 10](../mcp/10-your-agent-and-production.md), 10.5.
+> **Fine without a login, not with one.** This is the class's way to mount MCP. As soon as you add a login, apps don't find the page that says where to log in. Then use `http_app(path="/mcp")` and mount it at `"/"` as the last line.
 
 **`main_to_understand.py` (convert FastAPI to MCP):**
 
@@ -172,7 +172,7 @@ app.mount("/mcp", mcp_app)
 - `execute_query_dynamically(query, params)` runs whatever SQL the model sends
 - ✅ *verified* on a copy: a `SELECT` with a parameter worked. `SELECT COUNT(*)` failed because every row is forced into the six columns
 - ✅ *Verified:* a `DELETE` returned an empty list and **deleted nothing** (the helper never commits). A `DROP TABLE` **did** go through
-- Safer designs: named tools only, a read-only connection, or an allow-list of statements. More in [MCP Ch 9](../mcp/09-dangers-and-protection.md), 9.7
+- Safer designs: named tools only, a read-only connection, or an allow-list of statements.
 
 ## 2.8 The nine client demos
 
@@ -250,10 +250,10 @@ app.mount("/mcp", mcp_app)
 
 | Upgrade | Why it impresses | Where it's taught |
 |---|---|---|
-| Replace the raw-SQL tool with narrow, parameterised tools | shows you understand tool safety and SQL injection | 2.7, [MCP Ch 9](../mcp/09-dangers-and-protection.md), 9.7 |
-| In-memory pytest suite for every tool (+ `ToolError` cases) | servers you can change without fear | [MCP Ch 7](../mcp/07-a-real-server.md), 7.3 |
-| `readOnlyHint` / `destructiveHint` on tools, approval on deletes | host-side safety signals | [MCP Ch 4](../mcp/04-good-tools.md), 4.7 |
-| HTTP deploy with `/health`, per-user auth tokens | turns a laptop demo into a service | [MCP Ch 8](../mcp/08-login-and-rights.md) and [Ch 10](../mcp/10-your-agent-and-production.md), 10.5 |
+| Replace the raw-SQL tool with narrow, parameterised tools | shows you understand tool safety and SQL injection | 2.7 |
+| In-memory pytest suite for every tool (+ `ToolError` cases) | servers you can change without fear | |
+| `readOnlyHint` / `destructiveHint` on tools, approval on deletes | host-side safety signals | |
+| HTTP deploy with `/health`, per-user auth tokens | turns a laptop demo into a service | |
 | A LangChain agent consuming it via `langchain-mcp-adapters` | proves the server works with any host | [Langchain Ch 12](../langchain/12-mcp-in-langchain.md) |
 
 **Resume bullet template:** *Built an MCP server (FastMCP) exposing a time-tracking database to AI hosts over STDIO and HTTP, with role-scoped tools, a pytest suite and a health-checked container deploy.*
@@ -331,7 +331,7 @@ app.mount("/mcp", mcp_app)
 ## 2.12 Added by Claude, not from the sources
 
 - **Make the demos repeatable.** Copy the database file before each run, or point `TIMETRACK_DB_PATH` at a temporary file
-- **Pin versions.** `fastmcp` 2, 3 and 4 behave differently on sampling, elicitation and ping ([MCP Ch 5](../mcp/05-behind-the-scenes.md), 5.5)
+- **Pin versions.** `fastmcp` 2, 3 and 4 behave differently on sampling, elicitation and ping
 - **The stand-in API trick:** the Anthropic SDK honours `ANTHROPIC_BASE_URL`. A 30-line local server tests server-side model calls with no key. Stdio needs the variable forwarded through `env`, too
 - **Writes that never commit** fail silently in SQLite. Test a write by reading it back
 - The live Vercel URLs in demo 03 and in the concurrency script are not reachable from my environment

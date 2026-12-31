@@ -9,13 +9,13 @@
 > - **You practise:** "brain decides, tools act", prompting for quantities, checking output against sources
 > - **Status:** a live class demo; not code, not scheduled automatically
 > - **Level:** beginner · **Time to rebuild:** about 30 minutes
-> - **Builds on:** [MCP Ch 2](../mcp/02-your-first-server.md), 2.4
+> - **Builds on:** connecting Claude to an MCP server
 
 > [!WARNING]
 > **Short write-up**
 > - This project is documented briefly from the class material. More may be added later
 
-**Builds on:** [MCP Ch 2](../mcp/02-your-first-server.md), 2.4 (connect Claude to a server).
+**Builds on:** connecting Claude to an MCP server.
 
 ## 4.1 What it is
 
