@@ -3,7 +3,7 @@
 MCP (Model Context Protocol) from the beginning, in simple English. The example in the whole book is an online shop whose AI assistant answers questions such as "Where is my order A17?"
 
 > [!NOTE]
-> **This book is being written.** Chapters 1 to 4 are ready. Chapters 5 to 12 follow one by one, so a pointer to a later chapter doesn't lead anywhere yet.
+> **This book is being written.** Chapters 1 to 5 are ready. Chapters 6 to 12 follow one by one, so a pointer to a later chapter doesn't lead anywhere yet.
 
 | Chapter | Status |
 |---|---|
@@ -11,7 +11,7 @@ MCP (Model Context Protocol) from the beginning, in simple English. The example 
 | [2. How do I build my first server and connect it?](02-first-server.md) | Ready |
 | [3. What happens during one tool call?](03-one-tool-call.md) | Ready |
 | [4. How do I make tools that the AI uses correctly?](04-good-tools.md) | Ready |
-| 5. What can a server do besides tools? | Planned |
+| [5. What can a server do besides tools?](05-besides-tools.md) | Ready |
 | 6. How do I build a server for real work? | Planned |
 | 7. How do I put it online? | Planned |
 | 8. Who is asking, and what may they do? | Planned |
