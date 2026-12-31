@@ -7,3 +7,4 @@
 * [How do I make tools that the AI uses correctly?](04-good-tools.md)
 * [What can a server do besides tools?](05-besides-tools.md)
 * [How do I build a server for real work?](06-real-server.md)
+* [How do I put it online?](07-online.md)
