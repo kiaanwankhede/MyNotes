@@ -11,3 +11,4 @@
 * [Who is asking, and what may they do?](08-login.md)
 * [How can it be attacked, and what helps?](09-attacks.md)
 * [How does my own agent use MCP servers?](10-own-agent.md)
+* [How does a company run MCP?](11-company.md)
