@@ -61,7 +61,8 @@
     "How do I build my first server and connect it?",
     "What happens during one tool call?",
     "How do I make tools that the AI uses correctly?",
-    "What can a server do besides tools?"
+    "What can a server do besides tools?",
+    "How do I build a server for real work?"
    ]
   },
   "Deep Agents": {
