@@ -54,6 +54,12 @@
     "Interview questions"
    ]
   },
+  "MCP": {
+   "folder": "books/mcp",
+   "chapters": [
+    "What is MCP, and do I need it?"
+   ]
+  },
   "Deep Agents": {
    "folder": "books/deep-agents",
    "chapters": [

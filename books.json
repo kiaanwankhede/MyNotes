@@ -35,6 +35,13 @@
       "cards": "all"
     },
     {
+      "slug": "mcp",
+      "title": "MCP",
+      "shelf": "GenAI & Agents",
+      "blurb": "Model Context Protocol from zero. New book, written chapter by chapter.",
+      "cards": "all"
+    },
+    {
       "slug": "deep-agents",
       "title": "Deep Agents",
       "shelf": "GenAI & Agents",

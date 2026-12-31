@@ -8,6 +8,7 @@ Study notes as separate books. Each book is a folder under `books/` with its own
 * [Pydantic](books/pydantic/README.md)
 * [LLM](books/llm/README.md)
 * [Langchain](books/langchain/README.md)
+* [MCP](books/mcp/README.md)
 * [Projects](books/projects/README.md)
 * [SAP BTP](books/sap-btp/README.md)
 * [SAP AI](books/sap-ai/README.md)
