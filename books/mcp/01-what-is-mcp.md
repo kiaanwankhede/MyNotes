@@ -175,12 +175,51 @@ Read step 4 again. `method` says **what** the client wants, `name` says **which 
 > **🎤 "Isn't MCP just function calling with extra steps?"**
 >
 > *"They solve two different problems and work together. Function calling is between the model and my app: the model says which function it wants, with which inputs. MCP is between my app and the program that has the function. It says how my app finds the tool and runs it, even if another team wrote it. For the model, both are just tools with a name, a description and inputs."*
+>
+> **If they ask "So what is the difference between a LangChain tool and an MCP tool?"**
+>
+> *"There are two. First, where the function runs: a LangChain tool runs inside my agent's program, an MCP tool runs in a separate server program. Second, who can use it: the LangChain tool belongs to my agent, the MCP server can be used by every app that speaks MCP and is allowed to connect."*
 
 **The problem.** In LangChain, `@tool` turns a Python function into a tool, and `create_agent` builds an agent from a model and a list of tools. That works well. So why should anybody start a second program for the same thing?
 
+**The short answer: there are two differences.**
+
+1. **Where the function runs.** With `@tool`, it runs inside your agent's program. With MCP, it runs in a separate program, the server
+2. **Who can use it.** With `@tool`, only your agent. With MCP, every app that speaks MCP and is allowed to connect
+
+One thing is **not** different: the AI model. It asks for the tool in the same way in both cases.
+
 **An everyday example.** Back to the office from 1.2. The adviser says: "Please find out the status of A17." This is always the same sentence. What happens next can differ. Maybe the manager only has to open their own drawer. Maybe a clerk has to call the warehouse. The adviser doesn't notice. The answer comes back in both cases.
 
-**Now the technical part.** There are two separate connections. "Your app" is the host from 1.2:
+**Now the technical part.** We go through both differences, and then we look at them in code.
+
+### Difference 1: where the function runs
+
+The user asks: "Where is my order A17?" Follow the steps:
+
+| Step | With `@tool` | With MCP |
+|---|---|---|
+| 1 | The model says: call `order_status` with A17 | **The same** |
+| 2 | Your agent runs its own function | Your agent sends a message to the server |
+| 3 | – | The server runs the function and sends the answer back |
+| 4 | Your agent gives the answer to the model | **The same** |
+
+Steps 1 and 4 are the same. The difference is only in the middle: who runs the function.
+
+Why does this matter? The server is a program of its own. Another team can write it, in another programming language, and can correct it without touching your agent. But it can also be down when you need it.
+
+### Difference 2: who can use it
+
+Your company has three AI apps: your LangChain agent, Claude Desktop and a coding assistant. All three should be able to look up orders.
+
+- **With `@tool`,** the function is in the code of your agent. Claude Desktop can't use it, because you can't put your Python function into its code
+- **With MCP,** you write one server and connect all three apps to it. If there is a mistake in the function, you correct it in one place
+
+So the question for your own project is simple: **will anything other than your own agent need this tool?** If not, `@tool` is enough. Section 1.6 has the full decision.
+
+### Function calling and MCP are two connections
+
+Now you can also see why the question "MCP or function calling?" is wrong. They are two different connections, and with MCP you use both. "Your app" is the host from 1.2:
 
 ```mermaid
 flowchart TD
@@ -191,7 +230,9 @@ flowchart TD
 - **Function calling** (also called tool calling) is the upper line. Your app describes the functions to the model. The model answers with a function name and inputs. Then **your app** has to run the function
 - **MCP** is the lower line. It starts where function calling stops: when the function is not in your app but in another program
 
-Let us look at the same tool twice. First as a normal LangChain tool, inside the agent's own code. The file is `order_tool.py`:
+### The same tool in code, twice
+
+First as a normal LangChain tool, inside the agent's own code. The file is `order_tool.py`:
 
 ```python
 from langchain.tools import tool
@@ -313,7 +354,9 @@ ai | Your order was shipped on 12 May.
 
 **What happened?** You see the steps from 1.2 again. The first `ai` line is empty, because the model wrote no text there: it only asked for the tool `order_status`. The `tool` line is the answer of the MCP server. The last line is the final sentence. (So that the result is the same in each run, I used fixed model answers here and no real AI.)
 
-The difference is not in the model. It is in how the software is built and who is responsible for it:
+### All differences in one table
+
+The first two rows are the two main differences. The other rows follow from them:
 
 | Question | `@tool` in your code | On an MCP server |
 |---|---|---|
