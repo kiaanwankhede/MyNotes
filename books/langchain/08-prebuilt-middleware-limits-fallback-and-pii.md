@@ -310,7 +310,7 @@ I am [REDACTED_EMAIL]
 | Summary | Long, slow and expensive chats |
 | Approval | Actions that can't be undone |
 
-- **Order matters:** the fallback stands **before** the retry. So the main model is tried again first, and only then the backup answers. Why: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8. All order rules: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.7
+- **Order matters:** the fallback stands **before** the retry. So the main model is tried again first, and only then the backup answers. Why: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8. All order rules: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.5
 - **A hidden value is hidden from the tools too.** An agent with this list and a `send_email` tool would send to `[REDACTED_EMAIL]` (tested). Take the address from the customer's login instead ([Chapter 7](07-middleware.md), 7.4), or use a vault (8.12)
 - **The two retries** are explained in [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.5 and 9.8
 - **Is it slow?** Checks in plain code cost almost no time. Only a middleware that calls a model, such as the summary, does
@@ -566,7 +566,7 @@ powerful (answered by gpt-6.1-sol)  <- "Find the root cause of last night's doub
 
 - The simple question went to the cheap model, the hard one to the strong model
 - The choice holds for the whole run. You find it in `result["model_route"]`
-- **It costs one extra small call per question,** before the run starts. So it is worth it only when you have a mix of easy and hard questions. If a simple rule can decide, such as "long chat → strong model", use the rule: it costs no extra call ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.5)
+- **It costs one extra small call per question,** before the run starts. So it is worth it only when you have a mix of easy and hard questions. If a simple rule can decide, such as "long chat → strong model", use the rule: it costs no extra call ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.3)
 - **If this small call fails, the whole run stops** (read in the source, not tested)
 - It is **beta**, so the names may change. The docs use another classifier (`TypeSafeClassifier`), which is not installed here
 
@@ -785,7 +785,7 @@ Only the ones not answered above.
 | Should every agent have a backup model? | The mentor: yes, every provider has outages. But a silent change to a weaker model is a risk of its own, so log it (8.8) |
 | How many backups? | More than five is a sign that something is wrong. One from another provider is usually enough |
 | Can a hashed value be "unhashed"? | No, that was a slip in class. You need your own record, a vault (8.12) |
-| Do middlewares run in a random order? | No: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.7 |
+| Do middlewares run in a random order? | No: [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.5 |
 | LangChain with middleware, or LangGraph? | [Chapter 2](02-langchain-family-and-harness-engineering.md), 2.1 |
 
 ## 8.14 Interview corner
@@ -933,4 +933,4 @@ reply.response_metadata["model_name"]                                       # wh
 - Class recording transcripts, 8 Aug 2026 (class 12, teaching part 00:10–03:18) and 9 Aug 2026 (class 13, teaching part 00:00–03:11), uploaded by you; the doubt sessions after them were left out: the misspelled fallback demo, "more than five fallbacks", "every agent should have a fallback", the hash strategy and "I can unhash it"
 - Added by Claude: `fallback_on_outage`, `check_models` and the bullets around them in 8.3 (except the class's five-fallbacks rule), the token vault in 8.4, and interview questions 8–9
 
-Previous: [Chapter 7, Middleware basics](07-middleware.md) · Next: [Chapter 9, Guardrails, to-do lists and tool resilience](09-guardrails-to-do-lists-and-tool-resilience.md)
+Previous: [Chapter 7, Middleware basics](07-middleware.md) · Next: [Chapter 9, Keep your agent safe and running](09-guardrails-to-do-lists-and-tool-resilience.md)

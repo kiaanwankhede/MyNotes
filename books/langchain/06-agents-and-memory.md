@@ -297,7 +297,7 @@ There are four places for information. Ask **"how long must it last, and who set
 You usually pass the chat and the person together, as in 6.5: `config=` says **which chat**, `context=` says **who**.
 
 - The classic mistake: the customer id as `thread_id`. Then everything this customer ever wrote is one endless chat
-- **Context isn't saved.** Pass it again with every message. More about these four: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.7
+- **Context isn't saved.** Pass it again with every message. More about these four: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.2
 
 ## 6.7 Show progress while it works: streaming
 
@@ -836,7 +836,7 @@ for block in piece.content_blocks:
 
 - **`version="v2"`** needs LangGraph 1.1 or later. Without it, one mode gives you the bare data, and a list of modes gives `(mode, data)` pairs
 - **`invoke(..., version="v2")`** returns an object with `.value` and `.interrupts`
-- **More:** approval while streaming ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.13), subagents ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6), messages from your own middleware ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.16)
+- **More:** approval while streaming ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.8), subagents ([Chapter 13](13-multi-agent-systems-and-subagents.md), 13.6), messages from your own middleware ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.10)
 
 ### Old code: `stream_events(version="v3")`
 

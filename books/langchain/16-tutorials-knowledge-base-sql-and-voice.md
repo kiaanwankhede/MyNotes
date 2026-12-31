@@ -394,7 +394,7 @@ k=3, cut-off 0.3: 3/6
 > - Measure the hit rate on real questions before you change the prompt
 > - Search by words **and** by meaning (hybrid search), and a second model that sorts the results (a re-ranker), often help more than a bigger model
 > - **Permissions:** store the allowed groups in the metadata too, and filter by the signed-in user in your code. Never let the model choose that filter
-> - Text in a PDF can hold instructions for the model. Don't trust it ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12)
+> - Text in a PDF can hold instructions for the model. Don't trust it ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.2)
 
 ## 16.2 SQL agent
 
@@ -594,7 +594,7 @@ ANSWER Sci Fi & Fantasy has the longest tracks, 48.5 minutes on average, then Sc
 - Long calls and results are cut here
 - **A query can run fine and still give a wrong number,** for example with a wrong `JOIN`. Show the SQL next to the answer, and keep some questions with known answers as a test ([Chapter 15](15-testing-agents-and-tracing.md), 15.4)
 - An agent that keeps failing is stopped with `ToolCallLimitMiddleware` ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.2). The modes of `stream()` are in [Chapter 6](06-agents-and-memory.md), 6.14
-- **To ask a person before each query,** add `HumanInTheLoopMiddleware(interrupt_on={"sql_db_query": True}, interrupt_mode="per_call")` and a checkpointer ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11)
+- **To ask a person before each query,** add `HumanInTheLoopMiddleware(interrupt_on={"sql_db_query": True}, interrupt_mode="per_call")` and a checkpointer ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.4)
 - Approval doesn't replace the four limits. After ten harmless queries, people click "yes" without reading
 
 > [!IMPORTANT]
@@ -928,7 +928,7 @@ pipeline = (RunnableGenerator(stt_stream) | RunnableGenerator(agent_stream)
   - The old practice task with `score_threshold` had no solution: the in-memory store doesn't support it
   - The docs' `sqlite3` tool lets `DROP TABLE` through, and hides that a `DELETE` was undone
   - The docs now have the fourth tool `sql_db_query_checker`, and both agent pages use `stream()` instead of `stream_events(version="v3")`
-- **One home per topic:** streaming is in 6.14, approvals in 11.11, evals in 15.4, RAG in general in the Deep Agents book
+- **One home per topic:** streaming is in 6.14, approvals in 11.4, evals in 15.4, RAG in general in the Deep Agents book
 - **Checked, but not in a box:**
   - 16.1: every row of the search table, `@chain`, `store.delete`; `index()` skipped 10 unchanged chunks and removed the old ones of a shorter file; with the line breaks left in, the overlap repeated nothing
   - 16.2: with approval, listing tables and reading columns ran, and every query waited for a yes

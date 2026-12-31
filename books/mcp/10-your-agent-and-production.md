@@ -113,7 +113,7 @@ tool | 7:00 PM, 9:30 PM
 >
 > So fix the version, as in the command above, and test before you update.
 
-**The rest is in [LangChain, Chapter 12](../langchain/12-mcp-in-langchain.md):** several servers (12.8), a login for each user (12.9), and the older package `langchain-mcp-adapters` that you'll still see in many projects (12.10).
+**The rest is in [LangChain, Chapter 12](../langchain/12-mcp-in-langchain.md):** several servers (12.5), a login for each user (12.4), and the older package `langchain-mcp-adapters` that you'll still see in many projects (12.6).
 
 ## 10.3 Ten servers at once
 

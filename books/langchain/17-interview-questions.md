@@ -204,7 +204,7 @@ Then **stop talking**. The next question comes by itself, and you chose the dire
 <details class="qa"><summary>24. <code>LLMToolSelectorMiddleware</code> versus <code>ProviderToolSearchMiddleware</code> (15 tools).</summary>
 
 - The selector works everywhere but costs a model call. Provider search needs Anthropic or OpenAI
-- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.9
+- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.3
 
 </details>
 
@@ -255,7 +255,7 @@ Then **stop talking**. The next question comes by itself, and you chose the dire
 <details class="qa"><summary>31. The <code>LLMToolEmulator</code> <code>model</code> discrepancy.</summary>
 
 - The signature says `None`, the docstring names a Claude model. Relying on that is deprecated, so pass `model`
-- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.11
+- *Taught in* [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.10
 
 </details>
 
@@ -329,7 +329,7 @@ No other chapter answers these. The *stronger answer* is what you add when they 
 <details class="qa"><summary>9. <code>SummarizationMiddleware</code> or <code>ContextEditingMiddleware</code> for very long, chatty conversations with few simple tools?</summary>
 
 - `SummarizationMiddleware`: here the **chat** is long, and it shortens the chat ([Chapter 7](07-middleware.md), 7.5)
-- `ContextEditingMiddleware` clears old **tool results**. It helps when tools return a lot ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.8)
+- `ContextEditingMiddleware` clears old **tool results**. It helps when tools return a lot ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.10)
 
 </details>
 
@@ -424,14 +424,14 @@ flowchart TB
 ```
 
 > [!WARNING]
-> **The most common mistake:** starting with five agents. Start with one, and name the problem that makes you add another ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.7).
+> **The most common mistake:** starting with five agents. Start with one, and name the problem that makes you add another ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.1).
 
 <details class="qa"><summary>1. Customer-support agent that can look up orders and issue refunds</summary>
 
 - One agent with two tools: `get_order` (read) and `issue_refund` (write, approval above a limit)
-- The user id comes from `context`, the amount from the order in your database, never from the model ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.12)
+- The user id comes from `context`, the amount from the order in your database, never from the model ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.5)
 - `ToolCallLimitMiddleware(tool_name="issue_refund", run_limit=1)`, a limit on model calls, and one saved thread per chat ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md))
-- Evals: no tool outside the expected ones, and none missing: `subset` with `superset` ([Chapter 15](15-testing-agents-and-tracing.md), 15.4)
+- Evals: no tool outside the expected ones, and none missing: `subset` with `superset` ([Chapter 15](15-testing-agents-and-tracing.md), 15.6)
 
 </details>
 
@@ -455,15 +455,15 @@ flowchart TB
 
 <details class="qa"><summary>4. Internal assistant across GitHub, Notion and Slack</summary>
 
-- A **router:** it picks the sources, asks them at the same time and joins the answers. If one is down, the answer says so ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.5)
-- One MCP server per source, with the user's own token ([Chapter 12](12-mcp-in-langchain.md), 12.9)
+- A **router:** it picks the sources, asks them at the same time and joins the answers. If one is down, the answer says so ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.3)
+- One MCP server per source, with the user's own token ([Chapter 12](12-mcp-in-langchain.md), 12.4)
 - For follow-up questions, make the router a tool of a chat agent with memory
 
 </details>
 
 <details class="qa"><summary>5. Coding agent that edits a repo and runs tests</summary>
 
-- Shell and file tools inside a container, with no secrets and little network ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.10)
+- Shell and file tools inside a container, with no secrets and little network ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.9)
 - A to-do list for planning, approval for anything outside the project folder, a cap on long outputs
 - Call limits against loops, and evals on a fixed set of tasks
 
@@ -529,7 +529,7 @@ You get a symptom, and they watch **how you search**. A guess that is right by l
 
 <details class="qa"><summary>6. One user saw another user's data.</summary>
 
-- Stop it first. Then check three places: thread ids that can be guessed or are shared, a store without the user id in its key, one shared account for a tool or MCP server ([Chapter 12](12-mcp-in-langchain.md), 12.9)
+- Stop it first. Then check three places: thread ids that can be guessed or are shared, a store without the user id in its key, one shared account for a tool or MCP server ([Chapter 12](12-mcp-in-langchain.md), 12.4)
 - Fix: the user id comes only from your login, through `context`. Add a test in which one user asks for another's data
 
 </details>

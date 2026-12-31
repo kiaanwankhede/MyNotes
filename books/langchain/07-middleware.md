@@ -223,7 +223,7 @@ Customer(is_vip=True) -> The VIP lounge is booked for Dune.
 - **Don't forget `return handler(request)`.** Without it the model is never called, and the run fails
 
 > [!WARNING]
-> **Hidden is not locked.** The tool still exists. If the model names it anyway, for example because it is mentioned earlier in the chat, the agent runs it. So check the permission **inside the tool** too. A full example is in [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.2.
+> **Hidden is not locked.** The tool still exists. If the model names it anyway, for example because it is mentioned earlier in the chat, the agent runs it. So check the permission **inside the tool** too. A full example is in [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.4.
 
 ## 7.5 When the chat gets too long: summarise it
 
@@ -402,7 +402,7 @@ The tool never ran. The reason went back to the model, so it could explain it to
 - **In the next chapters** you will see `cinebot_tools`. That is a list of six small tools: `check_showtimes`, `get_refund_policy`, `check_order_status`, `lookup_seat_map`, `book_seats` and `cancel_booking`
 - **It isn't the same as a transfer.** When a bot hands the whole chat to a person, the bot is out. Here the agent stays, and only waits for a decision
 
-The exact form of `edit` and `respond`, several approvals at once and a web app: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11 to 11.13.
+The exact form of `edit` and `respond`, several approvals at once and a web app: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.4 to 11.7.
 
 > [!TIP]
 > **First read done.** You know why rules belong in code, how to write a hook, and the three most used cases: filter tools, summarise, ask a person. Go on to [Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), and come back to the rest when you need it.
@@ -464,7 +464,7 @@ Here it is.
 - **From the store:** `request.runtime.store` works in the same way, for example for a customer's saved settings
 - **Why not a normal `if/else` before `create_agent`?** It runs once, before the chat starts. It can't see what happens **during** the run: the messages, the state, the store
 - **Old code** writes `request.tools = [...]`. That still works but is deprecated. Use `request.override(tools=...)`
-- **With `ainvoke` or `astream`,** a hook with a plain `def` that goes around a call crashes. The fix is in [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.13
+- **With `ainvoke` or `astream`,** a hook with a plain `def` that goes around a call crashes. The fix is in [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.8
 - **Don't hide 900 of 1,000 tools.** Then the design is wrong. How to choose from many tools: [Chapter 5](05-tools.md), 5.13
 
 ## 7.8 Tools that appear while the agent runs
@@ -667,7 +667,7 @@ Guard:  Stopped by the guard.
 ```
 
 - The camera shouted "Stop!", and the model answered anyway. LangChain only writes the error to the log
-- The guard answered itself, and the model was never called. `jump_to` means "go straight to the end" ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.16)
+- The guard answered itself, and the model was never called. `jump_to` means "go straight to the end" ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.10)
 - With `raise_error = True`, a callback can stop the run, but it still can't answer or change anything
 
 **The same idea has other names elsewhere:**
@@ -693,7 +693,7 @@ Only the ones not answered above.
 | Can it remember "always allow this tool"? | Not ready-made either. Your own middleware can skip the pause for a tool that was already approved |
 | Is RLHF a human in the loop? | No. RLHF uses people's feedback to **train** a model. Human in the loop is a person who approves a step **while the agent runs** |
 | Does the summary share the agent's chat? | No. It is a separate model call with its own text |
-| Does middleware run in a separate system? | No. It is part of the agent. If the agent becomes one step of a bigger workflow, its middleware goes with it ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.6) |
+| Does middleware run in a separate system? | No. It is part of the agent. If the agent becomes one step of a bigger workflow, its middleware goes with it ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.2) |
 
 ## 7.13 Interview corner
 
@@ -844,7 +844,7 @@ agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), chat)       #
 7. Add a tool in the middle of a run with one hook, read the error, then add the second hook (7.8)
 8. Drop old messages with `keep_recent`, then take out `if not kept` and test it with many tool calls (7.10)
 9. Try to stop a model call with a callback, then with middleware (7.11)
-10. Assignment 2 (NovaBank): A2 Q7, a situation for each of the four decisions on `transfer_funds` (7.6); B2.1, guard `transfer_funds`, change the amount with `edit`, and check that the new amount was used ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11)
+10. Assignment 2 (NovaBank): A2 Q7, a situation for each of the four decisions on `transfer_funds` (7.6); B2.1, guard `transfer_funds`, change the amount with `edit`, and check that the new amount was used ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.4)
 
 ## How this chapter was checked
 

@@ -1,137 +1,149 @@
 # Chapter 13: Multi-agent systems and subagents
 
-**Running example:** a personal assistant that manages a calendar and writes emails. First each job gets its own small agent. Then a "boss" agent uses both.
+**Running example:** an assistant for a sales team. It looks things up in contracts, books meetings and writes emails to customers.
 
 > [!NOTE]
 > **How to read this chapter**
-> - **First read:** 13.1 to 13.6. Stop where you see 🛑
-> - **Later:** everything below a 🛑. Most of it is in 13.6: approvals, memory, background jobs, streaming
+> - **Read 13.1 to 13.5.** 13.1 is the most important one: most projects need only one agent
+> - **13.6 is only a list,** for the day you need something special
 > - **Each section starts with 🎤 what to say** when someone asks you about it
-> - **In the output boxes,** a stand-in with scripted answers plays the model. The agents, tools, state and errors are real
+> - **In the output boxes,** a stand-in with scripted answers plays the model. The agents, tools, limits and errors are real
 
-## 13.1 Why one agent is not enough
+## 13.1 Do I need more than one agent?
 
 > [!IMPORTANT]
 > **🎤 "When do you need more than one agent?"**
 >
-> *"Not at the start. I begin with one agent. I split it when it has so many tools that it picks the wrong one, when its context gets too full, or when different teams own different parts. Every extra agent costs more model calls and more time, so I need a reason."*
+> *"Not at the start. I begin with one agent. I split it for three reasons: heavy reading fills up its chat, separate jobs can run at the same time, or it has so many tools that it picks the wrong one. Every extra agent costs more model calls and is one more thing that can fail, so I need a reason."*
 
-**Picture this.** In a small shop, one person does everything: sells, counts the money, answers the phone. That works. When the shop grows, this person starts to forget things. So you hire a cashier and somebody for the phone.
+**Picture this.** In a small shop, one person does everything: sells, counts the money, answers the phone. That works. When the shop grows, this person starts to forget things. Only then do you hire a cashier.
 
-The class example: "Reply to Sarah and confirm Thursday at 2 p.m." An agent with fifteen tools answers "sounds good", **without looking into the calendar**. It had the right tool. It just got lost among the others.
+**What companies report:**
 
-| Sign | What it means |
+- Anthropic saw teams spend months on several agents. Then **one agent with a better prompt** gave the same results. In its own tests, several agents used **3 to 10 times more tokens** for the same task
+- In a study of agents that companies really use, 16 of 20 follow **steps that a developer has fixed**. The agent doesn't plan everything by itself
+
+So look at your problem first:
+
+| Your problem | Try this first |
 |---|---|
-| **Too many tools** | The agent often picks the wrong one |
-| **Too much context** | Each topic needs its own long instructions |
-| **Several teams** | Each team wants to own and change its part |
-| **Slow** | Independent jobs could run at the same time |
+| The agent picks the wrong tool | Show it only the tools it needs now ([Chapter 7](07-middleware.md), 7.4) |
+| The steps are always the same | Fixed steps in plain code ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.2) |
+| Long documents fill up the chat | **A subagent that reads them** (13.2) |
+| Separate jobs, one after the other, are too slow | **Subagents at the same time** (13.3) |
+| Two teams want to own and change their own part | **One subagent for each team** (13.3) |
 
-> [!WARNING]
-> **Try the cheaper fix first.** Often one agent is enough if it sees only the tools it needs right now ([Chapter 7](07-middleware.md), 7.4).
+**The class example.** "Reply to Sarah and confirm Thursday at 2 p.m." An agent with fifteen tools answers "sounds good", **without looking into the calendar**. It had the right tool, but got lost among the others.
 
-**Ready-made subagents,** planning and a virtual file system come with **Deep Agents** ([Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md)).
-
-## 13.2 Context bloat and context isolation
+## 13.2 Long documents make every message expensive
 
 > [!IMPORTANT]
 > **🎤 "What is context isolation?"**
 >
-> *"A subagent does the heavy reading in its own context and gives back only a short summary. The main agent never sees the big files. So its own context stays small, and every later message in the chat stays cheap. The opposite is context bloat: old material fills the chat, and I pay for it again with every call."*
+> *"A subagent does the heavy reading in its own chat and gives back only a short answer. The main agent never sees the long documents. So its chat stays small, and every later message stays cheap. The opposite is context bloat: old text fills the chat, and I pay for it again with every call."*
 
-**Picture this.** You need one fact from ten thick books. You can carry all ten to your desk and keep them there. Or you ask an assistant: "Read them, and give me one page." Your desk stays free. Somebody still had to read the books.
+**The problem.** A salesperson asks when two customers have to pay. The answer is one line, but it stands in two long contracts.
 
-**What the class saw** (Claude Code, reading a whole codebase): the main agent that read all files itself grew from 5K to about **178K** tokens. With a subagent it stayed at **10K to 11K**.
+**Picture this.** You need one fact from ten thick files. You can carry all ten to your desk and leave them there. Or you ask an assistant: "Look it up and tell me." Your desk stays free.
 
-**The same, measured here.** Two agents explain six long files. Then the user only says "Thanks!":
-
-| Input tokens | One agent | With a subagent |
-|---|---|---|
-| The job itself | 116,185 | 116,429 |
-| Then "Thanks!" | **35,017** | **188** |
-
-**What happened?**
-
-1. **The job costs the same.** Somebody has to read the files
-2. **Every message after it is cheap.** In the first chat, the files are still there, and they are sent again even for a "Thanks!"
-
-> [!WARNING]
-> **A subagent isn't automatically cheaper.** It pays off when the chat **goes on** after the heavy reading. For one question and one answer it saves nothing.
-
-> [!NOTE]
-> **🛑 First read: stop here** and go on to 13.3. The rest of 13.2 is for later.
-
-- **Why not simply summarise the main chat?** If 170K of it is code, the summary is mostly about code, and the earlier conversation gets lost
-- **A summary loses details.** The files are still there, so they can be read again
-- **Each job its own model:** a strong one for the main agent, a cheap one for reading
-
-## 13.3 The common shapes, with no framework
-
-> [!IMPORTANT]
-> **🎤 "Which multi-agent shapes do you know?"**
->
-> *"The most common one is hierarchical: a main agent gives work to subagents and uses their results. A router only sends the request to the right agent, and the result doesn't come back to it. Then there are chains, where one output is the next input, agents that work in parallel, and a loop, where one agent works and another one checks."*
-
-| Shape | Everyday picture, and when it fits |
-|---|---|
-| **Hierarchical** | A manager gives out work, collects it and answers the customer. The most common one |
-| **Router** | The reception desk: "Third floor, please". Sorts requests to specialists |
-| **Chain** | An assembly line. Each step needs the one before |
-| **Parallel** | Four people each read one chapter. For independent tasks |
-| **Feedback loop** | A writer and an editor. For work that needs a check |
-| **Planner and executor** | An architect plans, builders build. For big jobs in steps |
-
-**Router or hierarchical?** Ask one question: **does the result come back to the top agent?** Yes: hierarchical. No: router.
-
-**How does the top agent choose?** Like it chooses a tool: from each agent's **name and description**. "Secondary school maths" and "high school maths" get mixed up. So write clear descriptions, and test the choice with real requests.
-
-**A2A** is something else: a protocol so that agents from **different frameworks** can talk to each other ([MCP, Chapter 1](../mcp/01-why-mcp.md), 1.8).
-
-## 13.4 LangChain's five patterns
-
-> [!IMPORTANT]
-> **🎤 "Which multi-agent patterns does LangChain have?"**
->
-> *"Five. Subagents: a supervisor calls other agents as tools. Handoffs: the state decides who is active now. Skills: one agent loads special knowledge when it needs it. Router: one step sorts the request and sends it on. And a custom workflow, my own graph in LangGraph. I can mix them."*
-
-| Pattern | What it is, and when you take it |
-|---|---|
-| **Subagents** | A main agent calls other agents **as tools**. For clearly separate jobs |
-| **Handoffs** | The **state** says which step or agent is active. For chats that go through stages |
-| **Skills** | One agent **loads instructions when needed**. For many special topics |
-| **Router** | One step sorts the request and sends it on, often to several at once. For separate knowledge areas |
-| **Custom workflow** | Your own LangGraph graph. When nothing else fits |
-
-This chapter covers **subagents**. [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md) covers the other four and compares them all.
-
-**Four of them, as the docs draw them:**
-
-![Subagents (LangChain docs): the user request goes to a main agent, which calls subagents A, B and C as tools, each returning to it, then answers](images/pattern-subagents.png)
-
-![Handoffs (LangChain docs): agents pass control to each other through tool calls; each can hand off or answer the user directly](images/pattern-handoffs.png)
-
-![Skills (LangChain docs): one agent stays in control and loads specialised prompts and knowledge on demand](images/pattern-skills.png)
-
-![Router (LangChain docs): a routing step classifies the input, sends it to one or more specialised agents, and the results are combined](images/pattern-router.png)
-
-> [!NOTE]
-> **🛑 First read: stop here** and go on to 13.5. The rest of 13.4 is for later.
-
-**LangChain or CrewAI?** In CrewAI, a **crew** is a team of agents, each with a role, a goal and a backstory. For more control it has **Flows**, workflows driven by events (its docs). The class prefers LangChain and LangGraph, because middleware sees and changes every model call. That is where you control cost and errors.
-
-## 13.5 Two specialists, each tested alone
-
-> [!IMPORTANT]
-> **🎤 "How do you start building a multi-agent system?"**
->
-> *"With the specialists. Each one is a normal agent with a few tools and one clear job. I test each of them alone before I connect them. If the whole system gives a wrong answer later, I know where to look. And I tell each one to repeat all important facts in its last message."*
-
-**The calendar specialist.** A normal agent, nothing new. We test it alone:
+**One agent does it all:**
 
 ```python
 from langchain.agents import create_agent
 from langchain.tools import tool
 
+rest = "Many other rules. " * 2000           # a long contract
+CONTRACTS = {"Acme": "Payment within 30 days. " + rest,
+             "Bolt": "Payment within 60 days. " + rest}
+
+@tool
+def read_contract(customer: str) -> str:
+    """Read the whole contract of one customer."""
+    return CONTRACTS[customer]
+
+alone = create_agent("openai:gpt-6.1-sol", tools=[read_contract])
+```
+
+**Now with a subagent.** The reader is a normal agent with a **cheap model**. We put it into a tool, and the main agent gets this tool:
+
+```python
+reader = create_agent(
+    "openai:gpt-5-nano", tools=[read_contract], name="reader",
+    system_prompt="Answer in one line, with names and numbers.")
+
+@tool
+def ask_reader(question: str) -> str:
+    """Look something up in contracts. Name the customers."""
+    ask = {"messages": [("user", question)]}
+    result = reader.invoke(ask)
+    return result["messages"][-1].text     # only the last one
+
+boss = create_agent("openai:gpt-6.1-sol", tools=[ask_reader])
+```
+
+**What does each one cost?** We count the tokens that every model reads. Then the user only says "Thanks!":
+
+```python
+from langchain_core.callbacks import get_usage_metadata_callback
+
+def run(agent, messages):
+    with get_usage_metadata_callback() as used:
+        chat = agent.invoke({"messages": messages})["messages"]
+    tokens = {model: count["input_tokens"]
+              for model, count in used.usage_metadata.items()}
+    return chat, tokens
+
+for name, agent in (("ALONE", alone), ("WITH READER", boss)):
+    question = ("user", "When do Acme and Bolt have to pay?")
+    chat, tokens = run(agent, [question])
+    print(name, "|", chat[-1].text)
+    print("  question:", tokens)
+    chat, tokens = run(agent, [*chat, ("user", "Thanks!")])
+    print("  Thanks!: ", tokens)
+```
+
+```output
+ALONE | Acme within 30 days, Bolt within 60 days.
+  question: {'gpt-6.1-sol': 18105}
+  Thanks!:  {'gpt-6.1-sol': 18114}
+WITH READER | Acme within 30 days, Bolt within 60 days.
+  question: {'gpt-6.1-sol': 79, 'gpt-5-nano': 18138}
+  Thanks!:  {'gpt-6.1-sol': 88}
+```
+
+**What happened?**
+
+1. **The reading costs the same.** Somebody has to read the contracts. But now the **cheap** model does it
+2. **"Thanks!" is the big difference.** Without the reader, both contracts are still in the chat, and they are sent again for one polite word
+
+**The class saw the same** with Claude Code: the agent that read a whole codebase itself grew to about 178K tokens. With a subagent it stayed at 10K to 11K.
+
+> [!WARNING]
+> **It isn't always cheaper.** For short texts, or for one question and one answer, a subagent only adds calls. It pays off when the text is long, you need little of it, and the chat goes on.
+
+## 13.3 One assistant, several specialists
+
+> [!IMPORTANT]
+> **🎤 "How do you build a system with several agents in LangChain?"**
+>
+> *"I start with the specialists. Each one is a normal agent with a few tools and one clear job, and I test each one alone. Then I put each of them into a tool. The main agent, called the supervisor, sees them as normal tools and decides which one to call. A specialist doesn't see the chat, so the supervisor has to give it a complete request."*
+
+**The problem.** The calendar belongs to one team, and the emails to another one. Each team wants its own instructions, tools and tests.
+
+**Picture this.** You tell your assistant: "Set up a meeting and tell the customer." The assistant calls the calendar office and the mail office. You never talk to them. Each office knows only what your assistant told it on the phone.
+
+```mermaid
+flowchart TD
+    U([User]) <--> S[Supervisor]
+    S <--> C["Calendar agent<br/>its own tools and chat"]
+    S <--> E["Email agent<br/>its own tools and chat"]
+```
+
+**Down** goes a full request. **Up** comes only the last message.
+
+**Step 1. Build one specialist, and test it alone:**
+
+```python
 @tool
 def create_event(title: str, start: str) -> str:
     """Create an event. Start such as 2026-09-15T14:00."""
@@ -151,20 +163,20 @@ def show(messages):          # one line for each message
         if m.text:
             print(m.type, "|", m.text)
 
-ask = {"messages": [("user", "Design review, Tuesday 2 pm")]}
+ask = {"messages": [("user", "Demo for Acme, Tuesday 2 pm")]}
 show(calendar_agent.invoke(ask)["messages"])
 ```
 
 ```output
-human | Design review, Tuesday 2 pm
-ai -> create_event {'title': 'Design review', 'start': '2026-09-15T14:00'}
-tool | Created: Design review, 2026-09-15T14:00
-ai | Booked: Design review, Tuesday 15 September, 14:00.
+human | Demo for Acme, Tuesday 2 pm
+ai -> create_event {'title': 'Demo for Acme', 'start': '2026-09-15T14:00'}
+tool | Created: Demo for Acme, 2026-09-15T14:00
+ai | Booked: Demo for Acme, Tuesday 15 September, 14:00.
 ```
 
-**What happened?** "Tuesday 2 pm" became `2026-09-15T14:00`. That is the specialist's job: it turns words into the exact values that a calendar needs.
+The date in this prompt is fixed, so that the example always works. In a real app, set it at each call ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3).
 
-**The email specialist** is built in the same way:
+**Step 2. The second specialist** is built in the same way:
 
 ```python
 @tool
@@ -179,208 +191,139 @@ email_agent = create_agent(
     name="email_agent")
 ```
 
-> [!WARNING]
-> **The most common mistake:** the specialist does everything right and then only says "Done". The supervisor will see **nothing but this last message**. So the prompt says: repeat the facts.
-
-**The date in this prompt is fixed.** A server that runs for days needs a `@dynamic_prompt` that reads the clock ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.8).
-
-## 13.6 Pattern 1: subagents
-
-> [!IMPORTANT]
-> **🎤 "How do you build a subagent in LangChain?"**
->
-> *"I wrap an agent in a tool. The tool's body calls `agent.invoke` and returns only the last message. The main agent, called the supervisor, sees it as a normal tool and decides when to call it. The subagent doesn't see the chat, so the supervisor has to give it a complete request."*
-
-**Picture this.** You tell your assistant: "Set up a meeting and remind the others." The assistant calls the calendar office and the mail office. You never talk to them. Each office only knows what your assistant told it on the phone.
-
-```mermaid
-flowchart TD
-    U([User]) --> S[Supervisor agent]
-    S -->|tool: schedule_event| C[Calendar subagent]
-    S -->|tool: manage_email| E[Email subagent]
-    C -->|last message only| S
-    E -->|last message only| S
-    S --> U
-```
-
-**Step 1. Put each specialist into a tool.** This is the whole trick:
+**Step 3. Put each one into a tool, and give both to the supervisor:**
 
 ```python
 @tool
 def schedule_event(request: str) -> str:
     """Create calendar events. Give the full request."""
     ask = {"messages": [("user", request)]}
-    result = calendar_agent.invoke(ask)
-    return result["messages"][-1].text     # only the last one
+    return calendar_agent.invoke(ask)["messages"][-1].text
 
 @tool
 def manage_email(request: str) -> str:
     """Write and send emails. Give the full request."""
     ask = {"messages": [("user", request)]}
-    result = email_agent.invoke(ask)
-    return result["messages"][-1].text
-```
+    return email_agent.invoke(ask)["messages"][-1].text
 
-**Step 2. The supervisor** is a normal agent. Its tools are the two wrappers:
-
-```python
 supervisor = create_agent(
     "openai:gpt-6.1-sol", tools=[schedule_event, manage_email],
-    system_prompt="You are a personal assistant. "
-                  "Call independent tools together.",
+    system_prompt="You help a sales team. Always give exact "
+                  "dates, names and addresses to your tools.",
     name="supervisor")
 
-ask = {"messages": [("user", "Design review next Tuesday, 2 pm. "
-                             "Remind design@shop.com by email")]}
+ask = {"messages": [("user", "Demo for Acme next Tuesday, 2 pm. "
+                             "Tell ana@acme.com by email")]}
 show(supervisor.invoke(ask)["messages"])
 ```
 
 ```output
-human | Design review next Tuesday, 2 pm. Remind design@shop.com by email
-ai -> schedule_event {'request': 'Design review next Tuesday, 2 pm'}
-ai -> manage_email {'request': 'Remind design@shop.com of the design review next Tuesday, 2 pm'}
-tool | Booked: Design review, Tuesday 15 September, 14:00.
-tool | Sent to design@shop.com: Design review on Tuesday.
-ai | The design review is on Tuesday at 14:00, and design@shop.com got a reminder.
+human | Demo for Acme next Tuesday, 2 pm. Tell ana@acme.com by email
+ai -> schedule_event {'request': 'Demo for Acme next Tuesday, 2 pm'}
+ai -> manage_email {'request': 'Tell ana@acme.com: demo next Tuesday, 2 pm'}
+tool | Booked: Demo for Acme, Tuesday 15 September, 14:00.
+tool | Sent to ana@acme.com: Demo on Tuesday, 2 pm.
+ai | The demo is on Tuesday at 14:00, and ana@acme.com knows about it.
 ```
 
 **What happened?**
 
 1. The supervisor split the sentence into two requests, **in its own words**
-2. Each specialist did its work in its own chat
-3. Only two short messages came back, and the supervisor made one answer out of them
+2. Both calls stood in one reply, so the two specialists worked **at the same time**. That is only right when no job needs the result of the other
+3. Two short messages came back, and the supervisor made one answer out of them
 
-### What a subagent knows, and what it doesn't
+**What does a specialist know?**
 
-| | Does the subagent get it? |
+| | Does it get this? |
 |---|---|
 | The request that the supervisor wrote | **Yes.** Normally this is all it reads |
-| Who is signed in (`context`) and the store | **Yes**, by itself |
-| The chat with the user, and other state keys | **No.** Put them into the input |
+| Who is signed in (`context`), and the store | **Yes**, by itself |
+| The chat with the user | **No** |
 | Its own earlier calls | **No.** It starts fresh every time |
 
-So write in the supervisor's prompt: **"always give exact dates, times and names"**. "Same time as yesterday" means nothing to a subagent.
+> [!WARNING]
+> **The two most common mistakes**
+> - **The specialist only says "Done".** The supervisor sees nothing but this last message. So its prompt says: repeat the facts
+> - **The request says "same time as yesterday".** The specialist has never seen yesterday. So the supervisor's prompt says: always give exact dates and names
 
-### Three rules before you use it for real
+**How does the supervisor choose?** From each tool's name and description, as always. If two descriptions sound alike, it mixes them up. So test the choice with real requests ([Chapter 15](15-testing-agents-and-tracing.md)).
 
-1. **Give every subagent its own limit.** A limit on the supervisor doesn't count the subagent's steps, so one request can turn into thousands of calls. Put `ModelCallLimitMiddleware(run_limit=10)` on the **subagent**
-2. **Handle errors on the supervisor.** One failing subagent ends the whole run, even when the other one has already booked something. Put `ToolErrorMiddleware` on the **supervisor** ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.4)
-3. **Ask a person before risky actions.** The person should see the exact email or booking. Put the approval on the **specialist**, and a checkpointer only on the **supervisor**
+## 13.4 One specialist fails, or never stops
 
-> [!TIP]
-> **First read done.** You can say when several agents help, name the shapes, build two specialists, and put a supervisor on top. Go on to [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md).
+> [!IMPORTANT]
+> **🎤 "What goes wrong with several agents in production?"**
+>
+> *"Two things first. One specialist fails, and the whole run ends, although the other one has already booked something. So I put `ToolErrorMiddleware` on the supervisor. And a specialist searches forever, because the supervisor's limit doesn't count its steps. So every specialist gets its own limit."*
 
-*Later reading: the special cases, one by one.*
-
-### What it costs
-
-The supervisor's messages show **only its own tokens**. Adding them up misses most of the bill. This counts every agent, for each model:
-
-```python
-from langchain_core.callbacks import get_usage_metadata_callback
-
-with get_usage_metadata_callback() as used:
-    supervisor.invoke(ask)
-print(list(used.usage_metadata))      # one entry for each model
-```
-
-```output
-['gpt-6.1-sol', 'gpt-5-mini']
-```
-
-The request above took **6 model calls**: 2 by each of the three agents.
-
-### Isolated or forked: what the subagent receives
-
-| Mode | The subagent receives | Price |
-|---|---|---|
-| **Isolated** (normal) | Only the request | It has to find out things that the supervisor already knows |
-| **Forked** | The whole chat plus the request | A bigger prompt |
-
-The user booked a dentist at 5 pm, and now wants a haircut at the "same time". **Only the fork can know what that means.** So you fork like this:
-
-```python
-def schedule_event(request: str, runtime: ToolRuntime) -> str:
-    # without the last message: it is the supervisor's own
-    # tool call, and that has no result yet
-    chat = runtime.state["messages"][:-1]
-    ask = {"messages": [*chat, ("user", request)]}
-```
-
-Forget the `[:-1]`, and most providers refuse the chat ([Chapter 6](06-agents-and-memory.md), 6.9). Often you don't need a fork at all: let the supervisor's prompt ask for complete requests.
-
-### Get data back instead of text
-
-Give the subagent a `response_format` ([Chapter 4](04-structured-output.md)), and let the wrapper return it as JSON:
-
-```python
-return result["structured_response"].model_dump_json()
-```
-
-The supervisor then gets every field, every time. With text, it depends on what the subagent chose to repeat.
-
-### Many agents: one tool for all
-
-With two or three agents, one tool for each is best. With many, take one tool and a list:
-
-```python
-from typing import Literal
-
-AGENTS = {"calendar": calendar_agent, "email": email_agent}
-
-@tool
-def task(agent_name: Literal["calendar", "email"],
-         request: str) -> str:
-    """Give one task to a subagent.
-    calendar: creates events. email: sends emails."""
-    ask = {"messages": [("user", request)]}
-    result = AGENTS[agent_name].invoke(ask)
-    return result["messages"][-1].text
-```
-
-**Use `Literal`, not `str`.** When the model writes `mail` instead of `email`, it gets an error message with the right names and tries again. With a plain `str`, a `KeyError` ended the run. For more than about ten agents, add a search tool (`list_agents(query)`).
-
-### Several subagents at the same time
-
-When the supervisor asks for four subagents **in one reply**, they run at the same time. In a test, four jobs of one second each took one second. For this, the jobs must not need each other's results. `invoke(ask, {"max_concurrency": 2})` limits how many run at once.
-
-### When a subagent fails
-
-The mail server is down, and the calendar works:
+**Problem 1. The mail server is down, but the meeting is already booked.** Without help, the run ends with an error, and nobody tells the user about the meeting. One middleware on the **supervisor** changes that:
 
 ```python
 from langchain.agents.middleware import ToolErrorMiddleware
 
 @tool("manage_email")
 def broken_email(request: str) -> str:
-    """Write and send emails."""
+    """Write and send emails. Give the full request."""
     raise ConnectionError("mail server is down")
 
 def say_it_failed(error, request):
     return f"{request.tool_call['name']} failed. Tell the user."
 
-safe = create_agent(
-    "openai:gpt-6.1-sol", tools=[schedule_event, broken_email],
-    middleware=[ToolErrorMiddleware(on_error=say_it_failed)])
-print(safe.invoke(ask)["messages"][-1].text)
+catch = ToolErrorMiddleware(on_error=say_it_failed)
+for middleware in ([], [catch]):
+    agent = create_agent("openai:gpt-6.1-sol",
+                         tools=[schedule_event, broken_email],
+                         middleware=middleware)
+    try:
+        print(agent.invoke(ask)["messages"][-1].text)
+    except ConnectionError as error:
+        print("the run stopped:", error)
 ```
 
 ```output
-The design review is booked. The reminder could not be sent.
+the run stopped: mail server is down
+The demo is booked, but I could not send the email to Ana.
 ```
 
-**Without the middleware, the whole run ends.** The event is in the calendar, but nobody tells the user.
+**Problem 2. The web search finds nothing, and the model tries again and again.** Every specialist needs its own limit ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.1):
 
-- **Don't use `try` and `except Exception` inside the wrapper.** That also catches the pause of an approval, and nobody is ever asked
-- **Retry inside the subagent,** on the one tool that fails ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.5). A retry on the wrapper runs the whole subagent again, so everything it had already done happens twice
+```python
+from langchain.agents.middleware import ModelCallLimitMiddleware
 
-### A subagent that never stops
+@tool
+def search_web(query: str) -> str:
+    """Search the web."""
+    return "Nothing found."
 
-The web search finds nothing, and the model keeps trying. A `recursion_limit` of 10 on the **supervisor** didn't help: in a test, the subagent was still searching after 50 tries. With `ModelCallLimitMiddleware(run_limit=5)` on the **subagent** ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.1), it stopped after 5 and told the supervisor so.
+researcher = create_agent(
+    "openai:gpt-5-nano", tools=[search_web], name="researcher",
+    middleware=[ModelCallLimitMiddleware(run_limit=5)])
 
-### Approval inside a subagent
+ask_boss = {"messages": [("user", "Who is the CEO of Bolt?")]}
+messages = researcher.invoke(ask_boss)["messages"]
+print(sum(m.type == "tool" for m in messages), "searches")
+print(messages[-1].text)
+```
 
-Put `HumanInTheLoopMiddleware` on the **specialist**, and a checkpointer only on the **supervisor**. The pause then reaches the top with the exact event in it. You answer it by its id, as in [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.11:
+```output
+5 searches
+Model call limits exceeded: run limit (5/5)
+```
+
+The last message goes to the supervisor, and it can tell the user that nothing was found.
+
+> [!WARNING]
+> - **A limit on the supervisor doesn't help here.** It counts only the supervisor's own calls. In a test with a limit of 10 steps on top, the specialist was still searching after 50 tries
+> - **Try again inside the specialist,** on the one tool that fails ([Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.5). A retry around the whole specialist does all its work a second time, also an email that is already sent
+> - **Count the cost of all agents** as in 13.2. The supervisor's messages show only its own tokens
+
+## 13.5 A specialist must ask before it acts
+
+> [!IMPORTANT]
+> **🎤 "How do you approve a risky action inside a subagent?"**
+>
+> *"The approval goes on the specialist, because only there is the exact action known, for example the finished email. The checkpointer goes only on the supervisor. The pause travels up to my app, a person says yes, and the specialist goes on. One trap: the wrapper tool starts again from its first line."*
+
+**The problem.** The assistant writes to real customers. A person wants to see each email before it goes out.
 
 ```python
 from langchain.agents.middleware import HumanInTheLoopMiddleware
@@ -388,95 +331,84 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 careful = create_agent(
-    "openai:gpt-5-mini", tools=[create_event],
+    "openai:gpt-5-mini", tools=[send_email], name="email_agent",
     middleware=[HumanInTheLoopMiddleware(
-        interrupt_on={"create_event": True},
+        interrupt_on={"send_email": True},
         interrupt_mode="per_call")])
 
-@tool("schedule_event")
-def careful_event(request: str) -> str:
-    """Create calendar events. Give the full request."""
+@tool("manage_email")
+def careful_email(request: str) -> str:
+    """Write and send emails. Give the full request."""
     print("the wrapper starts")
     ask = {"messages": [("user", request)]}
     return careful.invoke(ask)["messages"][-1].text
 
 boss = create_agent("openai:gpt-6.1-sol",
-                    tools=[careful_event, manage_email],
-                    checkpointer=InMemorySaver())   # only here
+                    tools=[schedule_event, careful_email],
+                    checkpointer=InMemorySaver())    # only here
 chat = {"configurable": {"thread_id": "1"}}
 pause = boss.invoke(ask, chat, version="v2").interrupts[0]
 print("waiting:", pause.value["name"], pause.value["args"])
 
 yes = Command(resume={pause.id: {"type": "approve"}})
-result = boss.invoke(yes, chat)
-print(result["messages"][-1].text)
+print(boss.invoke(yes, chat)["messages"][-1].text)
 ```
 
 ```output
 the wrapper starts
-waiting: create_event {'title': 'Design review', 'start': '2026-09-15T14:00'}
+waiting: send_email {'to': 'ana@acme.com', 'subject': 'Demo on Tuesday, 2 pm'}
 the wrapper starts
-The design review is on Tuesday at 14:00, and design@shop.com got a reminder.
+The demo is on Tuesday at 14:00, and ana@acme.com knows about it.
 ```
+
+**What happened?** The person saw the finished email, not only "write to Ana". After the yes, it went out. How to change or refuse it is the same as with one agent ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.4).
 
 > [!WARNING]
-> **After an answer, the wrapper starts again from its first line.** You see it in the output. The subagent itself goes on where it stopped. So do nothing before `invoke` that must happen only once: no email, no payment, no new database row.
+> - **The wrapper starts twice.** You see it in the output. So before `invoke`, do nothing that may happen only once: no payment, no new row in a database
+> - **No `try` with `except Exception` in the wrapper.** It also catches the pause, and nobody is ever asked. `ToolErrorMiddleware` (13.4) lets the pause through
 
-### A subagent that remembers
+## 13.6 Also exists
 
-By default a subagent starts fresh at each call. With `checkpointer=True` on the subagent (and a normal checkpointer on the supervisor), it remembers its earlier calls in this chat. Two traps:
+You don't have to learn these. Know that they are there, and look them up when you need one.
 
-- **Two subagents with `checkpointer=True` share one memory.** In a test, the history tutor saw the maths questions, without an error. The docs' fix: put each agent into its own small graph, as a node with its own name
-- **Two calls of the same subagent in one turn:** one of them is lost. Allow only one call per turn ([Chapter 8](08-prebuilt-middleware-limits-fallback-and-pii.md), 8.2)
+| You want to | Use | Good to know |
+|---|---|---|
+| Get exact fields back from a specialist, not a sentence | `response_format` on the specialist ([Chapter 4](04-structured-output.md), 4.3) | The wrapper returns `result["structured_response"].model_dump_json()` |
+| Give the specialist the whole chat (**fork**) | `ToolRuntime` in the wrapper, then `runtime.state["messages"][:-1]` | Without `[:-1]` most providers refuse the chat. Often a complete request is enough |
+| Have ten or more specialists | One tool with `agent_name: Literal["calendar", "email"]` | Take `Literal`, not `str`. A wrong name then becomes a message to the model, not a crash |
+| Limit how many work at once | `invoke(ask, {"max_concurrency": 2})` | |
+| Show in the chat who is working | `stream(..., stream_mode="messages", subgraphs=True)` | Without `subgraphs=True` the specialists are silent. The name is in `info["lc_agent_name"]` |
+| Use MCP tools in a specialist | `async def` and `await agent.ainvoke(...)` ([Chapter 12](12-mcp-in-langchain.md), 12.1) | |
+| Let a specialist remember its earlier calls | `checkpointer=True` on the specialist | Two of them share one memory, without an error. Ask first whether the supervisor can pass on what matters |
+| Run a long job in the background | Three tools: start, status, result | Like a dry cleaner: you get a ticket and come back. Keep the jobs in a database. Deep Agents has it ready-made |
+| Get subagents, planning and files ready-made | [Deep Agents, Chapter 2](../deep-agents/02-deep-agents-middleware.md) | |
+| Understand old code with `create_supervisor` | The package `langgraph-supervisor` | No longer actively maintained (docs). Today: one wrapper tool for each agent |
+| Connect agents from different companies | **A2A**, a protocol ([MCP, Chapter 1](../mcp/01-why-mcp.md), 1.8) | |
 
-Ask first whether it needs a memory at all. The supervisor has the whole chat and can pass on what matters.
+**Names of shapes** that you may hear in an interview:
 
-### Background jobs
-
-A long analysis shouldn't block the chat. Then you give the agent three tools: `start_job` returns a job number at once, `check_status` and `get_result` use it. **Like a dry cleaner:** you get a ticket, ask whether it is ready, and pick it up.
-
-- When a job ends, your **app** sends a message into the chat: "job_1 has finished"
-- **A job in another thread inherits nothing.** Pass the user's `context` to it yourself
-- Keep jobs in a queue and a database, and store who owns each one *(added by Claude)*
-- This is often called an "async subagent". It isn't Python's `async` and `await`. Deep Agents has it ready-made
-
-### Streaming what each subagent says
-
-```python
-stream = supervisor.stream(ask, stream_mode="messages",
-                           subgraphs=True, version="v2")
-speakers = set()
-for part in stream:
-    token, info = part["data"]
-    if token.text and token.type == "AIMessageChunk":
-        speakers.add(info["lc_agent_name"])
-print(sorted(speakers))
-```
-
-```output
-['calendar_agent', 'email_agent', 'supervisor']
-```
-
-- **Without `subgraphs=True` the subagents are silent**
-- Show their words as progress, not as the answer. The answer is what the supervisor says
-- The same subagent twice in one turn has the same name twice. `part["ns"]` is different for each run
-
-### Good to know
-
-- **A subagent with MCP tools needs an async wrapper:** `async def` with `await agent.ainvoke(...)` ([Chapter 12](12-mcp-in-langchain.md), 12.4)
-- **Old projects use the package `langgraph-supervisor`** with `create_supervisor([...])`. It is no longer actively maintained (docs). Now you write `create_agent` with one wrapper tool for each agent
+| Shape | Everyday picture |
+|---|---|
+| **Hierarchical** (supervisor) | A manager gives out work, collects it and answers the customer. This chapter |
+| **Router** | The reception desk: "Third floor, please". The result doesn't come back to it |
+| **Chain** | An assembly line. Each step needs the one before |
+| **Parallel** | Four people each read one chapter |
+| **Feedback loop** | A writer and an editor |
+| **Planner and executor** | An architect plans, builders build |
 
 ## 13.7 Questions from the class
 
 | Question | Answer |
 |---|---|
+| Why not simply summarise the main chat? | If most of it is a long document, the summary is mostly about the document, and the conversation gets lost |
 | Can agents be defined in `agents.md` or `skills.md`? | Some tools support that for **defining** agents. When they run, they work the same way |
-| Which model should each request use, to save cost? | There is no single rule. Decide it in a hook before each model call ([Chapter 10](10-shell-tools-and-custom-middleware.md), 10.5) |
+| Which model should each request use, to save cost? | There is no single rule. A cheap one for reading is a good start (13.2). More in [Chapter 10](10-shell-tools-and-custom-middleware.md), 10.3 |
+| LangChain or CrewAI? | In CrewAI, a **crew** is a team of agents with roles, and **Flows** give more control. The class prefers LangChain and LangGraph, because middleware sees and changes every model call |
 | Interviews: definitions or depth? | Depth. Topics such as middleware are less known, so explain them properly |
 
 ## 13.8 Interview corner
 
-**What interviewers listen for:** you can explain **context isolation**, you start with one agent, and you know that a subagent is just a tool that wraps another agent.
+**What interviewers listen for:** you start with one agent, you can explain **context isolation**, and you know that a subagent is just an agent inside a tool.
 
 The 🎤 boxes above are your first answers. These questions go a step further.
 
@@ -484,15 +416,15 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 <details class="qa"><summary>1. What does the supervisor see of a subagent's work?</summary>
 
-- Only what the wrapper returns, normally the last message. Not the tool calls and not the files
+- Only what the wrapper returns, normally the last message. Not the tool calls and not the documents
 - *Stronger answer:* so the subagent's prompt says "repeat all facts in your last message". A lazy "Done" is useless for the supervisor
 
 </details>
 
 <details class="qa"><summary>2. Is a system with subagents cheaper?</summary>
 
-- Not for one question: somebody still has to do the work, and there are extra calls
-- *Stronger answer:* it gets cheaper when the chat goes on, because the big files don't stay in the main chat
+- Not by itself. Somebody still has to do the work, and there are extra calls
+- *Stronger answer:* it gets cheaper when a cheap model does the reading and the chat goes on, because the long documents don't stay in the main chat
 
 </details>
 
@@ -500,15 +432,15 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 <details class="qa"><summary>3. How does a supervisor know which subagents exist?</summary>
 
-- From the tool descriptions, a list in the prompt, a `Literal`, or a search tool when there are many
+- From the names and descriptions of its tools
 - *Stronger answer:* the choice is only as good as the descriptions, so I test it with real example requests
 
 </details>
 
-<details class="qa"><summary>4. What does a forked subagent see that an isolated one doesn't?</summary>
+<details class="qa"><summary>4. One of three subagents crashes. What does the user get?</summary>
 
-- The supervisor's chat. That gives it more context, but a bigger prompt
-- *Stronger answer:* leave out the supervisor's open tool call before you fork, or the provider refuses the chat
+- By default nothing: the error ends the whole run. With `ToolErrorMiddleware` on the supervisor, the other two results still count
+- *Stronger answer:* what the others did is already done. So the answer must say what worked and what didn't, or the user books the meeting twice
 
 </details>
 
@@ -521,80 +453,82 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 ### 🔴 Senior
 
-<details class="qa"><summary>6. How do you approve a risky action inside a subagent?</summary>
+<details class="qa"><summary>6. The supervisor has a step limit. How can one request still cause thousands of model calls?</summary>
 
-- Approval middleware on the specialist, a checkpointer only on the top agent. The pause reaches the top with the exact action in it
-- *Stronger answer:* after each answer the wrapper runs again from its first line, so nothing before the inner call may be something that must happen only once
-
-</details>
-
-<details class="qa"><summary>7. The supervisor has a step limit. How can one request still cause thousands of model calls?</summary>
-
-- Each agent counts only its own steps. A subagent without its own limit may take 9,999
+- Each agent counts only its own steps. A subagent without its own limit can go on for thousands of steps
 - *Stronger answer:* put `ModelCallLimitMiddleware` on every subagent, and count the cost with `get_usage_metadata_callback()`, because the supervisor's messages don't show it
 
 </details>
 
-<details class="qa"><summary>8. When is a multi-agent system the wrong choice?</summary>
+<details class="qa"><summary>7. A manager approved an email inside a subagent, and the customer was charged twice. How can that happen?</summary>
 
-- When one agent with good tools is enough, when the steps are fixed (then build a workflow), or when speed matters most
-- *Stronger answer:* more agents mean more calls and more places to fail. I prove the gain with an evaluation before I add one
+- After the approval, the wrapper runs again from its first line. If the payment stands before the inner `invoke`, it runs twice
+- *Stronger answer:* I move it into a tool of the specialist, after the approval. And the payment gets a fixed key, so that the payment system ignores the second one
+
+</details>
+
+<details class="qa"><summary>8. Your colleague plans five agents for a new support bot. What do you say?</summary>
+
+- "Which problem does each one solve?" One agent with good tools is often enough. If the steps are fixed, a workflow is better
+- *Stronger answer:* I build the version with one agent first and measure it. A second agent must beat it on the same questions, at a price that we accept
 
 </details>
 
 > [!TIP]
-> **🧩 Design question to practise:** *"A research assistant searches the web, reads PDFs and writes a report."* One agent, or a supervisor with subagents? What does each one receive and return, and how do you limit the cost?
+> **🧩 Design question to practise:** *"An assistant for lawyers searches 500 contracts, answers questions and writes to clients."* One agent, or a supervisor with subagents? What does each one receive and return? Which model does the reading, and where does a person say yes?
 
 ## Cheat sheet
 
 ```python
 # a specialist with its own limit
-researcher = create_agent(
-    model, tools=[search], name="researcher",
+reader = create_agent(
+    small_model, tools=[read_contract], name="reader",
     system_prompt="Repeat all facts in your last message.",
     middleware=[ModelCallLimitMiddleware(run_limit=10)])
 
-@tool                             # wrapped as a tool
-def research(request: str) -> str:
-    """Research a question. Give the full request."""
-    ask = {"messages": [("user", request)]}
-    return researcher.invoke(ask)["messages"][-1].text
+@tool                             # an agent inside a tool
+def ask_reader(question: str) -> str:
+    """Look something up in contracts. Name the customers."""
+    ask = {"messages": [("user", question)]}
+    return reader.invoke(ask)["messages"][-1].text
 
 supervisor = create_agent(
-    model, tools=[research], name="supervisor",
+    model, tools=[ask_reader], name="supervisor",
     middleware=[ToolErrorMiddleware(on_error=say_it_failed)],
     checkpointer=InMemorySaver())
 ```
 
 ## Recap
 
-- **Start with one agent.** Split when it has too many tools, too much context, or several owners
-- **Context isolation:** a subagent reads, the main agent gets a summary. The job costs the same, but every later message is cheap
-- **Router or hierarchical?** Ask whether the result comes back to the top agent
-- **Subagent = an agent wrapped in a tool.** It returns only its last message, so that message must repeat the facts
-- **It doesn't see the chat.** It gets the signed-in user's `context` and the store by itself
-- **Three rules:** a limit on every subagent, `ToolErrorMiddleware` on the supervisor, approvals on the specialist
+- **Start with one agent.** Fewer tools at a time, a better prompt and fixed steps solve most problems
+- **Best reason for a subagent:** long texts. It reads them with a cheap model, and the main chat stays small
+- **Subagent = an agent inside a tool.** It returns only its last message, so this message must repeat the facts
+- **It doesn't see the chat.** The supervisor has to give it a complete request
+- **Three rules:** a limit on every specialist, `ToolErrorMiddleware` on the supervisor, the approval on the specialist
 
 ## Practice
 
 1. Say the answer of each 🎤 box aloud, without looking
-2. Take one task from your work for each shape in 13.3. Does the result have to come back to the top?
-3. Build the calendar agent and the email agent. Test each one alone, then add a supervisor
+2. Take a task from your work. Go through the table in 13.1. Does it need a second agent?
+3. Build the contract reader. Ask three questions in one chat, with and without it, and compare the tokens
 4. Let a specialist answer only "Done". What does the supervisor tell the user?
-5. Let one of two subagents fail, with and without `ToolErrorMiddleware`
+5. Let one of two specialists fail, with and without `ToolErrorMiddleware`
 6. Add an approval to a specialist. Who sees the pause?
 
 ## How this chapter was checked
 
-- **Shorter version (2026-12-29):** same topics and section numbers, shorter code. All code was run on `langchain` 1.5.0 and 1.7.1 with the same output. The model's answers are scripted, so whether a real model picks the right subagent was **not tested**
-- **From earlier checks, not run again:** the token numbers in 13.2 (four characters counted as one token), a retry on the wrapper, `try` and `except` around an approval, subagents that share a memory, background jobs, and the async wrapper (all 13.6)
+- All code was run on `langchain` 1.5.0 and 1.7.1 on 2026-12-30, with the same output on both. The model's answers are scripted, so whether a real model picks the right specialist was **not tested**
+- **The tokens in 13.2** are counted by a rule of thumb: about four characters are one token. Your provider's numbers will differ a little
+- **Also run:** a step limit only on the supervisor (13.4), an approval with `ToolErrorMiddleware` on top, `try` and `except` around an approval, the meeting isn't booked twice after a yes (13.5), four jobs at the same time, what a specialist inherits (13.3), and these rows of 13.6: exact fields, fork, `Literal`, `max_concurrency`, streaming, MCP-style async tools, a specialist that remembers
+- **From an earlier check, not run again:** background jobs (13.6)
 - **Not run:** a real model, CrewAI, Deep Agents, `langgraph-supervisor`, the class's token numbers
-- **Different from the docs:** their example for passing on the user's question takes the first message of the chat instead of the newest
-- The stories, the 🎤 answers and the interview questions are *added by Claude*. The four pattern diagrams are from the docs
+- **Rewritten on 2026-12-30 around real problems.** Old section → new section: 13.2 → 13.2 and 13.7 · 13.3 → 13.6 · 13.4 → [Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.1, and 13.7 · 13.5 → 13.3 · 13.6 → 13.3 to 13.6
+- The stories, the contract example, the 🎤 answers and the interview questions are *added by Claude*
 
 ## Sources and further reading
 
 - Live-Class-2026: class 23 (27 Sep, second half) and class 25 (4 Oct): the summary, the recording transcript, `00_Multi_Agent_Overview.ipynb`, `01_Subagents_Personal_Assistant.ipynb` and `LangChain_MultiAgent_Patterns_VSCode.ipynb`
+- What companies report (13.1): Anthropic, [Building multi-agent systems: when and how to use them](https://www.claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them) (January 2026; it also sells models) · [Measuring Agents in Production](https://arxiv.org/html/2512.04123v3) (study with 20 case studies)
 - LangChain docs: [Multi-agent overview](https://docs.langchain.com/oss/python/langchain/multi-agent), [Subagents](https://docs.langchain.com/oss/python/langchain/multi-agent/subagents), the tutorial [Build a personal assistant with subagents](https://docs.langchain.com/oss/python/langchain/multi-agent/subagents-personal-assistant), [Use subgraphs](https://docs.langchain.com/oss/python/langgraph/use-subgraphs), [Migrate from langgraph-supervisor](https://docs.langchain.com/oss/python/migrate/langgraph-supervisor)
 - Deep Agents: [Async subagents](https://docs.langchain.com/oss/python/deepagents/async-subagents) · [CrewAI README](https://github.com/crewAIInc/crewAI)
 

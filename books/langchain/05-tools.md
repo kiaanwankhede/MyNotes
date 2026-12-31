@@ -586,7 +586,7 @@ The tool returned: 2 tickets for Interstellar
 | **`context`** | Facts your app passes in. Can't be changed | One run | User id, plan, permissions |
 | **`state`** | The conversation so far, and your own fields | One conversation | Reading earlier messages |
 | **`store`** | Long-term memory | Across conversations | Preferences |
-| **`stream_writer`** | Live progress messages | While the tool runs | Slow tools ([Chapter 11](11-runtime-and-human-in-the-loop.md), 11.10) |
+| **`stream_writer`** | Live progress messages | While the tool runs | Slow tools ([Chapter 6](06-agents-and-memory.md), 6.14) |
 | **`tool_call_id`** | The id of this request | One call | `Command` (5.11), logs |
 | **`execution_info`** | Thread id, run id, attempt number | One run | Logs, retries |
 | **`server_info`** | Assistant, graph and user, on LangSmith Agent Server. Otherwise `None` | | |
@@ -644,7 +644,7 @@ horror
 | `tool_call_id: Annotated[str, InjectedToolCallId]` | `runtime.tool_call_id` |
 | `get_runtime()` inside the tool | the `runtime` argument |
 
-The old forms still work (checked on 1.5.0). The docs show `state: InjectedState` without `Annotated`, which breaks. More about runtime: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.3 to 11.10.
+The old forms still work (checked on 1.5.0). The docs show `state: InjectedState` without `Annotated`, which breaks. More about runtime: [Chapter 11](11-runtime-and-human-in-the-loop.md), 11.1 to 11.3.
 
 ## 5.10 `return_direct`: the tool's text goes straight to the user
 
@@ -702,7 +702,7 @@ print([block["type"] for block in message.content_blocks])
 ['text', 'image']
 ```
 
-The model must be able to read images ([Chapter 3](03-models-messages-and-parameters.md), 3.3). MCP tools can return them too ([Chapter 12](12-mcp-in-langchain.md), 12.5).
+The model must be able to read images ([Chapter 3](03-models-messages-and-parameters.md), 3.3). MCP tools can return them too ([Chapter 12](12-mcp-in-langchain.md), 12.2).
 
 ### Changing the agent's state: `Command`
 
@@ -759,7 +759,7 @@ print(result["tags"])
 ```
 
 - `return_direct` works with a `Command` too
-- `Command(graph=Command.PARENT)` writes to a parent graph, for handoffs between agents ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.3)
+- `Command(graph=Command.PARENT)` writes to a parent graph, for handoffs between agents ([Chapter 14](14-handoffs-skills-router-and-custom-workflows.md), 14.6)
 
 ### Something for your app only: `artifact`
 
@@ -982,7 +982,7 @@ print(find_lines.invoke({"url": "http://169.254.169.254/secret", "text": "x"}))
 
 - **258 and 181:** the same numbers as Deep Agents, counted in milliseconds from the real book
 - The third call shows the **allow-list** at work. Without it, someone could make the agent open your company's internal addresses (this attack is called **SSRF**)
-- A web page can also contain fake instructions for the model: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.12
+- A web page can also contain fake instructions for the model: [Chapter 9](09-guardrails-to-do-lists-and-tool-resilience.md), 9.2
 - **Use one fixed source.** Gutenberg's other copy of the same book gives 260 and 207
 
 For a checked final answer, add `response_format` ([Chapter 4](04-structured-output.md)) with fields such as `lines_with_gatsby: int | None`. The `None` lets the model say "I couldn't verify this".
