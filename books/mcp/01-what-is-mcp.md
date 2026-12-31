@@ -406,7 +406,7 @@ Be honest about this step: **a normal `@tool` could do the same.** A clear tool 
 
 **Question 2: how does the tool get into the AI apps?** This is where MCP comes in.
 
-- **You can't change the app.** Nobody can put your `@tool` into the code of ChatGPT or Claude Desktop. But these apps speak MCP, so you can connect your server. (ChatGPT connects over the network: to a server that runs online, or through a tunnel program from OpenAI to a private one. Claude Desktop can also start a server on your computer)
+- **You can't change the app.** Nobody can put your `@tool` into the code of ChatGPT or Claude Desktop. But these apps speak MCP, so you can connect your server. (ChatGPT in the browser connects over the network: to a server that runs online, or through a tunnel program from OpenAI to a private one. The desktop apps of ChatGPT and Claude can also start a server on your computer)
 - **There are several apps.** The support team's assistant, the coding assistant and your agent get the same tool. You write it once and correct it in one place
 
 The two side by side:
@@ -682,6 +682,6 @@ Try to answer aloud before you open an answer.
 - [Many tools: client best practices](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices)
 - Anthropic: [Introducing MCP](https://www.anthropic.com/news/model-context-protocol) · [Donating MCP](https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation)
 - [MCPServer and FastMCP](https://py.sdk.modelcontextprotocol.io/fastmcp/) · [FastMCP: questions and answers](https://gofastmcp.com/docs/more/faq) · [FastMCP and OpenAPI](https://gofastmcp.com/docs/integrations/openapi)
-- [OpenAI: function calling](https://developers.openai.com/api/docs/guides/function-calling) · [OpenAI: tunnel to private MCP servers](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) · [LangChain: MCP](https://docs.langchain.com/oss/python/langchain/mcp) · [LangChain: retrieval](https://docs.langchain.com/oss/python/langchain/retrieval) · [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview)
+- [OpenAI: function calling](https://developers.openai.com/api/docs/guides/function-calling) · [OpenAI: MCP in ChatGPT](https://learn.chatgpt.com/docs/extend/mcp) · [OpenAI: tunnel to private MCP servers](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) · [LangChain: MCP](https://docs.langchain.com/oss/python/langchain/mcp) · [LangChain: retrieval](https://docs.langchain.com/oss/python/langchain/retrieval) · [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview)
 - [A2A and MCP](https://github.com/a2aproject/A2A/blob/main/docs/topics/a2a-and-mcp.md) · [Agent Skills](https://agentskills.io/home)
 - [Playwright MCP](https://github.com/microsoft/playwright-mcp) · [Sierra: MCP gateway diary](https://blog.persistent.info/2026/07/sierra-mcp-gateway-dev-diary.html)

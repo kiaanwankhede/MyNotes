@@ -57,7 +57,8 @@
   "MCP": {
    "folder": "books/mcp",
    "chapters": [
-    "What is MCP, and do I need it?"
+    "What is MCP, and do I need it?",
+    "How do I build my first server and connect it?"
    ]
   },
   "Deep Agents": {
