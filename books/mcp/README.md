@@ -3,7 +3,7 @@
 MCP (Model Context Protocol) from the beginning, in simple English. The example in the whole book is an online shop whose AI assistant answers questions such as "Where is my order A17?"
 
 > [!NOTE]
-> **This book is being written.** Chapters 1 to 11 are ready. Chapter 12 follows, so a pointer to a later chapter doesn't lead anywhere yet.
+> **The book is complete.** All 12 chapters are ready. They build on each other, so read them in this order the first time.
 
 | Chapter | Status |
 |---|---|
@@ -18,7 +18,7 @@ MCP (Model Context Protocol) from the beginning, in simple English. The example 
 | [9. How can it be attacked, and what helps?](09-attacks.md) | Ready |
 | [10. How does my own agent use MCP servers?](10-own-agent.md) | Ready |
 | [11. How does a company run MCP?](11-company.md) | Ready |
-| 12. How do I show in an interview that I can do this? | Planned |
+| [12. How do I show in an interview that I can do this?](12-interview.md) | Ready |
 
 - The boxes with a 🎤 are answers that you can say in an interview
 - You don't have to run the code. The output is shown below it

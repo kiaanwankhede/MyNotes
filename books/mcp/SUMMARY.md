@@ -12,3 +12,4 @@
 * [How can it be attacked, and what helps?](09-attacks.md)
 * [How does my own agent use MCP servers?](10-own-agent.md)
 * [How does a company run MCP?](11-company.md)
+* [How do I show in an interview that I can do this?](12-interview.md)
