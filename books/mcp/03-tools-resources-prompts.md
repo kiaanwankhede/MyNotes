@@ -15,28 +15,41 @@
 >
 > *"Three things. **Tools** are actions that the model can call, such as booking a seat. **Resources** are data to read, such as a price list. **Prompts** are ready-made requests that the user picks. The big difference is who decides: the model uses tools, the app loads resources, and the user chooses prompts."*
 
-**Picture this.** You are at the cinema counter:
+You could ask: why three kinds? A tool can do everything. It can return a price list, and it can return a text. So why did the inventors of MCP make it more complicated?
 
-| At the counter | In MCP | Who decides? |
+Because "what is it?" is only half of the question. The other half is: **who decides that it's used?** Let's stand at the cinema counter and look around.
+
+- Behind the counter is a clerk who can **do** things: check, book, cancel. You say what you want, and the clerk decides which button to press. Those are the **tools**, and the clerk is the **model**
+- On the wall hangs the price list. Nobody "calls" it. Somebody put it there so that people can **read** it. That's a **resource**. The one who hangs it up is the **app**
+- On the counter lies a form, "Birthday party", with a few empty fields. **You** take it, because you want a party. Then things start. That's a **prompt**, and you are the **user**
+
+| Kind | What for? | Who decides? |
 |---|---|---|
-| The clerk can **do** things: check, book, cancel | **Tools** | The **model** |
-| The price list on the wall. You only **read** it | **Resources** | The **app** |
-| The form "Birthday party", with a few empty fields | **Prompts** | The **user** |
+| **Tools** | **Do** something | The **model** |
+| **Resources** | **Inform** | The **app** |
+| **Prompts** | **Start something** | The **user** |
 
-**Remember it like this:** tools **do**, resources **inform**, prompts **start something**. The official word for all three together is **primitives**.
+The official word for all three together is **primitives**, the basic building blocks.
 
-The last column is what interviewers ask about. Why does it matter? Because a price list can't break anything, but a booking can. So the model may ask for a tool, but the app can first ask you.
+**Why is "who decides" so important?** Think about what can go wrong. A price list can't break anything, whoever loads it. But if the **model** decides about a booking, it may be mistaken, or somebody may have tricked it. So for tools the app can put a question in between: "May I book these seats?" MCP gives the app three separate boxes, and that's what lets the app treat them differently.
+
+You see it in the messages too. Each kind has its own pair: one message for the list, one to use an entry. `tools/list` and `tools/call`. `resources/list` and `resources/read`. `prompts/list` and `prompts/get`. Notice the verbs: a tool is **called**, a resource is **read**.
 
 ## 3.2 Tools: something the model can do
 
-You know tools from Chapter 2. Now the cinema gets a second one that **changes** something. The new `server.py` begins like this:
+You already have one tool from Chapter 2, and it only reads. Now the cinema gets a second one that **changes** something, and that's a bigger step than it looks. If the model calls `check_showtimes` by mistake, nothing happens. If it calls `book_seats` by mistake, somebody pays.
+
+The new `server.py` begins like this:
 
 ```python
 from fastmcp import FastMCP
 
 mcp = FastMCP("Cinema")
 
-SHOWS = {"Dune": ["7:00 PM", "9:30 PM"], "Inside Out": ["4:00 PM"]}
+SHOWS = {
+    "Dune": ["7:00 PM", "9:30 PM"],
+    "Inside Out": ["4:00 PM"],
+}
 
 
 @mcp.tool
@@ -59,7 +72,9 @@ if __name__ == "__main__":
     mcp.run()
 ```
 
-Try the new tool:
+Look at the inputs of `book_seats`. There are three now, and the model has to fill them all from what the user said. From "two for Dune at seven, please" it must make `Dune`, `7:00 PM` and `2`. `seats: int` tells it that the last one is a whole number, not a word.
+
+And look at the `if`. The model can invent a time that doesn't exist. So the function checks it, although the model "should know better". Get used to this: **a tool never trusts its inputs.**
 
 ```bash
 uv run fastmcp call server.py book_seats movie_title=Dune "time=7:00 PM" seats=2
@@ -71,7 +86,7 @@ uv run fastmcp call server.py book_seats movie_title=Dune "time=7:00 PM" seats=2
 }
 ```
 
-**Is it really booked?** Not yet. The tool only says so. In Chapter 7, bookings go into a real database.
+**Is it really booked?** Not yet. The function only says so. In Chapter 7, bookings go into a real database.
 
 In the next two sections you add parts to this file. Always put them **above** the last two lines.
 
@@ -82,16 +97,20 @@ In the next two sections you add parts to this file. Always put them **above** t
 >
 > *"A resource is data that the server offers for reading, for example a price list or a document. It has an address, a URI, like a web page. Reading it doesn't change anything. The app decides when to load it, often because the user picks it."*
 
-The price list is the same for everyone, and nobody has to calculate anything. That is a resource:
+Now the price list. It's the same for everyone, nobody has to calculate anything, and reading it changes nothing. In web terms: it's not a button, it's a page. So we make it a resource:
 
 ```python
 @mcp.resource("cinema://prices")
 def prices() -> str:
     """The price list of the cinema."""
-    return "Adults: 12 euros. Children under 12: 8 euros. Popcorn: 6 euros."
+    return "Adults: 12 euros. Children: 8 euros. Popcorn: 6 euros."
 ```
 
-`cinema://prices` is the **address**. You may choose the first part yourself. Here it says "this belongs to the cinema".
+Compare it with a tool. The decorator is different, of course. But there's something in the brackets: `cinema://prices`. That's the **address** of the resource, its **URI**.
+
+You know addresses such as `https://my-cinema.com/prices`. A URI has the same form, but the first part doesn't have to be a web protocol. You may invent your own. Here `cinema://` simply says "this belongs to the cinema". No browser can open it, and that's fine: only an app that is connected to your server uses it.
+
+A tool has a name and inputs. A resource has an address and **no inputs**. That fits: you don't tell a price list what to do.
 
 **Read it:**
 
@@ -100,10 +119,17 @@ uv run fastmcp call server.py cinema://prices
 ```
 
 ```output
-Adults: 12 euros. Children under 12: 8 euros. Popcorn: 6 euros.
+Adults: 12 euros. Children: 8 euros. Popcorn: 6 euros.
 ```
 
-**What happens in an app?** The app gets the list of resources, but doesn't load them all. In many apps, **you** pick one, a bit like adding a file to your message. Then its text goes to the model.
+**Now the important part: what happens with it in an app?** With a tool, the model says "I want that". With a resource, it usually goes like this:
+
+1. The app asks for the list and gets `cinema://prices` with its description
+2. It **doesn't** load everything. It shows the list to you, a bit like files that you can attach
+3. You pick the price list. The app reads it and puts the text next to your question
+4. The model gets both together
+
+So the model reads the prices, but it didn't fetch them. And from this follows a mistake that many people make once:
 
 > [!WARNING]
 > **Don't expect the model to find a resource by itself.** Many apps show resources only to the user, and some don't support them at all. If the model must know the prices, make a tool for them, or put them into a tool's answer.
@@ -115,18 +141,25 @@ Adults: 12 euros. Children under 12: 8 euros. Popcorn: 6 euros.
 >
 > *"A prompt is a template that the server offers. The user picks it, fills in a few fields, and gets a complete, well-written request for the model. The people who built the server know best how to ask, so they write the request once for everyone."*
 
-Your guests always want the same thing: a movie night with friends. Nobody writes a good request for that every time. So the cinema does it for them:
+The word "prompt" is a bit unlucky, because in our field everything is called a prompt. Here it means something precise, so let's look at the problem that it solves.
+
+Your guests often want the same thing: a movie night with friends. What do they type? "plan movie night dune 4 ppl". The model does something with it, but it doesn't check the times, forgets the total price, and perhaps books without asking. The guest doesn't know what a good request looks like.
+
+But **you** know. You built the server. You know that there are showtimes, a price list, and a booking tool that needs care. So you write the good request once, and leave gaps for the parts that change:
 
 ```python
 @mcp.prompt
 def plan_movie_night(people: int, movie_title: str) -> str:
     """Plan a movie night for a group."""
     return (
-        f"Plan a movie night for {people} people. We want to see {movie_title}. "
-        "Check tonight's showtimes, work out the total price from the price list, "
-        "and ask me before you book."
+        f"Plan a movie night for {people} people. "
+        f"We want to see {movie_title}. "
+        "Check tonight's showtimes, work out the total price "
+        "from the price list, and ask me before you book."
     )
 ```
+
+A normal function that returns a text. The two inputs are the empty fields of the form.
 
 **Fill it in:**
 
@@ -141,11 +174,13 @@ showtimes, work out the total price from the price list, and ask me before you
 book.
 ```
 
-**What happened?** You typed two small things and got a complete request. It has the role `user`, as if you had written it yourself. **No model has answered yet.** The app now sends this text to the model.
+**What happened?** Look at the first line: `user:`. The result isn't an answer. It's a **message**, with the role `user`, as if the guest had typed it. **No model has thought about it yet.** The app now puts this message into the chat and sends it to the model, and only then the agent loop from 1.4 begins.
+
+So a prompt doesn't do anything itself. It only gives the conversation a good start.
 
 **Where does the user find it?** That depends on the app. In Claude Code, for example, it becomes a command that starts with `/`.
 
-**Now look at the whole server:**
+**Now look at the whole server.** You have all three kinds:
 
 ```bash
 uv run fastmcp list server.py --resources --prompts
@@ -178,7 +213,7 @@ Prompts (1)
 >
 > *"If it changes something or needs a calculation, it's a tool. If it's fixed information to read, it can be a resource. But I also ask who needs it: when the model has to fetch it by itself, I use a tool, because many apps let only the user pick resources."*
 
-**Ask these questions, from top to bottom:**
+In a lecture this always looks clear, and then you sit in front of your own project and aren't sure. So let's make a small procedure. Ask these questions, **from top to bottom**, and stop at the first yes:
 
 | Question | Yes? Then take |
 |---|---|
@@ -187,7 +222,9 @@ Prompts (1)
 | Is it text to read that the user or the app adds? | A **resource** |
 | Do users type the same long request again and again? | A **prompt** |
 
-**Try it with the cinema:**
+The order matters. The second question comes before the third for a reason: even if something is "only text to read", it has to be a tool when the model needs it at a moment that nobody can foresee.
+
+**Try it with the cinema.** Cover the right side with your hand and decide first:
 
 | Wish | Choice | Why |
 |---|---|---|
@@ -196,6 +233,8 @@ Prompts (1)
 | The house rules | Resource | Fixed text to read |
 | "Write a review of the movie that I saw" | Prompt | The user starts it, always in the same way |
 | The price list | Both are possible | A resource for reading. A tool, if Claude should calculate with it |
+
+The last row is the interesting one, because there's no single right answer. The same data can be offered in two ways, for two different users: the resource for the person who wants to read it, the tool for the model that has to calculate.
 
 > [!TIP]
 > **Not sure? Take a tool.** Every app supports tools.
@@ -207,7 +246,9 @@ Prompts (1)
 
 *Later reading.*
 
-You don't want to write one resource for each movie. A **template** has a gap in the address:
+Suppose that every movie should have a page with its genre, length and age limit. With what you know, you'd write one resource for each movie: `cinema://movies/Dune`, `cinema://movies/Inside Out`, and so on. With 300 movies that's hopeless, and next week there are new ones.
+
+Web frameworks solved this long ago with a gap in the address. MCP does the same and calls it a **resource template**:
 
 ```python
 MOVIES = {
@@ -222,7 +263,7 @@ def movie_info(title: str) -> str:
     return MOVIES.get(title, "Unknown movie")
 ```
 
-What stands in the gap becomes the argument `title`:
+`{title}` in the address and `title` in the function belong together: whatever stands in the gap becomes the argument.
 
 ```bash
 uv run fastmcp call server.py cinema://movies/Dune
@@ -231,6 +272,8 @@ uv run fastmcp call server.py cinema://movies/Dune
 ```output
 Science fiction, 155 minutes, from 12 years
 ```
+
+In 3.3, I said that a resource has no inputs. A template bends this rule a little. But the idea stays the same: it's still an address for reading, only with a part that changes. The app sees templates in a separate list (`resources/templates/list`), because it can't open one before somebody fills the gap.
 
 > [!CAUTION]
 > **Never use the gap to open files without a check.** With an address like `files://{name}`, somebody can try `../../secrets.txt`. Chapter 9 shows this attack.
@@ -244,16 +287,19 @@ Science fiction, 155 minutes, from 12 years
 >
 > *"A short text that explains how to use the server as a whole, for example in which order to call the tools. The app can give it to the model. But nobody guarantees that, so I never put a safety rule only there."*
 
-A tool's description explains **one** tool. The instructions explain how they work **together**:
+Each tool has a description, and it explains this **one** tool. But where do you write something that concerns several of them? "First check, then book" isn't about `check_showtimes` alone, and it isn't about `book_seats` alone. It's about how they work **together**. For that, the server itself can carry a note:
 
 ```python
+from fastmcp import FastMCP
+
 mcp = FastMCP(
     "Cinema",
-    instructions="First check the showtimes, then book. Prices are in the resource cinema://prices.",
+    instructions="First check the showtimes, then book. "
+                 "Prices are in the resource cinema://prices.",
 )
 ```
 
-A client can read them:
+The app gets this text when it asks the server what it can do. A client can read it:
 
 ```python
 async with Client(Path("server.py")) as client:
@@ -264,6 +310,8 @@ async with Client(Path("server.py")) as client:
 First check the showtimes, then book. Prices are in the resource cinema://prices.
 ```
 
+Many apps add the text to the model's context. But they don't have to. And even if the model sees it, a text is only a text.
+
 > [!WARNING]
 > **A request is not a lock.** "Never book more than 8 seats" in the instructions is only a wish. The model may not see it, or may ignore it. Put the limit into the tool's code.
 
@@ -271,17 +319,20 @@ First check the showtimes, then book. Prices are in the resource cinema://prices
 
 *Later reading.*
 
-**Suggestions while the user types.** When somebody fills in a prompt or a template, your server can offer matching values. This is called **completion**:
+These two are for the **people** in front of the app, not for the model. That's why they are at the end.
+
+**Suggestions while the user types.** You know this from every search field: you type "d" and the field offers "Dune". When somebody fills in a prompt or a resource template, your server can offer such values. It's called **completion**:
 
 ```python
 @mcp.completion
 def suggest(ref, argument, context):
     if argument.name in ("movie_title", "title"):
-        return [m for m in SHOWS if m.lower().startswith(argument.value.lower())]
+        typed = argument.value.lower()
+        return [m for m in SHOWS if m.lower().startswith(typed)]
     return None
 ```
 
-A client asks for suggestions after the user has typed `d`:
+The function gets the name of the field and what was typed so far, and returns the matching movies. `None` means "I have no suggestions for this field". A client asks after the user has typed `d`:
 
 ```python
 from mcp.types import PromptReference
@@ -297,9 +348,9 @@ print(result.values)
 ['Dune']
 ```
 
-It works for prompts and templates, not for tools. The model doesn't need it.
+It works for prompts and templates, not for tools. That makes sense: a tool's inputs are filled in by the model, and a model doesn't type letter by letter.
 
-**Icons and titles.** Tools, resources and prompts can have an icon and a nice title, such as "Book seats" instead of `book_seats`. They are only for people who look at the app.
+**Icons and titles.** Tools, resources and prompts can have an icon and a nice title, such as "Book seats" instead of `book_seats`. The model doesn't need them. They only make the app nicer to look at.
 
 ## 3.9 Interview corner
 
@@ -364,9 +415,9 @@ It works for prompts and templates, not for tools. The model doesn't need it.
 
 ## How this chapter was checked
 
-- **Run on 2026-12-29** with FastMCP 4.2.12 and Python 3.13. All output blocks are real, without the start-up messages
+- **Run on 2026-12-29 and 31** with FastMCP 4.2.12 and Python 3.13. All output blocks are real, without the start-up messages
 - **The numbers** in "Good to know" come from a text search in the code of 361 public servers from the official MCP Registry (28 December 2026). They are estimates
-- The stories, the 🎤 answers, the tables and the interview questions are *added by Claude*
+- The explanations, the stories, the 🎤 answers, the tables and the interview questions are *added by Claude*
 
 ## Sources and further reading
 

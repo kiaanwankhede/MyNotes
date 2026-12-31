@@ -1,6 +1,6 @@
 # Chapter 11: Practice
 
-**In this chapter:** nothing new. You say aloud what you've learned: short questions first, then design tasks, then broken servers.
+**In this chapter:** nothing new. This is the last lesson before the exam, and now you do the talking: short questions first, then design tasks, then broken servers.
 
 > [!NOTE]
 > **How to use this chapter**
@@ -16,11 +16,13 @@
 >
 > *"MCP is an open standard that connects AI apps with tools and data. Before, every app needed its own connector for every system. Now I build one MCP server, and every app that speaks MCP can use it. A server offers tools, resources and prompts. The app sits in the middle: the model only asks for a tool, and the app calls it. Locally they talk over stdio, online over HTTP. Since July 2026 the protocol is stateless. For real use, the hard part isn't the server itself, but login, rights and safety."*
 
+**Notice how it's built.** It isn't a list of facts, it's a small story: the problem first, then the idea, then the parts, then how they talk, and at the end what is difficult. If you get nervous and forget the words, go along this path, and they come back.
+
 **Then add one sentence about yourself.** For example: *"I built a booking server with a database, tests and a login, and I attacked it to see where it breaks."* **Say it only if you really built it.** If you only read this book, say it like this: *"I know how it works and I've studied complete examples, but I haven't built my own server yet."* That's honest, and a good interviewer notices the difference anyway. Build the examples from Chapters 2, 7, 8 and 9 once, and you may say the first sentence.
 
 ## 11.2 Twenty quick questions
 
-One or two sentences for each are enough.
+One or two sentences for each are enough. In an interview, these questions come first and quickly, and they only want to find out whether you know the terms. So don't tell everything you know. Answer, stop, and let them ask further.
 
 <details class="qa"><summary>1. Which problem does MCP solve?</summary>
 
@@ -149,7 +151,7 @@ One or two sentences for each are enough.
 >
 > *"First I'd like to ask who uses it, and what must never happen. Then I'll say how it works, what can break, what I leave out, and how I'd test it."*
 
-**Don't start with code. Go through five points:**
+This question scares many people, because there's no single right answer. That's also the good news: nobody is waiting for one certain solution. They want to see **how you think**. So don't start with code. Go through five points:
 
 1. **Goal.** Who uses it, for which tasks? What must never happen?
 2. **How it works.** Which few tools? stdio or HTTP? Which login? *"I'd start with four tools ..."*
@@ -157,11 +159,13 @@ One or two sentences for each are enough.
 4. **My choice.** What do I leave out, and why? *"I decide against ..., because ..."*
 5. **Test.** How do I notice that it works, and stays that way? *"I'd measure ..."*
 
-**One minute for the goal is well spent.** Many candidates begin with tools for a problem that nobody has.
+**One minute for the goal is well spent.** Many candidates begin with tools for a problem that nobody has. And the third point is where you can shine: everybody can describe how a system works. Fewer people can say how it breaks.
 
 Now three tasks. Take five minutes for each, with paper, before you open the answer.
 
 ## 11.4 Design 1: an IT helpdesk
+
+This one tests whether you remember 4.8: 60 endpoints, how many tools?
 
 **The task:** *"Our employees ask an assistant about their IT tickets. It should also create new ones. The tickets are in a system with a REST API and 60 endpoints."*
 
@@ -192,6 +196,8 @@ Now three tasks. Take five minutes for each, with paper, before you open the ans
 
 ## 11.5 Design 2: a hospital
 
+Here the technology is easy, and the data is the hard part. Before you open the answer, think about what must never happen.
+
 **The task:** *"Doctors want to ask an assistant for a summary of a patient."*
 
 <details class="qa"><summary>One good answer</summary>
@@ -217,6 +223,8 @@ Now three tasks. Take five minutes for each, with paper, before you open the ans
 
 ## 11.6 Design 3: a shop that orders
 
+This one mixes two protocols, and it spends money.
+
 **The task:** *"An assistant should check our stock and order new goods. Supplier A offers an MCP server. Supplier B offers an agent that speaks A2A."*
 
 <details class="qa"><summary>One good answer</summary>
@@ -239,7 +247,7 @@ Now three tasks. Take five minutes for each, with paper, before you open the ans
 
 ## 11.7 Find the mistake: six broken servers
 
-Read the symptom, think of the first thing you'd check, then open the answer.
+In the job, nobody asks you "What is idempotent?". Somebody says "We have double tickets". So here you get only the symptom. Think of the **first** thing that you'd check, then open the answer.
 
 <details class="qa"><summary>1. "It works in the Inspector, but Claude says: Server disconnected."</summary>
 
@@ -275,13 +283,7 @@ Read the symptom, think of the first thing you'd check, then open the answer.
 
 <details class="qa"><summary>5. "The model never recovers from a wrong date."</summary>
 
-```python
-try:
-    day = date.fromisoformat(text)
-except ValueError:
-    return "Error"
-```
-
+- **Look at the code:** the tool catches the `ValueError` for a wrong date and then does `return "Error"`
 - **The mistake:** "Error" is returned as a normal result, and says nothing
 - **Repair:** `raise ToolError("The date must look like 2027-01-31.")`. Better: use the type `date` for the input, then the check happens before (4.2, 4.4)
 
@@ -298,7 +300,7 @@ except ValueError:
 
 ## 11.8 Say it to a senior
 
-These have no single right answer. Say your choice, your reason, and when you'd choose differently.
+A senior doesn't ask to hear a definition. They want to know whether they could leave you alone with a decision. So these questions have no single right answer. Say your choice, your reason, and when you'd choose differently.
 
 <details class="qa"><summary>1. "We have a good REST API. Why should we build an MCP server?"</summary>
 
@@ -336,7 +338,7 @@ These have no single right answer. Say your choice, your reason, and when you'd 
 
 ## 11.9 A project to show
 
-Interviewers like to see something. This fits into a weekend, and you have most of the parts:
+Everybody can say "I know MCP". You can show it. This fits into a weekend, and you have most of the parts:
 
 1. **Choose a small, real task.** Not the cinema. For example your books, your training plan, or an open API of your city
 2. **Three or four tools,** one of which changes something, with a request ID
@@ -344,7 +346,7 @@ Interviewers like to see something. This fits into a weekend, and you have most 
 4. **A page of text (README):** what it's for, a picture from the Inspector, how to start it, and **what you left out on purpose**
 5. **Attack it yourself,** and write down what you repaired
 
-The last two points show more than another ten tools.
+The last two points show more than another ten tools. They say: this person thinks about what can go wrong.
 
 ## 11.10 Ready?
 

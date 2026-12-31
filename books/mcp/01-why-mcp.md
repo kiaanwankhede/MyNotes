@@ -6,7 +6,7 @@
 > **How to read this chapter**
 > - **First read: 1.1 to 1.6.** No code yet, only the idea. You write your first server in Chapter 2
 > - **Later: 1.7 and 1.8.** Who is behind MCP, and how it differs from RAG and A2A
-> - **Each section starts with 🎤 what to say** when someone asks you about it
+> - **The book is written like a lecture.** Each section starts with 🎤, a short answer that you can say when somebody asks. Then I explain where this answer comes from
 > - **You should know** what a tool is ([LangChain, Chapter 5](../langchain/05-tools.md)). Nothing else is needed
 
 ## 1.1 The problem: everybody builds the same thing again
@@ -16,21 +16,21 @@
 >
 > *"Without a standard, every AI app needs its own connection to every service. Ten apps and twenty services mean 200 connections, and somebody has to build and repair each one. With MCP, each app learns MCP once and each service offers it once. That makes 30 instead of 200."*
 
-You already know how to give an agent a tool: you write a Python function and put it into the `tools` list. That works well, for **your** agent.
+Let's begin with something that you can already do. You have an agent, and you want it to look up showtimes. So you write a Python function, put `@tool` on top, and add it to the `tools` list. It works.
 
-Now your cinema's partners call:
+Now look closely at **where** this tool lives. It's a function inside your agent's program. It has your framework's decorator, it's started by your program, and only your program can call it. For one agent, that's perfect.
+
+Then three partners of the cinema call you:
 
 - "We use Claude. Can Claude look up your showtimes?"
 - "We have a bot in Slack. Can it book seats?"
 - "Our programmers use VS Code. Can they see your bookings there?"
 
-It is the same function three times. But each app wants it in its own way, so you build it three times. When you change something, you repair it three times.
+You look at your function, and you notice that you can't simply hand it over. Each of these apps wants a tool in **its own** form: another way to describe the inputs, another way to start the code, another way to log in. So you write the same connection three times. And when the booking system changes in spring, you repair it three times.
 
-**Picture this.** Do you remember the drawer full of phone chargers? Every phone had its own plug. A new phone meant a new charger. Then came **USB-C**: one plug for all. The phone maker builds it in once, the charger maker builds it once, and everything fits.
+That's annoying, but you'd survive it. So why did somebody invent a standard? Because you aren't alone. Let's count for everybody together.
 
-MCP is the USB-C plug for AI apps.
-
-**Without MCP: every app to every service**
+Every AI app wants to reach many services: calendar, GitHub, email, your cinema. And every service wants to be reachable from many apps. Without a common way, **each pair** needs its own connection:
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,11 @@ flowchart LR
     C --> Z
 ```
 
-**With MCP: everyone builds one plug**
+Nine lines for three apps and three services. This is called the **N × M problem**: N apps times M services. The important word is "times". When one new app appears, it doesn't need one new connection, but one for **every** service.
+
+**Now think of phone chargers.** Do you remember the drawer full of them? Every phone had its own plug, so a new phone meant a new charger. Then came USB-C. The phone maker builds the socket in once, the charger maker builds the plug once, and from then on everything fits, even a phone and a charger whose makers have never heard of each other.
+
+MCP does the same for AI apps. Put one agreed plug in the middle:
 
 ```mermaid
 flowchart LR
@@ -57,14 +61,16 @@ flowchart LR
     M --> Z[GitHub]
 ```
 
-**Count the connections that somebody has to build:**
+Each app learns MCP **once**. Each service offers MCP **once**. "Times" becomes "plus":
 
 | Apps | Services | Without MCP | With MCP |
 |---|---|---|---|
 | 3 | 3 | 3 × 3 = **9** | 3 + 3 = **6** |
 | 10 | 20 | 10 × 20 = **200** | 10 + 20 = **30** |
 
-With three apps you hardly notice it. With ten, it is a different world. People call this the **N × M problem**: N apps times M services.
+With three apps you hardly notice the difference. With ten, it's a different world. And the best part isn't in the table: when app number eleven appears, your cinema works with it on the first day, and you didn't do anything.
+
+**What does MCP not do?** It doesn't write your booking function. That work stays. MCP only removes the part around it, the part that was the same every time.
 
 ## 1.2 What MCP is
 
@@ -73,19 +79,17 @@ With three apps you hardly notice it. With ten, it is a different world. People 
 >
 > *"MCP stands for Model Context Protocol. It is an open standard that connects AI apps to outside systems, such as files, databases and services. A service offers its tools through an MCP **server**. Any app that speaks MCP can then find these tools and use them. It's often called the USB-C port for AI."*
 
-Take the name apart, and you understand it:
+Three words are hidden in this name, and each one tells you something. Let's take them one by one, but start at the end, because the last word matters most.
 
-| Word | It means | At the cinema |
-|---|---|---|
-| **Model** | It is made for AI models | The model wants to know when Dune is on |
-| **Context** | Everything the model needs but doesn't know | Today's showtimes, free seats, your booking |
-| **Protocol** | Rules that both sides follow, so that they understand each other | "First ask which tools there are. Then call one" |
+**Protocol.** A protocol is an agreement about how two sides talk. You use one every day without thinking: your browser and a web page talk over HTTP, and it doesn't matter who wrote the browser. MCP is such an agreement. It says, for example: "If you want to know which tools I have, send me a message called `tools/list`. I'll answer with a list, and every entry has a name, a description and the inputs."
 
-**The word that matters is "protocol".** MCP isn't a program that you install, and it isn't an AI. It is an **agreement about how to talk**.
+So MCP **isn't** a program that you install, and it **isn't** an AI. It's more like the rules of chess. Two people who have never met and don't share a language can play together, because both know how a knight moves. The rules aren't the players, and they aren't the board.
 
-**Picture this.** Two people who have never met can play chess, because both know the rules. They don't need to speak the same language. MCP is the rules, not the players and not the board.
+**Context.** A model knows a lot, but only what was in its training. It doesn't know that Dune is on at 7:00 PM today, or that Priya has booked two seats. Everything that you give the model in addition, so that it can answer, is called context. MCP is a way to bring it in.
 
-**What can a server offer?** Three kinds of things. Chapter 3 explains them:
+**Model.** The other side of the conversation is an AI model. That explains something that surprises many programmers: an MCP server describes its tools in **normal sentences**, such as "Get tonight's showtimes for one movie". A normal program wouldn't need that. A model does, because it reads the sentence to decide whether the tool fits.
+
+**So what can a server offer through this agreement?** Three kinds of things. You'll build all three in Chapter 3. For now, a first look is enough:
 
 | | What it is | At the cinema |
 |---|---|---|
@@ -93,7 +97,7 @@ Take the name apart, and you understand it:
 | **Resources** | Something to **read** | The price list |
 | **Prompts** | A ready-made **request** that the user picks | "Plan a movie night" |
 
-Most servers offer mainly tools. So for now, think: **an MCP server is a box of tools that any AI app can use.**
+Nearly all servers offer tools, and only some offer the other two. So until Chapter 3, this picture is good enough: **an MCP server is a box of tools that any AI app can open.**
 
 ## 1.3 Who is who: host, client and server
 
@@ -102,13 +106,17 @@ Most servers offer mainly tools. So for now, think: **an MCP server is a box of 
 >
 > *"The **host** is the AI app, for example Claude Desktop or VS Code. The **server** is the program that offers the tools. The **client** is a small part inside the host that talks to one server. If the host uses three servers, it has three clients, one for each."*
 
-**Picture this.** You are in a hotel and want theatre tickets, a taxi and a table for dinner. You don't call anyone yourself. You tell the **reception**. The reception has one phone line to the theatre, one to the taxi company and one to the restaurant.
+Two of these words sound familiar, and that's exactly the trap. From web programming you know "client and server". Here there are **three** roles, and "client" means something smaller than you'd expect.
+
+Imagine that you're staying in a hotel. You want theatre tickets, a taxi and a table for dinner. You don't call anybody yourself. You tell the **reception**, and the reception has one phone line to the theatre, one to the taxi company and one to the restaurant.
+
+Now put the three words on it:
 
 | At the hotel | In MCP | Example |
 |---|---|---|
-| The reception | The **host**: the app that the user sees | Claude Desktop, VS Code, your agent |
-| One phone line | The **client**: talks to exactly one server | You rarely see it. It is part of the app |
-| The theatre, the taxi company | The **server**: offers the tools | The cinema's server, GitHub's server |
+| The reception. You talk only to it | The **host**: the app that the user sees | Claude Desktop, VS Code, your agent |
+| One phone line | The **client**: a small part of the app that talks to exactly one server | You rarely see it |
+| The theatre, the taxi company | The **server**: the program that offers the tools | The cinema's server, GitHub's server |
 
 ```mermaid
 flowchart LR
@@ -121,12 +129,14 @@ flowchart LR
     C2 --> S2[Calendar server]
 ```
 
+**And where is the model?** This is the question that you should ask here, because it isn't in the picture. The host has it, or more exactly: the host **calls** it. The model is the clever person at the reception who understands what you want and says "for this we need the theatre". But the model doesn't hold a phone. The host does.
+
+**Why one client for each server, and not one client for all?** Because the lines should stay separate. The cinema's server can't hear what the calendar's server answers. And if the line to the calendar breaks, the cinema still works. The host is the only one who sees everything.
+
 > [!WARNING]
 > **Two words that are easy to mix up.**
 > - The **client** isn't the user, and it isn't the app. It is the phone line inside the app
-> - A **server** doesn't have to be a big computer far away. It can be a small Python program on your own laptop. Chapter 6 shows both
-
-**One line for each server: why?** The cinema doesn't see what the calendar says, and if one line breaks, the others still work.
+> - A **server** doesn't have to be a big computer far away. It can be a small Python program on your own laptop. "Server" only means: it waits for requests and answers them. Chapter 6 shows both kinds
 
 ## 1.4 One question, step by step
 
@@ -135,26 +145,45 @@ flowchart LR
 >
 > *"First the app asks the server: which tools do you have? It gives this list to the model. When the user asks something, the model picks a tool and fills in the arguments. The app sends the call to the server, the server does the work, and the result goes back to the model, which writes the answer. The model never talks to the server itself."*
 
-You ask Claude: **"When is Dune on tonight?"** The cinema's server is connected.
+You know the three roles. Now let's watch them work. You have connected the cinema's server to Claude, and you type: **"When is Dune on tonight?"** What happens until you read the answer?
+
+**Before you ask anything, the app gets ready:**
 
 | Step | Who | What happens |
 |---|---|---|
 | 1 | Client → server | "Which tools do you have?" |
 | 2 | Server → client | "`check_showtimes`: get the showtimes of a movie. I need a movie title" |
+
+At this moment nobody has thought about Dune. The app has only learned what is possible.
+
+**Now your question comes, and the model decides:**
+
+| Step | Who | What happens |
+|---|---|---|
 | 3 | Host → model | Your question, and the list of tools |
 | 4 | Model → host | "Please call `check_showtimes` with `Dune`" |
+
+Look at step 4 for a moment. What does the model really send back? **Only text**: a name and a value. It doesn't run anything. A model can't open a database, it can only write. So step 4 is a wish, written in a fixed form.
+
+**The app fulfils the wish:**
+
+| Step | Who | What happens |
+|---|---|---|
 | 5 | Client → server | The call |
-| 6 | Server | Looks into the cinema's database |
+| 6 | Server | Runs your function, looks into the cinema's database |
 | 7 | Server → client | "7:00 PM and 9:30 PM" |
+
+**And the model turns the result into a sentence:**
+
+| Step | Who | What happens |
+|---|---|---|
 | 8 | Host → model | The result |
 | 9 | Model → you | "Dune is on tonight at 7:00 PM and 9:30 PM." |
 
-**What do you know already?** Steps 3, 4, 8 and 9 are the normal agent loop: the model asks for a tool, the app runs it, and the model reads the result.
-
-**What is new?** Only steps 1, 2, 5, 6 and 7. The tool isn't inside your program any more. It lives in the server, and MCP carries the question there and the answer back.
+**How much of this is new for you?** Less than it looks. Steps 3, 4, 8 and 9 are the agent loop that you know from LangChain: the model asks for a tool, the program runs it, the model reads the result. New are only steps 1, 2, 5, 6 and 7. The tool isn't inside your program any more. It lives in the server, and MCP carries the question there and the answer back.
 
 > [!WARNING]
-> **The model only asks. The host decides.** Between steps 4 and 5, the host can stop: it can ask you "May I book these seats?" or refuse. So the model never reaches a server without the host.
+> **The model only asks. The host decides.** Between steps 4 and 5, the host can stop. It can ask you "May I book these seats?", or it can refuse. No call ever reaches a server without passing the host. When we talk about safety in Chapter 9, this gap is one of our best places to stand.
 
 ## 1.5 Isn't that just function calling? Or just an API?
 
@@ -163,11 +192,18 @@ You ask Claude: **"When is Dune on tonight?"** The cinema's server is connected.
 >
 > *"They work together. **Function calling** is how the model says which tool it wants, for example 'call `check_showtimes` with Dune'. **MCP** is how the app finds that tool and runs it on somebody else's server. Function calling is between the model and the app. MCP is between the app and the server."*
 
-This is the question that you will hear most often. Look at the table in 1.4 again: step 4 is function calling, and steps 1, 2, 5 and 7 are MCP.
+This is the question that you'll hear most often, and you already have everything you need to answer it. Go back to the nine steps and draw a line through the middle of the app:
 
-**And an API?** An API (such as a REST API) is how one **program** talks to another. A programmer reads its documentation and writes code for it. An MCP server describes itself, so that a **model** can use it without new code.
+- **On one side** stands the model. Step 4, "please call this tool with these values", is **function calling**
+- **On the other side** stands the server. Steps 1, 2, 5 and 7 are **MCP**
 
-**Picture this.** A restaurant kitchen has a back door for suppliers. They know the rules: which bell, which form, which hours. That is the **API**. The guests sit in front and get a **menu** with descriptions that anyone understands. That is the **MCP server**. Behind both is the same kitchen.
+So they aren't competitors. They are two halves of one journey, and the app is the place where they meet. In fact, the model doesn't even know that MCP exists. It gets a list of tools and picks one. Whether that tool is a Python function next door or a server in another country, it can't see.
+
+**Now the second half of the question: "Isn't it just an API?"** Your cinema may already have a REST API, with addresses such as `GET /shows`. Why isn't that enough?
+
+Think of a restaurant. At the back is a door for suppliers. They know the rules: which bell, which form, which hours. Somebody explained it to them, and since then they do it the same way every morning. That's an **API**: a **programmer** reads the documentation once and writes code that follows it.
+
+At the front sit the guests. They have never been here before. So they get a **menu**: every dish has a name and a short description that anyone understands. That's the **MCP server**: a **model** arrives without any preparation, reads what there is, and chooses. The kitchen behind both doors is the same.
 
 | | Function calling | API | MCP |
 |---|---|---|---|
@@ -175,7 +211,9 @@ This is the question that you will hear most often. Look at the table in 1.4 aga
 | **Who writes the connection?** | You, for each app | You, for each API | Nobody. The app already speaks MCP |
 | **How do you find out what there is?** | You put the tools into a list | You read the documentation | The app asks the server |
 
-**MCP doesn't replace APIs.** Often an MCP server is a thin layer in front of an API that already exists: it takes the model's call and passes it on. Chapter 7 builds one like that.
+The last row is the real difference. An MCP server **describes itself, while the program is running**. If you add a tool today, the app sees it the next time it asks. Nobody has to write new code.
+
+**Does MCP replace APIs, then?** No. Very often an MCP server is a thin layer in front of an API that already exists: it takes the model's call and passes it on. Chapter 7 builds one like that.
 
 ## 1.6 When don't you need MCP?
 
@@ -184,9 +222,9 @@ This is the question that you will hear most often. Look at the table in 1.4 aga
 >
 > *"When only my own agent uses the tool. Then a normal function is simpler and faster, and there is nothing extra to run. I use MCP when several apps need the same tool, when another team owns it, or when a good server already exists."*
 
-A new standard is tempting. But an MCP server is one more program that you have to run, protect and update.
+After five sections of praise, let's be critical. Good interviewers ask this question, because people who have just learned something want to use it everywhere.
 
-**Ask three questions:**
+What do you pay for MCP? With a normal function, a tool call is one line in the same program. With MCP, a **second program** must run. Somebody has to start it, update it, protect it, and look at it when it stops working. Each call has to be packed into a message, sent and unpacked. All of that is fine if you get something for it. So ask what you get:
 
 | Question | Yes | No |
 |---|---|---|
@@ -194,11 +232,15 @@ A new standard is tempting. But an MCP server is one more program that you have 
 | Does **another team or company** own the service? | MCP | A normal function |
 | Is there already a **ready-made server** that you trust? | Use it | Build only what you need |
 
-**Three examples:**
+You can see the idea of 1.1 again. MCP turns "times" into "plus". But one app times one service is one, and there's nothing to save.
 
-- **Your bot adds up a bill.** Only this bot needs it. → A normal function
-- **Claude, the Slack bot and the app all need showtimes.** → An MCP server
-- **Your agent should read GitHub issues.** GitHub has its own server. → Connect to that one
+**Let's try it with three wishes:**
+
+- **Your bot should add up a bill.** Only this bot needs it, and it's three lines of Python. → A normal function
+- **Claude, the Slack bot and the cinema's app all need showtimes.** Three apps, one service. → An MCP server
+- **Your agent should read GitHub issues.** Somebody else owns GitHub, and GitHub already has its own server. → Connect to that one
+
+You may also start with a normal function and move it into a server when the second app appears. The function itself hardly changes, as you'll see in Chapter 2.
 
 > [!CAUTION]
 > **Somebody else's server is somebody else's code.** It sees what your agent sends, and its answers go straight to your model. Connect only to servers that you trust. Chapter 9 is about this.
@@ -215,9 +257,11 @@ A new standard is tempting. But an MCP server is one more program that you have 
 >
 > *"No. Anthropic started it in November 2024 as an open standard. Since December 2025 it belongs to a foundation under the Linux Foundation. ChatGPT, VS Code, Cursor and many others support it."*
 
-**The versions are dates.** The current one is `2026-07-28`. The number changes only when something old would stop working.
+Why does it matter who owns a standard? Because you build on it. If USB-C belonged to one phone maker, the others would hardly use it. The same is true here: Anthropic, the company behind Claude, invented MCP, but gave it away. Today a neutral foundation looks after it, so competitors can use it without helping each other.
 
-**What you need to know about the change:** older versions began every connection with a greeting, and the server could remember you. The current version is **stateless**: every request brings along everything the server needs, so it doesn't have to remember anything. You will still meet the old way in existing code. Chapter 5 shows both.
+**Now the versions.** You won't find "MCP 2.0". A version is simply a **date**, and the current one is `2026-07-28`. The date changes only when something old would stop working. Small additions don't get a new one.
+
+**This last change was a big one, so remember it.** In older versions, client and server first greeted each other, and an online server could remember the client afterwards. In the current version there is no greeting. The protocol is **stateless**: every request brings along everything that the server needs. You'll still meet the old way in blog posts and in running servers. Chapter 5 shows both.
 
 ## 1.8 MCP, RAG and A2A: three names that get mixed up
 
@@ -228,13 +272,17 @@ A new standard is tempting. But an MCP server is one more program that you have 
 >
 > *"No, they solve different problems. **RAG** finds the right text and gives it to the model. **MCP** is how an AI app reaches tools and data. **A2A** is how one agent gives work to another agent. They can work together: a RAG search can be a tool in an MCP server."*
 
+These three often appear in the same sentence, so people think that they must choose one. The easiest way out is to ask which **question** each one answers:
+
 | | The question it answers | At the cinema |
 |---|---|---|
 | **RAG** | Which text helps with this question? | Find the rule about refunds in a long document |
 | **MCP** | How does the app reach a tool? | Look up showtimes, book a seat |
 | **A2A** | How do two agents work together? | The cinema's agent asks the restaurant's agent for a table |
 
-**How to tell MCP and A2A apart:** behind MCP is a **tool** that does exactly what you call. Behind A2A is another **agent** that thinks for itself.
+**RAG and MCP** aren't even the same kind of thing. RAG is a method: search first, then answer with what you found. MCP is a way to connect. So you can put them together: your RAG search becomes a tool called `search_rules`, and an MCP server offers it to every app.
+
+**MCP and A2A** look more alike, because both send a request somewhere else. The difference is what stands at the other end. Behind MCP is a **tool**: you say "book two seats for 7:00 PM", and it does exactly that or reports an error. Behind A2A is another **agent**: you say "find us a nice table after the movie", and it thinks for itself, asks back, and may take a while. So ask: *do I give an order, or do I hand over a task?*
 
 ## 1.9 Interview corner
 
@@ -307,7 +355,7 @@ The 🎤 boxes above are your first answers. These questions go a step further.
 
 - **Read on 2026-12-28:** the official MCP pages below, for protocol version `2026-07-28`
 - **No code was run,** because this chapter has none
-- The stories, the 🎤 answers, the cinema examples, the tables in 1.5 and 1.6 and the interview questions are *added by Claude*
+- The explanations, the stories, the 🎤 answers, the cinema examples, the tables in 1.5 and 1.6 and the interview questions are *added by Claude*
 
 ## Sources and further reading
 

@@ -15,9 +15,9 @@
 >
 > *"With JSON-RPC messages. A request has a number, a method and parameters. The answer carries the same number, so the client knows which question it belongs to. It's the same format whether the server runs locally or online."*
 
-**Picture this.** You order at a counter and get number 3. When your popcorn is ready, somebody calls "number 3". Orders may be ready in any order, and nobody mixes them up.
+For four chapters I've said "the app asks the server" and "the server answers". Today we open the envelope and read the letter.
 
-**The client asks:**
+When you wrote `client.call_tool("check_showtimes", {"movie_title": "Dune"})`, FastMCP made this text out of it and sent it to the server:
 
 ```json
 {
@@ -31,7 +31,17 @@
 }
 ```
 
-**The server from Chapter 2 answers:**
+It's plain JSON. You could type it by hand, and for this chapter I did. Let's read it from top to bottom.
+
+**`jsonrpc: "2.0"`** names the format. **JSON-RPC** is older than MCP. RPC means "remote procedure call": calling a function that runs somewhere else. MCP didn't invent its own format, it took one that existed.
+
+**`method`** says what the client wants. `tools/call` means "call a tool". You've already met others: `tools/list`, `resources/read`, `prompts/get`.
+
+**`params`** are the details of this wish: which tool, with which values.
+
+**And `id: 3`?** To see why it's there, stand at the popcorn counter on a busy evening. You order and get number 3. Others order after you. Number 5 only wants water and is served first. Then somebody calls "number 3!", and you know that this popcorn is yours. Orders may be finished in any order, and nobody mixes them up.
+
+It's the same here. An app can send several requests without waiting. The `id` tells it which answer belongs to which question. And here is the answer that the server from Chapter 2 gave:
 
 ```output
 {
@@ -48,17 +58,13 @@
 
 *Shortened: both messages also have a part called `_meta`. It comes in 5.3.*
 
-**Read it piece by piece:**
+The same number 3. Then the `result`, with `content` for the model, `structuredContent` for programs, and `isError` (Chapter 4). `resultType: "complete"` says "I'm finished". It sounds unnecessary, but in Chapter 7 you'll meet a server that answers "I'm **not** finished, I need something from you".
 
-| Part | Meaning |
-|---|---|
-| `id: 3` | The number of the question, and the same in the answer |
-| `method` | What the client wants: `tools/call` = "call a tool" |
-| `params` | The details: which tool, with which values |
-| `result` | The answer. If something is wrong with the request itself, there is an `error` instead |
-| `content` and `structuredContent` | Text for the model, data for programs (Chapter 4) |
+If something is wrong with the request itself, there's an `error` field instead of `result`. That's the protocol error from 4.4.
 
-**There is a third kind of message:** a **notification**. It has no `id`, because nobody waits for an answer. Example: "40% done".
+**There is a third kind of message:** a **notification**. It has no `id`. Can you guess why? Because nobody waits for an answer. "40% done" is such a message: the server says it, and nothing comes back.
+
+So you now know the whole language of MCP: **requests, answers and notifications**. Everything else in this chapter is about which ones are sent, and when.
 
 ## 5.2 "What can you do?"
 
@@ -67,20 +73,11 @@
 >
 > *"It can call `server/discover`. The server answers with its versions and its capabilities, so whether it offers tools, resources or prompts. Then the client asks for the lists, for example with `tools/list`. It gets each tool with its name, description and input schema, and the app gives them to the model."*
 
-**From question to answer, for one request:**
+Your app has never seen this server before. It knows only the address. How does it get from there to a working call?
 
-| Step | Who → whom | Message |
-|---|---|---|
-| 1 | App → server | `server/discover`: who are you, what can you do? |
-| 2 | App → server | `tools/list`: which tools do you have? |
-| 3 | App → model | The user's question, plus the list of tools |
-| 4 | Model → app | "I'd like `check_showtimes` with Dune" |
-| 5 | App → server | `tools/call` |
-| 6 | App → model | The result. The model writes the answer |
+It has to ask two questions, and it's worth keeping them apart. The first is general: **who are you, and what kind of things do you offer?** The second is exact: **which tools do you have?**
 
-**Look at steps 3 and 4.** They aren't MCP. MCP is only what happens between the app and the server. **The model never talks to your server directly.**
-
-**The answer to `server/discover`:**
+**The first question is `server/discover`.** Our cinema answers:
 
 ```output
 {
@@ -94,11 +91,30 @@
 }
 ```
 
-*Shortened to the important part.* The list of versions shows only the new way. FastMCP also understands old clients, but they use the old greeting (5.5).
+*Shortened to the important part.*
 
-**`capabilities`** is the official word for what a server can do. When both sides tell each other what they can do, that's called **capability negotiation**. This one can offer tools, resources and prompts. `listChanged: true` means "I can tell you when the list changes".
+Look at `capabilities`. That's the official word for what a side can do. This server says: "I can offer tools, resources and prompts." There's no list yet, only the headings, like the signs above the departments in a shop. `listChanged: true` is a small promise: "I can tell you when a list changes" (5.8).
 
-**Must the client call `server/discover` first?** No. It may also call a tool right away.
+Why is that useful? A server without prompts simply leaves the line out, and then the app doesn't even ask for them. The client has abilities too, for example "I can show my user a question", and it tells the server about them. When both sides say what they can do and then use only what both know, that's called **capability negotiation**.
+
+*The list of versions shows only the new way. FastMCP also understands old clients, but they use the old greeting (5.5).*
+
+**The second question is `tools/list`.** The answer holds each tool with name, description and input schema. You saw it in 2.2.
+
+**Now put everything together.** Here is one question from start to end, this time with the real names of the messages:
+
+| Step | Who → whom | Message |
+|---|---|---|
+| 1 | App → server | `server/discover`: who are you, what can you do? |
+| 2 | App → server | `tools/list`: which tools do you have? |
+| 3 | App → model | The user's question, plus the list of tools |
+| 4 | Model → app | "I'd like `check_showtimes` with Dune" |
+| 5 | App → server | `tools/call` |
+| 6 | App → model | The result. The model writes the answer |
+
+**Which of these steps aren't MCP?** Steps 3, 4 and 6. They happen between the app and the model, and each model provider has its own format for them. MCP is only what happens between the app and the server. That's why the same server works with Claude and with ChatGPT.
+
+**Must the client call `server/discover` first?** No. It may also call a tool right away. How can that work, if the two have never met? The next section answers it.
 
 ## 5.3 Stateless: every request brings everything along
 
@@ -107,23 +123,79 @@
 >
 > *"The server doesn't have to remember the client between two requests. Each request brings its protocol version, the client's abilities and, if there is a login, its login token. So any copy of the server can answer any request, which makes it easy to run several copies."*
 
-**Picture this.** At one doctor's, everybody knows you, but only at that desk. At another, you bring your full card every time, and any of ten desks can help you. MCP works like the second one.
+This is the most important idea in the chapter, so let's take our time. And let's not start with the definition, but with a problem.
 
-**That's what `_meta` is for.** It travels with every request:
+It's Friday evening, and one copy of your cinema server isn't enough. So you start two, **copy A** and **copy B**. In front of them stands a **load balancer**, a program that gives each request to the copy that has time.
+
+Before the version of July 2026, a client and a server began with a greeting. An online server then often kept a **session**: a note in its memory, "this client speaks this version and can do this". I started the same server twice, greeted copy A in the old way, and then called `check_showtimes` on both:
+
+```output
+copy A: 200 7:00 PM, 9:30 PM
+copy B: 404 Session not found
+```
+
+What happened? The session was only in the memory of **copy A**. Copy B had never heard of this client, so it refused. And now think of the users: they don't know that there are two copies. They see an error that comes and goes, depending on where the load balancer sends them. That's one of the hardest mistakes to find.
+
+**The problem isn't the second copy. The problem is that the server has to remember something.**
+
+Compare two doctor's offices. In the first, only the person at desk 1 knows you. If desk 1 is closed, nobody can help you. In the second, you bring your **full patient card** every time. It's a bit more to carry, but any of the ten desks can help you, and it doesn't matter where you were last time.
+
+The first office is **stateful**: it keeps your state, what it knows about you, in its head. The second is **stateless**.
+
+Since version `2026-07-28`, MCP works like the second office. There's no greeting and no session. The client puts the information into **every** request, in a part called `_meta`. This is the call from 5.1 again, now complete:
 
 ```json
-"_meta": {
-  "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-  "io.modelcontextprotocol/clientInfo": {"name": "tiny", "version": "1"},
-  "io.modelcontextprotocol/clientCapabilities": {}
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "check_showtimes",
+    "arguments": {"movie_title": "Dune"},
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {"name": "tiny", "version": "1"},
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
 }
 ```
 
-| Part | It says |
-|---|---|
-| `protocolVersion` | "I speak this version" |
-| `clientInfo` | "This is my name" |
-| `clientCapabilities` | "I can do this", for example show a question to the user |
+**Three fields are on the patient card:**
+
+- **`protocolVersion`** (required): the server reads the message by the rules of this version, or refuses it (5.6)
+- **`clientCapabilities`** (required): what the app can do, for example show the user a question (7.4). `{}` means "nothing extra"
+- **`clientInfo`** (recommended): the app's name, for the server's log
+
+The long beginning, `io.modelcontextprotocol/`, only makes sure that nobody else uses the same name by accident.
+
+**Where is the login?** Not in `_meta`. Online, the token travels in the HTTP header `Authorization`, also with every request (Chapter 8).
+
+Now the same test in the new way, without any greeting:
+
+```output
+copy A: 200 7:00 PM, 9:30 PM
+copy B: 200 7:00 PM, 9:30 PM
+```
+
+Copy B **still** doesn't know this client. But it doesn't have to, because everything it needs is in the request. And what if I leave the card at home, so that `_meta` is missing?
+
+```output
+copy B: 400 params._meta must be an
+object carrying the required
+'io.modelcontextprotocol/protocolVersion' and
+'io.modelcontextprotocol/clientCapabilities' envelope keys
+```
+
+The server refuses. It has no memory to look into, so it insists on the card.
+
+**So how does the picture match the technical words?** The patient card is `_meta`. The ten desks are the copies of your server. The person who sends you to a free desk is the load balancer. And "only desk 1 knows you" was the old session.
+
+**What does it cost?** Three things to remember:
+
+- **Each request is a little bigger,** because the same information travels every time
+- **"Stateless" is about the protocol, not about your app.** You can still build a shopping cart, but it needs another place. That's the next section
+- **Old clients still need a session.** How to run several copies for them, too: 10.7
 
 > [!WARNING]
 > **The name in `clientInfo` proves nothing.** Every client can write what it wants there. It's fine for your log, but not for deciding rights.
@@ -135,7 +207,13 @@
 >
 > *"The server saves the cart in its own database and returns an ID. The model sends this ID with each next call. So the protocol stays stateless, but my application can remember. And I check on every call that this cart belongs to this user."*
 
-**Picture this.** You hand in your coat and get number 27. The person at the desk doesn't have to remember your face. The number is enough.
+After 5.3, a good student raises a hand: "If the server forgets me after every request, how can I put two movies into one cart?"
+
+A fair question. The guest says "one ticket for Dune", and a minute later "and one for Inside Out". Those are two requests. The second one has to find the cart of the first one, and there's no session any more in which it could lie.
+
+The theatre has solved this for a hundred years, at the cloakroom. You hand in your coat and get a ticket with the number 27. The person at the desk doesn't remember your face, and doesn't have to. Maybe somebody else is there when you come back. The coat hangs safely in the back, and **the number is enough** to find it.
+
+For our server that means: the cart hangs in the database, and the caller gets a number. So we need two tools. One hands out the ticket:
 
 ```python
 import uuid
@@ -149,25 +227,35 @@ CARTS = {}
 
 @mcp.tool
 def create_cart() -> str:
-    """Create an empty cart. Use the returned cart_id in the next calls."""
+    """Create an empty cart.
+
+    Use the returned cart_id in the next calls.
+    """
     cart_id = str(uuid.uuid4())
     CARTS[cart_id] = []
     return cart_id
+```
 
+And the other takes the ticket and finds the cart:
 
+```python
 @mcp.tool
 def add_ticket(cart_id: str, movie_title: str) -> list[str]:
     """Add one ticket to a cart."""
     if cart_id not in CARTS:
-        raise ToolError("This cart doesn't exist or has expired. Create a new one.")
+        raise ToolError("This cart doesn't exist or has expired. "
+                        "Create a new one.")
     CARTS[cart_id].append(movie_title)
     return CARTS[cart_id]
 ```
 
+`cart_id` is a completely normal input. And who remembers it between the calls? **The model does.** It got the ID as a result, so it's in the conversation, and the docstring says what to do with it.
+
 ```python
 cart_id = (await client.call_tool("create_cart")).data
-await client.call_tool("add_ticket", {"cart_id": cart_id, "movie_title": "Dune"})
-result = await client.call_tool("add_ticket", {"cart_id": cart_id, "movie_title": "Inside Out"})
+for movie in ("Dune", "Inside Out"):
+    ticket = {"cart_id": cart_id, "movie_title": movie}
+    result = await client.call_tool("add_ticket", ticket)
 print(result.data)
 ```
 
@@ -175,12 +263,14 @@ print(result.data)
 ['Dune', 'Inside Out']
 ```
 
-**Two rules for the ticket:**
+Two separate requests, one cart. Do you see the trick? The state didn't disappear. It moved from the **protocol**, where nobody could see it, into the **application**, where it's an ordinary value with a name.
+
+**Now think like a thief for a moment.** Whoever has the number gets the coat. From that follow two rules:
 
 1. **Nobody may guess it.** `uuid.uuid4()` makes a long random ID. With 1, 2, 3 anybody could open another cart
 2. **A found ticket must not open everything.** With a login, check on each call: does this cart belong to this user?
 
-In real life `CARTS` is a database. Here it lives in memory, and a restart empties it.
+In real life `CARTS` is a database. Here it lives in memory, and a restart empties it. And with two copies of the server, each copy would have its own `CARTS`, which is exactly the mistake from 5.3 again.
 
 ## 5.5 The old way and the new way
 
@@ -189,7 +279,19 @@ In real life `CARTS` is a database. Here it lives in memory, and a restart empti
 >
 > *"The biggest change: it became stateless. Before, client and server first did a handshake with `initialize`, and online servers often kept a session with a session ID. Both are gone. Every request now stands alone. Servers can still support both ways, so old clients keep working."*
 
-You'll still meet the old way in blog posts, older servers and interview questions. So know both:
+Why should you learn the old way, if it's old? Because most of what you'll read about MCP was written before July 2026: blog posts, courses, and interview questions too. And many servers still speak it. If you know only the new way, a word like `initialize` will confuse you.
+
+**The old way began like a phone call.** Before you could say what you wanted, you had to greet each other. This greeting is called a **handshake**, and it had three steps:
+
+1. **Client → server, `initialize`:** "Hello, I speak `2025-11-25`, and I can do this"
+2. **Server → client, the answer:** "Good, we use `2025-11-25`, and I can do this"
+3. **Client → server, `notifications/initialized`:** "I'm ready"
+
+Only then came `tools/list` and `tools/call`, and everything that was agreed at the start was valid until somebody hung up. In interviews you may hear the word **lifecycle** for this: greeting, work, end.
+
+**The new way works more like letters.** Each letter names the sender and everything that's needed to understand it. Nothing has to be open between two letters.
+
+Side by side:
 
 | | Until `2025-11-25` | Since `2026-07-28` |
 |---|---|---|
@@ -199,15 +301,9 @@ You'll still meet the old way in blog posts, older servers and interview questio
 | Question to the user in the middle | The server sends its own request | The server answers "I need more", and the client asks again |
 | Remember something | Often in the session | With an ID, as in 5.4 |
 
-**The old greeting (handshake) had three steps:**
+If you look closely, all five rows say the same thing: **what used to be remembered now travels with the message.**
 
-1. **Client → server, `initialize`:** "Hello, I speak `2025-11-25`, and I can do this"
-2. **Server → client, the answer:** "Good, we use `2025-11-25`, and I can do this"
-3. **Client → server, `notifications/initialized`:** "I'm ready"
-
-Only then came `tools/list` and `tools/call`. In interviews you may hear the word **lifecycle** for this: greeting, work, end.
-
-**The same server can do both ways.** Here are steps 1 and 2 with our server from Chapter 2:
+**One server can do both ways.** Here are steps 1 and 2 with our server from Chapter 2. I sent the old greeting:
 
 ```json
 {"jsonrpc": "2.0", "id": 1, "method": "initialize",
@@ -228,6 +324,8 @@ Only then came `tools/list` and `tools/call`. In interviews you may hear the wor
 
 *Shortened: the list of abilities is left out.*
 
+The server noticed the old greeting and answered in the old way. You didn't have to write anything for that.
+
 **What do you change in old code?** Look for data that is kept "for this connection", such as a logged-in user or a cart. Move it to a database and give it an ID.
 
 > [!TIP]
@@ -242,7 +340,9 @@ Only then came `tools/list` and `tools/call`. In interviews you may hear the wor
 >
 > *"The client writes its version into each request. If the server doesn't know it, it answers with an error and a list of its versions. The client then picks one that both know, or tells the user."*
 
-A version is simply a date, such as `2026-07-28`. This is what our server says to a version from the future:
+A standard that never changes becomes useless, and a standard that changes breaks things. So the two sides need a way to find out whether they understand each other.
+
+The field `protocolVersion` in `_meta` does that. I sent our server a version from the future:
 
 ```output
 {
@@ -257,9 +357,9 @@ A version is simply a date, such as `2026-07-28`. This is what our server says t
 }
 ```
 
-**And if one side only knows the old way, with the greeting?**
+It's a polite "no": the answer names what the server **does** support, so the client can choose and try again.
 
-"Both" means: this side knows the old and the new way.
+**That works between two new sides. But what if one side only knows the old way, with the greeting?** Then they can't even read each other's first message. "Both" in this table means: this side knows the old and the new way.
 
 | Client | Old server | Both | New server |
 |---|---|---|---|
@@ -267,11 +367,11 @@ A version is simply a date, such as `2026-07-28`. This is what our server says t
 | **Both** | Old way | New way | New way |
 | **New** | **Fails** | New way | New way |
 
-**Remember only this:** it works if both sides share one way. So for some time, it's best when a server knows both. FastMCP does that by itself.
+You don't have to learn nine boxes. **Remember only this:** it works if both sides share one way. So for some time, it's best when a server knows both. FastMCP does that by itself.
 
 A client that knows both tries the new way first. If the server doesn't understand it, the client starts with the old greeting.
 
-**Extensions** are optional parts next to the core. Both sides must say that they know one, otherwise it isn't used. Official examples: **MCP Apps** (a small screen in the chat, Chapter 10) and **Tasks** (long jobs, Chapter 7).
+**Extensions** are the other way for a standard to grow. They are optional parts next to the core, and nobody has to support them. Both sides must say in their capabilities that they know one, otherwise it isn't used. Official examples: **MCP Apps** (a small screen in the chat, Chapter 10) and **Tasks** (long jobs, Chapter 7).
 
 ## 5.7 What is on its way out
 
@@ -282,7 +382,11 @@ A client that knows both tries the new way first. If the server doesn't understa
 >
 > *"With sampling, a server could ask the client's model to write something. Then the server needed no model key of its own. It has been deprecated since July 2026, so for new servers I would call a model provider directly."*
 
-These parts still work, but don't start anything new with them:
+"Deprecated" means: it still works, but it will be removed, so don't start anything new with it. Interviewers like this list, because it shows whether you've read anything recent.
+
+**Sampling** deserves a closer look, because the idea is clever. Suppose that your server should summarise a long review. For that it needs a model, and so a key, and somebody has to pay. With sampling, the server said to the app: "You have a model. Please let it write this for me." The direction turned around: the **server** asked the **client**.
+
+It's still a good idea on paper, but hardly any server used it. The official advice is now simpler: if your server needs a model, call a model provider yourself.
 
 | Name | What it was | Use now |
 |---|---|---|
@@ -302,11 +406,14 @@ The parts in the table may be removed in a version from **July 2027** on. HTTP+S
 
 *Later reading.*
 
-A server can get new tools while it runs. How does the app notice?
+The app asked for the list of tools in the morning. At noon you add `cancel_booking` to the running server. The app still has the morning's list. How does it notice?
 
-1. **It asks again** from time to time with `tools/list`
+It has two possibilities, the same two that you have with news. You can look at the website from time to time, or you can subscribe.
+
+1. **It asks again** from time to time with `tools/list`. Simple, but sometimes late, and often for nothing
 2. **It subscribes.** It sends `subscriptions/listen` and says what interests it, for example `toolsListChanged`. This connection stays open, and the server reports changes there: `notifications/tools/list_changed`
-3. **Then it loads the list again.** The message only says "something changed", not what
+
+The message only says "something changed", not what. So in both cases the app **loads the list again**. That may look clumsy, but it's safe: there's only one way to get the list, and it's always complete.
 
 > [!WARNING]
 > **A changed description can be an attack.** A server may look harmless when you approve it, and change its tools later. Chapter 9 explains this.
@@ -315,14 +422,16 @@ A server can get new tools while it runs. How does the app notice?
 
 *Later reading.*
 
-Loading the list before every question would be a waste. So the server adds two hints to the answer:
+Stay with the same question from the other side. If the app loaded the list before every single question, that would be a waste, because the list hardly ever changes. If it kept the list forever, it would be wrong one day. Who knows how long is right? The **server** does. So it adds two hints to the answer, like the date on a carton of milk:
 
 | Field | Meaning | Example |
 |---|---|---|
 | `ttlMs` | How long it's fresh, in milliseconds | `60000` = one minute. `0` = ask again each time |
 | `cacheScope` | Who may share the saved copy | `private` = only this user. `public` = everybody |
 
-Our cinema says `ttlMs: 0` and `private`. That's the careful setting.
+TTL means "time to live". Our cinema says `ttlMs: 0` and `private`. That's the careful setting.
+
+**Why does the second field exist?** Because sometimes a station in the middle, such as a gateway, keeps the copy, and many users pass there.
 
 > [!CAUTION]
 > **Never say `public` when the list depends on the user.** Otherwise Priya could see the manager's tools.
@@ -330,6 +439,8 @@ Our cinema says `ttlMs: 0` and `private`. That's the careful setting.
 ## 5.10 The full message list
 
 *Later reading.*
+
+This section is for looking things up. You've met nearly all of these messages by now, and notice how regular the names are: first the kind of thing, then what you do with it.
 
 | Message | Purpose |
 |---|---|
@@ -340,7 +451,7 @@ Our cinema says `ttlMs: 0` and `private`. That's the careful setting.
 | `completion/complete` | Suggestions while typing |
 | `subscriptions/listen` | Hear about changes |
 
-**Error codes that you'll meet:**
+**Error codes that you'll meet.** They stand in the `error` field, so all of them are protocol errors (4.4):
 
 | Code | Meaning |
 |---|---|
@@ -426,10 +537,11 @@ You don't have to learn the codes by heart. The specification has a page called 
 ## How this chapter was checked
 
 - **Run on 2026-12-29:** I sent these messages by hand to the server from Chapter 2, with the new version, the old version and an unknown version. The answers are real, and shortened where it says so
+- **The test in 5.3** ran on 2026-12-31 and used two copies of the server from Chapter 2, with an old and a new client
 - **The table in 5.6** comes from the specification. With FastMCP, I ran an old client, a new client and one that knows both against a server that knows both. All three worked
 - **The changes and the features on their way out** were compared with the changelog and the list of deprecated features of the version 2026-07-28
 - **The percentages** come from a text search in 361 public servers from the Registry (28 December 2026) and are estimates
-- The stories, the 🎤 answers and the interview questions are *added by Claude*
+- The explanations, the stories, the 🎤 answers and the interview questions are *added by Claude*
 
 ## Sources and further reading
 
