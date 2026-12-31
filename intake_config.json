@@ -59,7 +59,8 @@
    "chapters": [
     "What is MCP, and do I need it?",
     "How do I build my first server and connect it?",
-    "What happens during one tool call?"
+    "What happens during one tool call?",
+    "How do I make tools that the AI uses correctly?"
    ]
   },
   "Deep Agents": {

@@ -4,3 +4,4 @@
 * [What is MCP, and do I need it?](01-what-is-mcp.md)
 * [How do I build my first server and connect it?](02-first-server.md)
 * [What happens during one tool call?](03-one-tool-call.md)
+* [How do I make tools that the AI uses correctly?](04-good-tools.md)
