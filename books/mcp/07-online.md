@@ -1025,7 +1025,7 @@ Each copy has made its own key for `requestState`. The question came from copy A
 </details>
 
 <details class="qa">
-<summary>6. You change `amount` from euros to cents. All tests are green, and no client gets an error. Why is this still the worst change of all?</summary>
+<summary>6. You change amount from euros to cents. All tests are green, and no client gets an error. Why is this still the worst change of all?</summary>
 
 Old calls still work, but they mean something else. Nobody gets a message, and the amounts are wrong by a factor of 100. A new meaning needs a new tool, with `amount_cents`. The old one stays for a while and multiplies by 100 (7.5).
 
