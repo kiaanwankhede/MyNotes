@@ -11,7 +11,7 @@ import base64, datetime, json, os, sys, urllib.error, urllib.request
 API = os.environ.get("HL_API_URL", "https://api.github.com/repos/kiaanwankhede/MyNotes-highlights/contents/highlights.json")
 LIVE = os.environ.get("HL_LIVE_URL", "https://kiaanwankhede.github.io/MyNotes/highlights-public.json")
 OUT = os.environ.get("HL_OUT", "highlights-public.json")
-KEEP = ("id", "book", "ch", "text", "pre", "post", "kind", "u")   # what the reader needs to place a highlight
+KEEP = ("id", "book", "ch", "text", "pre", "post", "kind", "src", "u")   # what the reader needs to place a highlight
 
 
 def get_json(url, headers=None):

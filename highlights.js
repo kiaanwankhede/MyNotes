@@ -2,6 +2,8 @@
    - Select text, tap "Highlight". Tap a highlight to remove it.
    - Tap a picture, tap "Mark picture". A marked picture is stored by its file path (kind "img"),
      gets a star and a coloured border, and stays visible in "Marked only".
+   - Tap a diagram, tap "Mark diagram". A marked diagram is stored by its own source text (kind "dia"),
+     so it is found again after a redraw (light/dark) and can be drawn in "My highlights" too.
    - Each highlight stores its exact text plus a little text before and after it, so it is
      re-found after the page changes. If the text itself is rewritten it moves to "Needs attention".
    - "Marked only" shows just the highlighted lines and marked pictures (with their headings).
@@ -99,6 +101,23 @@
     var b = document.createElement('span'); b.className = 'hlstar'; b.textContent = '★ Marked picture'; f.appendChild(b);
   }
 
+  /* ---------- diagrams: marked by their source text (index.html keeps it in data-src before mermaid draws) ---------- */
+  function diaKey(s) { return (s || '').replace(/\s+/g, ' ').trim(); }
+  function diaLabel(d) {   // the nearest heading above the diagram
+    for (var x = d; x && x !== doc; x = x.parentElement)
+      for (var s = x.previousElementSibling; s; s = s.previousElementSibling) if (/^H[1-4]$/.test(s.tagName)) return s.textContent.trim();
+    return 'Diagram';
+  }
+  function findDia(h) {
+    var k = diaKey(h.src), hit = null; if (!k) return null;
+    doc.querySelectorAll('.mermaid[data-src]').forEach(function (d) { if (!hit && diaKey(d.getAttribute('data-src')) === k) hit = d; });
+    return hit;
+  }
+  function markDia(d, h) {   // the star is drawn by CSS, because mermaid replaces what is inside the box
+    d.classList.add('hlimg'); d.setAttribute('data-id', h.id);
+    if (isPub(h.id)) d.title = 'Copied from your own devices (view only)';
+  }
+
   /* ---------- render ---------- */
   function mine() {
     return allItems().filter(function (h) { return cur && h.book === cur.book && h.ch === cur.ch; });
@@ -114,7 +133,8 @@
       setStatus(status);
     }).catch(function () {});
   }
-  function apply(book, ch) { pageMode = false; cur = { book: book, ch: ch || '_intro' }; hideBar(); render(); focus(); }
+  var drawnHidden = false;   // diagrams drawn while "Marked only" hides them come out tiny (mermaid measures its text), so they are drawn again later
+  function apply(book, ch) { pageMode = false; drawnHidden = only; cur = { book: book, ch: ch || '_intro' }; hideBar(); render(); focus(); }
   function focus() {
     if (!focusId) return; var m = doc.querySelector('mark.hl[data-id="' + focusId + '"],.hlimg[data-id="' + focusId + '"]'); focusId = null; if (!m) return;
     m.scrollIntoView({ block: 'center' }); var all = doc.querySelectorAll('mark.hl[data-id="' + m.getAttribute('data-id') + '"],.hlimg[data-id="' + m.getAttribute('data-id') + '"]');
@@ -127,6 +147,7 @@
     buildIndex(); orphans = [];
     mine().forEach(function (h) {
       if (h.kind === 'img') { var im = findImg(h); if (im) markImg(im, h); else if (!isPub(h.id)) orphans.push(h); return; }
+      if (h.kind === 'dia') { var dg = findDia(h); if (dg) markDia(dg, h); else if (!isPub(h.id)) orphans.push(h); return; }
       var r = locate(h); if (!r) { if (!isPub(h.id)) orphans.push(h); return; }
       wrap(r[0], r[1], h.id, h.kind); buildIndex();
     });
@@ -137,7 +158,7 @@
     var h1 = doc.querySelector('h1'); if (!h1) return;
     var d = document.createElement('div'); d.className = 'hlbanner';
     d.innerHTML = '<span></span> <button type="button">Review</button>';
-    d.firstChild.textContent = '⚠ ' + orphans.length + ' highlight' + (orphans.length > 1 ? 's' : '') + ' on this page could not be placed because the text or the pictures changed.';
+    d.firstChild.textContent = '⚠ ' + orphans.length + ' highlight' + (orphans.length > 1 ? 's' : '') + ' on this page could not be placed because the text, the pictures or the diagrams changed.';
     d.querySelector('button').addEventListener('click', openPanel);
     h1.after(d);
   }
@@ -159,7 +180,7 @@
     if (h1) full.add(h1);
     if (!keeps.length) {
       var n = document.createElement('p'); n.className = 'hlnone';
-      n.textContent = 'No highlights on this page yet. Select any text and tap Highlight, or tap a picture and choose Mark picture.';
+      n.textContent = 'No highlights on this page yet. Select any text and tap Highlight, or tap a picture or a diagram and choose Mark.';
       if (h1) h1.after(n);
     }
     keeps.forEach(function (k) {
@@ -207,7 +228,7 @@
   }
   function addImg(o) {
     if (!cur) return; var id = newId();
-    store.items[id] = { id: id, book: cur.book, ch: cur.ch, kind: 'img', src: o.src, text: o.text, u: Date.now() };
+    store.items[id] = { id: id, book: cur.book, ch: cur.ch, kind: o.kind || 'img', src: o.src, text: o.text, u: Date.now() };
     saveStore(); render(); schedule();
   }
   function removeId(id) {
@@ -248,7 +269,7 @@
     function paint() {
       var vis = visible(); list.innerHTML = '';
       count.textContent = vis.length ? vis.length + ' highlight' + (vis.length > 1 ? 's' : '') + (items.length !== vis.length ? ' (of ' + items.length + ')' : '') : '';
-      if (!items.length) { list.appendChild(el('p', 'hlnone', 'No highlights yet. Select text in any chapter and tap Highlight, or tap a picture and choose Mark picture.')); return; }
+      if (!items.length) { list.appendChild(el('p', 'hlnone', 'No highlights yet. Select text in any chapter and tap Highlight, or tap a picture or a diagram and choose Mark.')); return; }
       if (!vis.length) { list.appendChild(el('p', 'hlnone', 'No highlights match.')); return; }
       bs.forEach(function (b) {
         var mine = vis.filter(function (h) { return h.book === b.slug; }); if (!mine.length) return;
@@ -258,11 +279,15 @@
           var t = chTitle(b, id), hd = el('h3'), a = el('a', '', t ? t : (id === '_intro' ? b.title + ' (intro)' : id + ' (chapter not found)'));
           if (t || id === '_intro') a.href = '#' + b.slug + (id === '_intro' ? '' : '-' + id); hd.appendChild(a); list.appendChild(hd);
           chs[id].sort(function (x, y) { return x.u - y.u; }).forEach(function (h) {
-            var row = el('div', 'hlitem' + (h.kind === 'flag' ? ' flag' : h.kind === 'img' ? ' img' : '')), q = el('blockquote', '', h.text), acts = el('div', 'hlacts');
+            var row = el('div', 'hlitem' + (h.kind === 'flag' ? ' flag' : h.kind === 'img' || h.kind === 'dia' ? ' img' : '')), q = el('blockquote', '', h.text), acts = el('div', 'hlacts');
             if (h.kind === 'flag') row.appendChild(el('span', 'hltag', '🔴 To revisit'));
             if (h.kind === 'img') {
               row.appendChild(el('span', 'hltag', '★ Picture'));
               var th = el('img', 'hlthumb'); th.src = 'books/' + h.book + '/' + h.src; th.alt = h.text; th.loading = 'lazy'; row.appendChild(th);
+            }
+            if (h.kind === 'dia') {
+              row.appendChild(el('span', 'hltag', '★ Diagram'));
+              var pr = el('pre'); pr.appendChild(el('code', 'language-mermaid', h.src || '')); row.appendChild(pr);
             }
             if (t || id === '_intro') { var o = el('a', 'hlopen', 'Open in chapter'); o.href = a.href; o.addEventListener('click', function () { focusId = h.id; }); acts.appendChild(o); }
             if (!isPub(h.id)) { var rm = el('button', '', 'Remove'); rm.type = 'button'; rm.addEventListener('click', function () { removeId(h.id); }); acts.appendChild(rm); }
@@ -270,6 +295,7 @@
           });
         });
       });
+      if (window.diagrams) window.diagrams(list);   // draws the marked diagrams
     }
     sel.addEventListener('change', function () { fBook = sel.value; paint(); });
     inp.addEventListener('input', function () { fText = inp.value; paint(); });
@@ -278,7 +304,7 @@
       bs.forEach(function (b) {
         var mine = vis.filter(function (h) { return h.book === b.slug; }); if (!mine.length) return; out.push('## ' + b.title);
         var last = null; mine.sort(function (x, y) { return chOrder(b, x.ch) - chOrder(b, y.ch) || x.u - y.u; }).forEach(function (h) {
-          if (h.ch !== last) { last = h.ch; out.push('### ' + (chTitle(b, h.ch) || h.ch)); } out.push('- ' + (h.kind === 'img' ? 'Picture: ' : '') + h.text.replace(/\s+/g, ' '));
+          if (h.ch !== last) { last = h.ch; out.push('### ' + (chTitle(b, h.ch) || h.ch)); } out.push('- ' + (h.kind === 'img' ? 'Picture: ' : h.kind === 'dia' ? 'Diagram: ' : '') + h.text.replace(/\s+/g, ' '));
         });
       });
       var txt = out.join('\n');
@@ -302,6 +328,7 @@
     btnHl.hidden = mode !== 'add'; btnFlag.hidden = mode !== 'add'; btnImg.hidden = mode !== 'img'; btnRm.hidden = mode !== 'rm';
     clearTimeout(barTimer);
     if (mode === 'rm') { btnRm.textContent = '✕ Remove ' + (removeIds.length > 1 ? 'marks' : 'mark'); barTimer = setTimeout(hideBar, 7000); }
+    if (mode === 'img') btnImg.textContent = pendingImg && pendingImg.kind === 'dia' ? '★ Mark diagram' : '★ Mark picture';
     if (mode === 'img') barTimer = setTimeout(hideBar, 7000);
     bar.hidden = false;
   }
@@ -333,11 +360,12 @@
   doc.addEventListener('click', function (e) {
     var m = e.target.closest && e.target.closest('mark.hl'); var s = window.getSelection();
     var im = !m && e.target.tagName === 'IMG' && !e.target.closest(SKIP) && !e.target.closest('a') ? e.target : null;
-    if (im && !pageMode && (!s || s.isCollapsed)) {   // a tap on a picture: offer Mark picture, or Remove if it is marked
-      var f = imgHost(im), fid = f.getAttribute('data-id');
+    var dg = !m && !im && e.target.closest && !e.target.closest('a') ? e.target.closest('.mermaid[data-src]') : null;
+    if ((im || dg) && !pageMode && (!s || s.isCollapsed)) {   // a tap on a picture or a diagram: offer Mark, or Remove if it is marked
+      var f = dg || imgHost(im), fid = f.getAttribute('data-id');
       if (fid && !isPub(fid)) { removeIds = [fid]; showBar('rm'); return; }
       if (fid) { if (barMode) hideBar(); return; }   // a view-only copy cannot be removed here
-      pendingImg = { src: imgKey(im), text: imgLabel(im) }; showBar('img'); return;
+      pendingImg = dg ? { kind: 'dia', src: dg.getAttribute('data-src').trim(), text: diaLabel(dg) } : { src: imgKey(im), text: imgLabel(im) }; showBar('img'); return;
     }
     if (!m || (s && !s.isCollapsed)) { if (barMode === 'rm' || barMode === 'img') hideBar(); return; }
     removeIds = []; for (var x = m; x && x !== doc; x = x.parentElement) if (x.tagName === 'MARK' && x.getAttribute('data-id') && !isPub(x.getAttribute('data-id'))) removeIds.push(x.getAttribute('data-id'));
@@ -376,6 +404,7 @@
   }
   tbtn.addEventListener('click', function () {
     only = !only; try { localStorage.setItem(LS_ONLY, only ? '1' : '0'); } catch (e) {}
+    if (!only && drawnHidden && cur && window.show && doc.querySelector('.mermaid')) { window.show(); return; }
     applyMode(); updateUi(); var m = document.getElementById('main'); if (m) m.scrollTop = 0;
   });
   sbtn.addEventListener('click', openPanel);
@@ -518,7 +547,7 @@
       var h = document.createElement('p'); h.className = 'hlstat'; h.textContent = 'Needs attention on this page (' + orphans.length + '): the text changed, so these could not be placed.'; box.appendChild(h);
       orphans.forEach(function (o) {
         var row = document.createElement('div'); row.className = 'hlorph';
-        var q = document.createElement('q'); q.textContent = (o.kind === 'img' ? 'Picture: ' : '') + (o.text.length > 160 ? o.text.slice(0, 160) + '…' : o.text);
+        var q = document.createElement('q'); q.textContent = (o.kind === 'img' ? 'Picture: ' : o.kind === 'dia' ? 'Diagram: ' : '') + (o.text.length > 160 ? o.text.slice(0, 160) + '…' : o.text);
         var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove';
         b.addEventListener('click', function () { removeId(o.id); openPanel(); });
         row.appendChild(q); row.appendChild(b); box.appendChild(row);

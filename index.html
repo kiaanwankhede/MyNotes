@@ -124,6 +124,13 @@ mark.hl.flag{background:var(--flag)}
 article figure.shot img,article li>img,article p>img{cursor:pointer}
 .hlimg img{outline:3px solid #e0b400;outline-offset:3px;border-radius:10px}
 .hlimg.flash img{outline-color:var(--accent)}
+#doc .mermaid{cursor:pointer}
+.mermaid.hlimg{outline:3px solid #e0b400;outline-offset:3px}
+.mermaid.hlimg.flash{outline-color:var(--accent)}
+.mermaid.hlimg::after{content:'★ Marked diagram';display:block;text-align:center;font-size:.8rem;font-weight:600;color:#9a7700;margin-top:.5em}
+:root[data-theme="dark"] .mermaid.hlimg::after{color:#e8c04a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mermaid.hlimg::after{color:#e8c04a}}
+.hlitem .mermaid{cursor:default;margin:8px 0 2px;padding:8px}.hlitem .mermaid svg{max-height:320px}
 .hlstar{display:block;text-align:center;font-size:.8rem;font-weight:600;color:#9a7700;margin-top:.5em}
 :root[data-theme="dark"] .hlstar{color:#e8c04a}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hlstar{color:#e8c04a}}
@@ -713,7 +720,7 @@ function callouts(root){
 var mermaidReady=false;
 function diagrams(root){
   var els=root.querySelectorAll('pre code.language-mermaid'); if(!els.length||!window.mermaid) return;
-  els.forEach(function(c){var d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;var dl=c.parentNode.getAttribute('data-line');if(dl)d.setAttribute('data-line',dl);c.parentNode.parentNode.replaceChild(d,c.parentNode);});
+  els.forEach(function(c){var d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;d.setAttribute('data-src',c.textContent);var dl=c.parentNode.getAttribute('data-line');if(dl)d.setAttribute('data-line',dl);c.parentNode.parentNode.replaceChild(d,c.parentNode);});
   try{var dk=isDark();mermaid.initialize({startOnLoad:false,theme:'base',securityLevel:'strict',fontFamily:'Inter, system-ui, sans-serif',themeVariables:dk?{primaryColor:'#16303a',primaryTextColor:'#e4e9ef',primaryBorderColor:'#5cc0de',lineColor:'#9aa6b4',secondaryColor:'#221a35',tertiaryColor:'#161c24',clusterBkg:'#1b232d',clusterBorder:'#5cc0de',actorBkg:'#16303a',actorBorder:'#5cc0de',actorTextColor:'#e4e9ef',noteBkgColor:'#2c2111',noteTextColor:'#e4e9ef',signalColor:'#e4e9ef',signalTextColor:'#e4e9ef',edgeLabelBackground:'#161c24'}:{primaryColor:'#e1f1f6',primaryTextColor:'#1c2430',primaryBorderColor:'#0b6b8a',lineColor:'#5d6877',secondaryColor:'#f4efff',tertiaryColor:'#ffffff',clusterBkg:'#f7fbfc',clusterBorder:'#0b6b8a',actorBkg:'#e1f1f6',actorBorder:'#0b6b8a',noteBkgColor:'#fff6e6',edgeLabelBackground:'#ffffff'}});mermaid.run({nodes:root.querySelectorAll('.mermaid')});}catch(e){}
 }
 /* Line numbers. Each block gets the line of the chapter file it starts on (the numbers used in batch reports).
