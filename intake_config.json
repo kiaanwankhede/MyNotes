@@ -37,7 +37,8 @@
   "LangChain": {
    "folder": "books/langchain",
    "chapters": [
-    "What is LangChain, and do I need it? (overview)"
+    "What is LangChain, and do I need it? (overview)",
+    "How do I talk to a model? (models and messages)"
    ]
   },
   "MCP": {

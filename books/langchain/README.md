@@ -8,7 +8,7 @@ LangChain from the beginning, in simple English. The example in the whole book i
 | Chapter | Status |
 |---|---|
 | [1. What is LangChain, and do I need it? (overview)](01-what-is-langchain.md) | Ready |
-| 2. How do I talk to a model? (models and messages) | To come |
+| [2. How do I talk to a model? (models and messages)](02-talk-to-a-model.md) | Ready |
 | 3. How do I get data instead of text? (structured output) | To come |
 | 4. How do I build my first agent? (tools and create_agent) | To come |
 | 5. How do I step into the loop? (middleware) | To come |
