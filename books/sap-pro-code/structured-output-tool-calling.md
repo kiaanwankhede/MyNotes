@@ -35,7 +35,7 @@ OpenAI's strict mode accepts a subset of JSON Schema. Orchestration passes it to
 | Not supported: `allOf`, `not`, `if`/`then`/`else`, `dependentRequired` | Keep schemas simple |
 | Limits: 5,000 properties, 10 levels of nesting, 1,000 enum values | Big master-data lists don't belong in a schema |
 
-**Let Pydantic write the schema.** A Pydantic model gives you the schema and the validator from one definition (the Pydantic book covers it in depth):
+**Let Pydantic write the schema.** A Pydantic model gives you the schema and the validator from one definition ([LangChain, chapter 3](../langchain/03-data-instead-of-text.md) covers it in depth):
 - `ConfigDict(extra="forbid")` produces `additionalProperties: false`
 - `Literal[...]` produces an enum
 - `Optional[X]` without a default produces a required key that allows null

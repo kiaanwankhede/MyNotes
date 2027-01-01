@@ -16,11 +16,11 @@ flowchart LR
 
 | Phase | Where in these notes |
 |---|---|
-| Foundations | [Python](../python/01-setup-and-api-basics.md), [Pydantic](../pydantic/01-why-pydantic-and-basemodel.md), [LLM Ch 2](ai-ml-deep-learning-genai.md), [Ch 3](llm-prompt-to-answer.md), [Ch 4](03-inside-the-model.md), [Ch 5](prompt-engineering.md) |
-| Agents in pure Python | [Python Ch 3](../python/03-anatomy-of-an-agent.md), [LLM Ch 6](02-the-agentic-loop-in-pure-python.md) |
+| Foundations | Python and Pydantic basics, [LLM Ch 2](ai-ml-deep-learning-genai.md), [Ch 3](llm-prompt-to-answer.md), [Ch 4](03-inside-the-model.md), [Ch 5](prompt-engineering.md) |
+| Agents in pure Python | [LLM Ch 6](02-the-agentic-loop-in-pure-python.md) |
 | LangChain | [LangChain](../langchain/README.md) (being written) |
-| MCP, checkpointing, RAG | [MCP book](../mcp/01-what-is-mcp.md), [Projects Ch 3](../projects/03-meridian-ai-learner.md) |
-| Production projects | [Projects book](../projects/01-cinebot.md) |
+| MCP, checkpointing, RAG | [MCP book](../mcp/01-what-is-mcp.md) |
+| Production projects | Not in these notes |
 
 - Later course topics: A2A (agent-to-agent protocol), coding agents (Claude Code), Claude Agent SDK / ADK, cloud AI platforms (Azure AI Foundry, Bedrock, Vertex AI), **AgentOps** (deploy and monitor)
 
@@ -109,7 +109,7 @@ flowchart LR
     Q -- "predict a number or a risk" --> ML["classic ML<br/>forecasting, scoring"]
     Q -- "look at images or video" --> V["computer vision"]
     Q -- "read, write or talk" --> L["LLM call<br/>LLM book, Langchain"]
-    Q -- "take steps with tools" --> A["agent<br/>Python Ch 3, LLM Ch 6"]
+    Q -- "take steps with tools" --> A["agent<br/>LLM Ch 6"]
 ```
 
 - A developer's reading (*added by Claude*): many headline uses are forecasting or vision, not LLMs. The agent-shaped ones are support and voice agents, document review, research, knowledge search and code generation, which is what this course builds

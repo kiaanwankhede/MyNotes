@@ -123,7 +123,7 @@ flowchart LR
 
 - "Your agent is just an orchestrator… a piece of code which takes things from here to there. Only the brain can take the decision"
 - The model picks a tool from the **descriptions** the agent sends with each call
-- That n8n memory kept only the last 5 messages: a window, like `MAX_MESSAGES` in [Python Ch 3](../python/03-anatomy-of-an-agent.md)
+- That n8n memory kept only the last 5 messages: a window, like `MAX_MESSAGES` in a simple chat program
 - Frameworks package exactly this. LangChain's docs list models and tools (Tavily among them); CrewAI's "role, goal and backstory" just generates the system prompt. "Every framework is just helping you create this thing"
 
 ## 6.4 Hardening: never let bad model output crash the loop
@@ -191,7 +191,7 @@ class Agent:
 
 - *Tested:* "What's the weather like today?" matched `weather`; "What's the capital of France?" fell through to the mock model
 - The file says so itself: a keyword match is *"NOT how real decision-making works"*. "Is it raining?" contains no tool name at all
-- **`_04` still decides in code:** the model only extracts a city ([Pydantic Ch 5](../pydantic/05-validating-llm-output.md)), then *your* code calls `get_weather`
+- **`_04` still decides in code:** the model only extracts a city, then *your* code calls `get_weather`
 - **`_05` hands the decision to the model:** send the question **with the tool schemas**; the reply may hold `tool_calls` instead of text
 - Real replies kept in `_05`'s comments:
   - "Hi How are you ?" came back as text, with no tool call
@@ -267,7 +267,7 @@ if user_input:
 - The redraw loop shows only user and assistant text: tool calls and tool results stay in memory, hidden from the page
 - *Tested with Streamlit's `AppTest`* (the real script, re-run per input, against a local fake model): five questions left **16** messages in `session_state` and **10** chat bubbles on the page. The weather and calculator results came back (`Tokyo: 22C, partly cloudy`, `14`); the currency call failed as text, because the API is blocked here; no exceptions
 - A second `AppTest` started with an empty list: memory is per browser session and is gone when the session ends
-- The calculator's filtered `eval` lets `9**9**9` hang the process ([Python Ch 1](../python/01-setup-and-api-basics.md), 1.4)
+- The calculator's filtered `eval` lets `9**9**9` hang the process
 - Run it: `uv run streamlit run _07_streamlit_app.py` (needs `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `OPENAI_API_KEY` in `.env`; the README says there is no offline stand-in)
 
 ## 6.8 Questions from the class
@@ -284,7 +284,7 @@ if user_input:
 ## 6.9 Added by Claude, not from the sources
 
 - **Dispatch by name, always.** Never assume the model called the tool you expected
-- **Validate arguments with Pydantic before running a tool** ([Pydantic Ch 5](../pydantic/05-validating-llm-output.md), 5.2)
+- **Validate arguments with Pydantic before running a tool**
 - **Hide tool turns in the UI, keep them in memory.** The model needs them; the user doesn't
 - **`session_state` is per browser session.** For real users, store history per user in a database, and never in a module-level list shared by every visitor
 - **Fail loudly when no key is set**, as Project Zero's provider picker does, instead of silently answering with a fake model

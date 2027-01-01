@@ -4,24 +4,6 @@
  "format": "GitBook-style markdown, one folder per book under books/",
  "push": "main after each batch (confirmed by owner)",
  "books": {
-  "Python": {
-   "folder": "books/python",
-   "chapters": [
-    "Setup and API basics",
-    "Python refresher",
-    "Anatomy of an agent"
-   ]
-  },
-  "Pydantic": {
-   "folder": "books/pydantic",
-   "chapters": [
-    "Why Pydantic, and BaseModel",
-    "Field() and special types",
-    "field_validator and model_validator",
-    "Nested models and inheritance",
-    "Validating LLM output"
-   ]
-  },
   "LLM": {
    "folder": "books/llm",
    "chapters": [
@@ -70,15 +52,6 @@
    "chapters": [
     "Retrieval and RAG",
     "Deep Agents middleware: files, subagents and rubrics"
-   ]
-  },
-  "Projects": {
-   "folder": "books/projects",
-   "chapters": [
-    "CineBot",
-    "Time Tracker (MCP)",
-    "Meridian AI learner",
-    "AI Updater"
    ]
   },
   "SAP BTP": {

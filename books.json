@@ -2,24 +2,9 @@
   "shelves": [
     "Foundations",
     "GenAI & Agents",
-    "Projects",
     "SAP"
   ],
   "books": [
-    {
-      "slug": "python",
-      "title": "Python",
-      "shelf": "Foundations",
-      "blurb": "API basics, the Python you need for agents, and the anatomy of one.",
-      "cards": "all"
-    },
-    {
-      "slug": "pydantic",
-      "title": "Pydantic",
-      "shelf": "Foundations",
-      "blurb": "Models, validators and checking LLM output.",
-      "cards": "all"
-    },
     {
       "slug": "llm",
       "title": "LLM",
@@ -46,13 +31,6 @@
       "title": "Deep Agents",
       "shelf": "GenAI & Agents",
       "blurb": "The batteries-included agent harness: planning, file systems, subagents, skills and memory.",
-      "cards": "all"
-    },
-    {
-      "slug": "projects",
-      "title": "Projects",
-      "shelf": "Projects",
-      "blurb": "CineBot, Time Tracker, Meridian and AI Updater, ready to talk about.",
       "cards": "all"
     },
     {

@@ -71,17 +71,7 @@ Every chapter in every book follows this. The reader (`index.html`) and GitHub b
 - Format: a `# Cards: <chapter title>` heading, a `Written <date> from sections …` line, then one `### <question> <!-- <section> -->` heading per card with the answer as 1 to 4 bullets. The front text is the card's key, so progress is kept as long as the question wording stays.
 - Cards come from the chapter text only. Never copy a question from the interview corner (it is already a card), never add facts the chapter doesn't have.
 
-## Project chapters (Projects book)
-Project chapters use a write-up shape instead of the lesson shape:
-- Title, italic one-line subtitle, then a `> [!NOTE]` **📍 Project card**: Problem, Stack, You practise, Status (honest: class example / run locally / deployed), Level and time to rebuild, Builds on
-- A `> [!WARNING]` **Short write-up** box when the material is thin
-- An **Architecture** Mermaid diagram right after "What it is"
-- The numbered body sections (keep their numbers: the master cites them)
-- Unnumbered **From demo to production** table (area · in the project · needed for production)
-- Unnumbered **Talking about this project** with a `> [!TIP]` **🎤 60-second pitch** (problem, what I built, key decisions, how I verified it, next or honest limits)
-- Interview corner (graded `qa` blocks, senior questions, 🧩 design question), Added by Claude, Cheat sheet (files, commands or design choices), Recap, Practice, How checked, Sources
-
 ## Registering a new book (reader)
-- Add one entry to `books.json`: `slug` (folder name under `books/`), `title`, `shelf` (Foundations, GenAI & Agents, Projects or SAP; add a new shelf name to `shelves` if needed; leave `shelf` out for a book on no shelf, such as Notes, which the reader lists first with no heading) and a one-line `blurb`.
+- Add one entry to `books.json`: `slug` (folder name under `books/`), `title`, `shelf` (Foundations, GenAI & Agents or SAP; add a new shelf name to `shelves` if needed; leave `shelf` out for a book on no shelf, such as Notes, which the reader lists first with no heading) and a one-line `blurb`.
 - The book needs `books/<slug>/SUMMARY.md` and `README.md`. No change to `index.html` is needed; the library page and the "Book ▾" picker read `books.json`.
 - Empty shelves are hidden, so the SAP shelf appears when its first book is registered.

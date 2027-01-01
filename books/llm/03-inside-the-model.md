@@ -154,7 +154,7 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 | RAG + citations | Answer comes from supplied, checkable text |
 | Tools for facts and maths | Compute or look up instead of recall |
 | Allow "I don't know" | Gives a valid alternative to guessing |
-| Structured output + validation ([Pydantic Ch 5](../pydantic/05-validating-llm-output.md)) | Rejects malformed answers |
+| Structured output + validation | Rejects malformed answers |
 | Low temperature | Fewer creative detours |
 | Evals on a fixed test set | Measures whether a change helped |
 
@@ -230,7 +230,7 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 
 - Not quite. The mentor called it "a very, very wide understanding… if you want to create agents, this understanding is wrong": **we** control how it figures things out
 - An agent isn't magic. An email agent with no access to email is useless, like an intern without a laptop; and the brain matters: a small model such as Haiku fails a complex task
-- What is true: it is the brain + memory + tools picture ([Python Ch 3](../python/03-anatomy-of-an-agent.md)), run in a loop ([Chapter 6](02-the-agentic-loop-in-pure-python.md)) whose tools, prompt and limits you define
+- What is true: it is the brain + memory + tools picture, run in a loop ([Chapter 6](02-the-agentic-loop-in-pure-python.md)) whose tools, prompt and limits you define
 
 </details>
 
