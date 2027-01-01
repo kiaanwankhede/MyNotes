@@ -185,21 +185,44 @@ npx `
   python shop_server.py
 ```
 
-The sign at the end of a line says that the command goes on in the next line. (On macOS and Linux, use `\` for this.) `npx` downloads the Inspector and runs it. (I used version 2.21.0. To get exactly this one, write `@2.21.0` behind the name.) The last line is the command that starts **your** server. Then a page opens in the browser. You switch the connection on, open **Tools**, choose `order_status`, type `A17` and click **Execute Tool**:
+The sign at the end of a line says that the command goes on in the next line. (On macOS and Linux, use `\` for this.) `npx` downloads the Inspector and runs it. (I used version 2.21.0. To get exactly this one, write `@2.21.0` behind the name.) The last line is the command that starts **your** server. Then a page opens in the browser. On the card of your server, you click the switch to connect. Then you open **Tools**, choose `order_status`, type `A17` and click **Execute Tool**. This is the whole page after that. I added the red numbers:
 
-![The MCP Inspector after a call of order_status](images/inspector-order-status.png)
+![The whole page of the MCP Inspector, with five numbered areas](images/inspector-window.png)
 
-*A real call in the Inspector, version 2.21.0. Above: the form that it built from the type hint. Below: the answer of our server.*
+*A real call in the Inspector, version 2.21.0. The input is `A17`, and the answer is `shipped on 12 May`.*
 
-**What do you see here?** A form for your tool, and its answer. Three things are worth knowing:
+**What do you see here?** On the left and in the middle you do what the model normally does: choose a tool and fill in the inputs. On the right you watch what the two programs say to each other. Here are the five areas:
 
-- The Inspector doesn't see our code. It knows only what the server tells it: the name, the description and the inputs. From this it built the form. The red star means "required"
-- **Result** is the text of the answer. Many apps give this text to the model
-- Further down on the page, not in the picture, is **Structured Output**: the same answer as JSON, so that programs can read it easily. FastMCP adds it because of `-> str`. Chapter 4 explains when you need it
+- **1, the tabs:** what the server can offer. Besides **Tools** there are **Prompts** and **Resources**. Our server has none of these two; Chapter 5 explains them. **Servers** leads back to the switch
+- **2, the list of tools:** we have only one
+- **3, the form:** the Inspector doesn't see our code. It knows only what the server tells it: the name, the description and the inputs. From this it built the form. The red star means "required"
+- **4, the answer:** **Result** is the text. Many apps give this text to the model. **Structured Output** is the same answer as JSON, so that programs can read it easily. FastMCP adds it because of `-> str`. Chapter 4 explains when you need it
+- **5, the watching side:** the tab **Protocol** lists every message, the newest on top. You see our call, `tools/call`, and below it the questions that the Inspector asked when it connected. If you open a message, you see exactly what was sent and what came back
 
-**If the page can't connect,** look at the address. The terminal prints a link with a long secret text at the end, the **token**. Open exactly this link. The Inspector can start programs on your computer, so it doesn't let every web page in.
+**When do you look at 5?** When an answer is not what you expected. Then you see whether the input was already wrong or only the answer. Be careful with the green **OK** there. It means only: an answer came. Whether the tool worked, you see inside the message: `"isError": true` means that it failed.
 
-**A small surprise.** The Inspector shows the protocol version `2025-11-25` for our server, and not the current one from July 2026. That is not an error in your code. The Inspector uses the old way with a handshake by default, and FastMCP 4 can do both. To see the new way, write `--protocol-era modern` before `python`.
+**If the page can't connect to the Inspector,** look at the address. The terminal prints a link with a long secret text at the end, the **token**. Open exactly this link. The Inspector can start programs on your computer, so it doesn't let every web page in.
+
+### What if the server doesn't start?
+
+Then the card turns red, and the reason is in the tab **Console**. I tried it with a server that needs a key, and I left the key out:
+
+![A server that did not start: the red card and the Console](images/inspector-failed.png)
+
+*Above: the card of the server. Below: the Console of the same attempt.*
+
+The card says only **Connection closed**. That means: the program has ended. It doesn't say why. The **Console** shows what the program wrote to stderr (2.1), and there is the reason: `KeyError: 'SHOP_API_KEY'`. The key was missing. Section 2.4 comes back to this case.
+
+So remember the order: red card, then Console. A missing package or a mistake in the code at the start shows up there in the same way.
+
+### What else can the Inspector do?
+
+You should know that these things exist. You open them when you need them:
+
+- **Old or new protocol.** The small word **Legacy** in area 5 means that the Inspector uses the old way with a handshake, version `2025-11-25`, and not the current one from July 2026. That is not an error in your code. It is the default, and FastMCP 4 can do both. To see the new way, write `--protocol-era modern` before `python`
+- **Call History.** Under the answer, the Inspector keeps your last calls. You can tick two and compare them: what was different in the input, and what in the answer?
+- **Load test.** The button next to **Execute Tool** calls the tool many times and shows how many calls failed and how long they took. Each call is real. So don't do it with a tool that cancels orders or sends mails
+- **Network.** For a server with a web address, this tab takes the place of the Console and shows the HTTP requests. It helps when a login or a proxy is in the way (Chapters 7 and 8)
 
 ### Try the bad cases, too
 
@@ -211,7 +234,7 @@ A tool that works with A17 is only half tested. These three calls belong to each
 | `order_id` = `Z99`, which doesn't exist | `order not found`, marked as a normal result | Yes, for now. Chapter 4 looks at errors |
 | `order` = `A17`, a wrong name for the input | An error: `Missing required argument` | Yes. The function didn't run at all |
 
-You can't send the last row from the Inspector's page: as long as `order_id` is empty, the button **Execute Tool** stays grey. I sent it with the Inspector's terminal mode, which comes below. FastMCP knows the inputs from the first line of your function and checks them **before** it calls it. A model can send wrong inputs, so you will be glad about this.
+The form can't send the last row: as long as `order_id` is empty, the button **Execute Tool** stays grey. But in **Protocol**, each message has a button **Edit and replay** (the pencil). There you can change a call that you already made and send it again, also with a wrong name. FastMCP knows the inputs from the first line of your function and checks them **before** it calls it. A model can send wrong inputs, so you will be glad about this.
 
 ### The same test in the terminal
 
@@ -626,6 +649,13 @@ Try to answer aloud before you open an answer.
 
 </details>
 
+<details class="qa"><summary>In the Inspector, your server turns red with "Connection closed". Where is the reason?</summary>
+
+- In the Console tab. It shows what the program wrote to stderr before it ended
+- Typical: a missing key or a package that isn't installed
+
+</details>
+
 <details class="qa"><summary>All tools are green in the Inspector, but in the chat the model never uses them. How can that be?</summary>
 
 - In the Inspector, you chose the tool. In the chat, the model has to choose it
@@ -684,6 +714,7 @@ Try to answer aloud before you open an answer.
 
 - **Written on 31 December 2026** from the pages below, which I opened, and from my own tests. It is for protocol version `2026-07-28`
 - **Code and outputs.** The Python code and the commands were run on Linux, with Python 3.13, FastMCP 4.2.12, the official package `mcp` 2.4.1, the Inspector 2.21.0, LangChain 1.7.1 and Claude Code 2.1.358. For the commands, I used the Linux form. The outputs are real. Where I shortened one or changed line breaks, the text says so, or you see three dots
+- **The two pictures** are real screenshots from 1 January 2027. I added the red numbers, cut out the important part, and put the card and the Console of the same attempt together
 - **Not tested:** Windows and Claude Desktop. The Windows commands and paths follow the official pages. The clicks in Claude Desktop come from the documentation and can change
 - **From reports of users and not from official pages:** the second config file on Windows. The report shows that the problem exists, not how common it is
 - **Only from my tests, not from a page:** that `fastmcp list` reads a config file, and what the three clients did with `print()`
@@ -693,7 +724,7 @@ Try to answer aloud before you open an answer.
 
 - FastMCP: [installation](https://gofastmcp.com/docs/getting-started/installation) · [Claude Desktop](https://gofastmcp.com/docs/integrations/claude-desktop) · [terminal commands](https://gofastmcp.com/docs/cli/client)
 - MCP: [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) · [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) · [build a server](https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server) · [connect a local server](https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers) · [debugging](https://modelcontextprotocol.io/docs/2026-07-28/tools/debugging) · [security of local servers](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security)
-- Inspector: [overview](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector) · [browser](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/web) · [old and new protocol](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/protocol-eras)
+- Inspector: [overview](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector) · [browser](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/web) · [old and new protocol](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/protocol-eras) · [load test](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/load-testing)
 - Apps: [Claude Desktop help](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop) · [Claude Code](https://code.claude.com/docs/en/mcp) · [Cursor](https://cursor.com/docs/mcp) (the page now uses the name Grok Build) · [ChatGPT](https://learn.chatgpt.com/docs/extend/mcp) · [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 - Python: [virtual environments](https://docs.python.org/3/library/venv.html)
 - Reports: [Windows, wrong config file](https://github.com/anthropics/claude-code/issues/26073)
