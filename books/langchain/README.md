@@ -11,7 +11,7 @@ LangChain from the beginning, in simple English. The example in the whole book i
 | [2. How do I talk to a model? (models and messages)](02-talk-to-a-model.md) | Ready |
 | [3. How do I get data instead of text? (structured output)](03-data-instead-of-text.md) | Ready |
 | [4. How do I build my first agent? (tools and create_agent)](04-build-my-first-agent.md) | Ready |
-| 5. How do I step into the loop? (middleware) | To come |
+| [5. How do I step into the loop? (middleware)](05-step-into-the-loop.md) | Ready |
 | 6. How does my agent remember something? (memory) | To come |
 | 7. How do I give the model the right information? (context and RAG) | To come |
 | 8. How do I keep it running? (retries, limits, caching) | To come |
