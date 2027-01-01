@@ -9,3 +9,4 @@
 * [How does my agent remember something? (memory)](06-remember-something.md)
 * [How do I give the model the right information? (context and RAG)](07-right-information.md)
 * [How do I keep it running? (retries, limits, caching)](08-keep-it-running.md)
+* [How do I keep it safe? (guardrails and human approval)](09-keep-it-safe.md)
