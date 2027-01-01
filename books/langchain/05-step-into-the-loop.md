@@ -333,7 +333,11 @@ I used a tool that fails twice and works the third time, and tried both orders:
 
 What happened in the second row? The error part was inside. It turned the first error into a normal text at once. The retry part outside saw a fine result, and had nothing to repeat. **No error, no warning. Your retries simply don't exist.**
 
-How do you find the right order? My advice: say in simple sentences what should happen. "If the tool fails, try again. If it still fails, write a text." Then turn it round: **the last step stands first in the list.** And test it once with a tool that fails. The same question helps with a log: outside the retry it writes one line with the whole time, and inside it writes one line for each try. 9.10 has an order for all the ready-made parts.
+How do you find the right order? My advice: say in simple sentences what should happen. "If the tool fails, try again. If it still fails, write a text."
+
+- Then turn it round: **the last step stands first in the list.** And test it once with a tool that fails.
+- The same question helps with a log: outside the retry it writes one line with the whole time, and inside it writes one line for each try.
+- 9.10 has an order for all the ready-made parts.
 
 One small trap: LangChain doesn't accept two parts with the same name in the list (`Please remove duplicate middleware instances`), and normally the name is the name of the class. If you need two retries with different settings, write a small class of your own for the second one: `class SlowRetry(ToolRetryMiddleware): pass`.
 
@@ -410,7 +414,11 @@ model 0.5 s, 21 in, 9 out
 model 0.5 s, 21 in, 9 out
 ```
 
-Two lines, because one question with one tool means two model calls. For the cost, multiply the tokens with the prices of your model (2.3). (Time and tokens come from my practice server. With a real model, the second call has more input, because the whole list is sent again, 2.2.) And where are the 2 seconds of the tool? **Not in this log, because it lies only around the model.** For the tools you need the second hook.
+Two lines, because one question with one tool means two model calls.
+
+- For the cost, multiply the tokens with the prices of your model (2.3).
+- (Time and tokens come from my practice server. With a real model, the second call has more input, because the whole list is sent again, 2.2.)
+- And where are the 2 seconds of the tool? **Not in this log, because it lies only around the model.** For the tools you need the second hook.
 
 What you find in `request`:
 
@@ -494,7 +502,11 @@ model 0.5 s
 
 Now you can answer the first question of your boss: the tool is the slow part, and not the model.
 
-Three things to know about such a log. In real life, also write whether the call worked, and a number for the run. Otherwise you can't tell the lines of two users apart. LangChain's own repeats after a 429 (2.6) happen *inside* the handler. In my test three attempts were one line in the log, only with a longer time. And write only names and numbers into the log, not the messages. They contain private data (4.4).
+Three things to know about such a log.
+
+- In real life, also write whether the call worked, and a number for the run. Otherwise you can't tell the lines of two users apart.
+- LangChain's own repeats after a 429 (2.6) happen *inside* the handler. In my test three attempts were one line in the log, only with a longer time.
+- And write only names and numbers into the log, not the messages. They contain private data (4.4).
 
 ### And in a web app?
 
@@ -657,7 +669,12 @@ With two questions at the same time, it was 60 for each. What is fixed, such as 
 
 **The problem.** Errors and logs are done. But tonight the leave system is being repaired, and nobody may book. And somebody pastes a whole contract into the chat, which costs a lot of money. How do you step in? **There are four ways: change the request, skip a call, end the run, or replace a message.**
 
-**An everyday example.** A boss has an assistant who opens the mail. To one letter they attach a note, and then it goes to the boss: that is *changing*. Another one they answer themselves, and the boss never sees it: that is *skipping*. On the last day before the holidays they write "We are closed" and go home: that is *ending*. And if the boss has written something wrong, they correct the letter before it goes out: that is *replacing*.
+**An everyday example.** A boss has an assistant who opens the mail.
+
+- To one letter they attach a note, and then it goes to the boss: that is *changing*.
+- Another one they answer themselves, and the boss never sees it: that is *skipping*.
+- On the last day before the holidays they write "We are closed" and go home: that is *ending*.
+- And if the boss has written something wrong, they correct the letter before it goes out: that is *replacing*.
 
 **Now the technical part.** We take one after the other.
 
@@ -681,7 +698,11 @@ def hide_closed(request, handler):
 
 (`book_leave` is the tool from Chapter 4. In real life, `CLOSED` comes from a setting that you can change while the app runs.)
 
-The part in square brackets builds a new list: all tools whose name isn't in `CLOSED`. `request.override(...)` makes a **copy** of the request with other values, and you give this copy to the handler. I looked at what was sent: only `leave_days`. In the same way you can change the model, the system message or the messages for this one call. The saved chat stays as it was. Chapter 7 uses that for the prompt and for 60 tools.
+The part in square brackets builds a new list: all tools whose name isn't in `CLOSED`.
+
+- `request.override(...)` makes a **copy** of the request with other values, and you give this copy to the handler. I looked at what was sent: only `leave_days`.
+- In the same way you can change the model, the system message or the messages for this one call. The saved chat stays as it was.
+- Chapter 7 uses that for the prompt and for 60 tools.
 
 Is the booking really closed now? **No. Hidden isn't locked.** I let the practice model ask for `book_leave` anyway, as if it remembered the tool from earlier in the chat. The tool ran, and the day was booked. LangChain only took the name out of the list, and the function is still there.
 

@@ -204,7 +204,11 @@ shop_refund_order  52   0   56    322
 refused: {'ben': 51}
 ```
 
-(I added the header.) The last column is the **p95**. It says: 95 of 100 calls were at most this slow. Why not simply the average? Imagine 100 calls. 90 take 20 milliseconds, and 10 take a minute. The average is 6 seconds, and *not one* call took 6 seconds. The p95 is a minute. So you see that some of your users wait terribly long. (`quantiles` with `n=20` cuts the sorted times into 20 equal parts. The last cut, `[-1]`, lies at 95 percent.)
+(I added the header.) The last column is the **p95**. It says: 95 of 100 calls were at most this slow.
+
+- Why not simply the average? Imagine 100 calls. 90 take 20 milliseconds, and 10 take a minute. The average is 6 seconds, and *not one* call took 6 seconds.
+- The p95 is a minute. So you see that some of your users wait terribly long.
+- (`quantiles` with `n=20` cuts the sorted times into 20 equal parts. The last cut, `[-1]`, lies at 95 percent.)
 
 What can you read from the table? Where you should look more closely. Here there are three places:
 
@@ -229,9 +233,17 @@ The last line is special for agents. Everything "works", no error anywhere, and 
 
 ### 3. The trace: one question through all systems
 
-One question from Anna goes from the agent to the gateway and from there to the shop. Three programs, three logs. Which lines belong together? You see it from a common number that is in all of them. For that, the first program makes up a random number, the trace ID, and each program passes it on to the next. The standard for this is called **OpenTelemetry**. MCP has reserved a place for the number in each request, the field `traceparent` in `_meta` (the additional data from [Chapter 3](03-one-tool-call.md)).
+One question from Anna goes from the agent to the gateway and from there to the shop. Three programs, three logs. Which lines belong together?
 
-FastMCP does that by itself for each *call*, as client and as server. You must only install OpenTelemetry and say where the result should go. Without that, nothing is recorded, and if the agent doesn't have it either, there are only zeros in the field `trace` of our record. OpenTelemetry has a starter program for that, so the server needs no line of code: `opentelemetry-instrument fastmcp run server.py`. Where the data goes stands in environment variables, for example the address of your monitoring system.
+- You see it from a common number that is in all of them. For that, the first program makes up a random number, the trace ID, and each program passes it on to the next.
+- The standard for this is called **OpenTelemetry**.
+- MCP has reserved a place for the number in each request, the field `traceparent` in `_meta` (the additional data from [Chapter 3](03-one-tool-call.md)).
+
+FastMCP does that by itself for each *call*, as client and as server.
+
+- You must only install OpenTelemetry and say where the result should go. Without that, nothing is recorded, and if the agent doesn't have it either, there are only zeros in the field `trace` of our record.
+- OpenTelemetry has a starter program for that, so the server needs no line of code: `opentelemetry-instrument fastmcp run server.py`.
+- Where the data goes stands in environment variables, for example the address of your monitoring system.
 
 But FastMCP can't know which calls belong to the same *question*. For that, your agent needs one span around the whole question:
 
@@ -267,7 +279,10 @@ The same rule as above: no passwords, tokens and texts of the user in the spans.
 
 ### 4. The copy that nobody can change
 
-Whoever breaks in, or does something forbidden as an administrator, wants to delete the traces of it. So the record must go to a place where nobody can change it, *immediately* and not once each night. There are storage services that do that: you write a file and say "seven years", and until then it can't be overwritten or deleted. This is called **WORM** (*write once, read many*). At Amazon it is called S3 Object Lock. In its strict mode, not even the administrator can delete the file early. (Only whoever deletes the whole account at Amazon gets rid of it.)
+Whoever breaks in, or does something forbidden as an administrator, wants to delete the traces of it. So the record must go to a place where nobody can change it, *immediately* and not once each night.
+
+- There are storage services that do that: you write a file and say "seven years", and until then it can't be overwritten or deleted. This is called **WORM** (*write once, read many*).
+- At Amazon it is called S3 Object Lock. In its strict mode, not even the administrator can delete the file early. (Only whoever deletes the whole account at Amazon gets rid of it.)
 
 How long? That is a question for your legal department, not for you. Because the record also contains data about people: who worked when, on what. Too short is wrong, and too long is wrong, too.
 
@@ -352,7 +367,12 @@ And important: only *ask*, don't run the tool. Otherwise your test sends real em
 
 ### What came out
 
-I have no real model in my tests. So I used something much simpler for `choose`: the word search BM25 from [10.4](10-own-agent.md). It takes the tool whose description has the best words in common with the question. It understands nothing. Your model will do much better. But like a model, it sees only what is in the list of tools (names, descriptions, inputs) and not your code, and so you can see how such a test works. (It always gives the same answer, so I set `RUNS = 1`. I also wrote the output below in a shorter form.)
+I have no real model in my tests. So I used something much simpler for `choose`: the word search BM25 from [10.4](10-own-agent.md).
+
+- It takes the tool whose description has the best words in common with the question. It understands nothing.
+- Your model will do much better.
+- But like a model, it sees only what is in the list of tools (names, descriptions, inputs) and not your code, and so you can see how such a test works.
+- (It always gives the same answer, so I set `RUNS = 1`. I also wrote the output below in a shorter form.)
 
 There were twelve questions and five tools. The first descriptions were short and bad, as you find them everywhere:
 
@@ -557,7 +577,12 @@ class Rights(Middleware):
 
 **Hiding and forbidding are both necessary.** `on_list_tools` hides, `on_call_tool` forbids. Hiding alone isn't enough, because somebody can call a hidden name anyway ([8.5](08-login.md)).
 
-**Don't forget the back door.** The lower half closes the resources and prompts ([Chapter 5](05-besides-tools.md)): nobody can read them, and the lists are empty. In a first version they were missing, and a tester found it: Ben could read a resource of `crm` without any check, and there was no line in the record. Our servers need neither, so the gateway refuses both, and `Audit` writes a line for each try. If yours need them, write the same check as for the tools, and a line in the record.
+**Don't forget the back door.**
+
+- The lower half closes the resources and prompts ([Chapter 5](05-besides-tools.md)): nobody can read them, and the lists are empty.
+- In a first version they were missing, and a tester found it: Ben could read a resource of `crm` without any check, and there was no line in the record.
+- Our servers need neither, so the gateway refuses both, and `Audit` writes a line for each try.
+- If yours need them, write the same check as for the tools, and a line in the record.
 
 And "switched off" has an ending of its own. Otherwise everybody would look like an attacker in the record as soon as you switch something off.
 
@@ -615,7 +640,12 @@ There is a new problem, and many forget it. I let the shop print who calls. For 
 gateway
 ```
 
-The shop doesn't know the person any more. For the status of a parcel that may be fine. But imagine that customers use the same gateway and ask for "*my* orders". Then it is a disaster. The repair is the one from [8.7](08-login.md): the gateway **exchanges the token**. It takes the token of the user and gets a new one from the login server that is made for the shop, with the person still in it:
+The shop doesn't know the person any more. For the status of a parcel that may be fine.
+
+- But imagine that customers use the same gateway and ask for "*my* orders". Then it is a disaster.
+- The repair is the one from [8.7](08-login.md): the gateway **exchanges the token**.
+
+It takes the token of the user and gets a new one from the login server that is made for the shop, with the person still in it:
 
 ```mermaid
 %%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
@@ -668,9 +698,18 @@ A little time for each call, and a new place where everything can fail at once.
 
 **Time.** On my computer, one call took about 4 to 5 milliseconds directly and 19 to 26 through the gateway. Next to a model that thinks for seconds, that is nothing. In a real network it will be more.
 
-**A new danger for everybody.** If the gateway is down, all agents are down. So it needs at least two copies and the care from [Chapter 7](07-online.md). Then the record and `off.txt` can't be files in one copy any more. They belong into a shared store, as in [7.4](07-online.md). Otherwise you switch off a tool in one copy, and the other one goes on. And all keys lie in it. For an attacker it is the best target in the house.
+**A new danger for everybody.** If the gateway is down, all agents are down.
 
-**What if only one server behind it is down?** I switched off `crm`. The gateway stayed up, and the shop worked. That is the good part. The bad part: the `crm` tools were simply missing in the list, without a word to the agent. (Only the log of the gateway has a warning.) You know that problem from [10.3](10-own-agent.md): the agent then says "I can't do that", and nobody knows why. So the gateway needs an alarm for it, and the user a message.
+- So it needs at least two copies and the care from [Chapter 7](07-online.md).
+- Then the record and `off.txt` can't be files in one copy any more. They belong into a shared store, as in [7.4](07-online.md). Otherwise you switch off a tool in one copy, and the other one goes on.
+- And all keys lie in it. For an attacker it is the best target in the house.
+
+**What if only one server behind it is down?**
+
+- I switched off `crm`. The gateway stayed up, and the shop worked. That is the good part.
+- The bad part: the `crm` tools were simply missing in the list, without a word to the agent. (Only the log of the gateway has a warning.)
+- You know that problem from [10.3](10-own-agent.md): the agent then says "I can't do that", and nobody knows why.
+- So the gateway needs an alarm for it, and the user a message.
 
 Even worse is a server that *hangs*: it accepts the connection and never answers. In a test, the list of tools then took 30 seconds for everybody, in spite of `timeout=20`, also for Ben, who may not use `crm` at all. A call to a tool of this server took even 90 seconds. (Each measured once.) So a real gateway needs a check that finds such a server and takes it out.
 
@@ -706,7 +745,11 @@ You can buy it from the big clouds, for example *Azure API Management* or *Amazo
 
 **The problem.** In [9.8](09-attacks.md), *one* colleague asked for *one* server, and you checked it. Now there are 500 colleagues. Somebody has long since connected a server from the internet, and nobody knows it. If you forbid everything, people do it secretly. If you allow everything, you have the problems from Chapter 9 five hundred times.
 
-**An everyday example.** A town organizes a street festival. Not everybody may simply put up a food stall. There is a form: who are you, what do you sell, do you use gas? A stall with balloons gets its yes on the same day. A stall with an open fire gets a visit from the fire department. Each stall has a number and a name. And somebody walks around and looks whether there are stalls without a number.
+**An everyday example.** A town organizes a street festival. Not everybody may simply put up a food stall. There is a form: who are you, what do you sell, do you use gas?
+
+A stall with balloons gets its yes on the same day. A stall with an open fire gets a visit from the fire department.
+
+Each stall has a number and a name. And somebody walks around and looks whether there are stalls without a number.
 
 **Now the technical part.** Four pieces belong together: a form, two speeds, a list, and something that enforces the list.
 
@@ -756,7 +799,11 @@ The apps and the network. Together they are strong:
 
 And somebody walks around: search in the network and on the computers for MCP servers that aren't on the list. Not to punish people. Each one is a wish that your fast way didn't fulfil.
 
-**How the example fits.** The form and the two speeds are the same. The number is the entry in the registry, and the walk is the search for unknown servers. And a stall that secretly changes its sign overnight? For that you have the fingerprint. But it sees only the sign, the list of tools. If the food changes and the sign stays the same, you see nothing ([9.2](09-attacks.md)). Against that, only a fixed version helps, and a maker that you trust.
+**How the example fits.** The form and the two speeds are the same. The number is the entry in the registry, and the walk is the search for unknown servers.
+
+- And a stall that secretly changes its sign overnight? For that you have the fingerprint.
+- But it sees only the sign, the list of tools. If the food changes and the sign stays the same, you see nothing ([9.2](09-attacks.md)).
+- Against that, only a fixed version helps, and a maker that you trust.
 
 **The limit.** The list says which servers are allowed. It doesn't say in which *combination*. A server for tickets and a server for emails may both be fine alone, and together they have everything that an attacker needs: private data, text from strangers and a way out (9.1). So agents need a check, too: which servers does this agent use *together*?
 
@@ -831,7 +878,14 @@ Three things: send less, use the prompt cache, and take a cheaper model where it
 
 **1. Send less.** Fewer tools (10.4), shorter results ([4.5](04-good-tools.md)), and tools that do one whole job instead of five small steps ([4.2](04-good-tools.md)). This helps twice, because the model also chooses better. GitHub reported that for its Copilot in VS Code: with 13 instead of 40 built-in tools, the success in two tests rose by 2 to 5 percentage points, and the answers came 400 milliseconds faster on average.
 
-**2. The prompt cache.** The provider keeps the beginning of your request for a short time. If the next request begins in the same way, this part is much cheaper. At Anthropic, for most models, writing into the cache costs 1.25 times the normal price, and reading it a tenth. (For some newer ones it is even less.) The cache lasts five minutes, and each use starts the time again. With it, the first line of the table costs as much as **14,100** normal tokens instead of 37,500, and the second **61,350** instead of 199,500. I calculated it like this: each token is written once for 1.25, and in each later round it is read for 0.1. (That is calculated, not measured. The beginning must also have a minimum length, and each round must start within five minutes after the last one.) But the beginning must stay *exactly* the same. If something changes, everything from this place on costs the full price again. So don't put the time into the first line, and don't change the tool list in the middle of a chat.
+**2. The prompt cache.** The provider keeps the beginning of your request for a short time. If the next request begins in the same way, this part is much cheaper.
+
+- At Anthropic, for most models, writing into the cache costs 1.25 times the normal price, and reading it a tenth. (For some newer ones it is even less.)
+- The cache lasts five minutes, and each use starts the time again.
+- With it, the first line of the table costs as much as **14,100** normal tokens instead of 37,500, and the second **61,350** instead of 199,500.
+- I calculated it like this: each token is written once for 1.25, and in each later round it is read for 0.1. (That is calculated, not measured. The beginning must also have a minimum length, and each round must start within five minutes after the last one.)
+
+But the beginning must stay *exactly* the same. If something changes, everything from this place on costs the full price again. So don't put the time into the first line, and don't change the tool list in the middle of a chat.
 
 **3. A cheaper model** for simple questions. But only if the eval from 11.2 says that it is good enough.
 
@@ -866,7 +920,13 @@ def add(user, answer):
                  + u["total_tokens"])
 ```
 
-Call `check` before each question, and `add` after each *round*. The last answer alone isn't enough: in the example above, it has only 9,000 of the 37,500 tokens. And it counts tokens, not money: a token from the cache counts here like a normal one, although it costs less. For a budget in euros, count the kinds separately, also the tokens that the model *writes*, because they have a price of their own. I let Ben use 90,000 tokens each time:
+Call `check` before each question, and `add` after each *round*.
+
+- The last answer alone isn't enough: in the example above, it has only 9,000 of the 37,500 tokens.
+- And it counts tokens, not money: a token from the cache counts here like a normal one, although it costs less.
+- For a budget in euros, count the kinds separately, also the tokens that the model *writes*, because they have a price of their own.
+
+I let Ben use 90,000 tokens each time:
 
 ```output
 90000 used
@@ -932,7 +992,11 @@ Then send one short message to the owner of the server and to security: "Thirty 
 
 One tool or everything? Here only the refunds look strange, so switch off this tool. If you aren't sure, switch off more. An hour without an agent is cheaper than thirty more refunds.
 
-**2. Take back the keys.** Switching off closes the *normal* way. Whoever has copied the key of the server goes directly to the shop system. So: make new keys, and block the old ones. If you already know that one login was misused, block it, too. Often you learn that only in step 4. And remember [8.4](08-login.md): a token that your server checks by itself stays valid until it runs out, even if the login is blocked. So the gateway also needs a list of blocked users, which it asks at each call.
+**2. Take back the keys.** Switching off closes the *normal* way. Whoever has copied the key of the server goes directly to the shop system.
+
+- So: make new keys, and block the old ones.
+- If you already know that one login was misused, block it, too. Often you learn that only in step 4.
+- And remember [8.4](08-login.md): a token that your server checks by itself stays valid until it runs out, even if the login is blocked. So the gateway also needs a list of blocked users, which it asks at each call.
 
 **3. Save the traces.** Copy the logs, note the version of the server and the fingerprint of its tools. Don't delete the machine and don't "quickly install it again". Otherwise nobody can find out what happened.
 
@@ -972,11 +1036,24 @@ A26 ('20:34:26', 'anna', 'ok')
 
 All of them are from Anna. Did she do it, or did somebody use her login, or did the agent run wild? Ask her, and look at the traces of these calls.
 
-And A26 is there three times. Was it also *paid* three times? **The record can't say that.** If the tool is protected as in [4.7](04-good-tools.md), it paid once and said `ok` three times. The other way round, an `error` can hide a refund that was paid, because the answer came too late. That is why the program shows the errors, too. And a refund that crashed in the middle has no line at all. So take this list and compare it with the payments in the shop or at the bank, in both directions. A payment without a line is the worst sign: perhaps somebody has a copied key and goes around the gateway. Only then inform the customers.
+And A26 is there three times. Was it also *paid* three times? **The record can't say that.**
+
+- If the tool is protected as in [4.7](04-good-tools.md), it paid once and said `ok` three times.
+- The other way round, an `error` can hide a refund that was paid, because the answer came too late. That is why the program shows the errors, too.
+- And a refund that crashed in the middle has no line at all.
+
+So take this list and compare it with the payments in the shop or at the bank, in both directions.
+
+- A payment without a line is the worst sign: perhaps somebody has a copied key and goes around the gateway.
+- Only then inform the customers.
 
 And one more question belongs here: why did nobody have to say yes? With the rule from [9.5](09-attacks.md), a person would have confirmed each refund, and there wouldn't be thirty.
 
-**5. Tell the people the details.** The owner of the server, the security team, your boss. If personal data could be concerned, also the data protection officer (the person who looks after the rules for personal data in the company), *immediately* and not only when you know everything. In the EU, Article 33 of the GDPR says: the company tells the authority without undue delay and, where feasible, within 72 hours after it has become aware, unless a risk for the people is unlikely. Whether that applies isn't your decision. But if you say something only on Monday morning, the 72 hours are over.
+**5. Tell the people the details.** The owner of the server, the security team, your boss.
+
+- If personal data could be concerned, also the data protection officer (the person who looks after the rules for personal data in the company), *immediately* and not only when you know everything.
+- In the EU, Article 33 of the GDPR says: the company tells the authority without undue delay and, where feasible, within 72 hours after it has become aware, unless a risk for the people is unlikely.
+- Whether that applies isn't your decision. But if you say something only on Monday morning, the 72 hours are over.
 
 ### Prepare it before
 

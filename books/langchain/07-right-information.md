@@ -77,7 +77,10 @@ Here you see the mistake at once: the rule about unused days is nowhere. (`look`
 
 ### Why not simply send everything?
 
-**Because more text makes the answers worse, and you pay for it with each call.** Anthropic calls this *context rot*: the more tokens are in the context window (everything that the model reads in one call, 2.3), the worse the model finds a single fact in them. This happens with all models, with some more and with some less. So the goal isn't "as much as possible". The goal is the smallest amount of text with which the model can answer well.
+**Because more text makes the answers worse, and you pay for it with each call.** Anthropic calls this *context rot*: the more tokens are in the context window (everything that the model reads in one call, 2.3), the worse the model finds a single fact in them.
+
+- This happens with all models, with some more and with some less.
+- So the goal isn't "as much as possible". The goal is the smallest amount of text with which the model can answer well.
 
 **How the example fits.** The phone call is the request. The contract is the missing part, and the 800 pages are too much context.
 
@@ -302,7 +305,12 @@ My advice: clean up first, then way 1. If you can't write a rule, because only t
 > - If the model must work with the content, I save the result, show it the beginning, and give it a tool that searches in it.
 > - And old results can be cleared.
 
-**The problem.** Asha says: "Send the leave report to HR." The tool `load_report` returns 25,000 characters. They go into the messages, and from then on they are sent again with each call. And then the model should pass them to `mail_report`, so it writes all 25,000 characters once more, word for word, as the input of the next tool. That is slow, expensive, and it can make mistakes while copying. How do you avoid this? **The data stays in your code, and the model gets only a short message about it.**
+**The problem.** Asha says: "Send the leave report to HR." The tool `load_report` returns 25,000 characters.
+
+- They go into the messages, and from then on they are sent again with each call.
+- And then the model should pass them to `mail_report`, so it writes all 25,000 characters once more, word for word, as the input of the next tool. That is slow, expensive, and it can make mistakes while copying.
+
+How do you avoid this? **The data stays in your code, and the model gets only a short message about it.**
 
 **An everyday example.** You ask a colleague to send a heavy box to another office. They don't read the contents aloud to you, and you don't repeat them. They say: "Box 14 is ready." You say: "Send box 14 to HR."
 
@@ -336,7 +344,10 @@ def leave_rows(year: int):
     return text, rows
 ```
 
-I checked the request: the model got `500 rows for 2027.`, and my code found all 500 rows in `message.artifact`, for example to draw a table on the page. But the artifact is saved together with the chat. So it isn't a place for very large data. And think of data protection: who may open the saved chat can also see the artifact, and if you must delete data about a person, it is there, too (6.7).
+I checked the request: the model got `500 rows for 2027.`, and my code found all 500 rows in `message.artifact`, for example to draw a table on the page.
+
+- But the artifact is saved together with the chat. So it isn't a place for very large data.
+- And think of data protection: who may open the saved chat can also see the artifact, and if you must delete data about a person, it is there, too (6.7).
 
 ### 3. The next tool needs the data
 
@@ -505,7 +516,11 @@ tidy = ContextEditingMiddleware(edits=[
 - **`trigger`**: from this number of tokens on. If you don't set it, it is 100,000
 - **`keep`**: the last three results stay as they are
 
-In the place of an old result, the model sees only `[cleared]`. I tested it with five large results and `keep=2`: the first three were `[cleared]`, the last two were complete. In the **saved** chat, all five were still there. So nothing is lost for your page. And if the model needs an old result again, it can read it again. But a tool that *does* something, such as booking, shouldn't run twice only for that. Keep its results with `exclude_tools=["book_my_leave"]`.
+In the place of an old result, the model sees only `[cleared]`.
+
+- I tested it with five large results and `keep=2`: the first three were `[cleared]`, the last two were complete. In the **saved** chat, all five were still there. So nothing is lost for your page.
+- And if the model needs an old result again, it can read it again.
+- But a tool that *does* something, such as booking, shouldn't run twice only for that. Keep its results with `exclude_tools=["book_my_leave"]`.
 
 **How the example fits.** The box is the data in the state, "Box 14 is ready" is the tool message, and nobody reads the contents aloud.
 
@@ -522,7 +537,13 @@ In the place of an old result, the model sees only `[cleared]`. I tested it with
 > - When a question comes, I turn it into numbers with the same model, and take the chunks that are closest. They go into the request, and the model answers from them.
 > - I use it when the documents are too many for one prompt, when they change often, or when not everybody may see everything.
 
-**The problem.** Your company has a leave handbook, travel rules and 300 other documents. Asha asks: "Can I keep my old days until summer?" The handbook says it differently: "You can take up to five unused days into the next year." How do you find this place, although almost no word is the same? **With a search by meaning. It finds the few pieces that fit the question, and only these go to the model.** This is called **RAG**, *retrieval-augmented generation*.
+**The problem.** Your company has a leave handbook, travel rules and 300 other documents.
+
+Asha asks: "Can I keep my old days until summer?"
+
+The handbook says it differently: "You can take up to five unused days into the next year."
+
+How do you find this place, although almost no word is the same? **With a search by meaning. It finds the few pieces that fit the question, and only these go to the model.** This is called **RAG**, *retrieval-augmented generation*.
 
 **An everyday example.** You ask in a large library: "How do I get rid of snails in the garden?" A good librarian doesn't look for the word "snails". They know that "Protecting vegetables from pests" is the right shelf, and bring you two pages from it. You read these two pages, and not the library.
 
@@ -861,7 +882,12 @@ Loaded twice, and still only eight chunks. But a section that disappears from th
 0.5 Parental leave
 ```
 
-It was right, but only just. With thousands of chunks, this is luck. The old **keyword search** is better here: it compares words, not meanings. Doing both and mixing the results is called **hybrid search**. You mix by *place* and not by number, because the numbers of the two searches have nothing to do with each other. Many vector stores can do it, also `PGVectorStore`. But test it with your own codes. The first keyword search that I tried missed `HR-310`, because in the handbook there is a full stop right behind it, and it took `HR-310.` for another word.
+It was right, but only just. With thousands of chunks, this is luck.
+
+- The old **keyword search** is better here: it compares words, not meanings. Doing both and mixing the results is called **hybrid search**.
+- You mix by *place* and not by number, because the numbers of the two searches have nothing to do with each other.
+- Many vector stores can do it, also `PGVectorStore`.
+- But test it with your own codes. The first keyword search that I tried missed `HR-310`, because in the handbook there is a full stop right behind it, and it took `HR-310.` for another word.
 
 **The order.** A **reranker** is a second, more exact model. The search brings 20 candidates quickly. Then the reranker reads the question together with each of them and sorts them again. I tried a small, free one with "Can I take a sabbatical?":
 
@@ -880,7 +906,13 @@ Then the search is fine, and you look at the request (7.1). Common reasons: ther
 
 ### Can't I simply ignore bad hits?
 
-**Not with a number that you guess.** I asked the handbook: "Can I bring my dog to the office?" There is nothing about dogs in it. The best hit was "Public holidays" with 0.56. And the **correct** hit for `HR-310` had only 0.55! So in my small test no limit separates good hits from bad ones. The numbers are good for comparing the hits of *one* question. If you want a limit, find it with many real questions, and better with the scores of a reranker.
+**Not with a number that you guess.**
+
+- I asked the handbook: "Can I bring my dog to the office?" There is nothing about dogs in it.
+- The best hit was "Public holidays" with 0.56.
+- And the **correct** hit for `HR-310` had only 0.55!
+- So in my small test no limit separates good hits from bad ones.
+- The numbers are good for comparing the hits of *one* question. If you want a limit, find it with many real questions, and better with the scores of a reranker.
 
 ### How do I know that it got better?
 
@@ -1139,7 +1171,11 @@ ai: Sales, with 880 days of annual leave
 
 The last line is important. The time limit and "read-only" are only *defaults*, and the database user can change them. The **rights** can't be changed in this way. So the rights are the wall.
 
-What do you do about the last line? **Use a new connection for each query, as `ask_database` does.** Then a changed setting is gone afterwards. The check in the code isn't enough for that, because a function such as `set_config` can change the setting inside *one* normal SELECT. Be careful if your app uses a *pool*, which means connections that are used again and again. Then run `RESET ALL` before each query. I tested both: without it, the time limit was gone for the next user, and with it, it was back.
+What do you do about the last line? **Use a new connection for each query, as `ask_database` does.** Then a changed setting is gone afterwards.
+
+- The check in the code isn't enough for that, because a function such as `set_config` can change the setting inside *one* normal SELECT.
+- Be careful if your app uses a *pool*, which means connections that are used again and again. Then run `RESET ALL` before each query.
+- I tested both: without it, the time limit was gone for the next user, and with it, it was back.
 
 One thing stays visible: the *names* of other tables and columns can still be read in PostgreSQL, but not what is in them.
 

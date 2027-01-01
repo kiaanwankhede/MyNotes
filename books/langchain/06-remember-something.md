@@ -181,7 +181,10 @@ print(saved.next)
 
 Four messages are saved. `next` says which step would come next. An empty `()` means: nothing is open, the run is finished.
 
-One such saved picture is called a **checkpoint**. For one question without a tool there are three: when the run starts, when the question is in, and when the model has answered. With a tool there are more. Why so many? Because checkpoints are not only for the chat. With them, a run can continue after an error, wait for a person to say yes (9.6), or go back to an earlier step to look for a mistake.
+One such saved picture is called a **checkpoint**.
+
+- For one question without a tool there are three: when the run starts, when the question is in, and when the model has answered. With a tool there are more.
+- Why so many? Because checkpoints are not only for the chat. With them, a run can continue after an error, wait for a person to say yes (9.6), or go back to an earlier step to look for a mistake.
 
 What is **not** saved? The system prompt, the tools, the model and the context. They come from your code, new with each run. Two things follow from this:
 
@@ -223,13 +226,21 @@ I tried it: E17 starts a chat, and E42 sends the same ID. `ask_mine` returns `No
 | For whom? | The agent | Your page, reports |
 | What is in it? | Messages, tool calls, open steps | What the user sees |
 
-If your app is small, you can do without your own table and read the messages with `get_state`. And the other way round: without a checkpointer you can load the messages from your table and send them all, as in 2.2. Then you don't get continuing after an error (next section) and waiting for a person (9.6). If you have both, this is the rule: the agent works with the checkpointer, and your table is a copy for showing.
+If your app is small, you can do without your own table and read the messages with `get_state`.
+
+- And the other way round: without a checkpointer you can load the messages from your table and send them all, as in 2.2. Then you don't get continuing after an error (next section) and waiting for a person (9.6).
+- If you have both, this is the rule: the agent works with the checkpointer, and your table is a copy for showing.
 
 ### A run breaks in the middle. What now?
 
 **Then a tool call without a result stays in the chat, and you have two ways out: continue the old run, or fill the gap.**
 
-How does this happen? The model asks for a tool, and then the tool raises an error (5.1), the server goes down, or the user presses "Stop". The tool call is already saved, but there is no result. Now the user types a new question, and everything goes to the model. The official page says that most providers want a result after each tool call. Without it they answer with an error, and they do so again with each new question. The chat is stuck. (My practice server isn't that strict. I only saw that the call was sent without a result.)
+How does this happen? The model asks for a tool, and then the tool raises an error (5.1), the server goes down, or the user presses "Stop".
+
+- The tool call is already saved, but there is no result.
+- Now the user types a new question, and everything goes to the model.
+- The official page says that most providers want a result after each tool call. Without it they answer with an error, and they do so again with each new question. The chat is stuck.
+- (My practice server isn't that strict. I only saw that the call was sent without a result.)
 
 Errors of a tool you can prevent: `ToolErrorMiddleware` from 5.1 turns them into a tool message. For the rest, this is the rule:
 
@@ -315,7 +326,11 @@ The chat goes on, and the model knows that something is open. It is important th
 
 ### Two questions at the same time
 
-Asha clicks "Send" twice. What happens? **One answer can get lost.** I sent question B in the same chat while A was still running. In the end there were three messages in the chat: A, B and the answer to B. The answer to A was missing. Why? When run B started, question A was already saved, but its answer wasn't. So B knew nothing of the answer, and B saved its own version last. There was no error.
+Asha clicks "Send" twice. What happens? **One answer can get lost.**
+
+- I sent question B in the same chat while A was still running. In the end there were three messages in the chat: A, B and the answer to B. The answer to A was missing.
+- Why? When run B started, question A was already saved, but its answer wasn't. So B knew nothing of the answer, and B saved its own version last.
+- There was no error.
 
 So allow only one run per chat. Switch the button off while the answer is coming, and also let your server refuse or queue a second request for the same thread ID. 10.5 shows this.
 
@@ -445,9 +460,20 @@ Know one gap before you rely on number 3. The official page says that all of the
 > - I start with cutting, because it is simple. I take the summary if users refer to things from far back, but it costs a call and can lose a detail.
 > - I never separate a tool call from its result, and important facts get their own field.
 
-**The problem.** Asha has been chatting for a week. Now each request contains 200 messages. That is slow and expensive, and at some point it doesn't fit any more. Even before that, the answers get worse. The official page says that models get "distracted" by old things. What can you leave out? **The old turns, and there are three ways to do it: cut, delete or summarize.** (A *turn* is one question of the user and everything up to the next one.)
+**The problem.** Asha has been chatting for a week. Now each request contains 200 messages.
 
-**An everyday example.** You have a thick folder with the notes of a long project. For the next meeting, you can take only the last two pages with you and leave the folder as it is. You can throw the old pages away. Or you can write one page "What we have decided so far" and put it on top. The third one is the nicest to read. But if the budget isn't on this page, nobody knows it any more.
+- That is slow and expensive, and at some point it doesn't fit any more.
+- Even before that, the answers get worse. The official page says that models get "distracted" by old things.
+
+What can you leave out? **The old turns, and there are three ways to do it: cut, delete or summarize.** (A *turn* is one question of the user and everything up to the next one.)
+
+**An everyday example.** You have a thick folder with the notes of a long project.
+
+- For the next meeting, you can take only the last two pages with you and leave the folder as it is.
+- You can throw the old pages away.
+- Or you can write one page "What we have decided so far" and put it on top.
+
+The third one is the nicest to read. But if the budget isn't on this page, nobody knows it any more.
 
 **Now the technical part.** The three ways differ in two questions: what does the model see, and what stays saved?
 
@@ -784,7 +810,12 @@ One more trap with the same reason: a tool can't see what its neighbour in the *
 
 ### I add a field later. What happens to old chats?
 
-**They go on, but the field is missing in them.** The state is in the database, and your code is new. So read a new field always with `.get` and a default, as in `add_day`. With `state["days"]` an old chat stops with a `KeyError`. If you remove a field, old chats ignore it. Be careful with a new *name* for a field or a tool: old chats still contain the old one. 10.8 shows how to ship such a change.
+**They go on, but the field is missing in them.** The state is in the database, and your code is new.
+
+- So read a new field always with `.get` and a default, as in `add_day`. With `state["days"]` an old chat stops with a `KeyError`.
+- If you remove a field, old chats ignore it.
+- Be careful with a new *name* for a field or a tool: old chats still contain the old one.
+- 10.8 shows how to ship such a change.
 
 **How the example fits.** The notepad is the field, the conversation is `messages`, and the kitchen is your code. Two waiters who write on one notepad at the same time need a rule. That is the reducer.
 
@@ -997,7 +1028,10 @@ This is close to what the official page calls a **profile**: one small document 
 
 The value is still free text. So a health detail could end up in `office`. For fields that matter, check the value, too, for example against the list of your offices. 9.5 shows how to find personal data.
 
-**And who decides when something is saved?** Either the model during the chat, or a job after it. In our example, the model calls a tool *during* the chat. The user can see it at once, but it makes the answer slower, and the model has one more thing to think about. The other way is a job *after* the chat: a model reads it and takes out the facts. That costs the user no time. But they don't notice what was saved, and the next chat may start before it is finished.
+**And who decides when something is saved?** Either the model during the chat, or a job after it.
+
+- In our example, the model calls a tool *during* the chat. The user can see it at once, but it makes the answer slower, and the model has one more thing to think about.
+- The other way is a job *after* the chat: a model reads it and takes out the facts. That costs the user no time. But they don't notice what was saved, and the next chat may start before it is finished.
 
 ### 3. It reaches the wrong person
 
@@ -1037,7 +1071,10 @@ def forget(me):
         delete_chat(thread_id)
 ```
 
-The `while` is there because `search` returns only 10 entries at a time. (`:=` saves the result in `found` and checks at the same time whether it is empty.) I saved 25 facts and two chats, and afterwards nothing was there any more. It finds only chats that are in `OWNER`. So create each chat with `new_chat` from 6.2, and not with a simple name as in my examples. And stop runs that are still active first.
+- The `while` is there because `search` returns only 10 entries at a time. (`:=` saves the result in `found` and checks at the same time whether it is empty.)
+- I saved 25 facts and two chats, and afterwards nothing was there any more.
+- It finds only chats that are in `OWNER`. So create each chat with `new_chat` from 6.2, and not with a simple name as in my examples.
+- And stop runs that are still active first.
 
 **This isn't everything yet.** The same sentences can also be in your traces (4.4), in your logs, in your own table with the messages, in backups, and at the provider of the model. Write a list of these places now. On the day when somebody asks, it is too late.
 

@@ -29,7 +29,13 @@
 1. **Authentication:** who are you?
 2. **Authorization:** what may you do?
 
-**1. Authentication** is the login. At the end, the server knows: this is Anna. For a server on the network, MCP describes one way for it, and it is built on the standard **OAuth**. The login itself usually doesn't happen in your server. A special **login server** does it, for example Microsoft Entra, Okta, Auth0 or Keycloak. In the texts about OAuth it is called the **authorization server**. Most companies already have one. It is the page where you also sign in to your mail. (Strictly speaking, OAuth is about *access*: what may this app do for you? The part about *who you are* is an addition to it with the name **OpenID Connect**. Most login servers do both, and in this chapter I simply say "login".) MCP builds on the version **OAuth 2.1**. It is a cleaned-up OAuth 2.0: the unsafe old ways are gone, and the protection PKCE (8.2) belongs to it. In an interview, name this version.
+**1. Authentication** is the login. At the end, the server knows: this is Anna.
+
+- For a server on the network, MCP describes one way for it, and it is built on the standard **OAuth**.
+- The login itself usually doesn't happen in your server. A special **login server** does it, for example Microsoft Entra, Okta, Auth0 or Keycloak. In the texts about OAuth it is called the **authorization server**.
+- Most companies already have one. It is the page where you also sign in to your mail.
+- (Strictly speaking, OAuth is about *access*: what may this app do for you? The part about *who you are* is an addition to it with the name **OpenID Connect**. Most login servers do both, and in this chapter I simply say "login".)
+- MCP builds on the version **OAuth 2.1**. It is a cleaned-up OAuth 2.0: the unsafe old ways are gone, and the protection PKCE (8.2) belongs to it. In an interview, name this version.
 
 **2. Authorization** is the decision about each action. Anna may see her own orders. She may not see those of Ben. She may not pay back 5,000 euros. No login server can decide that alone, because it doesn't know which order belongs to whom. Your code must do it.
 
@@ -185,7 +191,12 @@ refresh_token  eyJhbGciOiJIUzUxMiIs…
 scope          orders:read
 ```
 
-In my test the token lived for 120 seconds, because I had set it so. Each login server has its own normal value. With Microsoft Entra it is 60 to 90 minutes. When it is over, the app usually doesn't bother Anna. It sends the **refresh token** to the login server and gets a new pair. Your MCP server never sees the refresh token. (Not every login server gives one. Then Anna must log in again.)
+In my test the token lived for 120 seconds, because I had set it so.
+
+- Each login server has its own normal value. With Microsoft Entra it is 60 to 90 minutes.
+- When it is over, the app usually doesn't bother Anna. It sends the **refresh token** to the login server and gets a new pair.
+- Your MCP server never sees the refresh token.
+- (Not every login server gives one. Then Anna must log in again.)
 
 ### What if somebody steals the code?
 
@@ -214,7 +225,12 @@ In MCP, PKCE is a must for the client. And if the login server doesn't say that 
 
 With `state` this fails. The app has sent a random value along at the beginning, and it accepts only an answer with exactly this value. Anna's app never started this login, so the value doesn't fit. (PKCE helps here, too: her app has no secret word that fits Ben's code. `state` is the second lock.)
 
-**`iss`** says *which login server* has answered. An app often knows several, one for each MCP server, and one of them could be bad. If a code from the good one were sent to the bad one, it would be stolen. So the app remembers where it started the login and compares, before it uses the code. This check is new in the version from July 2026. It works only if the login server sends `iss`. The specification says that it *should*, not that it must.
+**`iss`** says *which login server* has answered.
+
+- An app often knows several, one for each MCP server, and one of them could be bad. If a code from the good one were sent to the bad one, it would be stolen.
+- So the app remembers where it started the login and compares, before it uses the code.
+- This check is new in the version from July 2026.
+- It works only if the login server sends `iss`. The specification says that it *should*, not that it must.
 
 For the login to your own MCP server, you build neither of them. They are the work of the client. Only when your server is itself the client of another service (8.7), `state` and PKCE are your job, too.
 
@@ -243,9 +259,20 @@ Authorization: Bearer eyJhbGciOiJS…
 > - The old way is Dynamic Client Registration, DCR, where each app registers itself. It has been deprecated since July 2026, but you still meet it.
 > - So I first look at what my login server can do.
 
-**The problem.** In step 4, the app sent `client_id = my-app`. Where does this ID come from? In normal web projects, the developer goes to the login server once and registers the app. But MCP is different: *any* app should be able to use *any* server. The people who build Claude Code have never heard of your shop. So they can't have registered with your login server. **The newest way needs no registration: the app's ID is a web address where it describes itself.** Two other ways exist beside it.
+**The problem.** In step 4, the app sent `client_id = my-app`. Where does this ID come from?
 
-**An everyday example.** A visitor comes to the reception of a company. How do they know who it is? First possibility: a colleague has put the visitor on the list. Second: the visitor hands over a business card with a web address, and the reception looks at the page of this firm. Third: the visitor fills in a form at the desk, and the reception prints a new badge each time. After a year the drawer is full of badges, and nobody knows whom they belong to.
+- In normal web projects, the developer goes to the login server once and registers the app.
+- But MCP is different: *any* app should be able to use *any* server. The people who build Claude Code have never heard of your shop. So they can't have registered with your login server.
+
+**The newest way needs no registration: the app's ID is a web address where it describes itself.** Two other ways exist beside it.
+
+**An everyday example.** A visitor comes to the reception of a company. How do they know who it is?
+
+- First possibility: a colleague has put the visitor on the list.
+- Second: the visitor hands over a business card with a web address, and the reception looks at the page of this firm.
+- Third: the visitor fills in a form at the desk, and the reception prints a new badge each time.
+
+After a year the drawer is full of badges, and nobody knows whom they belong to.
 
 **Now the technical part.** These are the three ways:
 
@@ -257,7 +284,12 @@ Authorization: Bearer eyJhbGciOiJS…
 
 The specification asks clients to try them in this order.
 
-**1. By hand (pre-registration).** An admin opens the page of the login server and creates an entry: name, allowed `redirect_uri`, allowed rights. The result is an ID. Sometimes there is a secret, too, a password for the *app*. It makes sense only if the app can keep it, for example on a web server. A program on your laptop can't really hide anything. The user or the admin enters both in the app. In Claude Code it looks like this:
+**1. By hand (pre-registration).** An admin opens the page of the login server and creates an entry: name, allowed `redirect_uri`, allowed rights. The result is an ID.
+
+- Sometimes there is a secret, too, a password for the *app*. It makes sense only if the app can keep it, for example on a web server. A program on your laptop can't really hide anything.
+- The user or the admin enters both in the app.
+
+In Claude Code it looks like this:
 
 ```bash
 claude mcp add \
@@ -351,7 +383,12 @@ These entries are the **claims**. `sub` is the user. It is usually not a name, b
 3. **Is it for me?** `aud`, the *audience*, must be your server
 4. **Is it still valid?** `exp` is the time at which it ends, in seconds since 1970
 
-**How does a signature work?** The login server has two keys that belong together. With the **private** one it signs. Nobody else has it. The **public** one is for everybody, and with it you can only *check*, not sign. If somebody changes one letter in the content, the signature doesn't fit any more, and without the private key they can't make a new one. So your server only needs the public key, and it gets that from an address of the login server.
+**How does a signature work?** The login server has two keys that belong together.
+
+- With the **private** one it signs. Nobody else has it.
+- The **public** one is for everybody, and with it you can only *check*, not sign.
+- If somebody changes one letter in the content, the signature doesn't fit any more, and without the private key they can't make a new one.
+- So your server only needs the public key, and it gets that from an address of the login server.
 
 It doesn't fetch the key at each request. FastMCP keeps it for an hour. In the head of the token stands a `kid`, the name of the key. When the login server gets new keys, a token comes with an unknown name, and FastMCP fetches the list again (at most every 30 seconds).
 
@@ -428,7 +465,12 @@ ID token         401  audience mismatch
 
 "Other login" is a token with the right signature and a wrong `iss`. For each *bad* token, the client gets the same text: `invalid_token`. That is right, because a thief shouldn't learn what is missing. But for *you* it means: the reason stands in the log of your server, not in the app. For a bad signature, even the log says only `invalid_token`. Start the server with `FASTMCP_LOG_LEVEL=DEBUG`, and you also see `JWT signature/format invalid`.
 
-What is the **ID token** in the last line? At a login there are sometimes two tokens. The ID token tells the *app* who has logged in. The access token is for the *server*. People often mix them up and send the wrong one. Usually the audience catches that, because the ID token is made for the *app*. With Entra, the app and the server can share one entry, and then `aud` is the same. So always set `required_scopes`, too: an ID token normally carries no rights.
+What is the **ID token** in the last line? At a login there are sometimes two tokens.
+
+- The ID token tells the *app* who has logged in.
+- The access token is for the *server*.
+- People often mix them up and send the wrong one. Usually the audience catches that, because the ID token is made for the *app*.
+- With Entra, the app and the server can share one entry, and then `aud` is the same. So always set `required_scopes`, too: an ID token normally carries no rights.
 
 ### 401 or 403?
 
@@ -437,7 +479,12 @@ What is the **ID token** in the last line? At a login there are sometimes two to
 - **401:** I don't know you. The token is missing, too old or wrong. The client should log in, or get a new token
 - **403** with `insufficient_scope`: I know you, but this right is missing. The answer names the right, and the client can ask the user for more
 
-**The idea of the standard: start small.** At the first login, Anna's app gets only `orders:read`. When she wants a refund for the first time, the server says "for this you need `orders:refund`". The app opens the browser again, and Anna agrees to this one additional thing. This is called the **step-up flow**. If a token with few rights is stolen, less can happen. (The app must ask for the old rights *and* the new one, and it should stop after a few attempts.)
+**The idea of the standard: start small.**
+
+- At the first login, Anna's app gets only `orders:read`. When she wants a refund for the first time, the server says "for this you need `orders:refund`".
+- The app opens the browser again, and Anna agrees to this one additional thing. This is called the **step-up flow**.
+- If a token with few rights is stolen, less can happen.
+- (The app must ask for the old rights *and* the new one, and it should stop after a few attempts.)
 
 **What FastMCP 4.2.12 did in my test:**
 
@@ -480,7 +527,12 @@ What helps:
 
 My advice: short tokens for everything, and the additional look for tools that move money.
 
-**And if a token was stolen?** The same thing is true. End the login of this user at the login server, so that no new token comes. The stolen one works until its end, unless you ask the login server at each request. What limits the damage is what you did before: a short life, only your server in `aud`, few rights. And the refresh token? For an app without a secret, the login server must replace it at each use. So an old copy becomes worthless.
+**And if a token was stolen?** The same thing is true.
+
+- End the login of this user at the login server, so that no new token comes.
+- The stolen one works until its end, unless you ask the login server at each request.
+- What limits the damage is what you did before: a short life, only your server in `aud`, few rights.
+- And the refresh token? For an app without a secret, the login server must replace it at each use. So an old copy becomes worthless.
 
 **How the example fits.** The watermark is the signature. The railway company is `iss`, the train is `aud`, and the date is `exp`.
 
@@ -526,7 +578,10 @@ mcp.add_middleware(AuthMiddleware(
         scopes=["orders:refund"])))
 ```
 
-Middleware you know from [6.6](06-real-server.md): it runs before each tool. A new refund tool only needs the mark, and the rule applies. But if you *forget* the mark, this rule doesn't apply, and everybody who has logged in can call the tool. So write a test for each dangerous tool. (In 6.6 I said that business rules don't belong into middleware. This is an exception: the rule looks only at the token, not at the order.)
+Middleware you know from [6.6](06-real-server.md): it runs before each tool. A new refund tool only needs the mark, and the rule applies.
+
+- But if you *forget* the mark, this rule doesn't apply, and everybody who has logged in can call the tool. So write a test for each dangerous tool.
+- (In 6.6 I said that business rules don't belong into middleware. This is an exception: the rule looks only at the token, not at the order.)
 
 > **A scope limits the app, not the person.** In my Keycloak, *every* user could click "Yes" for `orders:refund`, and got it. For our shop that is fine, because customers get back only money for their own orders, and there is a limit. But if only the support team may do something, a scope isn't enough. Then the user needs a **role**, which an admin gives them. Either the login server gives this right only to people with the role, or your server looks for the role in the token.
 
@@ -646,7 +701,11 @@ paid, refused
 
 This limit counts for *one order*. With three orders, 300 euros are possible. If that is too much, add a second limit in the same way: the sum for this customer today. And what happens above the limit, when a manager must decide? That is in Chapter 9.
 
-**A second wall in the database.** Perhaps one day somebody writes a tool without `my_order`. Some databases can filter by themselves: only rows of this user, whatever the query says. This is called **row-level security** ([6.2](06-real-server.md)). But your server uses *one* account for all users, so the database doesn't know who is asking. You must tell it at the start of each transaction, with the user from the token. Be careful with shared connections: the next request may get a connection that still carries the last user.
+**A second wall in the database.** Perhaps one day somebody writes a tool without `my_order`.
+
+- Some databases can filter by themselves: only rows of this user, whatever the query says. This is called **row-level security** ([6.2](06-real-server.md)).
+- But your server uses *one* account for all users, so the database doesn't know who is asking. You must tell it at the start of each transaction, with the user from the token.
+- Be careful with shared connections: the next request may get a connection that still carries the last user.
 
 ### Does it hold?
 
@@ -786,7 +845,14 @@ That is why this account should have as few rights as possible ([6.2](06-real-se
 > - The database is what everybody thinks of. The cache is where it goes wrong, because the first customer fills it and the second one reads it.
 > - And I test it with two companies that have the same order number.
 
-**The problem.** Your order server is good, so you sell it. Now two companies use it, Acme and Bolt. Both have an order A17. In the last section, a mistake showed *one* customer the order of another. Here it shows one *company* the data of its competitor. (The users are now employees of Acme and Bolt. We agree that everybody at Acme may see all orders of Acme.) Such a customer, a company with its users, is called a **tenant**, and a server with several of them is *multi-tenant*.
+**The problem.** Your order server is good, so you sell it. Now two companies use it, Acme and Bolt. Both have an order A17.
+
+- In the last section, a mistake showed *one* customer the order of another.
+- Here it shows one *company* the data of its competitor.
+
+(The users are now employees of Acme and Bolt. We agree that everybody at Acme may see all orders of Acme.)
+
+Such a customer, a company with its users, is called a **tenant**, and a server with several of them is *multi-tenant*.
 
 **An everyday example.** Two houses stand side by side, and both have a flat number 12. A letter "To flat 12" can't be delivered. The house number belongs on *every* letter. And if the postman once puts a letter for flat 12 on the shelf without a house number, the next person who asks for "the letter for flat 12" gets it.
 

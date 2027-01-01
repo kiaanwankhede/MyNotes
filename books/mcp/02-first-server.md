@@ -15,9 +15,20 @@
 > [!IMPORTANT]
 > **🎤 "How do you build an MCP server in Python?"**
 >
-> *"I write a normal function and put `@mcp.tool` above it. FastMCP makes the tool from it: the name comes from the function's name, the description from the docstring, and the inputs from the parameters and their type hints. Then `mcp.run()` starts the server. By default the transport is stdio: the app starts my program, writes messages to its standard input and reads the answers from its standard output. I install a fixed version, because the libraries still change a lot."*
+> I write a normal function and put `@mcp.tool` above it.
+>
+> - FastMCP makes the tool from it: the name comes from the function's name, the description from the docstring, and the inputs from the parameters and their type hints.
+> - Then `mcp.run()` starts the server.
+> - By default the transport is stdio: the app starts my program, writes messages to its standard input and reads the answers from its standard output.
+> - I install a fixed version, because the libraries still change a lot.
 
-**The problem.** In Chapter 1 you saw a server with a few lines of code. Three questions stayed open. What do you install? What does each line do? And how can an app talk to a program that has no window and no web address? **In short: you install one Python package, FastMCP. The lines put your function on the list of a server. And the app starts your program itself and talks to it through its input and output.**
+**The problem.** In Chapter 1 you saw a server with a few lines of code. Three questions stayed open.
+
+- What do you install?
+- What does each line do?
+- And how can an app talk to a program that has no window and no web address?
+
+**In short: you install one Python package, FastMCP. The lines put your function on the list of a server. And the app starts your program itself and talks to it through its input and output.**
 
 ### Step 1: install
 
@@ -108,7 +119,11 @@ If you start the file yourself with `python shop_server.py`, you see a banner wi
 
 Normally you don't start it yourself. **The app starts it.** This is the standard way for a server on your own computer, and it is called **stdio**, short for "standard input and output".
 
-**An everyday example.** Think of an expert who works in a closed room. The door has two slots. Through the first slot, somebody pushes a question in on a piece of paper. Through the second slot, the expert pushes the answer out. The expert also has a notebook on the desk, for notes that are not answers. The important rule: **only answers go through the second slot.** If the expert pushes a shopping list through it, the person outside will try to read it as an answer.
+**An everyday example.** Think of an expert who works in a closed room. The door has two slots.
+
+Through the first slot, somebody pushes a question in on a piece of paper. Through the second slot, the expert pushes the answer out. The expert also has a notebook on the desk, for notes that are not answers.
+
+The important rule: **only answers go through the second slot.** If the expert pushes a shopping list through it, the person outside will try to read it as an answer.
 
 **Now the technical part.** A program that is started in a terminal, or by another program like here, has three such channels:
 
@@ -171,13 +186,22 @@ It is the result that you know from 1.2. Chapter 3 goes through the complete mes
 > [!IMPORTANT]
 > **🎤 "How do you test an MCP server?"**
 >
-> *"First without an AI. With the MCP Inspector I see the list of tools, call each one with good and bad inputs, and look at the exact result. That tells me that the server works. It doesn't tell me that a model will choose the right tool. For this I test in the real app, with the questions that users really ask."*
+> First without an AI.
+>
+> - With the MCP Inspector I see the list of tools, call each one with good and bad inputs, and look at the exact result. That tells me that the server works.
+> - It doesn't tell me that a model will choose the right tool. For this I test in the real app, with the questions that users really ask.
 
 **The problem.** Suppose you connect the server to an AI app at once, and the answer is wrong. What is the reason? You can't tell yet. Maybe the server didn't start. Maybe the tool has a bug. Maybe the model chose another tool, or none. These are four suspects at the same time. It is easier to check the server alone first.
 
 **An everyday example.** The shop gets a new phone number for customers. Before you print it on the bills, you call it yourself. Does it ring? Does the right person answer? If yes, the line works. But this doesn't tell you whether customers will find the number on the bill, and whether they will understand when to call it.
 
-**Now the technical part.** The official tool for the "test call" is the **MCP Inspector**. It is a client without an AI: **you** take the place of the model and choose the tool and the inputs. It runs in your browser. It needs **Node.js**, a program that runs JavaScript outside the browser. Type `node --version` to see if you have it. If not, you get it from nodejs.org. (You can also skip the Inspector: "The same test in the terminal" below needs only FastMCP.) You start it like this, in the folder with the active environment:
+**Now the technical part.** The official tool for the "test call" is the **MCP Inspector**.
+
+- It is a client without an AI: **you** take the place of the model and choose the tool and the inputs. It runs in your browser.
+- It needs **Node.js**, a program that runs JavaScript outside the browser. Type `node --version` to see if you have it. If not, you get it from nodejs.org.
+- (You can also skip the Inspector: "The same test in the terminal" below needs only FastMCP.)
+
+You start it like this, in the folder with the active environment:
 
 ```bash
 npx `
@@ -185,7 +209,16 @@ npx `
   python shop_server.py
 ```
 
-The sign at the end of a line says that the command goes on in the next line. (On macOS and Linux, use `\` for this.) `npx` downloads the Inspector and runs it. (I used version 2.21.0. To get exactly this one, write `@2.21.0` behind the name.) The last line is the command that starts **your** server. Then a page opens in the browser. On the card of your server, you click the switch to connect. Then you open **Tools**, choose `order_status`, type `A17` and click **Execute Tool**. This is the whole page after that. I added the red numbers:
+- The sign at the end of a line says that the command goes on in the next line. (On macOS and Linux, use `\` for this.)
+- `npx` downloads the Inspector and runs it. (I used version 2.21.0. To get exactly this one, write `@2.21.0` behind the name.)
+- The last line is the command that starts **your** server.
+
+Then a page opens in the browser.
+
+- On the card of your server, you click the switch to connect.
+- Then you open **Tools**, choose `order_status`, type `A17` and click **Execute Tool**.
+
+This is the whole page after that. I added the red numbers:
 
 ![The whole page of the MCP Inspector, with five numbered areas](images/inspector-window.png)
 
@@ -234,7 +267,11 @@ A tool that works with A17 is only half tested. These three calls belong to each
 | `order_id` = `Z99`, which doesn't exist | `order not found`, marked as a normal result | Yes, for now. Chapter 4 looks at errors |
 | `order` = `A17`, a wrong name for the input | An error: `Missing required argument` | Yes. The function didn't run at all |
 
-The form can't send the last row: as long as `order_id` is empty, the button **Execute Tool** stays grey. But in **Protocol**, each message has a button **Edit and replay** (the pencil). There you can change a call that you already made and send it again, also with a wrong name. FastMCP knows the inputs from the first line of your function and checks them **before** it calls it. A model can send wrong inputs, so you will be glad about this.
+The form can't send the last row: as long as `order_id` is empty, the button **Execute Tool** stays grey.
+
+- But in **Protocol**, each message has a button **Edit and replay** (the pencil). There you can change a call that you already made and send it again, also with a wrong name.
+- FastMCP knows the inputs from the first line of your function and checks them **before** it calls it.
+- A model can send wrong inputs, so you will be glad about this.
 
 ### The same test in the terminal
 
@@ -277,7 +314,10 @@ This is the part that people forget. You called the tool **by its name**. A user
 > [!IMPORTANT]
 > **🎤 "How does an app like Claude Desktop find your server?"**
 >
-> *"For a local server there is a config file in JSON. It says which program to start, with which arguments, and which environment variables to pass. The app doesn't start in my project folder, so I write full paths. Keys belong in the environment variables and not in the code. When the model wants to call a tool, the app can ask the user first, and that is an important protection."*
+> - For a local server there is a config file in JSON. It says which program to start, with which arguments, and which environment variables to pass.
+> - The app doesn't start in my project folder, so I write full paths.
+> - Keys belong in the environment variables and not in the code.
+> - When the model wants to call a tool, the app can ask the user first, and that is an important protection.
 
 **The problem.** The server works in your terminal. But Claude Desktop doesn't know that it exists. It also doesn't know where your Python is, in which folder the file lies, or which key the server needs.
 

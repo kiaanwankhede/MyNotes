@@ -24,7 +24,11 @@
 
 **The problem.** Your order server works on your laptop. Now 40 people in the support team want it. You could send the Python file to all of them. Each person needs Python, the packages, an entry in the config and the password for the database. Next week you repair a mistake. How many of the 40 have the new version on Friday?
 
-**An everyday example.** A town prints a guide with the opening hours of all its offices, and every family gets one. The guide is always at hand. But when an office changes its hours, thousands of guides are wrong, and nobody can call them back. The other way is one information desk with a phone number. A change is made in one place, and everybody hears it with the next call. But if the desk is closed, *nobody* gets an answer. And somebody has to pay the person at the desk.
+**An everyday example.** A town prints a guide with the opening hours of all its offices, and every family gets one. The guide is always at hand. But when an office changes its hours, thousands of guides are wrong, and nobody can call them back.
+
+The other way is one information desk with a phone number. A change is made in one place, and everybody hears it with the next call.
+
+But if the desk is closed, *nobody* gets an answer. And somebody has to pay the person at the desk.
 
 **Now the technical part.** The tool function is the same in both cases. Four things differ:
 
@@ -39,7 +43,12 @@ Now each of them in detail.
 
 **1. Who starts it?** With stdio, the app starts your program and stops it again. You saw it in [2.3](02-first-server.md). Two apps mean two processes. Online, the server usually runs already when a question comes, day and night. That is why this chapter talks about health checks and restarts.
 
-**2. With whose rights?** A local server may do what the user may do: read their files, use their keys. That is practical for a tool that works with files. It is also dangerous, because a bad server has the same rights ([Chapter 9](README.md) comes back to this). An online server has *its own* rights. It sees all orders of all customers. The question "may this person see this order?" doesn't answer itself any more. Your code must ask it at each call.
+**2. With whose rights?** A local server may do what the user may do: read their files, use their keys.
+
+- That is practical for a tool that works with files.
+- It is also dangerous, because a bad server has the same rights ([Chapter 9](README.md) comes back to this).
+- An online server has *its own* rights. It sees all orders of all customers.
+- The question "may this person see this order?" doesn't answer itself any more. Your code must ask it at each call.
 
 **3. How does an update arrive?** Locally, you can only offer a new version. Online, you change it once. But that has another side: you can also *break* it once, for all. How to avoid that is in 7.5.
 
@@ -66,7 +75,13 @@ flowchart TD
     F --x|blocked| S
 ```
 
-For the second case you don't have to open the server to the whole world. The firewall can let in only the addresses of Anthropic, and the help page links them. That isn't a login: other customers of Claude come from the same addresses. The login from Chapter 8 is still needed. Or the company uses a tunnel, a protected connection between the two sides. (The page offers tunnels for Enterprise plans.) Ask this question before you choose a place for your server.
+For the second case you don't have to open the server to the whole world.
+
+- The firewall can let in only the addresses of Anthropic, and the help page links them.
+- That isn't a login: other customers of Claude come from the same addresses. The login from Chapter 8 is still needed.
+- Or the company uses a tunnel, a protected connection between the two sides. (The page offers tunnels for Enterprise plans.)
+
+Ask this question before you choose a place for your server.
 
 **How the example fits.** The printed guide is the local server: always there, but the updates are slow. The information desk is the online server. "Closed for everybody" is the price of the one place.
 
@@ -375,7 +390,11 @@ app = FastAPI(
 app.mount("/", mcp_app)
 ```
 
-Two things are easy to forget here. **The check from step 3** is off again, because you call `http_app()` yourself. And **`lifespan=`**, the code that runs at the start ([6.1](06-real-server.md)). FastAPI doesn't start it for a mounted app. Then the app starts without a complaint, and the first MCP call fails. In the log you find `Task group is not initialized`. Mount at the end of the file: `"/"` catches everything that no line above it has taken.
+Two things are easy to forget here.
+
+- **The check from step 3** is off again, because you call `http_app()` yourself.
+- And **`lifespan=`**, the code that runs at the start ([6.1](06-real-server.md)). FastAPI doesn't start it for a mounted app. Then the app starts without a complaint, and the first MCP call fails. In the log you find `Task group is not initialized`.
+- Mount at the end of the file: `"/"` catches everything that no line above it has taken.
 
 ## 7.3 It works on my laptop and fails online. Why?
 
@@ -455,7 +474,11 @@ flowchart TD
 
 ### 404: nothing there
 
-There are two kinds. In the first, the *path* is wrong: `/mcp` is missing, or the proxy cuts something off or adds something. In the second, the answer is an MCP message. It contains `"jsonrpc"`, for example with `Session not found`. Then you *have* reached the MCP server, and the reason is a session (7.4) or a method that it doesn't know ([3.4](03-one-tool-call.md)). (FastAPI also sends JSON for a wrong path: `{"detail":"Not Found"}`. That is the first kind.)
+There are two kinds.
+
+- In the first, the *path* is wrong: `/mcp` is missing, or the proxy cuts something off or adds something.
+- In the second, the answer is an MCP message. It contains `"jsonrpc"`, for example with `Session not found`. Then you *have* reached the MCP server, and the reason is a session (7.4) or a method that it doesn't know ([3.4](03-one-tool-call.md)).
+- (FastAPI also sends JSON for a wrong path: `{"detail":"Not Found"}`. That is the first kind.)
 
 ### 400: the request arrived damaged
 
@@ -463,7 +486,16 @@ The new version sends headers such as `Mcp-Method`, and they must fit the messag
 
 ### 421 or 403: the wrong name
 
-That is the check from 7.2, step 3. **403** with the text `Forbidden Origin` means a wrong `Origin`: a web page sends the request, and its address isn't in `allowed_origins`. **421** means a wrong `Host`. After the switch to a new domain, everything is refused, because the new name isn't in `allowed_hosts`. There is a second reason that is harder to find: **the proxy changes the name.** By default, nginx doesn't send the name from the client. It sends the name from its own config. I had named my server there `shopserver`, and the result was:
+That is the check from 7.2, step 3.
+
+- **403** with the text `Forbidden Origin` means a wrong `Origin`: a web page sends the request, and its address isn't in `allowed_origins`.
+- **421** means a wrong `Host`. After the switch to a new domain, everything is refused, because the new name isn't in `allowed_hosts`.
+
+There is a second reason that is harder to find: **the proxy changes the name.** By default, nginx doesn't send the name from the client.
+
+- It sends the name from its own config.
+
+I had named my server there `shopserver`, and the result was:
 
 ```output
 client:  Server returned an error
@@ -538,7 +570,11 @@ ignored       4.1  4.1  4.1  4.1  4.1
 
 ### It works everywhere, only not in a web page
 
-If JavaScript *in a browser* calls your server directly, the browser first asks: "May this page do that?" This rule is called **CORS**. A FastMCP server without an extra setting answered this question with 405, and with the check from 7.2 it was 403. Both times the browser stops. So you need two settings: the address of your page in `allowed_origins`, and CORS. The FastMCP page has an example for CORS. Write the address of your page there, not the `*` from the example.
+If JavaScript *in a browser* calls your server directly, the browser first asks: "May this page do that?" This rule is called **CORS**.
+
+- A FastMCP server without an extra setting answered this question with 405, and with the check from 7.2 it was 403. Both times the browser stops.
+- So you need two settings: the address of your page in `allowed_origins`, and CORS.
+- The FastMCP page has an example for CORS. Write the address of your page there, not the `*` from the example.
 
 Most servers don't need this. If somebody uses Claude or ChatGPT in a browser, not the browser calls your server, but the cloud behind it.
 
@@ -620,7 +656,11 @@ old client    1 of 4 ok    4 of 4 ok
 - The server can't ask the user in the middle of a call ([5.4](05-besides-tools.md)). In the old version, the question needs the session. More on this in 7.6
 - What your code has stored for this session with `ctx.set_state()` is gone in the next call. Such data belongs into a database anyway ([6.5](06-real-server.md))
 
-You may read the tip to use *sticky sessions*: the load balancer sends the same client always to the same copy. It often recognises the client by a cookie, a small note that a browser keeps for a web page and sends along each time. The FastMCP page warns: many MCP clients, among them Cursor and Claude Code, don't send this cookie back. So it doesn't work reliably. And even if it works, the session dies with its copy.
+You may read the tip to use *sticky sessions*: the load balancer sends the same client always to the same copy.
+
+- It often recognises the client by a cookie, a small note that a browser keeps for a web page and sends along each time.
+- The FastMCP page warns: many MCP clients, among them Cursor and Claude Code, don't send this cookie back. So it doesn't work reliably.
+- And even if it works, the session dies with its copy.
 
 **Several workers are copies, too.** uvicorn can start several processes in one container, with `--workers 4`. Each one has its own memory. So everything in this section also counts for them.
 
@@ -817,7 +857,10 @@ You want to give the new version to a few people first. With web pages, you ofte
 
 Every time, the list came from one copy and the call went to the other one. That was half and half. With 10% new copies fewer calls fail, but some always do. So don't divide *requests*. **Divide users.** Give the new version its own address and let one team use it first. Or decide by the logged-in user who gets which tools.
 
-The same happens for a short time in each normal update, when old and new copies run side by side. That is one more reason for step 1 above: if both tools are in the new version, only the calls to the *new* tool can still fail for a moment. And if you want to avoid even this, you first put out the version with the new tool switched off, and then switch it on in all copies at the same moment, for example with a value in the database. One copy after the other would bring the same error back.
+The same happens for a short time in each normal update, when old and new copies run side by side.
+
+- That is one more reason for step 1 above: if both tools are in the new version, only the calls to the *new* tool can still fail for a moment.
+- And if you want to avoid even this, you first put out the version with the new tool switched off, and then switch it on in all copies at the same moment, for example with a value in the database. One copy after the other would bring the same error back.
 
 ### And if the new version is bad?
 
@@ -850,14 +893,24 @@ call refund:          Unknown tool
 list after the time:  refund_order
 ```
 
-So with 300 seconds, the change needs up to five minutes to arrive, if the client keeps to the rule. The time is only a hint. Some programs load the list once at the start and keep it much longer ([3.2](03-one-tool-call.md)). A server can also tell the clients that the list has changed, with `notify_tools_changed()` ([3.2](03-one-tool-call.md)). Claude Code, for example, then loads the list again. But not every client listens, and with several copies only the clients of *one* copy hear it. So don't rely on it.
+So with 300 seconds, the change needs up to five minutes to arrive, if the client keeps to the rule.
+
+- The time is only a hint. Some programs load the list once at the start and keep it much longer ([3.2](03-one-tool-call.md)).
+- A server can also tell the clients that the list has changed, with `notify_tools_changed()` ([3.2](03-one-tool-call.md)). Claude Code, for example, then loads the list again.
+- But not every client listens, and with several copies only the clients of *one* copy hear it.
+- So don't rely on it.
 
 **`cache_scope` is about safety.** There are two values:
 
 - **`private`** (what FastMCP takes if you set only a time): the list is only for this user
 - **`public`**: a proxy in between may keep the list and give it to *other* users
 
-`public` is fine only if everybody sees exactly the same tools. **And both settings also count for resources and their content** ([5.2](05-besides-tools.md)). If one of your resources shows "my orders", then with `public` a proxy may show Anna's orders to Ben. So if in doubt, take `private`. Another example: suppose a manager also sees `approve_refund`. With `public`, a proxy may give the manager's list to everybody. The tool then still has to refuse the call, and it must do that anyway. **A hidden tool is not a protected tool.**
+`public` is fine only if everybody sees exactly the same tools.
+
+- **And both settings also count for resources and their content** ([5.2](05-besides-tools.md)). If one of your resources shows "my orders", then with `public` a proxy may show Anna's orders to Ben. So if in doubt, take `private`.
+- Another example: suppose a manager also sees `approve_refund`. With `public`, a proxy may give the manager's list to everybody. The tool then still has to refuse the call, and it must do that anyway.
+
+**A hidden tool is not a protected tool.**
 
 ### Three different versions
 

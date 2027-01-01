@@ -296,7 +296,13 @@ How does LangChain get the data into your form? **In one of two ways: with a fea
 
 Tools come in Chapter 4. For now it is enough that a tool also has fields with types, and so the trick works.
 
-Which way does LangChain take if you don't say anything? **That depends on the provider, and this is a trap.** For OpenAI it takes the first one, for Claude the second one. Normally LangChain then forces the model to call the tool. But most of the newest Claude models don't allow that, and then it can only hope. Claude may then answer with a normal sentence, and you get an error. LangChain warns you about it:
+Which way does LangChain take if you don't say anything? **That depends on the provider, and this is a trap.**
+
+- For OpenAI it takes the first one, for Claude the second one.
+- Normally LangChain then forces the model to call the tool. But most of the newest Claude models don't allow that, and then it can only hope.
+- Claude may then answer with a normal sentence, and you get an error.
+
+LangChain warns you about it:
 
 ```output
 UserWarning: You are attempting to use
@@ -620,7 +626,11 @@ for test, result in zip(tests, results):
 Hello? -> leave
 ```
 
-`batch` is the method from 2.9, and `zip` puts each test next to its result. If a call failed, the result is an error without a `group`, and then `getattr` gives the word "error". So it counts as a mistake, too. The program prints only the mistakes. Here I let the practice server give a wrong answer: "Hello?" should be `unsure`. That happens with real models, too, because having a way out doesn't mean that the model always takes it.
+`batch` is the method from 2.9, and `zip` puts each test next to its result.
+
+- If a call failed, the result is an error without a `group`, and then `getattr` gives the word "error". So it counts as a mistake, too.
+- The program prints only the mistakes. Here I let the practice server give a wrong answer: "Hello?" should be `unsure`.
+- That happens with real models, too, because having a way out doesn't mean that the model always takes it.
 
 What do you do with such a mistake? **You read it, and you improve the description.** For example: "unsure: fits no group, or it is only a greeting". Then you run the same test again.
 

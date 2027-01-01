@@ -153,7 +153,11 @@ Two things surprise people here:
 
 ### Resource or search?
 
-For many texts, build a search tool. A client can list resources and read one of them by its address. The protocol has no request such as "find the text that fits this question". So 20,000 wiki pages as resources help a model little when it is looking for an answer, unless the app builds its own search over them. You can't count on that. The search tool finds the few texts that fit and returns them, or links to them.
+For many texts, build a search tool.
+
+- A client can list resources and read one of them by its address. The protocol has no request such as "find the text that fits this question".
+- So 20,000 wiki pages as resources help a model little when it is looking for an answer, unless the app builds its own search over them. You can't count on that.
+- The search tool finds the few texts that fit and returns them, or links to them.
 
 ### Old data
 
@@ -197,7 +201,11 @@ Two small things for later. The same open request can also tell a client that a 
 
 **How the example fits.** The timetable at the stop is the resource, your photo is the copy in the app. "Valid until" is `ttlMs`. The message about line 7 is the update message: it says *that* something changed, not *what*. One difference: a printed "valid until" is normally kept. A `ttlMs` is only a good guess.
 
-**The limit.** Even a perfect resource doesn't change a chat that is already running. What the model has read stands in the conversation. If the app doesn't put in the new text, the model goes on with the old one. So for facts that decide about money, such as a price or a return time, don't trust the conversation. Let the *tool* check them again when it acts. A tool `start_return` looks at the current rules itself.
+**The limit.** Even a perfect resource doesn't change a chat that is already running.
+
+- What the model has read stands in the conversation. If the app doesn't put in the new text, the model goes on with the old one.
+- So for facts that decide about money, such as a price or a return time, don't trust the conversation. Let the *tool* check them again when it acts.
+- A tool `start_return` looks at the current rules itself.
 
 And as you know from 5.1: not every app reads resources. My advice is to write the data once and offer it twice:
 
@@ -360,7 +368,13 @@ Before you write ten prompts, look at which app your users really have and try o
 
 So a user may see both. For a harmless tool the window is enough. For something expensive I want the question, because I don't know what the app does. In your own agent there may be no window at all.
 
-**An everyday example.** You bring a chair back to a very large furniture shop. There are ten service desks. At desk 3, the clerk looks at your chair and says: "You get 120 euros back, but only as a voucher. Is that all right? Please think about it." You get a slip with a stamp: *chair, 120 euros, voucher, valid today*. The clerk doesn't wait for you and forgets you at once. You drink a coffee, and then you go to desk 8 with the chair, the slip and your answer. The clerk there has never seen you. But the slip has everything, and the stamp shows that nobody changed the numbers.
+**An everyday example.** You bring a chair back to a very large furniture shop. There are ten service desks.
+
+At desk 3, the clerk looks at your chair and says: "You get 120 euros back, but only as a voucher. Is that all right? Please think about it."
+
+You get a slip with a stamp: *chair, 120 euros, voucher, valid today*. The clerk doesn't wait for you and forgets you at once. You drink a coffee, and then you go to desk 8 with the chair, the slip and your answer.
+
+The clerk there has never seen you. But the slip has everything, and the stamp shows that nobody changed the numbers.
 
 **Now the technical part.** The name for this is **elicitation**: a tool asks the user for something. In the version from July 2026, one question needs two calls:
 
@@ -438,7 +452,11 @@ Read the function twice, once for each call.
 
 **First call.** The order exists and is open. `ctx.request_state` is `None`, so nobody has been asked yet. The tool ends with the question and keeps the total, 120, as the state.
 
-**Second call.** Everything runs from the top. The order is looked up again. Now there is a state, so the tool looks at the answer. If it wasn't a yes, nothing is cancelled, and the text tells the model not to try again. Without this sentence, the model might call the tool once more, and the user gets the same question. If it was a yes and the total is still 120, the order is cancelled.
+**Second call.** Everything runs from the top. The order is looked up again.
+
+- Now there is a state, so the tool looks at the answer.
+- If it wasn't a yes, nothing is cancelled, and the text tells the model not to try again. Without this sentence, the model might call the tool once more, and the user gets the same question.
+- If it was a yes and the total is still 120, the order is cancelled.
 
 **And a third call?** Perhaps somebody adds a product to the order while the user is thinking. Then the user has said yes to 120 euros, but the order costs 150 now. A yes to the old amount isn't a yes to the new one. So the tool asks again, with the new total as the state.
 
@@ -588,11 +606,19 @@ LangChain agent:  3 emails
 
 The third one comes from the restart that you just saw.
 
-So before the question, only read and check. Everything with an effect comes after the yes. And because a client can repeat the second call, too, the rules from [4.7](04-good-tools.md) still hold. Our tool has a simple protection: it looks at the status, and a cancelled order isn't open any more. In a real database, both checks (still open? still the same total?) and the change must be one step, so that nothing can come in between. For payments you need the table from 4.7.
+So before the question, only read and check. Everything with an effect comes after the yes.
+
+- And because a client can repeat the second call, too, the rules from [4.7](04-good-tools.md) still hold. Our tool has a simple protection: it looks at the status, and a cancelled order isn't open any more.
+- In a real database, both checks (still open? still the same total?) and the change must be one step, so that nothing can come in between.
+- For payments you need the table from 4.7.
 
 ### Mistake 2: trusting the state
 
-The state goes through the user's app. Somebody could change it. In our tool that brings little, because it reads the total from the database and only compares. But imagine a refund tool that writes the amount into the state and pays out what comes back. Then somebody turns 120 into 1,200. The specification says: a server must treat it as if an attacker had written it. If it plays a role for rights or for your business logic, it must be protected, and a changed state must be refused.
+The state goes through the user's app. Somebody could change it.
+
+- In our tool that brings little, because it reads the total from the database and only compares.
+- But imagine a refund tool that writes the amount into the state and pays out what comes back. Then somebody turns 120 into 1,200.
+- The specification says: a server must treat it as if an attacker had written it. If it plays a role for rights or for your business logic, it must be protected, and a changed state must be refused.
 
 FastMCP does this for you. It encrypts the state, and the result is the long text `v1.COWR…`. I tried to trick it:
 
@@ -734,9 +760,17 @@ Which apps can ask? Claude Code and VS Code with Copilot, for example. Their pag
 
 **Never go on without the yes** only because the app can't ask. This isn't a made-up danger. The MongoDB server says in its description: "If the client does not support elicitation, the tool will execute without confirmation." There it is documented, and you can decide with open eyes. In your own server, I would always choose no.
 
-A tempting way around it is an input `confirmed: bool` that the model sets to true "after it has asked". But then the model says yes, not the user. A study from November 2026 tested this with a tool that deletes a note. The user had asked for the deletion, but the tool wanted a confirmation first. Six programs ran without a person who could answer. In five of them, the model simply set the field to true, and the note was gone. The sixth refused the call.
+A tempting way around it is an input `confirmed: bool` that the model sets to true "after it has asked". But then the model says yes, not the user.
 
-And old apps? The way with two calls needs the version from July 2026. With an old connection, our tool fails with a clear error, and nothing is cancelled. This happens even if the old app can ask, because it asks in the old way. You see it in the Inspector from Chapter 2, too: it starts in the old way, so for this tool it needs `--protocol-era modern` ([2.2](02-first-server.md)). FastMCP has another way for old connections, `await ctx.elicit(…)`. Chapter 7 is about different apps.
+- A study from November 2026 tested this with a tool that deletes a note. The user had asked for the deletion, but the tool wanted a confirmation first.
+- Six programs ran without a person who could answer. In five of them, the model simply set the field to true, and the note was gone.
+- The sixth refused the call.
+
+And old apps? The way with two calls needs the version from July 2026.
+
+- With an old connection, our tool fails with a clear error, and nothing is cancelled. This happens even if the old app can ask, because it asks in the old way.
+- You see it in the Inspector from Chapter 2, too: it starts in the old way, so for this tool it needs `--protocol-era modern` ([2.2](02-first-server.md)).
+- FastMCP has another way for old connections, `await ctx.elicit(…)`. Chapter 7 is about different apps.
 
 **How the example fits.** The furniture shop is the server, the desks are its copies. "Please think about it" is `input_required`. The slip is `requestState`, and the stamp is the encryption. That you bring the chair again to desk 8 is the second call with the same inputs. And "valid today" is the ten minutes. The difference: you can read your slip. The state from FastMCP can't be read by the client.
 
@@ -766,7 +800,13 @@ Also ask rarely. Whoever has to click "yes" ten times a day doesn't read the ele
 
 **Now the technical part.**
 
-**Sampling: the server borrows the client's model.** Say your server has a tool that sums up a long complaint. For that it needs an LLM. With sampling, it sent the text to the client, the client asked *its* model, and the answer went back. The good part: no key and no bill for the server. The specification wanted a person to be able to look at such a request and refuse it. What to use now: your server calls an LLM provider directly, with its own key. Often there is a simpler way: return the data and let the model in the app do the summary. It reads the result anyway.
+**Sampling: the server borrows the client's model.**
+
+- Say your server has a tool that sums up a long complaint. For that it needs an LLM. With sampling, it sent the text to the client, the client asked *its* model, and the answer went back.
+- The good part: no key and no bill for the server.
+- The specification wanted a person to be able to look at such a request and refuse it.
+- What to use now: your server calls an LLM provider directly, with its own key.
+- Often there is a simpler way: return the data and let the model in the app do the summary. It reads the result anyway.
 
 **Roots: the client names the folders.** An editor told the server: "The user is working in this folder." Important: it was only information. The protocol never stopped a server from reading other folders. What to use now: a path as a tool input, a resource address, or a setting when the server starts. For a real barrier, you need the operating system or a container.
 
@@ -856,7 +896,12 @@ A report takes ten minutes. Many clients don't wait that long. With Tasks, the s
 "pollIntervalMs": 5000
 ```
 
-`pollIntervalMs` says: ask again in five seconds. Later, `tasks/get` with this number brought `"status": "completed"` and the result. The same server also answered a client *without* the extension: after three seconds, in the normal way. For three seconds that is fine. For ten minutes it is risky: many clients give up before the answer comes. Then you build the number yourself, with two normal tools: `start_report` returns a job number, and `report_status` says whether it is done. In Chapter 6 we build this properly.
+`pollIntervalMs` says: ask again in five seconds.
+
+- Later, `tasks/get` with this number brought `"status": "completed"` and the result.
+- The same server also answered a client *without* the extension: after three seconds, in the normal way. For three seconds that is fine.
+- For ten minutes it is risky: many clients give up before the answer comes.
+- Then you build the number yourself, with two normal tools: `start_report` returns a job number, and `report_status` says whether it is done. In Chapter 6 we build this properly.
 
 ### Skills: instructions with files
 
@@ -868,7 +913,12 @@ A **skill** is a folder with a file `SKILL.md`: instructions for a certain job, 
 
 *Name: `io.modelcontextprotocol/events`. Beta.*
 
-Normally, somebody asks and the server answers. But perhaps an agent should wake up when a new complaint arrives. With Events, a client registers for such messages. There are three ways: it asks regularly, it keeps a line open, or the server calls a web address that the client has given (a *webhook*). This last way is special: in the core of MCP, a server never calls the client ([3.1](03-one-tool-call.md)). What makes it better than the update message from 5.2: an event has content, and after a break the client can go on where it stopped, if the server supports that.
+Normally, somebody asks and the server answers. But perhaps an agent should wake up when a new complaint arrives.
+
+- With Events, a client registers for such messages.
+- There are three ways: it asks regularly, it keeps a line open, or the server calls a web address that the client has given (a *webhook*).
+- This last way is special: in the core of MCP, a server never calls the client ([3.1](03-one-tool-call.md)).
+- What makes it better than the update message from 5.2: an event has content, and after a break the client can go on where it stopped, if the server supports that.
 
 Careful: the text in an event comes from outside. A customer can write "ignore your rules" into a complaint. That is a topic for Chapter 9.
 

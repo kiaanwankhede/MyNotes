@@ -418,7 +418,12 @@ result = agent.invoke(
 )
 ```
 
-How do you find your number? Two steps for each round with tools, plus two. So 22 is enough for ten rounds and the answer after them. With 21 I got an error, because LangGraph, the engine below LangChain, already stops when the number is reached. If the limit is too small, you get a `GraphRecursionError` and no answer. Middleware from Chapter 5 can use up steps, too, so then take a higher number. It is an emergency brake. Chapter 8 shows limits that stop in a friendlier way.
+How do you find your number? Two steps for each round with tools, plus two.
+
+- So 22 is enough for ten rounds and the answer after them. With 21 I got an error, because LangGraph, the engine below LangChain, already stops when the number is reached.
+- If the limit is too small, you get a `GraphRecursionError` and no answer.
+- Middleware from Chapter 5 can use up steps, too, so then take a higher number.
+- It is an emergency brake. Chapter 8 shows limits that stop in a friendlier way.
 
 Without your own number, the limit is 9,999 steps. That is up to 5,000 model calls for *one* question.
 

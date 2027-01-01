@@ -31,7 +31,11 @@
 
 **An everyday example.** You go to a tailor and say: "I need a suit." A bad tailor takes the scissors. A good one asks: "For what? A wedding or the office? By when? Do you want to dance in it?" Then they measure. Only then do they cut. And you trust the good one *before* the suit is finished, because of the questions.
 
-**Now the technical part.** A design question has no single correct answer. The interviewer wants to see how you think: do you ask, do you decide, do you give a reason, and do you see the dangers yourself? So you need a fixed way that you can go even when you are nervous. This is mine, with seven steps. (If you know the six steps from [10.3](10-own-agent.md): that was the plan for the *connections* of one agent. Here it is about the whole system.)
+**Now the technical part.** A design question has no single correct answer. The interviewer wants to see how you think: do you ask, do you decide, do you give a reason, and do you see the dangers yourself?
+
+So you need a fixed way that you can go even when you are nervous. This is mine, with seven steps.
+
+(If you know the six steps from [10.3](10-own-agent.md): that was the plan for the *connections* of one agent. Here it is about the whole system.)
 
 | Step | What you say |
 |---|---|
@@ -53,7 +57,13 @@ Let us use it on four tasks. Each has a different **heart**, that is, one hardes
 
 **1. Ask.** You ask, and the interviewer says: 60 people in support, they work in a web page of our own. The assistant should find similar old tickets, look up orders and suggest an answer. "It would be nice if it also sent the answer."
 
-**2. MCP?** Say it honestly: "If only *this* web page uses the tools, normal functions in our agent are enough. If the developers want the same tickets in their coding app, or the sales team in ChatGPT, I use MCP, and first look whether the maker of the ticket system already has a good server. You have mentioned only one app. So I would start with functions. The price: if a second app comes later, we must build the server then. So I write each tool as a separate function that knows nothing about our web page. Then moving is easy." If the interviewer says "Assume that several apps come", you go on with MCP. This one minute shows more than ten boxes ([1.6](01-what-is-mcp.md)).
+**2. MCP?** Say it honestly: "If only *this* web page uses the tools, normal functions in our agent are enough.
+
+- If the developers want the same tickets in their coding app, or the sales team in ChatGPT, I use MCP, and first look whether the maker of the ticket system already has a good server.
+- You have mentioned only one app. So I would start with functions. The price: if a second app comes later, we must build the server then.
+- So I write each tool as a separate function that knows nothing about our web page. Then moving is easy."
+
+If the interviewer says "Assume that several apps come", you go on with MCP. This one minute shows more than ten boxes ([1.6](01-what-is-mcp.md)).
 
 **3. Tools.** Not one for each address of the ticket system, but one for each job:
 
@@ -72,7 +82,14 @@ What is missing? *Sending.* A colleague reads the draft and clicks on the button
 - **Remove links and pictures that the model has added to the draft.** An address can carry secret data out
 - **`find_similar` returns no names,** because old tickets belong to *other* customers. Names stand in the middle of the text, so they must be removed *before* the solutions are stored for the search. And an old ticket can carry an attack, too
 
-**6. Running.** Calculate once, roughly: 2,000 tickets in eight hours are about four a minute. With five tool calls each, that is twenty calls a minute. One small server can do that. I still take two copies, but not because of the load: one may fail. Then a record of each call. The eval: 50 old tickets for which we know the good solution. And one number for the boss: how many drafts are sent without a change? Look at a second one, too: how many of these customers write again? Otherwise the first number also gets better when nobody reads the drafts.
+**6. Running.** Calculate once, roughly:
+
+- 2,000 tickets in eight hours are about four a minute. With five tool calls each, that is twenty calls a minute. One small server can do that.
+- I still take two copies, but not because of the load: one may fail.
+- Then a record of each call.
+- The eval: 50 old tickets for which we know the good solution.
+- And one number for the boss: how many drafts are sent without a change?
+- Look at a second one, too: how many of these customers write again? Otherwise the first number also gets better when nobody reads the drafts.
 
 **7. Order.** First only `find_similar` and `get_ticket`, for five colleagues. Two weeks later the drafts. Sending without a person: not planned.
 
@@ -95,7 +112,12 @@ If they ask "But the boss wants automatic answers!": "Then I start with one kind
 
 I would take both. Two or three fixed tools for the most important numbers, with inputs such as region and year. That covers many questions, and it is still a short list. For the rest there is `search_tables`, `describe_table` and `run_query`. The first two are necessary, because the descriptions of 900 tables would fill the prompt, and that in each round again ([6.2](06-real-server.md)).
 
-**4. Login.** With their company account. And the *database* decides who sees which row, not a sentence in the prompt. For that, the database must know who is asking. So each query runs in the name of this manager, and not under one account for all. And if the query is free SQL, it must not be able to change this name ([6.2](06-real-server.md)). One trap: in PostgreSQL, a view normally works with the rights of the person who *made* it. Then each manager could see all rows, unless you set `security_invoker` or build the rule into the view. So test it with two managers. Salaries aren't in the views at all. (A *view* is a prepared window onto the tables.)
+**4. Login.** With their company account.
+
+- And the *database* decides who sees which row, not a sentence in the prompt.
+- For that, the database must know who is asking. So each query runs in the name of this manager, and not under one account for all. And if the query is free SQL, it must not be able to change this name ([6.2](06-real-server.md)).
+- One trap: in PostgreSQL, a view normally works with the rights of the person who *made* it. Then each manager could see all rows, unless you set `security_invoker` or build the rule into the view. So test it with two managers.
+- Salaries aren't in the views at all. (A *view* is a prepared window onto the tables.)
 
 **5. Danger.** "Somebody deletes a table" is the answer that everybody gives. That is solved quickly: rights that only allow reading a few views, and a time limit for each query. The heart is something else: **a wrong number that looks right.** The model adds up all orders and forgets that cancelled ones are in it. There is no error. The manager believes it and decides.
 
@@ -117,7 +139,11 @@ If they ask "Why no RAG?": "The usual RAG searches in texts and finds passages t
 
 **1. Ask.** The doctors want a summary before a visit: diagnoses, medicines, last values. 400 doctors, one hospital system. Is the assistant allowed to change something? "No. Well … perhaps later." You write down: *only read*.
 
-**2. MCP?** Here you can even go one step back: do we need an *agent*? Before each visit, the doctor needs the same data. So no model has to choose a tool. Our own code loads the data, and the model only writes the summary ([1.6](01-what-is-mcp.md)). MCP makes sense if the maker of the hospital system already offers a server, or if several apps want the same data. The price of the simple way: the doctor can ask only about the data that our code has loaded. If they want more, it becomes an agent with tools.
+**2. MCP?** Here you can even go one step back: do we need an *agent*?
+
+- Before each visit, the doctor needs the same data. So no model has to choose a tool. Our own code loads the data, and the model only writes the summary ([1.6](01-what-is-mcp.md)).
+- MCP makes sense if the maker of the hospital system already offers a server, or if several apps want the same data.
+- The price of the simple way: the doctor can ask only about the data that our code has loaded. If they want more, it becomes an agent with tools.
 
 **3. Tools.** Few and narrow. For the code or for the agent, it's the same list: `my_patients_today`, `get_diagnoses(patient)`, `get_letters(patient)`, `get_lab_values(patient, since)`. Medicines and allergies are missing on purpose. You'll see why in step 5. And no search by name over all patients. That would be an open door.
 
@@ -145,7 +171,13 @@ This is the task with a real change, and interviewers like it. Let me tell it as
 
 **They:** "The customer, in our shop, logged in. Most refunds are below 50 euros. Today a colleague looks at each one."
 
-**You:** "Then I don't need MCP for now, because it is one app of our own. And the hardest point is: *this can't be undone.* So the agent gets only one tool that changes something, `prepare_refund`. It checks the order: does it belong to this customer, was it paid, is the amount right? It pays nothing. It writes a request and returns a number. A colleague sees the order and the amount on a page of ours, with their own login, and clicks. Then our *code* pays, not the model."
+**You:** "Then I don't need MCP for now, because it is one app of our own.
+
+- And the hardest point is: *this can't be undone.* So the agent gets only one tool that changes something, `prepare_refund`.
+- It checks the order: does it belong to this customer, was it paid, is the amount right?
+- It pays nothing. It writes a request and returns a number.
+- A colleague sees the order and the amount on a page of ours, with their own login, and clicks.
+- Then our *code* pays, not the model."
 
 **They:** "Why not a tool `confirm_refund`?"
 
@@ -336,7 +368,12 @@ These are the answers that I think you'll meet most often:
 | "Clients register themselves (DCR)" | Deprecated. New is CIMD: a web address that describes the client ([8.3](08-login.md)) |
 | "Long tasks are part of the core" | An extension with its own number for each job ([5.6](05-besides-tools.md)) |
 
-**Deprecated** means: it is still in the specification, but new programs should not use it. For sampling, roots, logging and DCR, the page of MCP says that they can be removed at the earliest in the first version from 28 July 2027 on. So "sampling is gone" is wrong, too. Correct is: "It still exists, but I wouldn't build anything new on it." (The old HTTP+SSE can go earlier: already the next version may remove it. And *elicitation*, the question to the user, is **not** deprecated. Only its way has changed, [5.5](05-besides-tools.md).)
+**Deprecated** means: it is still in the specification, but new programs should not use it.
+
+- For sampling, roots, logging and DCR, the page of MCP says that they can be removed at the earliest in the first version from 28 July 2027 on. So "sampling is gone" is wrong, too.
+- Correct is: "It still exists, but I wouldn't build anything new on it."
+- (The old HTTP+SSE can go earlier: already the next version may remove it.
+- And *elicitation*, the question to the user, is **not** deprecated. Only its way has changed, [5.5](05-besides-tools.md).)
 
 The *code* has changed, too:
 

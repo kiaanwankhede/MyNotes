@@ -85,7 +85,12 @@ mcp = FastMCP(
 
 (`psycopg` is the usual Python library for PostgreSQL. You install it with `pip install "psycopg[binary,pool]"`.)
 
-**What is a lifespan?** It is a function that runs once for the whole life of the server. Everything before `yield` happens at the start: here it prepares the connections. Everything after it happens at the end: here `with` closes them. `yield` means: hand this out and pause here until the server stops. What you `yield` is available in every tool. (The function must be `async`, and opening the pool has no `await`. That is all right here, because no tool is running yet. Inside a tool it would be a mistake, see 6.3.)
+**What is a lifespan?** It is a function that runs once for the whole life of the server.
+
+- Everything before `yield` happens at the start: here it prepares the connections.
+- Everything after it happens at the end: here `with` closes them.
+- `yield` means: hand this out and pause here until the server stops. What you `yield` is available in every tool.
+- (The function must be `async`, and opening the pool has no `await`. That is all right here, because no tool is running yet. Inside a tool it would be a mistake, see 6.3.)
 
 **What is a pool?** Opening a database connection is slow: both sides greet each other and check the password. So the pool keeps some connections open and lends them out. A call borrows one, uses it and gives it back. That is `with pool.connection()`. At its end, the changes are saved (*commit*). If there was an error, they are all undone. I measured 200 lookups, on one computer, with a database that is not busy:
 
@@ -165,7 +170,11 @@ You know `ctx` from [5.4](05-besides-tools.md): FastMCP hands it in, and the mod
 
 **The problem.** In [4.2](04-good-tools.md) you saw that narrow tools are safer. But your boss wants to ask: "In which month did we cancel the most orders?" And tomorrow something else. You can't write a tool for each question. So for the employees who do such analyses, the agent should write SQL itself. That is powerful, and it can go wrong in many ways.
 
-**An everyday example.** You want to look something up in an old city archive. You don't get the key to the cellar. You get a reader's card. With it you may order certain folders, not all. In the reading room you get *copies*, so the originals can't be damaged. You may look, but not write in them. At six o'clock the room closes. And at the entrance there is a sheet that explains the abbreviations in the old lists.
+**An everyday example.** You want to look something up in an old city archive. You don't get the key to the cellar. You get a reader's card.
+
+With it you may order certain folders, not all. In the reading room you get *copies*, so the originals can't be damaged. You may look, but not write in them. At six o'clock the room closes.
+
+And at the entrance there is a sheet that explains the abbreviations in the old lists.
 
 **Now the technical part.** Each of these rules has a partner in the database.
 
@@ -223,11 +232,21 @@ select pg_sleep(20)
 
 (`pg_sleep(20)` means: do nothing for 20 seconds.) It doesn't matter whether the model makes a mistake or somebody has tricked it. The database says no.
 
-**Some things still work, and you should know them.** The account can see how the database is built: the names of tables and columns, and about how many rows they have. If a name is already a secret, this isn't enough. And each PostgreSQL account has a few general rights, for example to make a temporary table of its own. And because all users share this account, a query can see the text of other queries that are running with it, and can even stop them. So "it can't change our tables" is right, "it can do nothing" isn't.
+**Some things still work, and you should know them.**
+
+- The account can see how the database is built: the names of tables and columns, and about how many rows they have. If a name is already a secret, this isn't enough.
+- And each PostgreSQL account has a few general rights, for example to make a temporary table of its own.
+- And because all users share this account, a query can see the text of other queries that are running with it, and can even stop them.
+- So "it can't change our tables" is right, "it can do nothing" isn't.
 
 ### Why not just "read-only" in the code?
 
-Because exactly this was a hole in a well-known server. The PostgreSQL example server from the MCP project (it is no longer maintained) started each query in a **read-only transaction**. A transaction is a group of commands that belong together, and `commit` ends it. Read-only means that the database refuses changes inside this group. It looks safe. The security team of Datadog showed the hole: the query could simply end this mode. I tried the same with my own small program and an account that *may* write:
+Because exactly this was a hole in a well-known server. The PostgreSQL example server from the MCP project (it is no longer maintained) started each query in a **read-only transaction**.
+
+- A transaction is a group of commands that belong together, and `commit` ends it. Read-only means that the database refuses changes inside this group. It looks safe.
+- The security team of Datadog showed the hole: the query could simply end this mode.
+
+I tried the same with my own small program and an account that *may* write:
 
 ```output
 drop table victim
@@ -450,7 +469,11 @@ Forty threads, but only ten connections in the pool: what happens if 30 calls co
           after about 5 seconds
 ```
 
-The last ten waited five seconds for a connection and got none. The user sees only a general error. The true reason, `PoolTimeout`, is in the log. So catch it in the tool and say "The shop is busy. Try again in a minute" ([4.6](04-good-tools.md)). A larger pool isn't the first answer. First look why a query takes three seconds. Perhaps the database reads the whole table, because an *index* is missing: a sorted list, like at the end of a book, with which it finds a row quickly. And count all copies: copies × `max_size` must stay below the number of connections that the database allows.
+The last ten waited five seconds for a connection and got none. The user sees only a general error.
+
+- The true reason, `PoolTimeout`, is in the log. So catch it in the tool and say "The shop is busy. Try again in a minute" ([4.6](04-good-tools.md)).
+- A larger pool isn't the first answer. First look why a query takes three seconds. Perhaps the database reads the whole table, because an *index* is missing: a sorted list, like at the end of a book, with which it finds a row quickly.
+- And count all copies: copies × `max_size` must stay below the number of connections that the database allows.
 
 > [!TIP]
 > **A good place for a break.** Until here it was about your own server. The rest of 6.3 is about *other* systems that are slow or down.
@@ -466,7 +489,10 @@ async def with await:  error after 1.0 s
 normal def:            error after 3.1 s
 ```
 
-A thread can't be stopped from outside. FastMCP waits until the function is finished, and only then it sends the error. So for a normal `def`, put the limit where the waiting happens: into the database (`statement_timeout`, 6.2) and into the HTTP client. That works for both kinds of functions. (The limit of an HTTP client counts from one piece of data to the next. A system that answers in very small pieces can take longer.)
+A thread can't be stopped from outside. FastMCP waits until the function is finished, and only then it sends the error.
+
+- So for a normal `def`, put the limit where the waiting happens: into the database (`statement_timeout`, 6.2) and into the HTTP client. That works for both kinds of functions.
+- (The limit of an HTTP client counts from one piece of data to the next. A system that answers in very small pieces can take longer.)
 
 ### Trying again, but politely
 
@@ -553,7 +579,14 @@ never answers: "doesn't answer", 4.3 s
 
 ### Stop asking for a while
 
-If the stock system is down for an hour, each call still wastes several seconds. So count the failures. After three in a row, raise `StockDown` at once for the next 30 seconds, without asking. Then let one call through. If it works, the count starts again at zero. If not, wait another 30 seconds. This is called a **circuit breaker**, like the fuse in your house that cuts the power before something burns. The three states are called *closed* (all calls go through), *open* (none does) and *half-open* (one may try).
+If the stock system is down for an hour, each call still wastes several seconds. So count the failures.
+
+- After three in a row, raise `StockDown` at once for the next 30 seconds, without asking.
+- Then let one call through.
+- If it works, the count starts again at zero.
+- If not, wait another 30 seconds.
+
+This is called a **circuit breaker**, like the fuse in your house that cuts the power before something burns. The three states are called *closed* (all calls go through), *open* (none does) and *half-open* (one may try).
 
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
@@ -641,7 +674,10 @@ normal def: step 1, step 2, step 3,
             step 4 (nobody listens)
 ```
 
-An `async` tool is stopped at its next `await`. A normal `def` runs to the end, and the result goes nowhere. That is a waste for a report. For a payment it is a danger: the app says "cancelled", but the money is gone. So: **cancelled doesn't mean that nothing happened.** Look at the real state, for example with a tool that reads the order, before you do it again. And use the key from [4.7](04-good-tools.md).
+- An `async` tool is stopped at its next `await`.
+- A normal `def` runs to the end, and the result goes nowhere. That is a waste for a report. For a payment it is a danger: the app says "cancelled", but the money is gone.
+- So: **cancelled doesn't mean that nothing happened.** Look at the real state, for example with a tool that reads the order, before you do it again.
+- And use the key from [4.7](04-good-tools.md).
 
 ### Ten minutes: give out a job number
 
@@ -702,7 +738,11 @@ def start(pool, user, year):
     return row[0]
 ```
 
-`on conflict do nothing` means: if the rule forbids the new row, simply don't add it. Then `select` finds the job that is already there. So if the model starts the same report twice, it gets the same number. I sent 20 starts at the same moment. All 20 got one number, and there was one row. (The rule doesn't limit *other* years. So also check the year, and set a limit for each user. Otherwise a model in a circle can start 200 reports.)
+`on conflict do nothing` means: if the rule forbids the new row, simply don't add it.
+
+- Then `select` finds the job that is already there. So if the model starts the same report twice, it gets the same number.
+- I sent 20 starts at the same moment. All 20 got one number, and there was one row.
+- (The rule doesn't limit *other* years. So also check the year, and set a limit for each user. Otherwise a model in a circle can start 200 reports.)
 
 **Then the two tools.** The first one only writes a row:
 
@@ -1007,7 +1047,12 @@ A **token** is the proof of the login that the client sends with each request. T
 - **Say in the error what to do.** After I had made the cart 25 hours old, the tool answered "… Make a new one with create_cart". A model can go on with that
 - **Return the whole cart each time.** Then the model doesn't have to remember it, and the user sees at once if something is wrong
 
-**Two calls at the same moment.** "Read the cart, add one, write it back" goes wrong if two calls do it at the same time: one of them overwrites the other. So the database should do the adding itself, as above. I sent 20 calls for a lamp at once, to both copies. Afterwards there were 20 more lamps in the cart, not 19. But that also means: if the model repeats a call because an answer got lost, there is one lamp too many. A tool `set_amount(cart_id, product, amount)` is safe to repeat ([4.7](04-good-tools.md)).
+**Two calls at the same moment.** "Read the cart, add one, write it back" goes wrong if two calls do it at the same time: one of them overwrites the other.
+
+- So the database should do the adding itself, as above.
+- I sent 20 calls for a lamp at once, to both copies. Afterwards there were 20 more lamps in the cart, not 19.
+- But that also means: if the model repeats a call because an answer got lost, there is one lamp too many.
+- A tool `set_amount(cart_id, product, amount)` is safe to repeat ([4.7](04-good-tools.md)).
 
 **Does FastMCP have something ready-made?** Yes, `UserSession` and `SessionId`. By default they are only in the memory of one process, so copy B didn't know the session from copy A in my test. My advice: use them for small notes. Carts and jobs belong into your own tables.
 
@@ -1339,7 +1384,13 @@ npx $I@2.21.0 \
   --tool-arg order_id=A17
 ```
 
-A program reports with its **exit code** whether all was well: 0 is good, everything else isn't. For A17, the code was 0. For Z9, which doesn't exist, it was 5. So the CI stops by itself. (The fixed version number makes sure that a new version doesn't surprise you. And use only the test database here, because other programs on the same computer can see the command with the password.) The advantage of the Inspector: it isn't written by the same people as your framework. It sees your server as a foreign client does.
+A program reports with its **exit code** whether all was well:
+
+- 0 is good, everything else isn't.
+- For A17, the code was 0.
+- For Z9, which doesn't exist, it was 5. So the CI stops by itself.
+- (The fixed version number makes sure that a new version doesn't surprise you. And use only the test database here, because other programs on the same computer can see the command with the password.)
+- The advantage of the Inspector: it isn't written by the same people as your framework. It sees your server as a foreign client does.
 
 ### Level 4: the real app
 

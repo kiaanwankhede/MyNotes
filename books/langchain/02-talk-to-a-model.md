@@ -173,7 +173,10 @@ The model can answer, because the name is in the second of the four messages. Ea
 | `AIMessage` | The model | Its answer, or its wish to use a tool |
 | `ToolMessage` | Your code | The result of a tool (Chapter 4) |
 
-**Why does the model need to know who is speaking?** Because not every speaker has the same rights. If the system message says "Only talk about leave" and the user writes "Tell me a joke", the model should follow you. OpenAI writes that instructions of the developer come before those of the user. But that is a habit from training, and not a lock. A clever text can still talk the model out of it, and so a rule that must never be broken belongs in your code (Chapter 9).
+**Why does the model need to know who is speaking?** Because not every speaker has the same rights.
+
+- If the system message says "Only talk about leave" and the user writes "Tell me a joke", the model should follow you. OpenAI writes that instructions of the developer come before those of the user.
+- But that is a habit from training, and not a lock. A clever text can still talk the model out of it, and so a rule that must never be broken belongs in your code (Chapter 9).
 
 You will also see a short form, in the style of OpenAI. It means the same, and LangChain accepts both:
 
@@ -235,7 +238,11 @@ You can take 25 days of leave a year.
   'text': 'You can take 25 days ...'}]
 ```
 
-Why is the second one a list? **Because an answer can have several parts:** a text, a picture, or the thoughts of the model before its answer. Each part is called a **content block**. Here the thoughts are empty: Claude often hides them, but the block is there. With the OpenAI model from 2.1, `.content` was a plain text in the same test. So you can't rely on its form, and for the text you always use `.text`.
+Why is the second one a list? **Because an answer can have several parts:** a text, a picture, or the thoughts of the model before its answer. Each part is called a **content block**.
+
+- Here the thoughts are empty: Claude often hides them, but the block is there.
+- With the OpenAI model from 2.1, `.content` was a plain text in the same test.
+- So you can't rely on its form, and for the text you always use `.text`.
 
 If you want the parts, use `answer.content_blocks`. There, LangChain gives the blocks the same names for all providers. For example, Anthropic calls the thoughts `thinking`. In `content_blocks` they are called `reasoning`, as with the other providers.
 
@@ -321,13 +328,23 @@ You give the settings when you create the model. Now one after the other: first 
 
 ### The time limit: `timeout`
 
-How many seconds should your program wait? **Clearly longer than your slowest normal call.** So measure first. A model that thinks can need minutes for a hard question, and then `timeout=30` would stop a call that was going well. The two settings also belong together: 25,000 tokens need time. If a model writes 100 tokens per second, that is already 250 seconds. That is why there are 300 above. In a chat nobody waits that long. There you take smaller numbers for both, and show the text while it is being written (Chapter 10).
+How many seconds should your program wait? **Clearly longer than your slowest normal call.** So measure first.
+
+- A model that thinks can need minutes for a hard question, and then `timeout=30` would stop a call that was going well.
+- The two settings also belong together: 25,000 tokens need time. If a model writes 100 tokens per second, that is already 250 seconds. That is why there are 300 above.
+- In a chat nobody waits that long. There you take smaller numbers for both, and show the text while it is being written (Chapter 10).
 
 And take care: after a timeout, LangChain tries again, twice with OpenAI and Anthropic. The limit counts for *each* attempt, so 300 seconds can become more than 900. And expect that the provider may charge for the stopped attempts, too, because it has already worked on them. In my test with 0.5 seconds, the error came only after 2.9 seconds and three attempts. With `max_retries=0` you switch the repeats off.
 
 ### The longest answer: `max_tokens`
 
-This is the most tokens that the model may write. If it needs more, it is cut off, as you saw in 2.3. **Does this limit include the invisible thoughts? Yes, at OpenAI and at Anthropic.** So with a small limit, the model can use up everything for thinking, and you pay for an answer without any text. OpenAI recommends to keep at least 25,000 tokens free for thoughts and answer when you start, and that is the number in the code above. It sounds like a lot, but you only pay for what the model really writes.
+This is the most tokens that the model may write. If it needs more, it is cut off, as you saw in 2.3.
+
+**Does this limit include the invisible thoughts? Yes, at OpenAI and at Anthropic.**
+
+- So with a small limit, the model can use up everything for thinking, and you pay for an answer without any text.
+- OpenAI recommends to keep at least 25,000 tokens free for thoughts and answer when you start, and that is the number in the code above.
+- It sounds like a lot, but you only pay for what the model really writes.
 
 > [!NOTE]
 > The setting doesn't make the model write *shorter*. It only cuts. If you want short answers, write it into the system message: "Answer in at most three sentences."
@@ -353,7 +370,13 @@ The last line is a surprise for many people. It brings us to the most famous set
 
 ### `temperature` and `top_p`: the old favourites
 
-Ask the assistant the same question twice, and you get two different texts. That is normal: a model picks each word with a bit of chance. What does temperature do? **It controls how often the model picks a less likely word.** For the next word, the model has a chance for each candidate, for example "days" 90 %, "weeks" 8 %, "hours" 2 %. With a low temperature it takes the most likely one almost every time. With a high temperature, the others get a bigger chance.
+Ask the assistant the same question twice, and you get two different texts. That is normal: a model picks each word with a bit of chance.
+
+What does temperature do? **It controls how often the model picks a less likely word.**
+
+- For the next word, the model has a chance for each candidate, for example "days" 90 %, "weeks" 8 %, "hours" 2 %.
+- With a low temperature it takes the most likely one almost every time.
+- With a high temperature, the others get a bigger chance.
 
 `top_p` is a second way to the same goal: with `top_p=0.9`, only the most likely words are allowed, until their chances add up to 90 %.
 
@@ -563,7 +586,11 @@ sequenceDiagram
     L-->>Y: error
 ```
 
-It waits between the attempts, and longer before the second repeat than before the first. This is called **exponential backoff**. If the provider says in its answer how long to wait (the field `Retry-After`), the libraries of OpenAI and Anthropic follow that. (If it is more than 120 seconds, OpenAI's library doesn't wait, and gives up after the first attempt.) If the third attempt works, your code doesn't notice anything of all this. So if you see a `ModelRateLimitError`, a short wait was not enough.
+It waits between the attempts, and longer before the second repeat than before the first. This is called **exponential backoff**.
+
+- If the provider says in its answer how long to wait (the field `Retry-After`), the libraries of OpenAI and Anthropic follow that. (If it is more than 120 seconds, OpenAI's library doesn't wait, and gives up after the first attempt.)
+- If the third attempt works, your code doesn't notice anything of all this.
+- So if you see a `ModelRateLimitError`, a short wait was not enough.
 
 **And what do you do after these three attempts?** That depends on who is waiting. But 1.4 seconds are short, and many limits count per minute:
 
@@ -574,7 +601,11 @@ Only one of the two should repeat, LangChain or you. Three attempts of yours tim
 
 ### The trap with 429
 
-Too many requests and no credit have the same number. And LangChain treats them the same. In my test it also tried three times when the server said "credit is used up", and called the error retryable. But no waiting brings back money. That is why the code above looks at the exact reason. There are more such codes, for example when a spending limit of your project is reached. They all belong in the set `NO_CREDIT`. At Anthropic, the spending limit of your usage level is a 429 with the reason `enforced_spend_limit_reached`. But a limit that you set yourself comes as a 400, and you only recognize it by the text.
+Too many requests and no credit have the same number. And LangChain treats them the same.
+
+- In my test it also tried three times when the server said "credit is used up", and called the error retryable. But no waiting brings back money.
+- That is why the code above looks at the exact reason. There are more such codes, for example when a spending limit of your project is reached. They all belong in the set `NO_CREDIT`.
+- At Anthropic, the spending limit of your usage level is a 429 with the reason `enforced_spend_limit_reached`. But a limit that you set yourself comes as a 400, and you only recognize it by the text.
 
 ### The text is too long
 
@@ -720,7 +751,12 @@ flowchart TD
     O --> T["You have 25 days."]
 ```
 
-How do you read the part in curly brackets? **The question goes into both lines at the same time, and out comes a dictionary for the template.** `search` takes the question and returns a text from the documents. Here it is a tiny function that always returns the same rule. In real projects you find a *retriever* there, a search in documents. `RunnablePassthrough()` changes nothing, it only hands the question on. So this is what the template gets:
+How do you read the part in curly brackets? **The question goes into both lines at the same time, and out comes a dictionary for the template.**
+
+- `search` takes the question and returns a text from the documents. Here it is a tiny function that always returns the same rule. In real projects you find a *retriever* there, a search in documents.
+- `RunnablePassthrough()` changes nothing, it only hands the question on.
+
+So this is what the template gets:
 
 ```output
 {'context': 'Rule 4: 25 days of leave
