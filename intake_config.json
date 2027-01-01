@@ -34,6 +34,12 @@
     "Glossary"
    ]
   },
+  "LangChain": {
+   "folder": "books/langchain",
+   "chapters": [
+    "What is LangChain, and do I need it?"
+   ]
+  },
   "MCP": {
    "folder": "books/mcp",
    "chapters": [

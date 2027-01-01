@@ -9,7 +9,7 @@ Notes on LangChain's Deep Agents: the batteries-included agent harness with plan
 | Ground an agent in your own knowledge | Ch 1 | a 2-step RAG function, then the same store as an agent tool |
 | Build a smaller harness, piece by piece | Ch 2 | an agent with files for each user, one subagent and a rubric |
 
-- **Before this book:** LangChain basics, especially tools, agents, middleware and multi-agent patterns. (A new LangChain book is to come)
+- **Before this book:** LangChain basics, especially tools, agents, middleware and multi-agent patterns. (The new [LangChain](../langchain/README.md) book is being written)
 - **Fast revision:** the 🏭 *In production* and 🔒 *Security* boxes, the Interview corners and the Cheat sheets
 - Sections marked *added by Claude* go beyond the docs; ✅ marks show what was run and on which version
 - The book grows as pages are added: see the master sheet for what is still to come

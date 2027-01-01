@@ -28,6 +28,13 @@
       "cards": "all"
     },
     {
+      "slug": "langchain",
+      "title": "LangChain",
+      "shelf": "GenAI & Agents",
+      "blurb": "Models, tools and agents from zero. New book, written chapter by chapter.",
+      "cards": "all"
+    },
+    {
       "slug": "mcp",
       "title": "MCP",
       "shelf": "GenAI & Agents",

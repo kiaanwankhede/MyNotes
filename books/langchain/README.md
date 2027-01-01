@@ -1,0 +1,28 @@
+# LangChain
+
+LangChain from the beginning, in simple English. The example in the whole book is an assistant for the employees of a company. They write things such as "How many days of leave do I have left? Take Friday off for me."
+
+> [!NOTE]
+> **This book is being written, one chapter at a time.** The chapters build on each other, so read them in this order the first time.
+
+| Chapter | Status |
+|---|---|
+| [1. What is LangChain, and do I need it?](01-what-is-langchain.md) | Ready |
+| 2. How do I talk to a model? | To come |
+| 3. How do I get data instead of text? | To come |
+| 4. How do I build my first agent? | To come |
+| 5. How do I step into the loop? | To come |
+| 6. How does my agent remember something? | To come |
+| 7. How do I give the model the right information? | To come |
+| 8. How do I keep it running? | To come |
+| 9. How do I keep it safe? | To come |
+| 10. How do I turn it into an app? | To come |
+| 11. One agent or several? | To come |
+| 12. How do I know that it works? | To come |
+| 13. How do I show in an interview that I can do this? | To come |
+
+- The boxes with a 🎤 are answers that you can say in an interview
+- You don't have to run the code. The output is shown below it
+- Searching documents (RAG) in depth and LangGraph get their own books later
+
+Everything here is for LangChain 1.7 and Python 3.11 or newer.

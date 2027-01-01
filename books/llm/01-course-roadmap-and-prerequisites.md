@@ -18,7 +18,7 @@ flowchart LR
 |---|---|
 | Foundations | [Python](../python/01-setup-and-api-basics.md), [Pydantic](../pydantic/01-why-pydantic-and-basemodel.md), [LLM Ch 2](ai-ml-deep-learning-genai.md), [Ch 3](llm-prompt-to-answer.md), [Ch 4](03-inside-the-model.md), [Ch 5](prompt-engineering.md) |
 | Agents in pure Python | [Python Ch 3](../python/03-anatomy-of-an-agent.md), [LLM Ch 6](02-the-agentic-loop-in-pure-python.md) |
-| LangChain | New book to come |
+| LangChain | [LangChain](../langchain/README.md) (being written) |
 | MCP, checkpointing, RAG | [MCP book](../mcp/01-what-is-mcp.md), [Projects Ch 3](../projects/03-meridian-ai-learner.md) |
 | Production projects | [Projects book](../projects/01-cinebot.md) |
 
