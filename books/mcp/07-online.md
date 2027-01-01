@@ -15,7 +15,12 @@
 > [!IMPORTANT]
 > **🎤 "Do you run an MCP server locally or remotely?"**
 >
-> *"It depends on what it works with. If it needs the user's own files or programs, it runs locally, over stdio, one process for each app. If many people need the same company data, it runs as a web service over Streamable HTTP. Then there is one place for updates, keys and logs. But then I also need a login, limits for each user, and a server that stays up, because one mistake hits everybody."*
+> It depends on what it works with.
+>
+> - If it needs the user's own files or programs, it runs locally, over stdio, one process for each app.
+> - If many people need the same company data, it runs as a web service over Streamable HTTP.
+> - Then there is one place for updates, keys and logs.
+> - But then I also need a login, limits for each user, and a server that stays up, because one mistake hits everybody.
 
 **The problem.** Your order server works on your laptop. Now 40 people in the support team want it. You could send the Python file to all of them. Each person needs Python, the packages, an entry in the config and the password for the database. Next week you repair a mistake. How many of the 40 have the new version on Friday?
 
@@ -72,7 +77,13 @@ For the second case you don't have to open the server to the whole world. The fi
 > [!IMPORTANT]
 > **🎤 "How do you deploy an MCP server?"**
 >
-> *"As a normal web service in a container. I create a web app from the server and run it with uvicorn. It gets its keys from outside, never inside the image, and it has a health check. I switch on the check of Host and Origin, against DNS rebinding, because FastMCP leaves it off for a web app. A reverse proxy in front does HTTPS. And before real data goes in, it needs a login."*
+> As a normal web service in a container.
+>
+> - I create a web app from the server and run it with uvicorn.
+> - It gets its keys from outside, never inside the image, and it has a health check.
+> - I switch on the check of Host and Origin, against DNS rebinding, because FastMCP leaves it off for a web app.
+> - A reverse proxy in front does HTTPS.
+> - And before real data goes in, it needs a login.
 
 **The problem.** `mcp.run()` without anything else uses stdio, and that is for one computer. For the network, some things are missing: a fixed address, a way for others to see that the server is alive, a safe place for passwords, and a check of who is knocking.
 
@@ -371,7 +382,11 @@ Two things are easy to forget here. **The check from step 3** is off again, beca
 > [!IMPORTANT]
 > **🎤 "Your MCP server works locally, but not behind the proxy. How do you find the reason?"**
 >
-> *"I follow the request station by station and look at the HTTP status, because the message in the client often says very little. First I call the server inside its container, then through the proxy, then from outside. The first place where it fails shows me where to look. For example, 421 means that the server doesn't accept the host name. That is typical after a new domain. And 502 means that the proxy can't reach my server, often because it listens only on localhost."*
+> I follow the request station by station and look at the HTTP status, because the message in the client often says very little.
+>
+> - First I call the server inside its container, then through the proxy, then from outside. The first place where it fails shows me where to look.
+> - For example, 421 means that the server doesn't accept the host name. That is typical after a new domain.
+> - And 502 means that the proxy can't reach my server, often because it listens only on localhost.
 
 **The problem.** The app says: "Server returned an error response". That is all. On the laptop everything was fine. Between the app and your code there are now several stations: DNS, HTTPS, a proxy, the container. Each one can say no, and the app shows you only a short sentence.
 
@@ -562,7 +577,12 @@ Some cloud services switch your container off if nobody uses it. That saves mone
 > [!IMPORTANT]
 > **🎤 "How do you scale an MCP server?"**
 >
-> *"I run several copies behind a load balancer. With the version of July 2026, every request stands alone, so any copy can answer. Older clients still use sessions, so I switch on stateless mode for them. The price is that I can't ask their users a question in the middle of a call. What must last between two calls is in a database, not in the memory of one copy. And before a copy stops, it gets no new calls and finishes the running ones."*
+> I run several copies behind a load balancer.
+>
+> - With the version of July 2026, every request stands alone, so any copy can answer.
+> - Older clients still use sessions, so I switch on stateless mode for them. The price is that I can't ask their users a question in the middle of a call.
+> - What must last between two calls is in a database, not in the memory of one copy.
+> - And before a copy stops, it gets no new calls and finishes the running ones.
 
 **The problem.** One copy of your server isn't enough. Either too many people use it, or you don't want it to be away during an update. So you start two copies. Suddenly some calls fail, and when you try again, they work. Such mistakes are hard to find, because each copy alone is fine.
 
@@ -703,7 +723,10 @@ Kubernetes and many cloud services do this for you, if the health check and the 
 > [!IMPORTANT]
 > **🎤 "How do you version MCP tools?"**
 >
-> *"First I try to avoid it: I only add things, and a new input gets a default. That breaks nobody. If I must rename something, I put a new tool beside the old one, watch in the log whether the old one is still called, and remove it later. If the meaning changes, for example from euros to cents, it must become a new tool, because no error would show the mistake. And clients may cache the tool list, so I keep the old tool at least that long."*
+> - First I try to avoid it: I only add things, and a new input gets a default. That breaks nobody.
+> - If I must rename something, I put a new tool beside the old one, watch in the log whether the old one is still called, and remove it later.
+> - If the meaning changes, for example from euros to cents, it must become a new tool, because no error would show the mistake.
+> - And clients may cache the tool list, so I keep the old tool at least that long.
 
 **The problem.** You rename the input `order_id` to `order_number`, because it sounds nicer. On your laptop everything works. In the evening, the support team calls: the assistant only says "that didn't work".
 
@@ -853,7 +876,11 @@ In a talk about versions, people often mix three things:
 > [!IMPORTANT]
 > **🎤 "Not every client supports every MCP feature. How do you deal with that?"**
 >
-> *"I build the main way with tools only, because not every app supports the other parts. Everything else is an extra with a plan B: if the app can't show a question to the user, the tool says so and does nothing dangerous. For questions, I look at what the client declares, never at the name of the app. And I test with the oldest client that I promise to support."*
+> I build the main way with tools only, because not every app supports the other parts.
+>
+> - Everything else is an extra with a plan B: if the app can't show a question to the user, the tool says so and does nothing dangerous.
+> - For questions, I look at what the client declares, never at the name of the app.
+> - And I test with the oldest client that I promise to support.
 
 **The problem.** Your tool `cancel_order` asks the user before it cancels. In your app, that looks great. A colleague uses another app and gets an error. A third one has an app from last year that only knows the old protocol. A fourth one has an app that can start only local programs. It is always the same server.
 

@@ -16,7 +16,9 @@
 > [!IMPORTANT]
 > **🎤 "Does an MCP server need authentication?"**
 >
-> *"A local server over stdio usually doesn't have its own login. It runs with the rights of the user who starts it, and it takes its keys from the environment. A server on the network needs one as soon as the data isn't public. For that, MCP uses OAuth. And I separate two questions: authentication says who you are, and authorization says what you may do. A valid login alone doesn't mean that this user may see this order."*
+> - A local server over stdio usually doesn't have its own login. It runs with the rights of the user who starts it, and it takes its keys from the environment.
+> - A server on the network needs one as soon as the data isn't public. For that, MCP uses OAuth.
+> - And I separate two questions: authentication says who you are, and authorization says what you may do. A valid login alone doesn't mean that this user may see this order.
 
 **The problem.** Our order server is online. The tool `order_status` gives the status of *each* order to *everybody* who knows the address. Now we want to change that. But what exactly has to be checked? **Two things: who is this person, and what may this person do?**
 
@@ -66,7 +68,12 @@ With OAuth, each user has their own proof, it ends after a short time, and it ca
 > [!IMPORTANT]
 > **🎤 "Explain the authorization flow in MCP."**
 >
-> *"The client calls the server without a token and gets a 401. The 401 tells it where to find a small document, the Protected Resource Metadata, and this document names the login server. The client opens the browser there. The user signs in and agrees. The browser comes back to the client with a short code. The client exchanges the code for an access token, and it proves with PKCE that it started the login itself. From then on it sends the token with each request. The MCP server never sees the password."*
+> - The client calls the server without a token and gets a 401.
+> - The 401 tells it where to find a small document, the Protected Resource Metadata, and this document names the login server.
+> - The client opens the browser there. The user signs in and agrees.
+> - The browser comes back to the client with a short code.
+> - The client exchanges the code for an access token, and it proves with PKCE that it started the login itself.
+> - From then on it sends the token with each request. The MCP server never sees the password.
 
 **The problem.** Anna uses your server in Claude Code. Your server must know that it is Anna. The simplest idea: the app asks for her password and sends it to your server. But then the app and your server both know the password of her account. If one of them is bad, everything is lost.
 
@@ -229,7 +236,12 @@ Authorization: Bearer eyJhbGciOiJS…
 > [!IMPORTANT]
 > **🎤 "How does an MCP client register with the authorization server?"**
 >
-> *"There are three ways. If the app is known in advance, an admin registers it by hand and gives it an ID. If it isn't, the app uses the address of a document as its ID, and the login server reads there who the app is. That is the Client ID Metadata Document, or CIMD, and it's the recommended way for unknown apps. The old way is Dynamic Client Registration, DCR, where each app registers itself. It has been deprecated since July 2026, but you still meet it. So I first look at what my login server can do."*
+> There are three ways.
+>
+> - If the app is known in advance, an admin registers it by hand and gives it an ID.
+> - If it isn't, the app uses the address of a document as its ID, and the login server reads there who the app is. That is the Client ID Metadata Document, or CIMD, and it's the recommended way for unknown apps.
+> - The old way is Dynamic Client Registration, DCR, where each app registers itself. It has been deprecated since July 2026, but you still meet it.
+> - So I first look at what my login server can do.
 
 **The problem.** In step 4, the app sent `client_id = my-app`. Where does this ID come from? In normal web projects, the developer goes to the login server once and registers the app. But MCP is different: *any* app should be able to use *any* server. The people who build Claude Code have never heard of your shop. So they can't have registered with your login server. **The newest way needs no registration: the app's ID is a web address where it describes itself.** Two other ways exist beside it.
 
@@ -311,7 +323,11 @@ This is practical, but it makes your server a part of the login, and there is a 
 > [!IMPORTANT]
 > **🎤 "How does your MCP server validate a token?"**
 >
-> *"At each request, I check four things: the signature with the public key of the login server, the issuer, the audience and the expiry time. The audience is the one that people forget. It says for which server the token was made. Without that check, a token for another service would also open mine. If the token is missing or bad, I answer 401. If a right is missing, the answer should be 403. And because I check the token locally, a blocked user can still get in until it expires. So tokens must be short-lived."*
+> At each request, I check four things: the signature with the public key of the login server, the issuer, the audience and the expiry time.
+>
+> - The audience is the one that people forget. It says for which server the token was made. Without that check, a token for another service would also open mine.
+> - If the token is missing or bad, I answer 401. If a right is missing, the answer should be 403.
+> - And because I check the token locally, a blocked user can still get in until it expires. So tokens must be short-lived.
 
 **The problem.** A request comes with a long text in the header. Anybody can send a long text. How does your server know that it is real, without asking the login server each time? **It checks the signature of the token, and then three entries: who made it, for whom, and until when it is valid.**
 
@@ -475,7 +491,13 @@ My advice: short tokens for everything, and the additional look for tools that m
 > [!IMPORTANT]
 > **🎤 "The user is logged in. How do you control what the tools may do for them?"**
 >
-> *"In three layers. First the right: a scope limits what the app may do, and a role limits what the person may do. Second, the data: the user ID comes from the token, never from the model, and each query looks only at records of this user. Third, the values: my tool pays back up to 100 euros per order, and it counts what was already paid. Above that, a person must approve. My server checks all this at each call. Hiding a tool isn't enough. And I test that forbidden calls are refused: the wrong user, the missing right, the amount that is too high."*
+> In three layers.
+>
+> - First the right: a scope limits what the app may do, and a role limits what the person may do.
+> - Second, the data: the user ID comes from the token, never from the model, and each query looks only at records of this user.
+> - Third, the values: my tool pays back up to 100 euros per order, and it counts what was already paid. Above that, a person must approve.
+> - My server checks all this at each call. Hiding a tool isn't enough.
+> - And I test that forbidden calls are refused: the wrong user, the missing right, the amount that is too high.
 
 **The problem.** Anna has logged in and writes: "What is the status of B20?" The token is fine, all four checks are green. But B20 belongs to Ben. If your tool now simply looks into the database, Anna sees the order of another person.
 
@@ -758,7 +780,11 @@ That is why this account should have as few rights as possible ([6.2](06-real-se
 > [!IMPORTANT]
 > **🎤 "How do you separate tenants in an MCP server?"**
 >
-> *"The company comes only from the checked token, never from an input or from a header that the client can choose. Each query to the database has the company in it. And I include it in every key: cache, files, jobs, search index. The database is what everybody thinks of. The cache is where it goes wrong, because the first customer fills it and the second one reads it. And I test it with two companies that have the same order number."*
+> - The company comes only from the checked token, never from an input or from a header that the client can choose.
+> - Each query to the database has the company in it.
+> - And I include it in every key: cache, files, jobs, search index.
+> - The database is what everybody thinks of. The cache is where it goes wrong, because the first customer fills it and the second one reads it.
+> - And I test it with two companies that have the same order number.
 
 **The problem.** Your order server is good, so you sell it. Now two companies use it, Acme and Bolt. Both have an order A17. In the last section, a mistake showed *one* customer the order of another. Here it shows one *company* the data of its competitor. (The users are now employees of Acme and Bolt. We agree that everybody at Acme may see all orders of Acme.) Such a customer, a company with its users, is called a **tenant**, and a server with several of them is *multi-tenant*.
 
@@ -851,7 +877,12 @@ And one level stricter: a database for each company, or even a server for each c
 > [!IMPORTANT]
 > **🎤 "Your MCP server calls another API for the user. Do you forward the token?"**
 >
-> *"Never. The token from the client was made for my server, and the specification forbids passing it on. I get a second token for the other service. If both trust the same login server, I use token exchange, which Microsoft calls on-behalf-of. If the other service has its own login, like Salesforce, the user connects it once: my server sends a link, the user signs in there, and my server stores that token. And I check that the person who opens the link is the one who asked in the chat."*
+> Never.
+>
+> - The token from the client was made for my server, and the specification forbids passing it on.
+> - I get a second token for the other service. If both trust the same login server, I use token exchange, which Microsoft calls on-behalf-of.
+> - If the other service has its own login, like Salesforce, the user connects it once: my server sends a link, the user signs in there, and my server stores that token.
+> - And I check that the person who opens the link is the one who asked in the chat.
 
 **The problem.** Now a server for employees. The notes about customers are in Salesforce, a well-known program for sales teams. (Such programs are called **CRM**.) Your tool `customer_info` should read them, and only those that *Mia* may see there. You already have a token from Mia. Can't you simply send it on to Salesforce? **No, that is forbidden. Your server needs a second token, one that is made for Salesforce.**
 
@@ -1073,7 +1104,12 @@ Many servers do it like this: one technical account for Salesforce, for all user
 > [!IMPORTANT]
 > **🎤 "How does a nightly job authenticate to an MCP server?"**
 >
-> *"With client credentials. The program has its own identity at the login server, with an ID and a secret or, better, a signed JWT. It exchanges that for a short token, without a browser. It gets only the rights that this job needs. I don't let it use the login of an employee, because then the job stops when the person leaves, and the log names the wrong person. And my tools must know this case: there is no user behind the token, so 'my orders' is empty."*
+> With client credentials.
+>
+> - The program has its own identity at the login server, with an ID and a secret or, better, a signed JWT. It exchanges that for a short token, without a browser.
+> - It gets only the rights that this job needs.
+> - I don't let it use the login of an employee, because then the job stops when the person leaves, and the log names the wrong person.
+> - And my tools must know this case: there is no user behind the token, so 'my orders' is empty.
 
 **The problem.** Each night at two, a program should ask your server for all open orders and write a report. The flow from 8.2 opens a browser. At two in the morning, nobody clicks "Yes".
 
@@ -1142,7 +1178,11 @@ One detail for planning: Claude as an app doesn't support this flow. The page of
 > [!IMPORTANT]
 > **🎤 "Employees use 20 MCP servers. Do they log in 20 times?"**
 >
-> *"Not necessarily. There is an extension called Enterprise-Managed Authorization. The employee signs in once with the company account. The client then asks the login server of the company for a signed proof for one MCP server. The company decides there whether this employee may use it. The client exchanges the proof for a token, without another page to click. If somebody leaves, the company stops it in one place. But tokens that already exist work until they expire."*
+> Not necessarily.
+>
+> - There is an extension called Enterprise-Managed Authorization. The employee signs in once with the company account.
+> - The client then asks the login server of the company for a signed proof for one MCP server. The company decides there whether this employee may use it. The client exchanges the proof for a token, without another page to click.
+> - If somebody leaves, the company stops it in one place. But tokens that already exist work until they expire.
 
 *You can skip this section at first. It is for you if you work in a large company or sell to one.*
 
@@ -1174,7 +1214,13 @@ From there on, everything is as before. Your MCP server gets a token and checks 
 > [!IMPORTANT]
 > **🎤 "Users can't log in to your MCP server. How do you find the reason?"**
 >
-> *"I go through the flow in its order and look for the first step that doesn't happen. First the server: does it answer with 401, and does its document name the right login server? Then the login page: does it appear, and does the browser come back? Then the token: does my server accept it? If the user could sign in and it still fails at the end, it's usually the audience or the issuer. The log of my server tells me that. The app doesn't."*
+> I go through the flow in its order and look for the first step that doesn't happen.
+>
+> - First the server: does it answer with 401, and does its document name the right login server?
+> - Then the login page: does it appear, and does the browser come back?
+> - Then the token: does my server accept it?
+> - If the user could sign in and it still fails at the end, it's usually the audience or the issuer.
+> - The log of my server tells me that. The app doesn't.
 
 **The problem.** The app says "Authorization failed". Four parties take part, and any of them can be the reason.
 

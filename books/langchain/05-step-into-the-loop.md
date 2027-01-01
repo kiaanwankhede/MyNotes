@@ -12,7 +12,12 @@
 > [!IMPORTANT]
 > **🎤 "What is middleware in LangChain?"**
 >
-> *"Middleware is my own code at fixed points of the agent loop, for example before each model call or around each tool call. I give a list of such parts to `create_agent`, and I don't touch the tools or the loop. I use it for rules that count for the whole agent: errors, logging, limits, or asking a person first. LangChain has many ready parts. One example: if a tool raises an error, the run normally stops. With `ToolErrorMiddleware`, the model gets a short text and can go on."*
+> Middleware is my own code at fixed points of the agent loop, for example before each model call or around each tool call.
+>
+> - I give a list of such parts to `create_agent`, and I don't touch the tools or the loop.
+> - I use it for rules that count for the whole agent: errors, logging, limits, or asking a person first.
+> - LangChain has many ready parts.
+> - One example: if a tool raises an error, the run normally stops. With `ToolErrorMiddleware`, the model gets a short text and can go on.
 
 **The problem.** Your agent has ten tools, and all of them ask the leave system. For a moment it doesn't answer. In 4.3 you saw what happens: one error inside a tool, and the whole run stops. You could write `try` and `except` into all ten tools. Is there a way to write it only once? **Yes, with middleware: one piece of code around all tools.**
 
@@ -197,7 +202,12 @@ The last line is important. A business rule must hold even when somebody calls t
 > [!IMPORTANT]
 > **🎤 "Which hooks does middleware have, and in which order do they run?"**
 >
-> *"A hook is a place where my code can step in. There are two kinds. Four of them run before or after something: `before_agent`, `before_model`, `after_model` and `after_agent`. The other two, `wrap_model_call` and `wrap_tool_call`, hold one call, so they can change it, repeat it or skip it. The order in the list matters: 'before' runs forwards, 'after' backwards, and with 'wrap' the first one is outside. So error handling comes before the retry. Otherwise the retry never sees the error."*
+> A hook is a place where my code can step in. There are two kinds.
+>
+> - Four of them run before or after something: `before_agent`, `before_model`, `after_model` and `after_agent`.
+> - The other two, `wrap_model_call` and `wrap_tool_call`, hold one call, so they can change it, repeat it or skip it.
+> - The order in the list matters: 'before' runs forwards, 'after' backwards, and with 'wrap' the first one is outside.
+> - So error handling comes before the retry. Otherwise the retry never sees the error.
 
 **The problem.** You want to do three things: check the question once, log each model call, and repeat a tool that failed. Do all three go into the same place? **No, each one needs its own place.** You check the question with `before_agent`, you log with `wrap_model_call`, and you repeat with `wrap_tool_call`. There are six such places, and one is called a **hook**.
 
@@ -340,7 +350,12 @@ One small trap: LangChain doesn't accept two parts with the same name in the lis
 > [!IMPORTANT]
 > **🎤 "Have you written your own middleware? How does it work?"**
 >
-> *"Yes, for example a log for each model call. For one hook I write a function with a decorator such as `@wrap_model_call`. It gets the request and a handler. I call the handler, measure the time and return the response. If I need settings or several hooks, I write a class that inherits from `AgentMiddleware`. Two things are important: in a web app, a wrap hook needs an async version, and I never keep data of one run on `self`, because all users share this object."*
+> Yes, for example a log for each model call.
+>
+> - For one hook I write a function with a decorator such as `@wrap_model_call`.
+> - It gets the request and a handler. I call the handler, measure the time and return the response.
+> - If I need settings or several hooks, I write a class that inherits from `AgentMiddleware`.
+> - Two things are important: in a web app, a wrap hook needs an async version, and I never keep data of one run on `self`, because all users share this object.
 
 (Say "yes" only if you have done it. If not, say: "Not yet in a project, but I know how it works", and go on in the same way.)
 
@@ -634,7 +649,11 @@ With two questions at the same time, it was 60 for each. What is fixed, such as 
 > [!IMPORTANT]
 > **🎤 "How can you stop an agent before it calls the model?"**
 >
-> *"I check in `before_agent`, before the first model call. If the question isn't allowed, I return my own answer and a jump to the end. I must allow this jump in the decorator, with `can_jump_to`. Otherwise LangChain ignores it without an error. If I want to stop only one tool, I use `wrap_tool_call` and return my own tool message. Only hiding the tool from the model isn't enough, because it can still ask for it."*
+> - I check in `before_agent`, before the first model call.
+> - If the question isn't allowed, I return my own answer and a jump to the end.
+> - I must allow this jump in the decorator, with `can_jump_to`. Otherwise LangChain ignores it without an error.
+> - If I want to stop only one tool, I use `wrap_tool_call` and return my own tool message.
+> - Only hiding the tool from the model isn't enough, because it can still ask for it.
 
 **The problem.** Errors and logs are done. But tonight the leave system is being repaired, and nobody may book. And somebody pastes a whole contract into the chat, which costs a lot of money. How do you step in? **There are four ways: change the request, skip a call, end the run, or replace a message.**
 

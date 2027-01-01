@@ -12,3 +12,4 @@
 * [How do I keep it safe? (guardrails and human approval)](09-keep-it-safe.md)
 * [How do I turn it into an app? (streaming and deployment)](10-turn-it-into-an-app.md)
 * [One agent or several? (multi-agent and LangGraph)](11-one-agent-or-several.md)
+* [How do I know that it works? (testing, evaluation, LangSmith)](12-does-it-work.md)

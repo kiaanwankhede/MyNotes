@@ -13,7 +13,12 @@
 > [!IMPORTANT]
 > **🎤 "What can an MCP server offer, and who decides about each part?"**
 >
-> *"Three things: tools, resources and prompts. The difference is who decides. The model decides to call a tool. The app decides which resource goes into the conversation. And the user picks a prompt, for example with a slash command. In practice I put everything important into tools, because not every app reads resources or shows prompts."*
+> Three things: tools, resources and prompts. The difference is who decides.
+>
+> - The model decides to call a tool.
+> - The app decides which resource goes into the conversation.
+> - And the user picks a prompt, for example with a slash command.
+> - In practice I put everything important into tools, because not every app reads resources or shows prompts.
 
 **The problem.** Your shop has return rules. The assistant needs them often. Do you write a tool `get_return_rules`? Or is this one of those "resources"? And the text that your support team pastes into the chat every morning, is that a prompt? All three are possible, and all three would somehow work. **The best choice depends on who should start it: the model, the app or the user.**
 
@@ -58,7 +63,12 @@ The servers are not further along. On 30 November 2026, a project called Serverd
 > [!IMPORTANT]
 > **🎤 "What is a resource, and what do you do when the data gets old?"**
 >
-> *"A resource is data that a server offers under a fixed address, a URI. The client can list the addresses and read one. Two things help against old data. The server says how long an answer may be kept. And a client can listen for a message that a resource has changed. That message contains only the address, so the client reads again. For important facts, my tool checks the data again when it acts."*
+> A resource is data that a server offers under a fixed address, a URI.
+>
+> - The client can list the addresses and read one.
+> - Two things help against old data. The server says how long an answer may be kept.
+> - And a client can listen for a message that a resource has changed. That message contains only the address, so the client reads again.
+> - For important facts, my tool checks the data again when it acts.
 
 **The problem.** Last week, the shop changed its return time from 30 to 14 days. The assistant still tells customers "30 days". Your file is correct. But the app read it yesterday and works with its copy.
 
@@ -206,7 +216,11 @@ Amplitude does the same with its instructions: one way as a resource, and one th
 > [!IMPORTANT]
 > **🎤 "What is an MCP prompt, and when do you use one?"**
 >
-> *"A prompt is a ready-made message with blanks that the server offers and the user picks, in some apps as a slash command. I use it for tasks that a team does again and again in the same way. The client sends the values, the server returns the finished text, and the app puts it into the conversation. It is only text: it can't force the model to follow it. So rules that must hold belong in the tools."*
+> A prompt is a ready-made message with blanks that the server offers and the user picks, in some apps as a slash command.
+>
+> - I use it for tasks that a team does again and again in the same way.
+> - The client sends the values, the server returns the finished text, and the app puts it into the conversation.
+> - It is only text: it can't force the model to follow it. So rules that must hold belong in the tools.
 
 **The problem.** Ten people in your support team answer complaints. Each of them writes other instructions to the AI. One forgets to say "don't promise a refund", and the draft promises one. You want one good text that all use, and you want to improve it in one place.
 
@@ -325,9 +339,17 @@ Before you write ten prompts, look at which app your users really have and try o
 > [!IMPORTANT]
 > **🎤 "How does elicitation work in the current version of MCP?"**
 >
-> *"Elicitation means that a tool asks the user for something. The tool doesn't wait. It returns `input_required` with a question. The app asks the user and calls the same tool again, with the answer. The specification calls this multi round-trip requests. The function runs again from the top, so I must not change anything before I ask. And only an accept counts: decline and cancel mean no."*
+> Elicitation means that a tool asks the user for something.
 >
-> **If they ask further:** *"What the tool must remember travels through the client as `requestState`, so it must be protected. And for passwords I send a link to a web page, never a form."*
+> - The tool doesn't wait. It returns `input_required` with a question.
+> - The app asks the user and calls the same tool again, with the answer. The specification calls this multi round-trip requests.
+> - The function runs again from the top, so I must not change anything before I ask.
+> - And only an accept counts: decline and cancel mean no.
+>
+> **If they ask further:**
+>
+> - What the tool must remember travels through the client as `requestState`, so it must be protected.
+> - And for passwords I send a link to a web page, never a form.
 
 **The problem.** The user writes: "Cancel my order." The model calls `cancel_order("A17")`. But the order costs 120 euros, and perhaps the user meant another one. You want a clear yes from a person before something is lost. A sentence such as "Ask the user first" in the description isn't enough: the model can forget it. The question must come from your code.
 
@@ -729,7 +751,10 @@ Also ask rarely. Whoever has to click "yes" ten times a day doesn't read the ele
 > [!IMPORTANT]
 > **🎤 "Explain sampling and roots."**
 >
-> *"With sampling, a server could ask the client's model to write something, so the server didn't need its own API key. With roots, the client told the server which folders matter. Both are deprecated since the version of July 2026, together with the log messages to the client. They are still in the specification, but new servers shouldn't use them. Instead, a server calls an LLM provider directly, gets paths as tool inputs or settings, and writes logs to stderr or with OpenTelemetry."*
+> - With sampling, a server could ask the client's model to write something, so the server didn't need its own API key.
+> - With roots, the client told the server which folders matter.
+> - Both are deprecated since the version of July 2026, together with the log messages to the client. They are still in the specification, but new servers shouldn't use them.
+> - Instead, a server calls an LLM provider directly, gets paths as tool inputs or settings, and writes logs to stderr or with OpenTelemetry.
 
 **The problem.** You read an article about MCP from 2025, and it praises sampling. You copy the code, and FastMCP 4 says that the function doesn't exist. Or an interviewer asks about it. You should know what it was, why you see it everywhere, and what is true today.
 
@@ -765,7 +790,11 @@ Don't mix up two things that sound alike: **elicitation is not deprecated.** Sam
 > [!IMPORTANT]
 > **🎤 "What are MCP extensions?"**
 >
-> *"Extensions are optional additions that don't belong to the core of MCP. Each has a name, and it works only if both the client and the server announce it. For example, with Apps a tool can show a small page in the chat, and with Tasks a long job returns an ID, and the client asks from time to time whether it is done. There are also Skills and Events. Support differs a lot from app to app. So I check the app first, and my tool must also give a useful answer without the extension."*
+> Extensions are optional additions that don't belong to the core of MCP.
+>
+> - Each has a name, and it works only if both the client and the server announce it.
+> - For example, with Apps a tool can show a small page in the chat, and with Tasks a long job returns an ID, and the client asks from time to time whether it is done. There are also Skills and Events.
+> - Support differs a lot from app to app. So I check the app first, and my tool must also give a useful answer without the extension.
 
 **The problem.** You see a demo: in the chat, a map appears, and one can click on it. You want that for your shop. You build it, and in your colleague's app there is only text. Did you make a mistake? Probably not. Their app doesn't know this addition.
 

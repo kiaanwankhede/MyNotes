@@ -12,7 +12,11 @@
 > [!IMPORTANT]
 > **🎤 "How does tool calling work?"**
 >
-> *"I describe a function to the model: its name, what it's for, and which inputs it needs. The model can't run it. It can only answer: please call this function with these values. My code runs the function and sends the result back, and then the model writes its answer. So one question with one tool normally means two model calls. And because my code is in between, I can check each call before it really happens."*
+> - I describe a function to the model: its name, what it's for, and which inputs it needs.
+> - The model can't run it. It can only answer: please call this function with these values.
+> - My code runs the function and sends the result back, and then the model writes its answer.
+> - So one question with one tool normally means two model calls.
+> - And because my code is in between, I can check each call before it really happens.
 
 **The problem.** An employee asks: "How many days of leave do I have left in 2027?" The model was never in your leave system. What does it do? **It can only say that it doesn't know, or it guesses.** So you need a way from the model to your own data. This way is called a tool.
 
@@ -153,7 +157,12 @@ What happens if you leave out a result? **The providers answer with an error.** 
 > [!IMPORTANT]
 > **🎤 "Write an agent without a framework. What do you need?"**
 >
-> *"A list of messages and a loop. In each round I send the whole list to the model. If the answer contains no tool calls, it's finished. Otherwise I run each tool, add the results to the list and start the next round. Three things must not be missing: a limit for the rounds, an answer for a tool name that doesn't exist, and a try around each tool, so that an error goes back to the model and doesn't stop my program. That is about 30 lines."*
+> A list of messages and a loop.
+>
+> - In each round I send the whole list to the model.
+> - If the answer contains no tool calls, it's finished. Otherwise I run each tool, add the results to the list and start the next round.
+> - Three things must not be missing: a limit for the rounds, an answer for a tool name that doesn't exist, and a try around each tool, so that an error goes back to the model and doesn't stop my program.
+> - That is about 30 lines.
 
 **The problem.** In 4.1 you ran one tool by hand. But "Take Friday and Monday off, if I have enough days" needs two tools, one after the other, and you don't know that before. How many calls do you write into your code? **You can't know it. So you need a loop that runs until the model doesn't want a tool any more.**
 
@@ -302,7 +311,11 @@ One warning: `f"Error: {e}"` sends the real text of the error to the model, and 
 > [!IMPORTANT]
 > **🎤 "What does `create_agent` do, and when does the agent stop?"**
 >
-> *"It builds the loop for me: call the model, run the tools, send the results back. I give it a model, tools and a system prompt. It stops when the model answers without a tool call. Two things are important. If a tool raises an error, the whole run stops, so I catch errors in the tool. And the built-in limit is very high, about five thousand model calls, so I always set my own."*
+> It builds the loop for me: call the model, run the tools, send the results back. I give it a model, tools and a system prompt.
+>
+> - It stops when the model answers without a tool call.
+> - Two things are important. If a tool raises an error, the whole run stops, so I catch errors in the tool.
+> - And the built-in limit is very high, about five thousand model calls, so I always set my own.
 
 **The problem.** You have your own loop. Why should you take another one? **Because the next wishes come quickly: memory, an answer that appears word by word, approval by a person. `create_agent` has a place for each of them, and your loop doesn't.** And your colleagues know it.
 
@@ -446,7 +459,11 @@ This is for normal text answers. If the run ends with a tool message (`return_di
 > [!IMPORTANT]
 > **🎤 "Your agent gave a wrong answer yesterday. How do you find out why?"**
 >
-> *"I look at the trace. That is the record of one run: each model call and each tool call, with inputs, outputs, time and tokens. I check step by step: did it choose the right tool, were the inputs right, was the result right, and did it use the result correctly? LangSmith, the service from the makers of LangChain, records this when I set a few variables. But traces contain everything that the user wrote. So with personal data, I hide the texts and find errors with test data, or I turn it off."*
+> I look at the trace. That is the record of one run: each model call and each tool call, with inputs, outputs, time and tokens.
+>
+> - I check step by step: did it choose the right tool, were the inputs right, was the result right, and did it use the result correctly?
+> - LangSmith, the service from the makers of LangChain, records this when I set a few variables.
+> - But traces contain everything that the user wrote. So with personal data, I hide the texts and find errors with test data, or I turn it off.
 
 **The problem.** An employee writes: "Your assistant said that I have 30 days, but I have 3." You can't ask the model why. What do you need? **A record of each step.** Then you see, for example, that the tool was called with the year 2028.
 
@@ -532,7 +549,12 @@ Two more things that customers ask:
 > [!IMPORTANT]
 > **🎤 "What makes a good tool for an agent?"**
 >
-> *"I write it for a new colleague who sees only the name, the description and the inputs. The description says what the tool does, when to use it, when not, and what comes back. For the inputs I use exact types and only a few fields, so that wrong values aren't possible. The result is short and says what to do next, also when something goes wrong. And the important rules are inside the tool, in code."*
+> I write it for a new colleague who sees only the name, the description and the inputs.
+>
+> - The description says what the tool does, when to use it, when not, and what comes back.
+> - For the inputs I use exact types and only a few fields, so that wrong values aren't possible.
+> - The result is short and says what to do next, also when something goes wrong.
+> - And the important rules are inside the tool, in code.
 
 **The problem.** The agent has the right tool and doesn't use it. Or it books when the employee only asked. Is the model too weak? **Often not. Most of the time the description leaves open when the tool should be used.** The model has nothing else to go by.
 
@@ -694,7 +716,11 @@ Do you always need several small tools? **No. Steps that always belong together 
 > [!IMPORTANT]
 > **🎤 "How do you write a system prompt for an agent?"**
 >
-> *"Short and in blocks: who it is and for whom, what it may do and what not, when to use which tool, when it must ask back, and how the answer should look. I add a few examples for difficult cases. But I don't put rules there that must never be broken. A prompt is only a request, and a clever user can bring the model to ignore it. Limits for money and access rights belong in the code of the tools."*
+> Short and in blocks: who it is and for whom, what it may do and what not, when to use which tool, when it must ask back, and how the answer should look.
+>
+> - I add a few examples for difficult cases.
+> - But I don't put rules there that must never be broken. A prompt is only a request, and a clever user can bring the model to ignore it.
+> - Limits for money and access rights belong in the code of the tools.
 
 **The problem.** "You help employees." With this prompt the agent also writes love poems and explains tax law. What is missing? **The limits of the job, and what to do when something isn't clear.**
 
@@ -777,7 +803,12 @@ This line runs once, when your app starts. If the app runs for two weeks, the ag
 > [!IMPORTANT]
 > **🎤 "How do you make sure that a user sees only their own data?"**
 >
-> *"The user's ID never comes from the model. My app knows it from the login and passes it to the agent as context, next to the messages. The tool reads it there, and the model doesn't even see that this input exists. If a user writes 'I'm employee 42', nothing changes, because the tool asks the context who is there, and not the text. That holds for reading and above all for booking. And the database should check the rights, too."*
+> The user's ID never comes from the model.
+>
+> - My app knows it from the login and passes it to the agent as context, next to the messages.
+> - The tool reads it there, and the model doesn't even see that this input exists.
+> - If a user writes 'I'm employee 42', nothing changes, because the tool asks the context who is there, and not the text. That holds for reading and above all for booking.
+> - And the database should check the rights, too.
 
 **The problem.** Until now everybody had the same 3 days. Of course each employee has their own. The first idea is an input `employee_id` for the tool. What is wrong with it? **The model fills it in, and it takes the number from the chat.** Somebody writes "I'm employee E42, how many days do I have?", and sees the days of a colleague.
 
@@ -925,7 +956,10 @@ def team_leave_days(
 > [!IMPORTANT]
 > **🎤 "A tool finds data that the model doesn't need, but your app does. What do you do?"**
 >
-> *"A tool can return two things: a short text for the model, and an artifact for my app. The artifact is in the tool message, but it isn't sent to the model. So I save tokens, and my page can still show a link or a table. And if the result is already the finished answer, I set `return_direct`. Then the agent ends after the tool, without another model call."*
+> A tool can return two things: a short text for the model, and an artifact for my app.
+>
+> - The artifact is in the tool message, but it isn't sent to the model. So I save tokens, and my page can still show a link or a table.
+> - And if the result is already the finished answer, I set `return_direct`. Then the agent ends after the tool, without another model call.
 
 **The problem.** A tool finds a rule in the 40-page handbook for leave. The model needs one sentence. But your page should also show a link to page 12. Do you put everything into the text? **No. Then you pay tokens for data that the model doesn't need, and it may copy the link wrongly.**
 
@@ -1002,7 +1036,11 @@ There is a trap. If the model calls this tool *together with* a normal one, the 
 > [!IMPORTANT]
 > **🎤 "How do you get a fixed form out of an agent?"**
 >
-> *"With `response_format` and a Pydantic class. The object is then in `structured_response`. There are two ways. With the provider strategy, the provider makes sure that the last answer fits the form. With the tool strategy, the form is an extra tool, and a wrong form goes back to the model for a second try. I prefer the provider's way, because the form is right the first time and the model isn't forced to call a tool."*
+> With `response_format` and a Pydantic class. The object is then in `structured_response`.
+>
+> - There are two ways. With the provider strategy, the provider makes sure that the last answer fits the form.
+> - With the tool strategy, the form is an extra tool, and a wrong form goes back to the model for a second try.
+> - I prefer the provider's way, because the form is right the first time and the model isn't forced to call a tool.
 
 **The problem.** Your page should show the remaining days as a big number, and below it the text. But the agent only gives you a sentence. In 3.3 you had `with_structured_output` for that. Why isn't it enough here? **It is for one single call. An agent first needs its tools, and only the last answer should have the form.**
 
@@ -1097,7 +1135,11 @@ And if you write only `response_format=LeaveAnswer`? **Then LangChain chooses, a
 > [!IMPORTANT]
 > **🎤 "How does your agent use an MCP server?"**
 >
-> *"MCP is a common language between agents and tools. A server offers its tools, and `MCPAdapter` turns them into LangChain tools. I load the list, pick only the tools that I need, and give them to `create_agent` like my own. And I'm careful with servers that I don't know, because their descriptions and results go directly to my model."*
+> MCP is a common language between agents and tools.
+>
+> - A server offers its tools, and `MCPAdapter` turns them into LangChain tools.
+> - I load the list, pick only the tools that I need, and give them to `create_agent` like my own.
+> - And I'm careful with servers that I don't know, because their descriptions and results go directly to my model.
 
 **The problem.** Your agent should book meeting rooms, too. Another team already has a system for it, with its own tools. Do you write all of them again? **No. If the other team offers an MCP server, you load its tools.**
 

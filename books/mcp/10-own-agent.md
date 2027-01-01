@@ -13,7 +13,12 @@
 > [!IMPORTANT]
 > **🎤 "How does an agent use an MCP server? Explain it without a framework."**
 >
-> *"My program opens an MCP client and asks the server for its tools. It gives the names, descriptions and schemas to the model, together with the question. The model doesn't call anything itself. It answers: 'please call this tool with these inputs'. My program does the call, puts the result into the conversation and asks the model again. That repeats until the model answers with text. Errors go back to the model as text, so that it can correct itself. And I limit the rounds and the time, and I stop if the same call brings the same result again and again."*
+> - My program opens an MCP client and asks the server for its tools.
+> - It gives the names, descriptions and schemas to the model, together with the question.
+> - The model doesn't call anything itself. It answers: 'please call this tool with these inputs'.
+> - My program does the call, puts the result into the conversation and asks the model again. That repeats until the model answers with text.
+> - Errors go back to the model as text, so that it can correct itself.
+> - And I limit the rounds and the time, and I stop if the same call brings the same result again and again.
 
 **The problem.** Claude, ChatGPT or an editor have the MCP client built in. You type an address, and it works. In your own agent, nobody has done that for you. Who asks for the tools? Who calls them? And who says "stop" if the model goes round in circles? **Your own code must do all three now, or a library such as LangChain.**
 
@@ -218,7 +223,12 @@ You have just seen a trick that you can use at work. My `ask_model` was a list o
 > [!IMPORTANT]
 > **🎤 "How do you connect MCP tools to a LangChain agent?"**
 >
-> *"With the MCPAdapter from langchain.mcp. I give it the address of the server, and it returns normal LangChain tools. I hand them to create_agent, and from there they behave like my own tools. By default, each call opens its own connection, so the tools still work after the adapter is closed. If the server has a login, I create the client with the token of this user. So I build the tools for each user and with a fresh token, never one agent for all. And if a tool asks the user something, the agent stops with an interrupt, I show the question, and I continue with the answer."*
+> With the MCPAdapter from langchain.mcp.
+>
+> - I give it the address of the server, and it returns normal LangChain tools. I hand them to create_agent, and from there they behave like my own tools.
+> - By default, each call opens its own connection, so the tools still work after the adapter is closed.
+> - If the server has a login, I create the client with the token of this user. So I build the tools for each user and with a fresh token, never one agent for all.
+> - And if a tool asks the user something, the agent stops with an interrupt, I show the question, and I continue with the answer.
 
 **The problem.** You have a LangChain agent with two tools of your own, written with `@tool`. Now it should also use the tools of the shop server. LangChain wants LangChain tools. The server offers MCP tools. Somebody must translate between them.
 
@@ -499,7 +509,12 @@ You answer with `Command(resume={"decisions": [{"type": "reject"}]})`, and the t
 > [!IMPORTANT]
 > **🎤 "Your agent uses ten MCP servers. What problems do you expect?"**
 >
-> *"Mainly three, and then trust. First, the same names: two servers both have a tool 'search', and the call can go to the wrong one. So each tool gets the name of its server in front. Second, one server is down: then the agent should start without its tools, and I must see that in the log. Third, different versions of MCP: if I put all servers into one shared connection, one old server pulls all of them down to the old version. So each server gets its own connection. And with ten servers, ten strangers write into my prompt. So I connect only what this agent needs."*
+> Mainly three, and then trust.
+>
+> - First, the same names: two servers both have a tool 'search', and the call can go to the wrong one. So each tool gets the name of its server in front.
+> - Second, one server is down: then the agent should start without its tools, and I must see that in the log.
+> - Third, different versions of MCP: if I put all servers into one shared connection, one old server pulls all of them down to the old version. So each server gets its own connection.
+> - And with ten servers, ten strangers write into my prompt. So I connect only what this agent needs.
 
 **The problem.** One server worked at once. So you connect the shop, the documents, the customer system, the calendar and six more. Now strange things happen. A search for a lamp finds page 3 of a document. On Monday morning the whole agent doesn't start. And a tool that asked before it cancelled now only gives an error.
 
@@ -668,7 +683,13 @@ If a server fails *during* the chat, the error text from 10.2 helps the model. A
 > [!IMPORTANT]
 > **🎤 "Your agent has access to 500 tools. How do you handle that?"**
 >
-> *"I don't put 500 descriptions into each request. That costs tokens each time, and the model picks the wrong tool more often. First I load only the servers and tools that this task needs. If there are still too many, I use a tool search. The model sees one search tool and perhaps a few that it needs all the time. It searches, gets a handful of fitting tools with their full description, and calls one. The big providers have such a search built in, and LangChain has one, too. And I choose one that keeps the prompt cache, because a tool list that changes in the middle of a chat makes the next request expensive."*
+> I don't put 500 descriptions into each request.
+>
+> - That costs tokens each time, and the model picks the wrong tool more often.
+> - First I load only the servers and tools that this task needs.
+> - If there are still too many, I use a tool search. The model sees one search tool and perhaps a few that it needs all the time. It searches, gets a handful of fitting tools with their full description, and calls one.
+> - The big providers have such a search built in, and LangChain has one, too.
+> - And I choose one that keeps the prompt cache, because a tool list that changes in the middle of a chat makes the next request expensive.
 
 **The problem.** For each question, the model gets the complete list of tools: name, description, all inputs. The list goes along in *every* round of the loop, even if nobody needs it. Anthropic gives an example: five usual servers (GitHub, Slack, Sentry, Grafana, Splunk) can need about 55,000 tokens before the agent has done anything. And it isn't only the money. The same page says that the choice of the right tool gets worse from about 30 to 50 tools on.
 
@@ -778,7 +799,13 @@ It can save a lot. But you now run code that a model has written, perhaps after 
 > [!IMPORTANT]
 > **🎤 "Do you always need your own MCP client?"**
 >
-> *"No. Anthropic, OpenAI and Google can connect to a remote server themselves. I put the address into the request, their side fetches the tools, calls them, and I get the final answer. That saves the client and the loop. But the server must be reachable from the internet, or I need a tunnel from the provider. And my code isn't in the middle any more. OpenAI still asks me for a yes before a call. But the result goes to the model without passing my code. For a public server that only reads, that is convenient. For internal servers, or if my code must check each call and each result, I use my own client."*
+> No. Anthropic, OpenAI and Google can connect to a remote server themselves.
+>
+> - I put the address into the request, their side fetches the tools, calls them, and I get the final answer. That saves the client and the loop.
+> - But the server must be reachable from the internet, or I need a tunnel from the provider.
+> - And my code isn't in the middle any more. OpenAI still asks me for a yes before a call. But the result goes to the model without passing my code.
+> - For a public server that only reads, that is convenient.
+> - For internal servers, or if my code must check each call and each result, I use my own client.
 
 **The problem.** You only want to ask the public documents of a product from your backend. For that you now need a client, a loop, error handling and limits. Isn't there a shorter way? **Yes. The provider of the model can call the server for you.**
 

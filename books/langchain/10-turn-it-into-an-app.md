@@ -14,7 +14,11 @@
 > [!IMPORTANT]
 > **🎤 "How do you show the answer while it is being written?"**
 >
-> *"With streaming. Instead of `invoke` I call `stream`, and I choose what I want to get: the words of the model, the finished steps, or my own progress messages from a tool. The whole answer doesn't come faster, but the user sees something at once. One thing is important: a check at the end comes too late, because the user has already read the text. So for risky topics I check sentence by sentence, or I show only the steps, and then the checked text."*
+> With streaming.
+>
+> - Instead of `invoke` I call `stream`, and I choose what I want to get: the words of the model, the finished steps, or my own progress messages from a tool.
+> - The whole answer doesn't come faster, but the user sees something at once.
+> - One thing is important: a check at the end comes too late, because the user has already read the text. So for risky topics I check sentence by sentence, or I show only the steps, and then the checked text.
 
 **The problem.** Asha asks how many days she has left. The agent calls the model, then a tool, then the model again. That takes eight seconds, and the page shows nothing. Asha thinks that it is broken and clicks again. Why does she see nothing? **Because `invoke` gives the answer back only when everything is finished.** With `stream`, each piece comes as soon as it is there.
 
@@ -184,7 +188,10 @@ And the ready-made part for personal data from 9.5? With `PIIMiddleware("email",
 > [!IMPORTANT]
 > **🎤 "When do you use `invoke`, and when `ainvoke`?"**
 >
-> *"In a script, `invoke` is fine. In a web server I use the async version, `ainvoke` or `astream`. An agent mostly waits for the model, and async lets the server work for others during this time. The worst mistake is a normal `invoke` inside an async function: then the whole server stands still for everybody. If I switch to async, my `wrap` hooks and the checkpointer need async versions, too."*
+> - In a script, `invoke` is fine.
+> - In a web server I use the async version, `ainvoke` or `astream`. An agent mostly waits for the model, and async lets the server work for others during this time.
+> - The worst mistake is a normal `invoke` inside an async function: then the whole server stands still for everybody.
+> - If I switch to async, my `wrap` hooks and the checkpointer need async versions, too.
 
 **The problem.** With one user, your server is fine. With twenty, everybody waits, although the computer is hardly doing anything. Why? **Because the program stands still while it waits for the model.** With async it does something else in the meantime.
 
@@ -228,7 +235,12 @@ If you mix them up, you mostly notice it at the first call. I tried an async too
 > [!IMPORTANT]
 > **🎤 "How do you connect your agent to a web page?"**
 >
-> *"I put a small web server in between, for example with FastAPI. The page sends the text and the ID of the chat. The server finds out from the login who it is, and checks whether this chat belongs to them. Then it starts the agent and sends each piece to the page at once, as server-sent events. If the agent needs an approval, the first answer ends with the question, and the yes comes in a second request."*
+> I put a small web server in between, for example with FastAPI.
+>
+> - The page sends the text and the ID of the chat.
+> - The server finds out from the login who it is, and checks whether this chat belongs to them.
+> - Then it starts the agent and sends each piece to the page at once, as server-sent events.
+> - If the agent needs an approval, the first answer ends with the question, and the yes comes in a second request.
 
 **The problem.** Your agent is a Python object. Asha's page runs in her browser. How do they talk? **Through a web server of your own, which stands between them.** And the page mustn't talk to OpenAI directly, because then your API key would be in the browser, and everybody could read it.
 
@@ -515,7 +527,12 @@ So two things belong together: your server sends an event `error` (10.5 shows it
 > [!IMPORTANT]
 > **🎤 "How do you deploy an agent?"** (That means: how do you put it online?)
 >
-> *"There are two ways. Either I build my own web server, pack it into a Docker image, and run it where our other services run. Or I take LangChain's Agent Server, which already brings streaming, background runs, stopping and saving. For short answers, my own server is enough. For long runs, approvals and timed jobs, the ready-made one saves a lot of work, but it costs money and is one more system to run."*
+> There are two ways.
+>
+> - Either I build my own web server, pack it into a Docker image, and run it where our other services run.
+> - Or I take LangChain's Agent Server, which already brings streaming, background runs, stopping and saving.
+> - For short answers, my own server is enough.
+> - For long runs, approvals and timed jobs, the ready-made one saves a lot of work, but it costs money and is one more system to run.
 
 **The problem.** On your computer, you start the app with one command. When you close the laptop, it is gone. Where should it run so that it is always there? **On a server that restarts it by itself, and there you have two ways: build it yourself, or take LangChain's ready-made server.**
 
@@ -638,7 +655,11 @@ async def ready():
 > [!IMPORTANT]
 > **🎤 "What happens if the user closes the page, clicks Stop, or writes again while the agent is working?"**
 >
-> *"I separate the run from the page. The run is a task of its own on the server, and the page only listens. If the page is closed, the run goes on. If the user clicks Stop, I cancel the task, but that doesn't undo anything: a tool may already have booked something. And in one chat, only one run works at a time. Otherwise a message can get lost."*
+> I separate the run from the page.
+>
+> - The run is a task of its own on the server, and the page only listens. If the page is closed, the run goes on.
+> - If the user clicks Stop, I cancel the task, but that doesn't undo anything: a tool may already have booked something.
+> - And in one chat, only one run works at a time. Otherwise a message can get lost.
 
 **The problem.** In 10.3, the run hangs on the open page. Asha goes into the lift, and her phone loses the connection. Then the run should go on. But if she clicks Stop, it really should stop. How does the server tell the two apart? **It can't, as long as both are simply a closed connection.** So you make two things out of it: a closed page means nothing, and Stop is a request of its own. And if she sends a second message while the first is still running? Then the server says "not now".
 
@@ -876,7 +897,11 @@ Be careful with the last one. The chat looks as if the first question had never 
 > [!IMPORTANT]
 > **🎤 "How do you run an agent in the background?"**
 >
-> *"I don't keep a web request open for ten minutes. The request only writes a job into a table and answers at once. A separate program, the worker, takes the next job, runs the agent, saves the result, and sends the user a message. If a worker dies, another one takes over. So a job can run twice in a bad moment, and each tool that changes something needs a key."*
+> I don't keep a web request open for ten minutes.
+>
+> - The request only writes a job into a table and answers at once.
+> - A separate program, the worker, takes the next job, runs the agent, saves the result, and sends the user a message.
+> - If a worker dies, another one takes over. So a job can run twice in a bad moment, and each tool that changes something needs a key.
 
 **The problem.** The HR team wants a report about the leave of 300 employees. That takes ten minutes. Or: every Monday at eight, each manager should get a summary, and no browser is open at all. Is a stream the right thing here? **No. Such work belongs in the background, and the result comes later.**
 
@@ -1044,7 +1069,11 @@ And for the event from outside: **the same call can come twice.** Many systems s
 > [!IMPORTANT]
 > **🎤 "How do you scale an agent?"**
 >
-> *"The first limit is mostly not my server, but the provider: it allows only so many requests and tokens per minute. So I calculate that first. Then I limit how many runs work at the same time, and the rest waits. I start several copies of my server, and everything that they share is in the database: the chats, the open runs and the limits. And each user gets a limit, so that one person can't use up everything."*
+> The first limit is mostly not my server, but the provider: it allows only so many requests and tokens per minute. So I calculate that first.
+>
+> - Then I limit how many runs work at the same time, and the rest waits.
+> - I start several copies of my server, and everything that they share is in the database: the chats, the open runs and the limits.
+> - And each user gets a limit, so that one person can't use up everything.
 
 **The problem.** Your agent worked well with 20 testers. On Monday, the whole company gets the link, 1,000 people. What breaks first? **Usually not your server, because it mostly only waits. First you hit the limit of the model provider.**
 
@@ -1258,7 +1287,11 @@ So `running` stays. It holds the tasks of this one copy, because only this copy 
 > [!IMPORTANT]
 > **🎤 "How do you deploy a new version without breaking running chats?"**
 >
-> *"The saved chats are old, but the new code runs on them. So I first add and only later remove: a new input gets a default, and an old tool stays until no open run needs it. Before I take out an approval, I finish the open ones, because otherwise a booking can run even after a no. And I do a graceful shutdown: no new requests, each run finishes its current step and saves, and a worker continues it."*
+> The saved chats are old, but the new code runs on them.
+>
+> - So I first add and only later remove: a new input gets a default, and an old tool stays until no open run needs it.
+> - Before I take out an approval, I finish the open ones, because otherwise a booking can run even after a no.
+> - And I do a graceful shutdown: no new requests, each run finishes its current step and saves, and a worker continues it.
 
 **The problem.** On Tuesday you improve a tool and put the new version online. In the database are 5,000 chats, and 12 of them wait for an approval. Which version do they use? **The new one, at once.** LangGraph saves the state of a chat, but not the code.
 

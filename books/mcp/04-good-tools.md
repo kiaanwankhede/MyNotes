@@ -13,7 +13,12 @@
 > [!IMPORTANT]
 > **🎤 "What makes a good tool definition?"**
 >
-> *"The model can't see my code. What it mainly sees is the name, the description and the inputs, so these three must explain everything. The name says what the tool does. The description says when to use it and when not. Each input has a clear name, a description and, if possible, a fixed list of allowed values. And I test it with real questions, because I can't know in advance how a model reads my text."*
+> The model can't see my code. What it mainly sees is the name, the description and the inputs, so these three must explain everything.
+>
+> - The name says what the tool does.
+> - The description says when to use it and when not.
+> - Each input has a clear name, a description and, if possible, a fixed list of allowed values.
+> - And I test it with real questions, because I can't know in advance how a model reads my text.
 
 **The problem.** Your tool works perfectly in the Inspector. Then a customer asks "I don't want my order any more", and the model picks the wrong tool or none at all. Your code has no error. The model just didn't understand what the tool is for.
 
@@ -135,7 +140,11 @@ So longer is not always better. Change one thing, test with real questions, comp
 > [!IMPORTANT]
 > **🎤 "You have a REST API with 80 endpoints. How do you turn it into an MCP server?"**
 >
-> *"Not one tool for each endpoint. An API is made for programmers who put the steps together in code. A model has to choose between all the tools and make each step itself. So I ask first what users want to get done, and I build a few tools for these tasks. One tool can call several endpoints. Generating all tools from the API description is fine for a first test, but I would leave out most of them, above all those that delete something."*
+> Not one tool for each endpoint.
+>
+> - An API is made for programmers who put the steps together in code. A model has to choose between all the tools and make each step itself.
+> - So I ask first what users want to get done, and I build a few tools for these tasks. One tool can call several endpoints.
+> - Generating all tools from the API description is fine for a first test, but I would leave out most of them, above all those that delete something.
 
 **The problem.** Your company already has an API. A library can turn it into an MCP server with a few lines. It looks like a gift. Then the agent has 80 tools, picks the wrong ones and gets slow.
 
@@ -220,7 +229,12 @@ For documents, one search tool is enough. If users ask about handbooks or contra
 > [!IMPORTANT]
 > **🎤 "How do you design the inputs of a tool?"**
 >
-> *"As simple as possible: texts, numbers, yes or no, and fixed lists of values. I keep them flat where I can, because some clients or models send objects as text. If I really need a list of items, I keep it one level deep and test it with the apps of my users. I set limits, for example at most 50 results. The library checks these rules before my function runs, and the model gets a message that says what was wrong. But I still check the business rules in my own code."*
+> As simple as possible: texts, numbers, yes or no, and fixed lists of values.
+>
+> - I keep them flat where I can, because some clients or models send objects as text.
+> - If I really need a list of items, I keep it one level deep and test it with the apps of my users.
+> - I set limits, for example at most 50 results.
+> - The library checks these rules before my function runs, and the model gets a message that says what was wrong. But I still check the business rules in my own code.
 
 **The problem.** You expect an address with street and city. What arrives is one long text with brackets and quotation marks. Or you expect a date and get "yesterday".
 
@@ -314,7 +328,12 @@ Three simple fields. There is no object left that could arrive as a text.
 > [!IMPORTANT]
 > **🎤 "How does structured output work in MCP?"**
 >
-> *"A result can have two parts. `content` is a list of parts such as text or pictures, mostly for the model. `structuredContent` is data for programs, and an output schema describes its form. If I return data, I put the same facts into both parts, because I don't know which part a client gives to the model. In FastMCP, a return type at my function is enough for both."*
+> A result can have two parts.
+>
+> - `content` is a list of parts such as text or pictures, mostly for the model.
+> - `structuredContent` is data for programs, and an output schema describes its form.
+> - If I return data, I put the same facts into both parts, because I don't know which part a client gives to the model.
+> - In FastMCP, a return type at my function is enough for both.
 
 **The problem.** You return a table with nice data. The program shows it correctly, but the model answers "I found an order", without any details. It never saw the data.
 
@@ -392,7 +411,12 @@ What stands behind such an address is a resource. Chapter 5 shows how to offer o
 > [!IMPORTANT]
 > **🎤 "A tool returns 40,000 rows. What do you change?"**
 >
-> *"The model doesn't need 40,000 rows. It has to read all of it, that costs money, and important things get lost. So the tool filters and returns a small page with only the necessary fields, together with the total number and a way to get the next page. If the user wants a sum or a trend, the tool calculates it. If they want the whole list, they get a file."*
+> The model doesn't need 40,000 rows.
+>
+> - It has to read all of it, that costs money, and important things get lost.
+> - So the tool filters and returns a small page with only the necessary fields, together with the total number and a way to get the next page.
+> - If the user wants a sum or a trend, the tool calculates it.
+> - If they want the whole list, they get a file.
 
 **The problem.** In your test there were five orders. In the real shop there are 2,000. The tool returns them all, and the agent forgets what the question was.
 
@@ -454,7 +478,9 @@ The inside filters by status, takes the next orders after `after` (ten if the mo
 > [!IMPORTANT]
 > **🎤 "How do you handle errors in an MCP tool?"**
 >
-> *"I return them as a result with `isError: true` and a text that tells the model what to do next: change the input, try later, let the user log in, or stop. Internal details such as addresses or stack traces go into my log and not to the model. In FastMCP I raise a `ToolError` for messages that the model may see, and I switch on `mask_error_details`, so that the text of unexpected errors is hidden."*
+> - I return them as a result with `isError: true` and a text that tells the model what to do next: change the input, try later, let the user log in, or stop.
+> - Internal details such as addresses or stack traces go into my log and not to the model.
+> - In FastMCP I raise a `ToolError` for messages that the model may see, and I switch on `mask_error_details`, so that the text of unexpected errors is hidden.
 
 **The problem.** The tool says "Internal error". The model tries it again. And again. Or it invents an answer, because it doesn't know what else to do.
 
@@ -559,7 +585,11 @@ Two details matter here:
 > [!IMPORTANT]
 > **🎤 "An agent creates duplicate tickets after network problems. Fix it."**
 >
-> *"The first call did its work, but the answer got lost, so the call came again. I make the tool idempotent: each action has a key, and the database accepts each key only once. A second call does no new work and tells the present state. For a refund, the key can be the order number. For a ticket, my server first gives out a draft number. If I don't know whether the first try worked, I don't simply try again. I ask the other system first."*
+> The first call did its work, but the answer got lost, so the call came again.
+>
+> - I make the tool idempotent: each action has a key, and the database accepts each key only once. A second call does no new work and tells the present state.
+> - For a refund, the key can be the order number. For a ticket, my server first gives out a draft number.
+> - If I don't know whether the first try worked, I don't simply try again. I ask the other system first.
 
 **The problem.** The agent pays back 30 euros. The bank does it. Then the connection breaks, and the answer never arrives. The agent thinks: "That didn't work", and calls again. Now the customer has 60 euros.
 
@@ -761,7 +791,13 @@ Then the order number isn't enough as a key, because a second refund can be righ
 > [!IMPORTANT]
 > **🎤 "A tool does two things, and the second one fails. What do you return?"**
 >
-> *"The truth about each step. The money is paid back, the email was not sent. If I only return 'error', the agent may start from the beginning. If I return 'done', nobody sends the email. I remember the state of each step in the database. Then the same call can be repeated, and it does only what is still open. A background job catches what nobody repeats. If both or nothing must happen, I undo the first step."*
+> The truth about each step.
+>
+> - The money is paid back, the email was not sent.
+> - If I only return 'error', the agent may start from the beginning. If I return 'done', nobody sends the email.
+> - I remember the state of each step in the database.
+> - Then the same call can be repeated, and it does only what is still open. A background job catches what nobody repeats.
+> - If both or nothing must happen, I undo the first step.
 
 **The problem.** A refund has two steps: pay back the money and send an email. The money is on its way, but the mail server is down. Did the tool work or fail? Neither is true.
 
@@ -832,7 +868,12 @@ The email went out, and there was no second payment. The function did only what 
 > [!IMPORTANT]
 > **🎤 "What are tool annotations, and how far can a client trust them?"**
 >
-> *"They are marks on a tool: it only reads, it destroys something, it can be repeated, or it talks to the outside world. An app can use them to decide when to ask the user. But they are only hints. The server writes them itself, and MCP doesn't check them. So a client must not rely on them if it doesn't trust the server. And as a server developer, I never use them as protection. The protection is in my code."*
+> They are marks on a tool: it only reads, it destroys something, it can be repeated, or it talks to the outside world.
+>
+> - An app can use them to decide when to ask the user.
+> - But they are only hints. The server writes them itself, and MCP doesn't check them.
+> - So a client must not rely on them if it doesn't trust the server.
+> - And as a server developer, I never use them as protection. The protection is in my code.
 
 **The problem.** An app wants to ask the user before something dangerous happens. But it sees only names, descriptions and inputs. How should it know that `customer_orders` changes nothing and `refund_order` does? **You tell it, with marks on each tool.**
 

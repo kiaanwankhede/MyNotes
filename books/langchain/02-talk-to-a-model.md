@@ -13,7 +13,10 @@
 > [!IMPORTANT]
 > **🎤 "How do you call a model with LangChain?"**
 >
-> *"I install LangChain with the package of the provider, and I put the API key into an environment variable, never into the code. Then I create the model with `init_chat_model` and the name of the provider and the model, and call `invoke`. I get back a message object, and the text is in `.text`. If we change the provider, I change the package, the key and the name, and the call stays the same. Then I check the settings and test the answers again."*
+> - I install LangChain with the package of the provider, and I put the API key into an environment variable, never into the code.
+> - Then I create the model with `init_chat_model` and the name of the provider and the model, and call `invoke`.
+> - I get back a message object, and the text is in `.text`.
+> - If we change the provider, I change the package, the key and the name, and the call stays the same. Then I check the settings and test the answers again.
 
 **The problem.** An employee asks: "How many days of leave do I have a year?" How do you get this question (the **prompt**, as the text for a model is called) to the model and the answer back? **With three things: a package, a key and two lines of code.**
 
@@ -97,7 +100,11 @@ Is that something else? **No, you get the same object.** `init_chat_model("opena
 > [!IMPORTANT]
 > **🎤 "How does a model remember the conversation?"**
 >
-> *"It doesn't. The model is stateless, so each call starts from zero. My application keeps the conversation as a list of messages and sends the whole list each time. There are four kinds. The system message has my instructions, the human message comes from the user, the AI message is an earlier answer of the model, and the tool message is the result of a function. So a long chat costs more with each turn, because everything is sent again."*
+> It doesn't. The model is stateless, so each call starts from zero.
+>
+> - My application keeps the conversation as a list of messages and sends the whole list each time.
+> - There are four kinds. The system message has my instructions, the human message comes from the user, the AI message is an earlier answer of the model, and the tool message is the result of a function.
+> - So a long chat costs more with each turn, because everything is sent again.
 
 **The problem.** Asha writes "My name is Asha." The model greets her. Then she asks "What is my name?" Does the model know it? **Only if you send the first sentence again.** The model keeps nothing between two calls. Both providers say so in their documentation: by default, each request stands alone. The technical word is **stateless**.
 
@@ -200,7 +207,11 @@ Each question adds 300 more than the one before. All ten together are 14,500 tok
 > [!IMPORTANT]
 > **🎤 "You call a model. What comes back?"**
 >
-> *"An `AIMessage`, not a plain text. I read the text with `.text`. In `usage_metadata` I see how many tokens I sent and received, so I can calculate the price. And in `response_metadata` I see why the model stopped. That is important: if it stopped because of the length, the answer is cut off, and there is no error. So I check this before I use the answer."*
+> An `AIMessage`, not a plain text.
+>
+> - I read the text with `.text`.
+> - In `usage_metadata` I see how many tokens I sent and received, so I can calculate the price.
+> - And in `response_metadata` I see why the model stopped. That is important: if it stopped because of the length, the answer is cut off, and there is no error. So I check this before I use the answer.
 
 **The problem.** Your assistant explains the rules for leave, and the answer ends with "Our leave rules have three". Three what? No error, no warning. How do you notice that something is missing? **You look at the reason why the model stopped.** It comes with each answer.
 
@@ -289,7 +300,12 @@ length
 > [!IMPORTANT]
 > **🎤 "Would you set the temperature to 0?"**
 >
-> *"On older models yes, for classification or extraction. Temperature controls how random the choice of the next word is. But even with 0, two answers can differ. And many new models refuse the setting with an error. There I set the reasoning effort instead, which means how much the model thinks. What I always set is a timeout and a maximum length, so that no call runs forever and no answer gets endlessly long."*
+> On older models yes, for classification or extraction.
+>
+> - Temperature controls how random the choice of the next word is.
+> - But even with 0, two answers can differ.
+> - And many new models refuse the setting with an error. There I set the reasoning effort instead, which means how much the model thinks.
+> - What I always set is a timeout and a maximum length, so that no call runs forever and no answer gets endlessly long.
 
 **The problem.** A model has more than ten settings. Which ones do you need? **For the start only two: a time limit and a maximum length.** Leave the rest as it is, and change it only when you can measure that it helps.
 
@@ -359,7 +375,10 @@ For `gpt-6.1-sol`, LangChain did send it in my test. But OpenAI writes that you 
 > [!IMPORTANT]
 > **🎤 "Which model would you take, and why?"**
 >
-> *"First I ask what the company allows: where may the data go, and is there already a contract, for example with Azure or AWS? Then I collect about 30 real questions with the right answers, and try two or three models of different price classes. I take the cheapest one that is good enough, and I look at quality, price and waiting time. Public rankings only help me to find candidates, because they don't know my task."*
+> - First I ask what the company allows: where may the data go, and is there already a contract, for example with Azure or AWS?
+> - Then I collect about 30 real questions with the right answers, and try two or three models of different price classes.
+> - I take the cheapest one that is good enough, and I look at quality, price and waiting time.
+> - Public rankings only help me to find candidates, because they don't know my task.
 
 **The problem.** There are hundreds of models, and each week a new one is "the best". Which one do you take for the leave assistant? **The cheapest one that solves your task well enough, from the ones that you are allowed to use.** You find it in three steps.
 
@@ -441,7 +460,11 @@ Thirty questions are not a science, but they show big differences within an afte
 > [!IMPORTANT]
 > **🎤 "How do you handle errors from a model provider?"**
 >
-> *"I split them into two groups. Some errors go away by themselves: too many requests, an overloaded server, a timeout. There I retry with a growing pause, and LangChain does this twice for OpenAI and Anthropic. Other errors stay: a wrong key, an unknown model, a text that is too long. There I have to fix something, and retrying won't help. One trap: a 429 usually means too many requests, but it can also mean that our credit is used up."*
+> I split them into two groups.
+>
+> - Some errors go away by themselves: too many requests, an overloaded server, a timeout. There I retry with a growing pause, and LangChain does this twice for OpenAI and Anthropic.
+> - Other errors stay: a wrong key, an unknown model, a text that is too long. There I have to fix something, and retrying won't help.
+> - One trap: a 429 usually means too many requests, but it can also mean that our credit is used up.
 
 **The problem.** On Monday morning nobody gets an answer any more. In the log stands a red line with a number. What do you do first? **You ask one question: can the same request work in a minute?** If yes, wait and try again. If no, something must be changed.
 
@@ -565,7 +588,12 @@ What does too long mean? **Everything together doesn't fit into the context wind
 > [!IMPORTANT]
 > **🎤 "What is LCEL, and do you still use it?"**
 >
-> *"LCEL is LangChain's pipe style: prompt, then model, then a parser that takes the text out of the answer. The output of one part is the input of the next. All parts are Runnables with the same methods, such as `invoke` and `batch`, and so is the whole chain. I can read it and maintain it, and it still works. For new code with a few fixed steps, plain Python functions are often easier to read, and for agents I use `create_agent`."*
+> LCEL is LangChain's pipe style: prompt, then model, then a parser that takes the text out of the answer.
+>
+> - The output of one part is the input of the next.
+> - All parts are Runnables with the same methods, such as `invoke` and `batch`, and so is the whole chain.
+> - I can read it and maintain it, and it still works.
+> - For new code with a few fixed steps, plain Python functions are often easier to read, and for agents I use `create_agent`.
 
 **The problem.** You join a project, and you find the line `prompt | model | parser`. What does it do? **It sends a value through three stations, from left to right.** The style is called **LCEL**, *LangChain Expression Language*. It comes from 2023, a lot of code in companies uses it, and interviews still ask about it.
 
@@ -722,7 +750,11 @@ Write the brackets twice: `{{"topic": "..."}}`. Then they are normal signs.
 > [!IMPORTANT]
 > **🎤 "Can your assistant read a photo of a receipt?"**
 >
-> *"Yes, if the model supports pictures. A message can have several parts, so I send a text part with the question and an image part with the picture. LangChain translates this for the provider. I check three things: does the model support this kind of file, how big is it, and what does it cost, because a picture also counts as tokens. And I check the values afterwards, because a model can misread a small number."*
+> Yes, if the model supports pictures.
+>
+> - A message can have several parts, so I send a text part with the question and an image part with the picture. LangChain translates this for the provider.
+> - I check three things: does the model support this kind of file, how big is it, and what does it cost, because a picture also counts as tokens.
+> - And I check the values afterwards, because a model can misread a small number.
 
 **The problem.** An employee takes a photo of a taxi receipt and asks: "Can I get this money back?" How does the photo get into the message? **As a second part next to the text.** You know these parts from 2.3: content blocks. They also exist in the other direction.
 
@@ -786,7 +818,12 @@ Do you need the model at all? Not always. If a PDF contains normal text and you 
 > [!IMPORTANT]
 > **🎤 "You have to process 500 texts with a model. How?"**
 >
-> *"Not one after the other, because most of the time my program only waits. I use `batch` with `max_concurrency`, so that for example five requests run at the same time. I check the provider's limits, because they count requests and tokens per minute. I set `return_exceptions=True`, so that one bad text doesn't destroy the whole run. For a really large job that can wait until tomorrow, I use the batch API of the provider. It costs half."*
+> Not one after the other, because most of the time my program only waits.
+>
+> - I use `batch` with `max_concurrency`, so that for example five requests run at the same time.
+> - I check the provider's limits, because they count requests and tokens per minute.
+> - I set `return_exceptions=True`, so that one bad text doesn't destroy the whole run.
+> - For a really large job that can wait until tomorrow, I use the batch API of the provider. It costs half.
 
 **The problem.** The HR department gives you 500 old messages, and each should be sorted: leave, expenses or computer. A call takes, let's say, 4 seconds. One after the other, that is more than half an hour. What does your computer do in this time? **Almost nothing. It waits.**
 

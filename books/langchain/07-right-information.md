@@ -12,7 +12,11 @@
 > [!IMPORTANT]
 > **🎤 "What is context engineering?"**
 >
-> *"It means giving the model the right information for this one call, in a form that it can use. The model sees only what is in the request: the system prompt, the messages, the tool descriptions, and the output schema. Two things go wrong. Something is missing, and the model guesses. Or there is too much, and the important part gets lost. So when an answer is wrong, I first look at the request, and only then at the model."*
+> It means giving the model the right information for this one call, in a form that it can use.
+>
+> - The model sees only what is in the request: the system prompt, the messages, the tool descriptions, and the output schema.
+> - Two things go wrong. Something is missing, and the model guesses. Or there is too much, and the important part gets lost.
+> - So when an answer is wrong, I first look at the request, and only then at the model.
 
 **The problem.** Asha asks how many unused days she can take into next year. The agent says "ten". Your handbook says five. Do you need a better model? **Probably not. First look whether the rule was in the request at all.** LangChain's own page says the same: when agents fail, it is more often missing context than a weak model.
 
@@ -84,7 +88,11 @@ Here you see the mistake at once: the rule about unused days is nowhere. (`look`
 > [!IMPORTANT]
 > **🎤 "How do you adapt the system prompt at run time?"**
 >
-> *"With a middleware that builds the prompt before each model call. LangChain has `dynamic_prompt` for this. It can read the context, the state and the store, so I can put in today's date, the language, or the country of the user. I keep the fixed part first and the changing part last, because providers charge less for a beginning that repeats. And I never put rights only into the prompt. What a user may do is checked in the tool."*
+> With a middleware that builds the prompt before each model call. LangChain has `dynamic_prompt` for this.
+>
+> - It can read the context, the state and the store, so I can put in today's date, the language, or the country of the user.
+> - I keep the fixed part first and the changing part last, because providers charge less for a beginning that repeats.
+> - And I never put rights only into the prompt. What a user may do is checked in the tool.
 
 **The problem.** The prompt in `create_agent` is written once, when the agent is built. But Asha works in Pune and wants short answers in English. Ben works in Berlin, and other public holidays count for him. And the date changes each day. Do you need one agent for each user? **No. One agent is enough, and a small function builds its prompt new for each call.**
 
@@ -177,7 +185,13 @@ tools: []
 > [!IMPORTANT]
 > **🎤 "Your agent has 60 tools. Is that a problem?"**
 >
-> *"Yes, for two reasons. All descriptions are sent with each call, so it costs tokens. And the model takes the wrong tool more often if many look similar. First I clean up and join tools that belong together. Then I show only the tools that fit: by role or step with my own code, or with a small model that chooses first, or with a search tool. But hiding isn't protecting. A hidden tool must still check the rights itself."*
+> Yes, for two reasons.
+>
+> - All descriptions are sent with each call, so it costs tokens.
+> - And the model takes the wrong tool more often if many look similar.
+> - First I clean up and join tools that belong together.
+> - Then I show only the tools that fit: by role or step with my own code, or with a small model that chooses first, or with a search tool.
+> - But hiding isn't protecting. A hidden tool must still check the rights itself.
 
 **The problem.** Your agent began with leave. Now it also books rooms, orders laptops and reads the travel rules, and MCP servers bring more tools (4.10). In the end there are 60. Must the model see all of them in each call? **No. Show it only the few that fit this question.**
 
@@ -281,7 +295,12 @@ My advice: clean up first, then way 1. If you can't write a rule, because only t
 > [!IMPORTANT]
 > **🎤 "A tool result is huge. How do you handle it?"**
 >
-> *"The model should get only what it needs to decide. So first I make the result smaller: fewer fields, a limit, and a hint that there is more. If the next tool needs the full data, I keep it in the state, and the model gets a short message. So it never copies the data. If the model must work with the content, I save the result, show it the beginning, and give it a tool that searches in it. And old results can be cleared."*
+> The model should get only what it needs to decide.
+>
+> - So first I make the result smaller: fewer fields, a limit, and a hint that there is more.
+> - If the next tool needs the full data, I keep it in the state, and the model gets a short message. So it never copies the data.
+> - If the model must work with the content, I save the result, show it the beginning, and give it a tool that searches in it.
+> - And old results can be cleared.
 
 **The problem.** Asha says: "Send the leave report to HR." The tool `load_report` returns 25,000 characters. They go into the messages, and from then on they are sent again with each call. And then the model should pass them to `mail_report`, so it writes all 25,000 characters once more, word for word, as the input of the next tool. That is slow, expensive, and it can make mistakes while copying. How do you avoid this? **The data stays in your code, and the model gets only a short message about it.**
 
@@ -497,7 +516,11 @@ In the place of an old result, the model sees only `[cleared]`. I tested it with
 > [!IMPORTANT]
 > **🎤 "What is RAG, and how does it work?"**
 >
-> *"RAG means retrieval-augmented generation: first search, then answer. I prepare the documents once: I split them into pieces, the chunks, turn each chunk into numbers with an embedding model, and save both in a vector store. When a question comes, I turn it into numbers with the same model, and take the chunks that are closest. They go into the request, and the model answers from them. I use it when the documents are too many for one prompt, when they change often, or when not everybody may see everything."*
+> RAG means retrieval-augmented generation: first search, then answer.
+>
+> - I prepare the documents once: I split them into pieces, the chunks, turn each chunk into numbers with an embedding model, and save both in a vector store.
+> - When a question comes, I turn it into numbers with the same model, and take the chunks that are closest. They go into the request, and the model answers from them.
+> - I use it when the documents are too many for one prompt, when they change often, or when not everybody may see everything.
 
 **The problem.** Your company has a leave handbook, travel rules and 300 other documents. Asha asks: "Can I keep my old days until summer?" The handbook says it differently: "You can take up to five unused days into the next year." How do you find this place, although almost no word is the same? **With a search by meaning. It finds the few pieces that fit the question, and only these go to the model.** This is called **RAG**, *retrieval-augmented generation*.
 
@@ -734,7 +757,12 @@ You saw the two-step way as a chain in 2.7. The tool has one more advantage: the
 > [!IMPORTANT]
 > **🎤 "Your RAG gives wrong answers. How do you find the reason?"**
 >
-> *"I check three things in this order. Is the right text in the store at all, and only in its newest version? Is it among the pieces that were found? If not, the model had no chance, and I improve the search, for example with other search words, with hybrid search, which adds a keyword search, or with a reranker, a second model that sorts the results again. And if the right piece was found, I look at the prompt. I measure all this with a list of real questions."*
+> I check three things in this order.
+>
+> - Is the right text in the store at all, and only in its newest version?
+> - Is it among the pieces that were found? If not, the model had no chance, and I improve the search, for example with other search words, with hybrid search, which adds a keyword search, or with a reranker, a second model that sorts the results again.
+> - And if the right piece was found, I look at the prompt.
+> - I measure all this with a list of real questions.
 
 **The problem.** Asha writes: "Can I take a sabbatical?" The handbook has a section about it: up to three months without pay. The agent says: "I can't find anything about that." Is the model bad? **No. It never saw the right page.** First look in the trace (4.4) with which words the model searched. Here it took Asha's question as it was. Then print what was found with these words:
 
@@ -867,7 +895,12 @@ Then the search is fine, and you look at the request (7.1). Common reasons: ther
 > [!IMPORTANT]
 > **🎤 "Not everybody may read every document. How do you solve that in RAG?"**
 >
-> *"I filter in the search, before the model sees anything. Each chunk gets its group in the metadata, and the search tool takes only the groups of this user. Who the user is comes from the login and never from the model. A sentence in the prompt such as 'don't talk about salaries' isn't enough. What is in the request can also come out. And I test it with a user who must not find something."*
+> I filter in the search, before the model sees anything.
+>
+> - Each chunk gets its group in the metadata, and the search tool takes only the groups of this user.
+> - Who the user is comes from the login and never from the model.
+> - A sentence in the prompt such as 'don't talk about salaries' isn't enough. What is in the request can also come out.
+> - And I test it with a user who must not find something.
 
 **The problem.** The guide for managers with the salary bands should be searchable, too, but only for managers. Asha isn't a manager and asks: "How much does band 5 earn?" Is it enough to write into the prompt that the model must not answer that? **No. The search must not find this page for Asha at all.**
 
@@ -928,7 +961,12 @@ Each vector store writes the filter a little differently. In the in-memory one i
 > [!IMPORTANT]
 > **🎤 "Should an agent write SQL itself?"**
 >
-> *"Only if fixed queries aren't enough. I start with tools that contain a fixed query, and the model fills in only the values. For free questions, such as reports, the model may write SQL, but with its own read-only database user. This user can read only a few views, which are prepared queries, without personal data. On top of that come a time limit, a row limit, and a check that it is one SELECT. The rights in the database are what counts, not the prompt."*
+> Only if fixed queries aren't enough.
+>
+> - I start with tools that contain a fixed query, and the model fills in only the values.
+> - For free questions, such as reports, the model may write SQL, but with its own read-only database user. This user can read only a few views, which are prepared queries, without personal data.
+> - On top of that come a time limit, a row limit, and a check that it is one SELECT.
+> - The rights in the database are what counts, not the prompt.
 
 **The problem.** The head of HR asks: "Which team took the most leave in January?" The answer isn't in a document. It is in a table with 3,000 rows. May the model write the query? **Yes, but first check whether a fixed query is enough. And if the model writes SQL, the database itself must limit what it can do.**
 
@@ -1131,7 +1169,13 @@ flowchart TD
 > [!IMPORTANT]
 > **🎤 "How do you prevent hallucinations?"**
 >
-> *"I can't prevent them completely, but I can make them rare and visible. A hallucination is an answer that sounds right and is wrong. First, facts come only from tools or documents. Second, the model may say 'I don't know', and I say that in the prompt. Third, it must give the exact sentence from the source, and my code checks whether this sentence really exists. For numbers and decisions, I take the value from the system and not from the text of the model. And I measure it with test questions."*
+> I can't prevent them completely, but I can make them rare and visible. A hallucination is an answer that sounds right and is wrong.
+>
+> - First, facts come only from tools or documents.
+> - Second, the model may say 'I don't know', and I say that in the prompt.
+> - Third, it must give the exact sentence from the source, and my code checks whether this sentence really exists.
+> - For numbers and decisions, I take the value from the system and not from the text of the model.
+> - And I measure it with test questions.
 
 **The problem.** Asha asks: "Can I bring my dog to the office?" The handbook says nothing about dogs. The agent answers: "Yes, on Fridays, if your team agrees." That sounds nice, and it is invented. Can you switch that off? **No. But you can give it the facts, allow it to say "I don't know", and check its sources with code.**
 

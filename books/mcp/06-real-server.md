@@ -14,7 +14,12 @@
 > [!IMPORTANT]
 > **🎤 "How do you structure an MCP server?"**
 >
-> *"In two layers. My own code knows the database and the rules, and it knows nothing about MCP. The MCP layer is thin: it takes the input, calls my code and turns the result into something that a model understands. Connections are opened once, when the server starts, and shared by all calls. Passwords come from environment variables, never from the code."*
+> In two layers.
+>
+> - My own code knows the database and the rules, and it knows nothing about MCP.
+> - The MCP layer is thin: it takes the input, calls my code and turns the result into something that a model understands.
+> - Connections are opened once, when the server starts, and shared by all calls.
+> - Passwords come from environment variables, never from the code.
 
 **The problem.** Until now, our orders stood in a small Python dictionary. Real orders are in a database. The first idea is to write everything into the tool: the password, the connection, the SQL and the text for the model. It works. Then a colleague wants the same function for the website, and it is stuck inside a tool. And when many people use it, the server gets slow.
 
@@ -138,15 +143,25 @@ You know `ctx` from [5.4](05-besides-tools.md): FastMCP hands it in, and the mod
 > [!IMPORTANT]
 > **🎤 "An agent should answer questions about our data with SQL. How do you make that safe?"**
 >
-> *"I don't trust the SQL, and I don't trust the model. The protection is in the database. The agent gets its own account. It can't change our tables, and it can read only a few views that I have chosen, without personal data. Each query has a time limit and a row limit. And I describe what the data means, otherwise the agent gives wrong answers with correct SQL."*
+> I don't trust the SQL, and I don't trust the model. The protection is in the database.
+>
+> - The agent gets its own account. It can't change our tables, and it can read only a few views that I have chosen, without personal data.
+> - Each query has a time limit and a row limit.
+> - And I describe what the data means, otherwise the agent gives wrong answers with correct SQL.
 >
 > **If they ask "Isn't a read-only transaction enough?"**
 >
-> *"No. The query itself can end the transaction with commit and then delete a table. Security researchers showed exactly this with a well-known MCP server for PostgreSQL. If the account has no right to write, no query can change that."*
+> No.
+>
+> - The query itself can end the transaction with commit and then delete a table.
+> - Security researchers showed exactly this with a well-known MCP server for PostgreSQL.
+> - If the account has no right to write, no query can change that.
 >
 > **If they ask "And if the queries are heavy?"**
 >
-> *"Then they run on a read replica, a copy of the database that is updated all the time. So they don't slow down the shop."*
+> Then they run on a read replica, a copy of the database that is updated all the time.
+>
+> - So they don't slow down the shop.
 
 **The problem.** In [4.2](04-good-tools.md) you saw that narrow tools are safer. But your boss wants to ask: "In which month did we cancel the most orders?" And tomorrow something else. You can't write a tool for each question. So for the employees who do such analyses, the agent should write SQL itself. That is powerful, and it can go wrong in many ways.
 
@@ -363,7 +378,12 @@ Supabase, a company that offers PostgreSQL, goes further. In a post about its ow
 > [!IMPORTANT]
 > **🎤 "Your server is fast for one user and terrible for ten. Where do you look?"**
 >
-> *"First I call a tool that does nothing. If that one is slow, too, something blocks the event loop. Usually it is an async function with something slow inside that has no `await`. I make it a normal function or use an async library. If only the database tools are slow, I look at the connection pool and the queries. And then at the other systems: does each call have a timeout, and do our retries make it worse?"*
+> First I call a tool that does nothing.
+>
+> - If that one is slow, too, something blocks the event loop. Usually it is an async function with something slow inside that has no `await`.
+> - I make it a normal function or use an async library.
+> - If only the database tools are slow, I look at the connection pool and the queries.
+> - And then at the other systems: does each call have a timeout, and do our retries make it worse?
 
 **The problem.** The stock system of the shop is slow today: two seconds for each answer. That should bother only the people who ask about stock. But suddenly *all* tools are slow, even `order_status`, which doesn't need the stock system at all.
 
@@ -562,7 +582,13 @@ Three calls ran into the problem, and two were refused at once. The more calls c
 > [!IMPORTANT]
 > **🎤 "A tool starts a report that runs for ten minutes. How do you build it?"**
 >
-> *"Not as one long call. Many clients give up before that, and if the connection breaks, the result is lost. I split it. One tool writes the job into a table and returns a job number at once. A separate worker does the job. A second tool tells the status and the result. With the Tasks extension, the app asks for the status by itself, and not the model. But not all clients support it, so I build the two normal tools first."*
+> Not as one long call.
+>
+> - Many clients give up before that, and if the connection breaks, the result is lost.
+> - I split it. One tool writes the job into a table and returns a job number at once.
+> - A separate worker does the job.
+> - A second tool tells the status and the result.
+> - With the Tasks extension, the app asks for the status by itself, and not the model. But not all clients support it, so I build the two normal tools first.
 
 **The problem.** The yearly report takes ten minutes. The user asks for it, and the tool starts to calculate. After some time, the app says "timed out". The user asks again. Now two reports are running, and nobody will ever see the first one.
 
@@ -827,7 +853,11 @@ It is less code and nicer for the user. (You need `pip install "fastmcp[tasks]"`
 > [!IMPORTANT]
 > **🎤 "MCP has no sessions any more. How do you build a shopping cart?"**
 >
-> *"The server creates the cart, stores it in a database and returns an id. The model passes this id in each further call, like any other input. So any copy of the server can answer. The id is only a name, not a key: at each call I check that the cart belongs to the logged-in user. The id is random, and the cart has an end date."*
+> The server creates the cart, stores it in a database and returns an id.
+>
+> - The model passes this id in each further call, like any other input. So any copy of the server can answer.
+> - The id is only a name, not a key: at each call I check that the cart belongs to the logged-in user.
+> - The id is random, and the cart has an end date.
 
 **The problem.** The user says: "Put the lamp into my cart." Then: "And the chair, too." These are two calls. In [3.3](03-one-tool-call.md) you saw that each request stands alone. How does the second call find the cart with the lamp? **Through an ID of the cart that comes along in each call.**
 
@@ -996,7 +1026,11 @@ A **token** is the proof of the login that the client sends with each request. T
 > [!IMPORTANT]
 > **🎤 "You have 20 tools and want to log every call. How?"**
 >
-> *"With middleware. That is code that runs around each call: before the tool and after it. I write it once, and it applies to all tools, also to those that somebody adds next month. I use it for logs, time measurement and limits. It isn't a part of MCP itself, but FastMCP has it. I log the user, the tool, the time and whether it worked. I don't log the inputs, because they can be personal."*
+> With middleware. That is code that runs around each call: before the tool and after it.
+>
+> - I write it once, and it applies to all tools, also to those that somebody adds next month.
+> - I use it for logs, time measurement and limits. It isn't a part of MCP itself, but FastMCP has it.
+> - I log the user, the tool, the time and whether it worked. I don't log the inputs, because they can be personal.
 
 **The problem.** You want to know which tools are used and how long they take. So you write a log line into each of the 20 tools. A colleague adds number 21 and forgets it. And of all tools, that is the one that makes trouble.
 
@@ -1111,7 +1145,14 @@ What you add first is on the outside. Here the log also sees the calls that the 
 > [!IMPORTANT]
 > **🎤 "What tests do you write for an MCP server?"**
 >
-> *"On four levels. Normal tests for my own functions. The tools, with a client in the same Python process. One test that starts the real program. And before a release, a manual check in the real app. The first three run in CI with each change. The most important tests are those that must be refused, such as another user's cart. And in a copy, I switch each protection off once, to see its test fail."*
+> On four levels.
+>
+> - Normal tests for my own functions.
+> - The tools, with a client in the same Python process.
+> - One test that starts the real program.
+> - And before a release, a manual check in the real app.
+> - The first three run in CI with each change.
+> - The most important tests are those that must be refused, such as another user's cart. And in a copy, I switch each protection off once, to see its test fail.
 
 **The problem.** In [2.2](02-first-server.md) you clicked through the tools in the Inspector. That was good for the start. But after each change you would have to click through everything again. Nobody does that. So a small change in the SQL opens Anna's cart for Ben, and nobody notices.
 

@@ -14,11 +14,18 @@
 > [!IMPORTANT]
 > **🎤 "Design an AI assistant for our support team."**
 >
-> *"Before I draw anything, I have three questions. Who uses it, and from which app? What may it change, and what should it only read? And what is the worst that can happen?"*
+> Before I draw anything, I have three questions.
+>
+> - Who uses it, and from which app?
+> - What may it change, and what should it only read?
+> - And what is the worst that can happen?
 >
 > *(Now wait for the answers. Then:)*
 >
-> *"First I check whether we need MCP here at all. Then I choose a few tools for whole jobs, and say who may use them. The dangerous steps get human approval. At the end I say how it runs, how we see whether it works, what I would build first, and what I would leave out."*
+> - First I check whether we need MCP here at all.
+> - Then I choose a few tools for whole jobs, and say who may use them.
+> - The dangerous steps get human approval.
+> - At the end I say how it runs, how we see whether it works, what I would build first, and what I would leave out.
 
 **The problem.** The question is wide open, and forty minutes are long. Many people start at once: "I'd take FastMCP and Kubernetes and …" After ten minutes they have drawn eight boxes, and the interviewer asks: "And what if the agent closes the wrong ticket?" Then the plan falls apart, because the *task* was never clear.
 
@@ -188,7 +195,11 @@ Find the heart, and say it aloud: "I think the hardest point here is …" With a
 > [!IMPORTANT]
 > **🎤 "Our agent sometimes fails. How do you find the reason?"**
 >
-> *"First: does it hurt somebody right now? Then I stop the damage: back to the old version, or switch off this one tool. After that I make 'sometimes' exact: since when, for whom, with which question? And what was changed at that time? Then I split the path in half. I ask first: did the call arrive at the server? So I know on which side to look, and go on until one part is left. I believe in a cause only when I can switch the fault on and off. At the end I write a test for it."*
+> - First: does it hurt somebody right now? Then I stop the damage: back to the old version, or switch off this one tool.
+> - After that I make 'sometimes' exact: since when, for whom, with which question? And what was changed at that time?
+> - Then I split the path in half. I ask first: did the call arrive at the server? So I know on which side to look, and go on until one part is left.
+> - I believe in a cause only when I can switch the fault on and off.
+> - At the end I write a test for it.
 
 **The problem.** "It doesn't work" can have a hundred reasons. If you guess, you change three things at once. Then it works again, and nobody knows why. And on Thursday it's back.
 
@@ -299,7 +310,12 @@ If you hear one of these sentences, you should know where to look:
 > [!IMPORTANT]
 > **🎤 "How does an MCP session start?"**
 >
-> *"That depends on the version. Up to the version of November 2025, the client started with initialize, and over HTTP the server could give out a session ID. Since the version of July 2026, there is no handshake and no session in the protocol. Each request says by itself which version it uses and what the client can do. The client can ask with server/discover what the server offers. In practice I meet both, because many apps are older. So I build the server without sessions, and let the library speak both versions."*
+> That depends on the version.
+>
+> - Up to the version of November 2025, the client started with initialize, and over HTTP the server could give out a session ID.
+> - Since the version of July 2026, there is no handshake and no session in the protocol. Each request says by itself which version it uses and what the client can do.
+> - The client can ask with server/discover what the server offers.
+> - In practice I meet both, because many apps are older. So I build the server without sessions, and let the library speak both versions.
 
 **The problem.** Many articles, courses and videos about MCP are from 2025 or older. So are many lists of interview questions. And perhaps the interviewer has learned from them, too. If you give the old answer, somebody who knows the new version thinks that you stopped learning. If you give only the new one, somebody with the old list thinks that you are wrong.
 
@@ -355,7 +371,11 @@ You give them a way to be right, too: it did come from somewhere. And if they st
 > [!IMPORTANT]
 > **🎤 "Where is MCP going?"**
 >
-> *"The version of July 2026 made MCP stateless, so that a server is a normal web service. The next version is planned for the end of March 2027. The roadmap names five areas. Two are important for me. First, an identity for agents, because more and more often no person sits at the browser. Second, long work and events, so that a server can report by itself that something is finished. But a roadmap isn't a promise. I build on what is in the specification today."*
+> - The version of July 2026 made MCP stateless, so that a server is a normal web service. The next version is planned for the end of March 2027.
+> - The roadmap names five areas. Two are important for me.
+> - First, an identity for agents, because more and more often no person sits at the browser.
+> - Second, long work and events, so that a server can report by itself that something is finished.
+> - But a roadmap isn't a promise. I build on what is in the specification today.
 
 **The problem.** You have read everything and understood it. Then somebody asks: "What is a rug pull?" You know that you know it. But you begin in the middle, and after two minutes you are talking about certificates. Understanding and explaining are two different abilities.
 
@@ -456,7 +476,14 @@ You don't have to read this list now. It is for practice: pick a line, speak it 
 > [!IMPORTANT]
 > **🎤 "Tell me about an MCP server that you built."**
 >
-> *This is only an example of the form. Put your own facts in: "It answers questions about orders for our support team, because they had to search in three systems. It has four tools: find an order, prepare a refund, find a customer, create a ticket. The hardest decision was whether the agent may pay refunds itself. I decided against it: it prepares the refund, and a person confirms. What broke: in the first week it created tickets twice, because our API was slow and the agent repeated the call. Now the server first gives out a draft number, and creates only one ticket for each number. Today I'd write the eval first, because I changed descriptions for a month without knowing whether they got better."*
+> *This is only an example of the form. Put your own facts in:*
+>
+> It answers questions about orders for our support team, because they had to search in three systems.
+>
+> - It has four tools: find an order, prepare a refund, find a customer, create a ticket.
+> - The hardest decision was whether the agent may pay refunds itself. I decided against it: it prepares the refund, and a person confirms.
+> - What broke: in the first week it created tickets twice, because our API was slow and the agent repeated the call. Now the server first gives out a draft number, and creates only one ticket for each number.
+> - Today I'd write the eval first, because I changed descriptions for a month without knowing whether they got better.
 
 **The problem.** You have built something, and the interviewer says: "Tell me." Many now list technology: "FastMCP, Docker, Postgres, OAuth." After that, nobody knows what the server was *for*. Or they say "we", and nobody knows what *you* did.
 

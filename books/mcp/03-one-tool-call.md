@@ -14,7 +14,13 @@
 > [!IMPORTANT]
 > **🎤 "What happens on the wire when an agent calls an MCP tool?"**
 >
-> *"The messages are JSON-RPC, a simple standard for calling functions with JSON. The client gets the list of tools with `tools/list`. The host gives this list to the model. When the model wants a tool, the client sends `tools/call` with the name and the arguments. The server answers with a result that has the same id as the request. The model itself never sends a message to the server."*
+> The messages are JSON-RPC, a simple standard for calling functions with JSON.
+>
+> - The client gets the list of tools with `tools/list`.
+> - The host gives this list to the model.
+> - When the model wants a tool, the client sends `tools/call` with the name and the arguments.
+> - The server answers with a result that has the same id as the request.
+> - The model itself never sends a message to the server.
 
 **The problem.** In Chapter 2 you called `order_status`, and "shipped on 12 May" came back. Between the two, messages went back and forth, and you didn't see them. As long as all is well, you don't need to. But one day an app says `-32602`, or the answer never comes. Then you need to know what a normal conversation looks like.
 
@@ -241,7 +247,11 @@ Only the client sends requests, and only the server answers them. A server can't
 > [!IMPORTANT]
 > **🎤 "How do client and server agree on versions and features?"**
 >
-> *"There is no handshake any more. Each request carries the protocol version and the client's capabilities in a field called `_meta`. If the server doesn't speak this version, it answers with an error that lists versions it supports, and the client tries again. If the client wants to know the server first, it can call `server/discover`. This gives the versions, the capabilities and the server's instructions."*
+> There is no handshake any more.
+>
+> - Each request carries the protocol version and the client's capabilities in a field called `_meta`.
+> - If the server doesn't speak this version, it answers with an error that lists versions it supports, and the client tries again.
+> - If the client wants to know the server first, it can call `server/discover`. This gives the versions, the capabilities and the server's instructions.
 
 **The problem.** Your client meets a server for the first time. Which version of MCP does it speak? Does it have tools, or only data to read? And the other way round: may the server ask the user a question, or is there no user, because the client is a program that runs at night? **The client can ask the server for all of this in one request. And in each of its own requests, it says what it can do itself.**
 
@@ -363,7 +373,10 @@ Then the server refuses the request and says which versions it knows. I asked fo
 > [!IMPORTANT]
 > **🎤 "Why did MCP become stateless?"**
 >
-> *"Before, a client had to start with `initialize`, and over the network the server could then give it a session id. After that, the server remembered the client. That is a problem when several copies of a server run behind a load balancer: only one copy knows the session, and the others answer 'session not found'. Now each request is complete, so any copy can answer. If I need to remember something, such as a shopping cart, my server gives out its own id, and the client sends it back as a normal argument."*
+> - Before, a client had to start with `initialize`, and over the network the server could then give it a session id. After that, the server remembered the client.
+> - That is a problem when several copies of a server run behind a load balancer: only one copy knows the session, and the others answer 'session not found'.
+> - Now each request is complete, so any copy can answer.
+> - If I need to remember something, such as a shopping cart, my server gives out its own id, and the client sends it back as a normal argument.
 
 **The problem.** The old way was in use until July 2026, so you will still find it in older tutorials, servers and apps. You will meet it in error messages, in logs and in interviews. So you need to recognise it, and you need to know why it was given up.
 
@@ -481,7 +494,12 @@ And the clients? Three of the four in my recordings begin in the new way. This i
 > [!IMPORTANT]
 > **🎤 "Which transports does MCP have, and when do you use which?"**
 >
-> *"Two standard ones. stdio is for a server on the same computer: the app starts it and talks to it through standard input and output. Streamable HTTP is for a server on the network: each message from the client is an HTTP POST to one address, and the answer comes back as JSON or as a stream. The messages are the same in both. The older HTTP+SSE transport with two addresses is deprecated. SSE itself still exists as the format of the stream inside Streamable HTTP."*
+> Two standard ones.
+>
+> - stdio is for a server on the same computer: the app starts it and talks to it through standard input and output.
+> - Streamable HTTP is for a server on the network: each message from the client is an HTTP POST to one address, and the answer comes back as JSON or as a stream.
+> - The messages are the same in both.
+> - The older HTTP+SSE transport with two addresses is deprecated. SSE itself still exists as the format of the stream inside Streamable HTTP.
 
 **The problem.** You know the messages now. But how do they get from one program to the other? **There are two standard ways: stdio for programs on the same computer, and HTTP for the network.** On your laptop there is a direct line. A server in a data centre needs an address, and between you and the server there are other machines: load balancers, firewalls, gateways.
 

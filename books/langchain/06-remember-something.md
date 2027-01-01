@@ -12,7 +12,11 @@
 > [!IMPORTANT]
 > **🎤 "How does memory work in LangChain?"**
 >
-> *"The model itself remembers nothing. It only sees what I send with each request. So memory means: my app saves something and puts it into the next request. There are two kinds. Short-term memory is one chat. A checkpointer saves it under a thread ID. Long-term memory is for facts that should survive the chat, such as the user's office. They are in a store, and every chat of this user can read them."*
+> The model itself remembers nothing. It only sees what I send with each request.
+>
+> - So memory means: my app saves something and puts it into the next request.
+> - There are two kinds. Short-term memory is one chat. A checkpointer saves it under a thread ID.
+> - Long-term memory is for facts that should survive the chat, such as the user's office. They are in a store, and every chat of this user can read them.
 
 **The problem.** Asha talks to your agent from Chapter 4. She tells it something, and one second later it knows nothing about it:
 
@@ -79,7 +83,10 @@ flowchart TD
 > [!IMPORTANT]
 > **🎤 "What is a checkpointer, and what is a thread ID?"**
 >
-> *"A checkpointer saves the state of my agent after each step, so above all the messages. The thread ID says which chat it is. I pass it with each call and send only the new message. The old ones are loaded for me. Two things are important at work. The checkpointer doesn't check who is asking, so my app must check that this chat belongs to this user. And two runs in the same chat at the same time can lose an answer, so I allow only one."*
+> - A checkpointer saves the state of my agent after each step, so above all the messages.
+> - The thread ID says which chat it is. I pass it with each call and send only the new message. The old ones are loaded for me.
+> - Two things are important at work. The checkpointer doesn't check who is asking, so my app must check that this chat belongs to this user.
+> - And two runs in the same chat at the same time can lose an answer, so I allow only one.
 
 **The problem.** Asha has asked something, and now she asks again. How does the agent find the first question? **You give it a checkpointer, which saves the chat, and with each call you give a thread ID, which says which chat you mean.** (A chat is called a *thread* in the official texts.)
 
@@ -319,7 +326,12 @@ So allow only one run per chat. Switch the button off while the answer is coming
 > [!IMPORTANT]
 > **🎤 "How do you save chats in production?"**
 >
-> *"With a checkpointer for a real database, usually PostgreSQL. Then a restart loses nothing, and several copies of my app can continue the same chat. The agent stays the same. The real work is everything around it. The database grows quickly, because the chat is saved again at each step. So I remove old checkpoints, and I delete chats after a fixed time. That doesn't happen automatically. And I look at who may read this database, because it contains what people wrote."*
+> With a checkpointer for a real database, usually PostgreSQL.
+>
+> - Then a restart loses nothing, and several copies of my app can continue the same chat.
+> - The agent stays the same. The real work is everything around it.
+> - The database grows quickly, because the chat is saved again at each step. So I remove old checkpoints, and I delete chats after a fixed time. That doesn't happen automatically.
+> - And I look at who may read this database, because it contains what people wrote.
 
 **The problem.** Your app gets a new version, and the server restarts. Are all chats gone? **With `InMemorySaver`, yes. With a database, no.** There is a second reason. Large apps run in several copies, and the next question can land at another copy. It must find the chat, too:
 
@@ -425,7 +437,13 @@ Know one gap before you rely on number 3. The official page says that all of the
 > [!IMPORTANT]
 > **🎤 "A chat has 200 messages. What do you do?"**
 >
-> *"First I separate two things: what is saved, and what the model sees. There are three ways. I send only the last questions and answers, and keep the rest saved. I delete messages from the chat. Or a model writes a summary of the old part. I start with cutting, because it is simple. I take the summary if users refer to things from far back, but it costs a call and can lose a detail. I never separate a tool call from its result, and important facts get their own field."*
+> First I separate two things: what is saved, and what the model sees.
+>
+> - There are three ways. I send only the last questions and answers, and keep the rest saved.
+> - I delete messages from the chat.
+> - Or a model writes a summary of the old part.
+> - I start with cutting, because it is simple. I take the summary if users refer to things from far back, but it costs a call and can lose a detail.
+> - I never separate a tool call from its result, and important facts get their own field.
 
 **The problem.** Asha has been chatting for a week. Now each request contains 200 messages. That is slow and expensive, and at some point it doesn't fit any more. Even before that, the answers get worse. The official page says that models get "distracted" by old things. What can you leave out? **The old turns, and there are three ways to do it: cut, delete or summarize.** (A *turn* is one question of the user and everything up to the next one.)
 
@@ -579,7 +597,11 @@ And for all three ways: **don't trust that an important fact survives.** The dat
 > [!IMPORTANT]
 > **🎤 "Your agent collects data during the chat. Where do you keep it?"**
 >
-> *"In the state, in a field of its own, and not only in the messages. A tool writes it by returning a `Command`. That is an instruction to change the state. Then my code can read the field at any time, and it is still there when the chat is shortened. One trap: if two tools write the same field in one step, I get an error. Then the field needs a reducer. That is a small function that says how to combine two values."*
+> In the state, in a field of its own, and not only in the messages.
+>
+> - A tool writes it by returning a `Command`. That is an instruction to change the state.
+> - Then my code can read the field at any time, and it is still there when the chat is shortened.
+> - One trap: if two tools write the same field in one step, I get an error. Then the field needs a reducer. That is a small function that says how to combine two values.
 
 **The problem.** Asha plans her leave over several messages: "I'd like Friday." Later: "And Monday, too." Your page should show the chosen days next to the chat. Where do you get them from? **From a field of your own in the state.** You could search the messages for dates, but that is guessing. And after a summary they may be gone.
 
@@ -773,7 +795,11 @@ One more trap with the same reason: a tool can't see what its neighbour in the *
 > [!IMPORTANT]
 > **🎤 "What is the difference between short-term and long-term memory?"**
 >
-> *"Short-term memory is one chat: the state, saved by the checkpointer under the thread ID. Long-term memory is for all chats of a user. It is in a store, as small entries in a folder for this user. A tool writes them, and before the model call I read them and put them into the prompt. The user ID always comes from the login. And a value that changes, such as the days left, I don't store. I ask the HR system for it."*
+> - Short-term memory is one chat: the state, saved by the checkpointer under the thread ID.
+> - Long-term memory is for all chats of a user. It is in a store, as small entries in a folder for this user.
+> - A tool writes them, and before the model call I read them and put them into the prompt.
+> - The user ID always comes from the login.
+> - And a value that changes, such as the days left, I don't store. I ask the HR system for it.
 
 **The problem.** On Monday Asha wrote that she works in Pune. On Friday she opens a new chat and asks which days are public holidays. That depends on the office. Must she say it again? **No, if you save the office in a store.** The checkpointer doesn't help here: a new chat has a new thread ID.
 
@@ -918,7 +944,13 @@ Some interviewers ask for "semantic, episodic and procedural memory". **Semantic
 > [!IMPORTANT]
 > **🎤 "What can go wrong with long-term memory?"**
 >
-> *"Four things. Facts get old, so I use fixed keys, and a new value replaces the old one. The agent can save too much, so I allow only a few kinds of facts. A fact can reach the wrong person, so the user ID always comes from the login. And somebody can plant a false sentence that comes back in every chat. So I never use memory to decide what a user may do. And users can see their facts and delete them."*
+> Four things.
+>
+> - Facts get old, so I use fixed keys, and a new value replaces the old one.
+> - The agent can save too much, so I allow only a few kinds of facts.
+> - A fact can reach the wrong person, so the user ID always comes from the login.
+> - And somebody can plant a false sentence that comes back in every chat. So I never use memory to decide what a user may do.
+> - And users can see their facts and delete them.
 
 **Save few things that help in the next chat and that the user wants you to know. Never save guesses, secrets or rights.** The rest of this section shows why.
 
