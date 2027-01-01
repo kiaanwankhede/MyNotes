@@ -141,6 +141,20 @@ print(answer.text)
 Your name is Asha.
 ```
 
+This is what goes back and forth. (The system message goes along both times. I left it out here.)
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 70, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant Y as Your code
+    participant M as Model
+    Y->>M: "My name is Asha."
+    M-->>Y: Hello Asha!
+    Note over M: forgets everything
+    Y->>M: "My name is Asha."<br/>Hello Asha!<br/>"What is my name?"
+    M-->>Y: Your name is Asha.
+```
+
 Note that you add the whole `answer`, and not only its text. It can contain more than text, as you will see in 2.3, and the provider needs these parts back unchanged.
 
 The model can answer, because the name is in the second of the four messages. Each kind of message says **who is speaking**:
@@ -506,6 +520,26 @@ In the log you will see names such as `OpenAIAuthenticationError`. Why not `Mode
 | 429, too many requests | 3 | 1.4 seconds |
 | 500, server problem | 3 | 1.4 seconds |
 
+With a 429 or a 500, this happens before you notice anything:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant Y as Your code
+    participant L as LangChain
+    participant P as Provider
+    Y->>L: invoke
+    L->>P: try 1
+    P-->>L: 429
+    Note over L: short pause
+    L->>P: try 2
+    P-->>L: 429
+    Note over L: longer pause
+    L->>P: try 3
+    P-->>L: 429
+    L-->>Y: error
+```
+
 It waits between the attempts, and longer before the second repeat than before the first. This is called **exponential backoff**. If the provider says in its answer how long to wait (the field `Retry-After`), the libraries of OpenAI and Anthropic follow that. (If it is more than 120 seconds, OpenAI's library doesn't wait, and gives up after the first attempt.) If the third attempt works, your code doesn't notice anything of all this. So if you see a `ModelRateLimitError`, a short wait was not enough.
 
 **And what do you do after these three attempts?** That depends on who is waiting. But 1.4 seconds are short, and many limits count per minute:
@@ -644,6 +678,18 @@ print(chain.invoke("How many days?"))
 
 ```output
 You have 25 days.
+```
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    Q["How many days?"] --> S["search"]
+    Q --> R["Runnable-<br/>Passthrough"]
+    S -->|context| P["Prompt template"]
+    R -->|question| P
+    P -->|messages| M["Model"]
+    M -->|AIMessage| O["Parser"]
+    O --> T["You have 25 days."]
 ```
 
 How do you read the part in curly brackets? **The question goes into both lines at the same time, and out comes a dictionary for the template.** `search` takes the question and returns a text from the documents. Here it is a tiny function that always returns the same rule. In real projects you find a *retriever* there, a search in documents. `RunnablePassthrough()` changes nothing, it only hands the question on. So this is what the template gets:

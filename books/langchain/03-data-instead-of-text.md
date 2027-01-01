@@ -52,6 +52,20 @@ Why does each one fail? **Because each breaks a different promise:**
 2. **LangChain sends it along** with your question, and the provider makes sure that the answer fits (3.3)
 3. **Your code checks the filled form,** and you get a Python object (3.3 and 3.4)
 
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant Y as Your code
+    participant L as LangChain
+    participant P as Provider
+    Y->>L: class + text
+    L->>P: form + text
+    Note over P: writes only<br/>what fits
+    P-->>L: filled form
+    Note over L: checks it
+    L-->>Y: object
+```
+
 Does this replace the prompt? **No.** The form says *how* the answer looks. The prompt still says what the task is.
 
 **How the example fits.** The form is your class, and the person who fills it in is the model. And one thing stays as with a paper form: all boxes can be filled in neatly, and the content can still be wrong. 3.4 is about that.
@@ -446,6 +460,19 @@ Read it in this order:
 - **The second try.** The model remembers nothing (2.2). So you send the old messages again, then its own form as an `AIMessage`, and then the mistake. `model_dump_json()` turns the object back into JSON text
 - **The way out.** Perhaps the employee made the mistake: "from 8 to 5 March". Without "write null", the model might invent a date that fits the rule
 - **Then it ends.** If the second form is wrong, too, the function raises an error, and your code asks the employee. An endless loop would only cost money
+
+As a picture:
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "18px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    A["Model fills in<br/>the form"] --> B{"Rule is<br/>kept?"}
+    B -->|yes| E["Use the form"]
+    B -->|no| C["Show the model<br/>form and mistake"]
+    C -->|second try| D{"Rule is<br/>kept?"}
+    D -->|yes| E
+    D -->|no| F["Error: ask<br/>the employee"]
+```
 
 In the test I let the first answer have the wrong order. This is what the model got in the second request, after the system message:
 

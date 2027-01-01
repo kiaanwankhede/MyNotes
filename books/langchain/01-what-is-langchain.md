@@ -76,6 +76,18 @@ It goes on like this:
 | You send back the result | `function_call_output` | `tool_result`, inside a user message |
 | In the result, you name the request that it answers | `call_id` | `tool_use_id` |
 
+This is where LangChain helps:
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    Y["Your code"] -->|one form| L["LangChain"]
+    L --> O["langchain-openai"]
+    L --> A["langchain-anthropic"]
+    O -->|function_call| P["OpenAI"]
+    A -->|tool_use| Q["Anthropic"]
+```
+
 In LangChain you write your code for the **one** form at the top. A small package for each provider translates it: `langchain-openai`, `langchain-anthropic` and so on. To change the provider, you change the name of the model, the package and the API key (your password for the provider). Your messages and functions stay the same. Chapter 2 does this step by step.
 
 ### Problem 2: everybody writes the same loop
@@ -216,6 +228,26 @@ Now an honest question: couldn't you write down the steps of the second message,
 
 The second message also shows the price. Two tools, one after the other, meant **three** model calls: one that asks for the days, one that books, and one that writes the answer. And each call sends the whole chat again.
 
+You can count the three calls here. They are the three solid arrows to the model:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant M as Model
+    participant A as Agent loop
+    participant T as Tools
+    A->>M: 1 question
+    M-->>A: leave_days
+    A->>T: leave_days
+    T-->>A: 3 days left
+    A->>M: 2 all + result
+    M-->>A: book_leave
+    A->>T: book Friday
+    T-->>A: booked
+    A->>M: 3 all + result
+    M-->>A: Done.
+```
+
 **Is this booking safe? No, not yet.** Here only the *model* looks at "if I have enough days". `book_leave` books everything that it is asked for. A model can make a mistake, or a user can talk it into something. So the rule belongs in your code: `book_leave` itself must check the days and refuse. Remember this sentence for interviews: **the model proposes, your code decides.** Chapter 4 and Chapter 9 come back to it.
 
 (So that you see the same result each time, I prepared the answers of the model here. A real model may choose differently. That is the strength of an agent, and also its risk.)
@@ -331,7 +363,20 @@ An interviewer doesn't want to hear praise here. They want to hear that you can 
 
 ### Question 1: do I need an agent?
 
-**Only if you can't write down the steps beforehand.** Anthropic, the company behind Claude, gives the same advice: look for the simplest solution, and make it more complex only when you need to. It may mean that you don't build an agent at all. Look at four requests from our company:
+**Only if you can't write down the steps beforehand.** Anthropic, the company behind Claude, gives the same advice: look for the simplest solution, and make it more complex only when you need to. It may mean that you don't build an agent at all. This is the way to the answer. You stop at the first "yes":
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    A{"Works without<br/>understanding<br/>a text?"} -->|yes| A1["Normal code"]
+    A -->|no| B{"Is one answer<br/>enough?"}
+    B -->|yes| B1["One model call"]
+    B -->|no| C{"Can you write<br/>down the steps?"}
+    C -->|yes| C1["Workflow"]
+    C -->|no| C2["Agent"]
+```
+
+Look at four requests from our company:
 
 | The request | What you need | Why |
 |---|---|---|

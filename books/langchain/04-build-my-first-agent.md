@@ -129,7 +129,7 @@ You have 3 days left in 2027.
 Here is the whole way as a picture. Your code is in the middle, and the model never talks to the tool:
 
 ```mermaid
-%%{init: {"sequence": {"actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
 sequenceDiagram
     participant M as Model
     participant Y as Your code
@@ -469,7 +469,6 @@ These are **environment variables**, settings that a program finds when it start
 | Windows, PowerShell | `$Env:NAME = "value"` |
 | Notebook, first cell | `os.environ["NAME"] = "value"` |
 
-
 You create the agent ID once on the website of LangSmith. If your account is in the EU, you also need `LANGSMITH_ENDPOINT` with the address for the EU.
 
 What does LangChain send then? **One entry for each step, and they lie inside each other.** I let a small server on my own computer receive it. The agent had the name `leave_assistant` (`create_agent` has an input `name` for it). For "How many days do I have left?" these entries came:
@@ -634,9 +633,42 @@ Look where the rule stands: **in the code of the tool.** In 1.2, only the model 
 
 **Not completely.** Two things are still missing, and interviewers like to ask about them.
 
-**Two bookings at the same moment.** The tool first checks and then subtracts. In between, a second booking can come, because `create_agent` runs several tools together (4.3), and because many people use your app. I tried it with a short pause at this place: 3 days left, two bookings of 2 days. Both went through, so 4 days were booked. In a real system the database has to check *and* subtract in one single step, a **transaction**. Your tool only calls it.
+**Two bookings at the same moment.** The tool first checks and then subtracts. In between, a second booking can come, because `create_agent` runs several tools together (4.3), and because many people use your app. I tried it with a short pause at this place: 3 days left, two bookings of 2 days. Both went through, so 4 days were booked:
 
-**The same booking twice.** The network breaks after the booking, and you don't know whether it worked. Reading again does no harm. Booking again can take the days away twice. What helps? **A key for each booking request.** Your code creates it once and sends the same key with each new try. If the system already knows the key, it doesn't book again. And if the result is unclear, the tool must not say "try again later", but: "It is not clear whether the booking worked. Don't book again. Check the bookings first."
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant A as Booking 1
+    participant D as Days left
+    participant B as Booking 2
+    Note over D: 3
+    A->>D: enough?
+    D-->>A: 3
+    B->>D: enough?
+    D-->>B: 3
+    A->>D: take 2
+    B->>D: take 2
+    Note over D: 4 of 3 taken
+```
+
+In a real system the database has to check *and* subtract in one single step, a **transaction**. Your tool only calls it.
+
+**The same booking twice.** The network breaks after the booking, and you don't know whether it worked. Reading again does no harm. Booking again can take the days away twice. What helps? **A key for each booking request.** Your code creates it once and sends the same key with each new try. If the system already knows the key, it doesn't book again:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 70, "width": 110, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant Y as Your tool
+    participant L as Leave system
+    Y->>L: book Friday, key 7
+    Note over L: books
+    L--xY: booked (gets lost)
+    Y->>L: book Friday, key 7
+    Note over L: knows key 7
+    L-->>Y: already booked
+```
+
+And if the result is unclear, the tool must not say "try again later", but: "It is not clear whether the booking worked. Don't book again. Check the bookings first."
 
 (A real tool also has to refuse dates in the past and days that are already booked, and it has to split a vacation over New Year into two years.)
 
@@ -718,10 +750,10 @@ Which rule goes where? **Ask yourself what happens if the model ignores it.** If
 |---|---|
 | "At most three sentences" | Prompt |
 | "Ask if the date is unclear" | Prompt |
-| Book only when the user wants it | Prompt. If a mistake is expensive: also a confirmation in code (9.4) |
+| Book only when the user wants it | Prompt. If a mistake is expensive: also a confirmation in code (9.6) |
 | Not more days than are left | Code of the tool |
 | Only the leave of this user | Code of the tool (4.7) |
-| A manager must agree | Code, a pause for a person (9.4) |
+| A manager must agree | Code, a pause for a person (9.6) |
 
 ### The trap with the date
 
@@ -777,7 +809,6 @@ def my_leave_days(
     """Days of leave the user has left."""
     me = runtime.context.employee_id
     return f"{LEFT[me]} days left"
-
 ```
 
 Booking needs it even more. Here `runtime` stands next to the normal inputs. (At work, take the long description and the types from 4.5.)
@@ -936,6 +967,14 @@ text: Up to 5 days can move to the next
       year.
 artifact: {'file': 'leave.pdf',
            'page': 12}
+```
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    T["Tool find_rule"] -->|text| M["Model"]
+    T -->|artifact: page 12| A["Your app"]
+    M -->|answer| A
 ```
 
 I looked at what was sent to the provider: the page number wasn't in it.
@@ -1125,6 +1164,27 @@ tool: Blue, Green
 ai: The rooms Blue and Green are free.
 ```
 
+These are the parties and the order:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant M as Model
+    participant A as Your agent
+    participant S as MCP server
+    A->>S: which tools?
+    S-->>A: free_rooms,<br/>delete_room
+    Note over A: keeps only<br/>free_rooms
+    A->>M: question + tools
+    M-->>A: free_rooms
+    A->>S: call + token
+    S-->>A: Blue, Green
+    A->>M: all + result
+    M-->>A: answer
+```
+
+The model never talks to the server. So the token stays in your code.
+
 (In a notebook you write `await main()` in the last line.)
 
 Whose rights does the token have? **The server sees only the token.** If all your users share one, the server can't tell them apart, and each of them can do what the token can. For rooms that may be fine. For leave or pay you need a token for each user, and then you load the tools for each run.
@@ -1199,7 +1259,7 @@ The tool raised an error, and `create_agent` then stops the whole run. Catch the
 <details>
 <summary>3. The agent books leave when somebody only asks "Could I take Friday off?" Where do you change something?</summary>
 
-First in the description of the tool: "Use it only when the user clearly asks to book." Then in the prompt: look up the days and ask back. If a wrong booking is expensive, let a person confirm it, in code (9.4).
+First in the description of the tool: "Use it only when the user clearly asks to book." Then in the prompt: look up the days and ask back. If a wrong booking is expensive, let a person confirm it, in code (9.6).
 
 </details>
 
