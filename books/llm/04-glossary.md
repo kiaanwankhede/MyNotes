@@ -2,7 +2,7 @@
 
 *Every term from the course, A to Z, in one line each, most with a link to where it is taught.*
 
-- Definitions are reworded; most link to the chapter that teaches the term. The LangChain terms have no link until the new LangChain book is written
+- Definitions are reworded; most link to the chapter that teaches the term. Terms about Python, Pydantic and LangChain have no link
 
 ### Topic map
 
@@ -28,33 +28,33 @@ flowchart LR
 ## A
 
 - **A2A (agent-to-agent).** A protocol for separate agent systems to talk to each other. The roadmap places it beside MCP and LangGraph. [LLM, Ch 1](../llm/01-course-roadmap-and-prerequisites.md)
-- **Agent.** Orchestration code that joins a brain (the model), memory (the history) and tools so the model can act, not only talk. The code is not itself intelligent. [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
+- **Agent.** Orchestration code that joins a brain (the model), memory (the history) and tools so the model can act, not only talk. The code is not itself intelligent.
 - **Agentic loop.** Send messages and tool schemas, run any tool the model asks for, append the result, call again, stop on plain text. [LLM, Ch 6](../llm/02-the-agentic-loop-in-pure-python.md)
 - **Agent = model + harness.** LangChain's own definition: the model plus everything wrapped around it.
 - **AgentOps.** Deploying and monitoring agents in production. Taught after the fundamentals and framework phases. [LLM, Ch 1](../llm/01-course-roadmap-and-prerequisites.md)
 - **AgentState.** The typed dictionary an agent runs on: the `messages` list plus any custom fields. Extend it by subclassing.
 - **AI message.** The model's reply object. It holds text, content blocks, an id and any tool calls, not just a string.
-- **AI model, chatbot, agent.** Three layers. A model makes one stateless prediction, a chatbot adds history, an agent adds tools it can choose. [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
-- **`*args` and `**kwargs`.** Collect positional and keyword arguments. A decorator's wrapper uses them to pass any call through. [Python, Ch 2](../python/02-python-refresher.md)
+- **AI model, chatbot, agent.** Three layers. A model makes one stateless prediction, a chatbot adds history, an agent adds tools it can choose.
+- **`*args` and `**kwargs`.** Collect positional and keyword arguments. A decorator's wrapper uses them to pass any call through.
 - **`args_schema`.** A Pydantic model attached to a tool for richer argument rules than type hints: ranges, patterns, nested fields.
 - **`artifact` (on `ToolMessage`).** An extra field for rich tool output such as links or ids. The application reads it; the model never sees it.
-- **Async (`async` / `await`).** Lets one program wait on many slow calls (network, disk) at once; `asyncio.gather` runs independent tool calls in parallel. [Python, Ch 2](../python/02-python-refresher.md)
+- **Async (`async` / `await`).** Lets one program wait on many slow calls (network, disk) at once; `asyncio.gather` runs independent tool calls in parallel.
 
 ## B
 
-- **`BaseModel`.** The Pydantic class that checks every field's type when you create an object and raises at once on bad data. [Pydantic, Ch 1](../pydantic/01-why-pydantic-and-basemodel.md)
-- **`BaseSettings` (pydantic-settings).** A Pydantic model that reads configuration and API keys from environment variables or `.env`, and fails at start-up if one is missing. [Pydantic, Ch 2](../pydantic/02-field-and-special-types.md)
+- **`BaseModel`.** The Pydantic class that checks every field's type when you create an object and raises at once on bad data.
+- **`BaseSettings` (pydantic-settings).** A Pydantic model that reads configuration and API keys from environment variables or `.env`, and fails at start-up if one is missing.
 - **Batching (`.batch()`).** Send several independent requests together so they run in parallel. `batch_as_completed()` returns each as it finishes.
 - **`before_agent` and `after_agent`.** Hooks that fire once per run, at the start and end. A natural place to open and close a resource.
 - **`before_model` and `wrap_model_call`.** `before_model` observes state. `wrap_model_call` receives the outgoing request and can rewrite the model, tools or prompt.
 - **`bind_tools()`.** Tells a model which tools exist. It does not run them; the model can only request a call.
-- **Brain, memory, tools.** The mental model every agent framework maps onto. [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
+- **Brain, memory, tools.** The mental model every agent framework maps onto.
 
 ## C
 
 - **Capability negotiation.** Each side of an MCP connection declares what it can do during the handshake, so neither assumes more than the other supports.
 - **Chain (LangChain Classic).** The older fixed sequence of steps, replaced by agents that decide their own steps.
-- **Chatbot.** A model plus history. See "AI model, chatbot, agent". [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
+- **Chatbot.** A model plus history. See "AI model, chatbot, agent".
 - **Checkpointing.** Saving a conversation's state by `thread_id` so a later call resumes it. Without a checkpointer an agent forgets between calls.
 - **Class-based middleware.** Middleware written as an `AgentMiddleware` subclass with hook methods. Better once it needs state, several hooks or reuse.
 - **`Command`.** The object that resumes a paused run (`Command(resume=...)`) or updates state and routes from a tool.
@@ -69,37 +69,37 @@ flowchart LR
 ## D
 
 - **DAG (the loop is not one).** A directed acyclic graph cannot cycle. The agent loop does (model, tool, model), so it is not a DAG.
-- **Dataclass.** Generates `__init__` from typed fields. It does not check types at run time, unlike `BaseModel`. [Python, Ch 2](../python/02-python-refresher.md) · [Pydantic, Ch 1](../pydantic/01-why-pydantic-and-basemodel.md)
-- **Decorator.** A function that wraps another to add behaviour around it. `@tool` is built on the idea. [Python, Ch 2](../python/02-python-refresher.md)
+- **Dataclass.** Generates `__init__` from typed fields. It does not check types at run time, unlike `BaseModel`.
+- **Decorator.** A function that wraps another to add behaviour around it. `@tool` is built on the idea.
 - **Decorator-based middleware.** A single hook defined by decorating a plain function. Best for one hook at a time.
 - **Deep Agents.** The batteries-included layer on top of LangChain agents: context compression, a virtual file system, sub-agents. The least control.
-- **Discriminated union.** "One of several shapes", chosen by a tag field such as `kind`. Validates webhooks, events and agent actions cleanly. [Pydantic, Ch 4](../pydantic/04-nested-models-and-inheritance.md)
+- **Discriminated union.** "One of several shapes", chosen by a tag field such as `kind`. Validates webhooks, events and agent actions cleanly.
 - **Dynamic tool loading.** Changing the tools an agent can see at run time, for example hiding a VIP-only tool.
 
 ## E
 
 - **Elicitation.** An MCP server asking the user for more information mid-task, through the client. Differs from human-in-the-loop, which approves an action.
-- **`EmailStr`, `HttpUrl`, `SecretStr`.** Pydantic special types: check an email, check a URL, hide a secret when printed. [Pydantic, Ch 2](../pydantic/02-field-and-special-types.md)
+- **`EmailStr`, `HttpUrl`, `SecretStr`.** Pydantic special types: check an email, check a URL, hide a secret when printed.
 - **Embeddings.** See "Vector embeddings". [LLM, Ch 4](../llm/03-inside-the-model.md)
 - **Exponential backoff.** Retry delays that grow each time: `initial_delay` times `backoff_factor` to the power of the retry number.
 
 ## F
 
 - **FastMCP.** The library that turns a plain Python function into an MCP tool with a decorator. Unrelated to FastAPI.
-- **`FastMCP.from_fastapi()`.** Converts every FastAPI route into an MCP tool in one line. Fast, but with no prompts and rough tool names. [Projects, Ch 2](../projects/02-time-tracker-mcp.md)
+- **`FastMCP.from_fastapi()`.** Converts every FastAPI route into an MCP tool in one line. Fast, but with no prompts and rough tool names.
 - **Few-shot prompting.** Show the model a few example question and answer pairs before the real question, instead of a bloated system prompt.
-- **`Field()`.** Adds limits on the value, such as `gt=0` or `min_length=2`, not just the type. [Pydantic, Ch 2](../pydantic/02-field-and-special-types.md)
-- **`field_validator` and `model_validator`.** One checks a single field. The other runs after all fields and sees the whole model, so it can compare fields. [Pydantic, Ch 3](../pydantic/03-validators.md)
+- **`Field()`.** Adds limits on the value, such as `gt=0` or `min_length=2`, not just the type.
+- **`field_validator` and `model_validator`.** One checks a single field. The other runs after all fields and sees the whole model, so it can compare fields.
 - **Fine-tuning.** Further training a model on your own examples to fix a style, format or narrow skill. Poor at adding facts; try prompting and RAG first. [LLM, Ch 4](03-inside-the-model.md)
 - **Forward-Deployed Engineer (FDE).** A role the course covers alongside Harness Engineering. [LLM, Ch 1](../llm/01-course-roadmap-and-prerequisites.md)
-- **f-string.** A string written `f"..."` where `{ }` is replaced by a value. [Python, Ch 1](../python/01-setup-and-api-basics.md)
+- **f-string.** A string written `f"..."` where `{ }` is replaced by a value.
 - **Function calling (before MCP).** The 2023 ability of a model to request a call to a described tool. It worked, but each app wired tools its own way.
-- **`functools.wraps`.** Keeps the original function's name when you wrap it in a decorator. [Python, Ch 2](../python/02-python-refresher.md)
+- **`functools.wraps`.** Keeps the original function's name when you wrap it in a decorator.
 
 ## G
 
-- **Generator (`yield`).** A function that hands back values one at a time, on demand. How SDKs stream tokens. [Python, Ch 2](../python/02-python-refresher.md)
-- **Groq.** A fast, free provider (not Elon Musk's "Grok") that hosts open models behind an OpenAI-compatible API. [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
+- **Generator (`yield`).** A function that hands back values one at a time, on demand. How SDKs stream tokens.
+- **Groq.** A fast, free provider (not Elon Musk's "Grok") that hosts open models behind an OpenAI-compatible API.
 - **Guardrail.** The goal of keeping an agent from doing something unwanted. Middleware is one mechanism for it.
 
 ## H
@@ -110,14 +110,14 @@ flowchart LR
 - **Headless tools.** Tools defined on the server but run on the user's own device, such as clipboard or location, through an interrupt.
 - **HITL decisions.** Four answers to a human-in-the-loop pause: `approve`, `edit`, `reject`, `respond`.
 - **Hooks (six).** `before_agent`, `before_model`, `wrap_model_call`, `after_model`, `wrap_tool_call`, `after_agent`.
-- **Horizon.** The hosting service from Prefect that FastMCP's docs recommend. Connect a GitHub repo and get a public URL. [Projects, Ch 2](../projects/02-time-tracker-mcp.md)
+- **Horizon.** The hosting service from Prefect that FastMCP's docs recommend. Connect a GitHub repo and get a public URL.
 - **`HostExecutionPolicy`.** Gives the shell tool direct access to the host machine. For trusted sandboxes only.
 - **Host (MCP).** The app a person uses, such as Claude Desktop. It starts one client per server.
 - **Human-in-the-loop (HITL).** Middleware that pauses before a sensitive tool call so a person can approve, edit or reject it.
 
 ## I
 
-- **Idempotent call.** A call that is safe to repeat with the same result, such as a read. Only idempotent calls should be retried automatically. [Python, Ch 1](../python/01-setup-and-api-basics.md)
+- **Idempotent call.** A call that is safe to repeat with the same result, such as a read. Only idempotent calls should be retried automatically.
 - **`init_chat_model`.** One entry point to any provider: change the `"provider:model"` string and nothing else.
 - **Initialization handshake.** The three-step MCP opening until version `2025-11-25`: `initialize` request, the server's reply, then the client's `initialized` notice.
 - **`InMemorySaver`.** A checkpointer that keeps history in RAM by `thread_id`. Lost when the process ends.
@@ -164,8 +164,8 @@ flowchart LR
 
 ## N
 
-- **Nested models.** A Pydantic model used as a field's type, matching nested JSON. [Pydantic, Ch 4](../pydantic/04-nested-models-and-inheritance.md)
-- **ngrok (tunnelling).** Exposes a local port as a public URL without deploying. [Projects, Ch 2](../projects/02-time-tracker-mcp.md)
+- **Nested models.** A Pydantic model used as a field's type, matching nested JSON.
+- **ngrok (tunnelling).** Exposes a local port as a public URL without deploying.
 
 ## O
 
@@ -180,36 +180,36 @@ flowchart LR
 - **PII strategies.** Four ways to handle detected personal data: `block`, `redact`, `mask`, `hash`.
 - **Preference tuning (RLHF, DPO).** The training stage where ranked answers teach a model to be helpful, honest and safe. Turns a base model into a chat model. [LLM, Ch 4](03-inside-the-model.md)
 - **Primitive functions.** Tools have `list` and `call`; resources have `list` and `read`; prompts have `list` and `get`.
-- **Prompt caching.** A provider feature that reuses a repeated prompt prefix (system prompt, tool schemas) at lower cost and latency. [LLM, Ch 4](03-inside-the-model.md) · [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
+- **Prompt caching.** A provider feature that reuses a repeated prompt prefix (system prompt, tool schemas) at lower cost and latency. [LLM, Ch 4](03-inside-the-model.md)
 - **Prompt injection.** An attempt to override instructions through the message itself. A field limit can stop its effect.
 - **Provider strategy and tool strategy.** Two ways to get structured output: the provider's native feature, or a synthetic tool call that works almost anywhere.
-- **Pydantic.** A library that checks type and value at run time and raises `ValidationError` on bad input. [Pydantic, Ch 1](../pydantic/01-why-pydantic-and-basemodel.md)
-- **`pyproject.toml`.** The project file that records Python version and dependencies so another machine rebuilds the same environment. [Python, Ch 1](../python/01-setup-and-api-basics.md)
+- **Pydantic.** A library that checks type and value at run time and raises `ValidationError` on bad input.
+- **`pyproject.toml`.** The project file that records Python version and dependencies so another machine rebuilds the same environment.
 
 ## R
 
 - **ReAct.** "Reason plus Act", the first general agent pattern. The model reasons and acts instead of following a fixed chain.
 - **Reasoning model.** A model that spends extra hidden "thinking" tokens before answering. Better at maths, code and planning; slower and costlier. [LLM, Ch 4](03-inside-the-model.md)
-- **Retriever and RAG.** Find the relevant text first, then answer from it. Used in the Meridian project. [Projects, Ch 3](../projects/03-meridian-ai-learner.md)
+- **Retriever and RAG.** Find the relevant text first, then answer from it. Used in the Meridian project.
 - **`return_direct`.** Sends a tool's output straight to the user, skipping the model's rewording.
 - **Runtime.** Information that travels with the agent but is not the conversation: `context`, `store`, `stream_writer`, `execution_info`, `server_info`.
 
 ## S
 
-- **`SecretStr`.** See `EmailStr`, `HttpUrl`, `SecretStr`. [Pydantic, Ch 2](../pydantic/02-field-and-special-types.md)
+- **`SecretStr`.** See `EmailStr`, `HttpUrl`, `SecretStr`.
 - **Server-side (provider) tools.** Tools such as web search that run on the provider's side, not in your code.
 - **`ShellToolMiddleware`.** Gives an agent a persistent real shell. The mechanism behind how coding agents edit files.
 - **`state` (in `ToolRuntime`).** Short-term memory inside a tool: the messages and mutable data of this conversation.
-- **Stateless.** A raw model call remembers nothing. The whole history is resent each time. [LLM, Ch 4](../llm/03-inside-the-model.md) · [Python, Ch 3](../python/03-anatomy-of-an-agent.md)
+- **Stateless.** A raw model call remembers nothing. The whole history is resent each time. [LLM, Ch 4](../llm/03-inside-the-model.md)
 - **State versus runtime.** State is mutable and persists across calls in a conversation. Runtime context is fixed for the run.
 - **STDIO (transport).** Client and server as parent and child processes on one machine. Fast and private, local only.
 - **`store` (in `ToolRuntime`).** Long-term memory inside a tool that persists across separate conversations.
 - **Streamable HTTP.** The MCP transport for servers anywhere on the internet: JSON-RPC over POST to one `/mcp` URL. Replaced HTTP+SSE.
 - **Streaming (`.stream()`).** Returns output chunk by chunk. It does not make the answer faster, only the wait shorter.
 - **`stream_writer`.** Lets a tool send live progress updates while it runs.
-- **Strict mode (Pydantic).** `ConfigDict(strict=True)`: no type conversion, so `"28"` is rejected for an `int`. [Pydantic, Ch 1](../pydantic/01-why-pydantic-and-basemodel.md)
-- **Strict structured output.** Provider-side decoding constrained to a JSON schema. Makes every field required and forbids extras; you still validate values. [Pydantic, Ch 5](../pydantic/05-validating-llm-output.md)
-- **Structured output.** Making a reply fit a defined shape (a Pydantic model) instead of free text. [Pydantic, Ch 5](../pydantic/05-validating-llm-output.md)
+- **Strict mode (Pydantic).** `ConfigDict(strict=True)`: no type conversion, so `"28"` is rejected for an `int`.
+- **Strict structured output.** Provider-side decoding constrained to a JSON schema. Makes every field required and forbids extras; you still validate values.
+- **Structured output.** Making a reply fit a defined shape (a Pydantic model) instead of free text.
 - **`SummarizationMiddleware`.** Condenses older history once a token, message or percent trigger is hit, keeping recent messages in full.
 - **System, user, assistant messages.** The three roles sent on every call: rules (optional), what the person said, the model's earlier replies. [LLM, Ch 6](../llm/02-the-agentic-loop-in-pure-python.md)
 
@@ -219,7 +219,7 @@ flowchart LR
 - **Thread id.** The key a checkpointer uses to find a conversation's saved history. The application decides when a new thread starts.
 - **To-do list middleware.** Gives an agent a persisted plan it updates turn by turn.
 - **Token.** The unit a model reads, writes and bills in, about three quarters of a word. Output costs more than input. [LLM, Ch 4](../llm/03-inside-the-model.md)
-- **Tool.** A function the model can choose to call, given only its name, description and schema. [Python, Ch 1](../python/01-setup-and-api-basics.md)
+- **Tool.** A function the model can choose to call, given only its name, description and schema.
 - **Tool call limit.** Caps tool calls: a run limit (one invoke) or a thread limit (the whole conversation).
 - **Tool error middleware.** Turns a tool's exception into a readable tool message so the run continues.
 - **`ToolMessage`.** Feeds a tool result back to the model, with a `tool_call_id` matching the request.
@@ -227,20 +227,20 @@ flowchart LR
 - **`ToolRuntime`.** A parameter that gives a tool access to state, context, store and more, all hidden from the model.
 - **Tool schema.** The name, description and parameters sent to the model. It never sees the function. [LLM, Ch 6](../llm/02-the-agentic-loop-in-pure-python.md)
 - **Transport layer.** How an MCP client and server are connected: STDIO locally, Streamable HTTP over the internet.
-- **`TypedDict`.** A type hint for the shape of a plain dict, such as a chat message. Checked by editors, not at run time. [Python, Ch 2](../python/02-python-refresher.md)
+- **`TypedDict`.** A type hint for the shape of a plain dict, such as a chat message. Checked by editors, not at run time.
 
 ## U
 
 - **Union types (multi-intent).** Pass `Union[A, B]` as the schema so the model picks the shape that fits.
-- **UV.** One tool for Python versions, environments and dependencies, replacing `pip`, `venv` and `conda`. [Python, Ch 1](../python/01-setup-and-api-basics.md)
-- **`uv.lock`.** The file that pins every dependency version. `uv sync --locked` installs exactly it in CI and Docker. [Python, Ch 1](../python/01-setup-and-api-basics.md)
+- **UV.** One tool for Python versions, environments and dependencies, replacing `pip`, `venv` and `conda`.
+- **`uv.lock`.** The file that pins every dependency version. `uv sync --locked` installs exactly it in CI and Docker.
 
 ## V
 
-- **`ValidationError`.** The error Pydantic raises when data fails a check. [Pydantic, Ch 1](../pydantic/01-why-pydantic-and-basemodel.md)
+- **`ValidationError`.** The error Pydantic raises when data fails a check.
 - **Vector embeddings.** A word or idea as a point in a high-dimensional space where similar meanings are close. [LLM, Ch 4](../llm/03-inside-the-model.md)
 - **Version negotiation.** The client proposes its latest version; the server accepts it or answers with its own latest.
-- **Vibe coding.** Letting AI write most of an app. It gets you most of the way, but the code still needs a security and data review. [Python, Ch 2](../python/02-python-refresher.md) (class Q&A)
+- **Vibe coding.** Letting AI write most of an app. It gets you most of the way, but the code still needs a security and data review.
 - **VS Code and Google Colab.** Colab for learning step by step; VS Code for real multi-file projects. [LLM, Ch 1](../llm/01-course-roadmap-and-prerequisites.md)
 
 ## W
