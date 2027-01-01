@@ -7,3 +7,4 @@
 * [How do I build my first agent? (tools and create_agent)](04-build-my-first-agent.md)
 * [How do I step into the loop? (middleware)](05-step-into-the-loop.md)
 * [How does my agent remember something? (memory)](06-remember-something.md)
+* [How do I give the model the right information? (context and RAG)](07-right-information.md)

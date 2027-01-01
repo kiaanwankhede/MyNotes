@@ -42,7 +42,8 @@
     "How do I get data instead of text? (structured output)",
     "How do I build my first agent? (tools and create_agent)",
     "How do I step into the loop? (middleware)",
-    "How does my agent remember something? (memory)"
+    "How does my agent remember something? (memory)",
+    "How do I give the model the right information? (context and RAG)"
    ]
   },
   "MCP": {
