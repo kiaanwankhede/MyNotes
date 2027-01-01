@@ -371,7 +371,7 @@ The first two rows are the two main differences. The other rows follow from them
 
 **The limit.** The last row of the table is the price: a second program is one more thing to start, watch and protect. Section 1.6 helps you to decide when this is worth it.
 
-If you want to see the LangChain side in detail, read [Chapter 12 of the LangChain book](../langchain/12-mcp-in-langchain.md).
+If you want to see the LangChain side in detail, read [Chapter 10](10-own-agent.md).
 
 ## 1.4 Why not just use the API?
 

@@ -388,7 +388,7 @@ if __name__ == "__main__":            # demo: runs on `uv run file.py` only
 | Node.js or TypeScript instead of Python? | LangChain and LangGraph support TypeScript. The language is an implementation detail |
 | DevOps use cases for agents? | Think "mini interns": code review, infrastructure provisioning, repetitive ops tasks |
 | Is "vibe coding" enough to ship an app to the Play Store? | It gets you about 80 to 90 percent of the way. Have a developer review security and data handling before publishing |
-| Guardrails for sensitive data? | Covered later with dedicated guardrail tools ([Langchain Ch 8](../langchain/08-prebuilt-middleware-limits-fallback-and-pii.md)) |
+| Guardrails for sensitive data? | Covered later with dedicated guardrail tools |
 | When do deployment and AgentOps come? | After fundamentals and frameworks, about 1.5 to 2 months in, on a VPS or cloud |
 | How is 3.0 different from 2.0? | More project and AgentOps focus, with newer tools (Claude Code, latest LangChain) |
 | Why did Copilot give two developers different answers to the same prompt? | AI output varies from run to run, and the tool also carries session memory and instruction files (such as `AGENTS.md`). Give precise instructions: "compare the two models field by field", not "compare these files" (the mentor's view) |

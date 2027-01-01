@@ -34,26 +34,6 @@
     "Glossary"
    ]
   },
-  "Langchain": {
-   "folder": "books/langchain",
-   "chapters": [
-    "Introduction to LangChain",
-    "LangChain family and harness engineering",
-    "Models, messages and parameters",
-    "Structured output",
-    "Tools",
-    "Agents and memory",
-    "Middleware basics",
-    "Prebuilt middleware: limits, fallback and PII",
-    "Keep your agent safe and running",
-    "Your own middleware",
-    "Runtime and human-in-the-loop",
-    "MCP in LangChain",
-    "Multi-agent systems and subagents",
-    "Handoffs, skills, router and custom workflows",
-    "Interview questions"
-   ]
-  },
   "MCP": {
    "folder": "books/mcp",
    "chapters": [

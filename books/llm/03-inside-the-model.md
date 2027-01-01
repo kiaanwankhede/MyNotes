@@ -142,7 +142,6 @@ softmax([2, 1, 0.1], 0.2)   # [0.99, 0.01, 0.0]  near-greedy
 softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 ```
 - **T=0 is not guaranteed deterministic;** validate structured outputs anyway
-- Code: [Langchain Ch 3](../langchain/03-models-messages-and-parameters.md)
 
 ## 4.5 Hallucination
 
@@ -196,7 +195,7 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
   - You pay the provider per use
   - **Fine-tuning:** the mentor said a closed model can "never" be fine-tuned. *Web check, 2026-11-15:* some providers sell **hosted** fine-tuning, for example several Gemini models on Google Vertex AI. You get a private model to call, never the weights. OpenAI is winding its fine-tuning API down (closed to new users; new jobs reported to stop on 6 Jan 2027). In practice: if you must fine-tune, plan on open weights
 - Class examples: recent GPT-OSS releases (`gpt-oss`, `gpt-oss-safeguard`) are open-weight. Flagship GPT-5 line and Claude are closed and API-only
-- Running open weights locally is one provider row away in LangChain: `ollama:<model>` ([Langchain, 2.6 and 2.7](../langchain/02-langchain-family-and-harness-engineering.md))
+- Running open weights locally is one provider row away in LangChain: `ollama:<model>`
 
 **Free is not the same as open.** The class's two questions:
 
@@ -208,7 +207,7 @@ softmax([2, 1, 0.1], 1.0)   # [0.66, 0.24, 0.1]  more variety
 | **Free** | Ollama on your own machine; OpenRouter `:free` models such as NVIDIA Nemotron (the class demo) | Free tiers with limits, such as Gemini's API free tier |
 | **Paid** | Open models that someone else hosts for you (Groq, OpenRouter paid models) | GPT-5.x, Claude, Gemini paid plans |
 
-- "Free" open-weight models still cost someone money: you pay in hardware, or the host pays and limits you (OpenRouter's free tier: [Langchain, 3.2](../langchain/03-models-messages-and-parameters.md))
+- "Free" open-weight models still cost someone money: you pay in hardware, or the host pays and limits you (OpenRouter's free tier)
 - In class the mentor said OpenRouter gives closed models for free. Check each model's page: the free list is usually open-weight models that someone else hosts. Price alone doesn't tell you whether you could download the model
 
 **How big is "open"?** The class opened Ollama's DeepSeek-R1 page:

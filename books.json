@@ -28,17 +28,10 @@
       "cards": "all"
     },
     {
-      "slug": "langchain",
-      "title": "Langchain",
-      "shelf": "GenAI & Agents",
-      "blurb": "Agents, tools, memory and LangGraph.",
-      "cards": "all"
-    },
-    {
       "slug": "mcp",
       "title": "MCP",
       "shelf": "GenAI & Agents",
-      "blurb": "Model Context Protocol from zero. New book, written chapter by chapter.",
+      "blurb": "Model Context Protocol from zero: servers, login, safety, interviews.",
       "cards": "all"
     },
     {

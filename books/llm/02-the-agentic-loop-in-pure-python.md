@@ -160,7 +160,7 @@ def run_tool(call) -> str:
 > **🏭 In production**
 > - Log every step (model call, tool, args, duration, tokens) under one trace id
 > - Run independent tool calls in parallel
-> - Gate risky tools (pay, email, delete) behind approval ([Langchain Ch 11](../langchain/11-runtime-and-human-in-the-loop.md))
+> - Gate risky tools (pay, email, delete) behind approval
 > - Keep error strings short: enough to self-correct, never stack traces or secrets
 > - Every turn resends the whole history, so trim or summarise long chats ([Chapter 4](03-inside-the-model.md))
 

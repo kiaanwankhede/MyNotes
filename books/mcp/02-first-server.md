@@ -402,7 +402,7 @@ async with MCPAdapter(config) as shop:
 ['order_status']
 ```
 
-**One difference is important:** nobody asks for permission here. Claude Desktop has a window for that. In your own agent, the tool simply runs, unless you build the question yourself. [Chapter 11 of the LangChain book](../langchain/11-runtime-and-human-in-the-loop.md) shows how.
+**One difference is important:** nobody asks for permission here. Claude Desktop has a window for that. In your own agent, the tool simply runs, unless you build the question yourself. [10.3](10-own-agent.md) shows how.
 
 **How the example fits.** The config file is the note for the taxi driver. The full path is the full address, and the key in `env` is the code for the gate.
 

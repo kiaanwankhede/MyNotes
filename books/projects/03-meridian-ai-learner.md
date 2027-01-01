@@ -9,9 +9,9 @@
 > - **You practise:** RAG end to end, multi-agent review with a final synthesis step, layered code, tests without the cloud, deployment and cost control
 > - **Status:** a learning project with fictional data; backend run locally with stand-ins for Google services; nothing deployed
 > - **Level:** advanced · **Time to rebuild:** a day or more
-> - **Builds on:** [Langchain Ch 4](../langchain/04-structured-output.md), [Ch 5](../langchain/05-tools.md), [Ch 6](../langchain/06-agents-and-memory.md), [LLM Ch 4](../llm/03-inside-the-model.md), [Pydantic](../pydantic/01-why-pydantic-and-basemodel.md)
+> - **Builds on:** LangChain (structured output, tools, agents), [LLM Ch 4](../llm/03-inside-the-model.md), [Pydantic](../pydantic/01-why-pydantic-and-basemodel.md)
 
-**Builds on:** [LangChain Ch4](../langchain/04-structured-output.md) (structured output), [LangChain Ch5](../langchain/05-tools.md) (tools), [LangChain Ch6](../langchain/06-agents-and-memory.md) (agents). Pydantic is used for request shapes.
+**Builds on:** LangChain: structured output, tools and agents. (A new LangChain book is to come.) Pydantic is used for request shapes.
 
 > **Status of these notes.** Built from the README, `DEPLOY.md`, the four sample PDFs and, for settings, logging and document Q&A, the backend code (3.3 to 3.8), which was run with stand-ins for Google's services. The Dockerfile and `deploy.yml` are not covered. The **frontend is left out** at your request. **Nothing was deployed.**
 
@@ -31,7 +31,7 @@
 | React + TypeScript | The web page | Frontend only |
 | FastAPI | Receives requests, returns answers | Web layer |
 | Pydantic | Checks request and reply shapes | Pydantic book |
-| LangChain | Joins the AI steps | LangChain book |
+| LangChain | Joins the AI steps | New book to come |
 | Gemini | Chat model that writes answers | LLM book |
 | Embeddings | Text to numbers that capture meaning | 3.4 |
 | Vertex AI Vector Search | Finds stored text closest in meaning | 3.4 |
@@ -371,10 +371,10 @@ Meridian is already the strongest portfolio piece (RAG + agents + cloud). What m
 
 | Upgrade | Why it impresses | Where it's taught |
 |---|---|---|
-| A retrieval eval: 30 questions with known source files, hit rate@3 per retriever type | numbers that justify `similarity` vs `multiquery` | [Langchain Ch 16](../langchain/16-tutorials-knowledge-base-sql-and-voice.md) |
+| A retrieval eval: 30 questions with known source files, hit rate@3 per retriever type | numbers that justify `similarity` vs `multiquery` | [Deep Agents Ch 1](../deep-agents/01-retrieval-and-rag.md) |
 | Citations in every answer (`[file p.N]`) and a "not in the documents" test set | measurable hallucination control | 3.4, [LLM Ch 4](../llm/03-inside-the-model.md) |
-| Cost and latency per question logged and charted | shows the trade-off of each retriever | [Langchain Ch 10](../langchain/10-shell-tools-and-custom-middleware.md) |
-| Prompt-injection test: a PDF that says "ignore your instructions" | security awareness most portfolios lack | [Langchain Ch 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md) |
+| Cost and latency per question logged and charted | shows the trade-off of each retriever | LangChain (new book to come) |
+| Prompt-injection test: a PDF that says "ignore your instructions" | security awareness most portfolios lack | [MCP 9.1](../mcp/09-attacks.md) |
 | README with architecture diagram, eval table and a 60-second demo GIF | reviewers decide in under a minute | below |
 
 **Resume bullet template:** *Built a RAG and multi-agent app on Google Cloud (Vertex AI Vector Search, Gemini) with three retrieval strategies compared on an N-question eval (hit rate X% → Y%), cited answers and per-query cost tracking.* Use your own measured numbers.
@@ -551,7 +551,7 @@ Meridian is already the strongest portfolio piece (RAG + agents + cloud). What m
 - **Make the safety rule code, not prose.** If a sanctions check returns `RED ALERT`, stop the run in Python and reject. Today the other agents still run and the model is trusted to apply the rule
 - **Labels should tell the truth.** An FX result guessed by the model should never say "live market"
 - **Validate model JSON.** Check it is a dict, check ranges (a rate between 0 and 1, a score between 0 and 100), and fail loudly instead of defaulting to 15%
-- **Use the structured-output tools** from [LangChain Ch4](../langchain/04-structured-output.md) instead of asking for "strict JSON" and parsing text
+- **Use LangChain's structured-output tools** instead of asking for "strict JSON" and parsing text
 - **`exc_info` is not rendered** (see 3.8). Add structlog's exception formatter if you want tracebacks in the logs
 - **Pin model names in config.** The README warns that model names are retired; the default shown there is its own and was not checked
 

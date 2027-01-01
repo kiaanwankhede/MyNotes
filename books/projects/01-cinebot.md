@@ -9,13 +9,13 @@
 > - **You practise:** tool gating by user type, approval on irreversible actions, exact-text tools, conversation memory
 > - **Status:** the course's running teaching example, assembled here into one agent and tested with a scripted model; not deployed
 > - **Level:** intermediate · **Time to rebuild:** about 1 hour
-> - **Builds on:** [Langchain Ch 4](../langchain/04-structured-output.md), [Ch 5](../langchain/05-tools.md), [Ch 7](../langchain/07-middleware.md), [Ch 11](../langchain/11-runtime-and-human-in-the-loop.md)
+> - **Builds on:** LangChain: structured output, tools, middleware and human approval
 
 > [!WARNING]
 > **Short write-up**
 > - This project is documented briefly from the class material. More may be added later
 
-**Builds on:** [LangChain Ch4](../langchain/04-structured-output.md), [Ch5](../langchain/05-tools.md), [Ch7](../langchain/07-middleware.md), [Ch11](../langchain/11-runtime-and-human-in-the-loop.md).
+**Builds on:** LangChain: structured output, tools, middleware and human approval. (A new LangChain book is to come.)
 
 ## 1.1 What it is
 
@@ -42,14 +42,14 @@ flowchart LR
 
 | Idea | Chapter |
 |---|---|
-| Three reply shapes (Union structured output) | LangChain Ch4, 4.6 |
-| Tools and `return_direct` | LangChain Ch5 |
-| Checks before booking, memory | LangChain Ch6 |
-| Hide the VIP tool for non-members | LangChain Ch7 |
-| Limits, fallback, PII | LangChain Ch8 |
-| Guardrails, retries | LangChain Ch9 |
-| Context and human approval | LangChain Ch11 |
-| CineBot as an MCP server | LangChain Ch12 |
+| Three reply shapes (Union structured output) | LangChain |
+| Tools and `return_direct` | LangChain |
+| Checks before booking, memory | LangChain |
+| Hide the VIP tool for non-members | LangChain |
+| Limits, fallback, PII | LangChain |
+| Guardrails, retries | LangChain |
+| Context and human approval | LangChain |
+| CineBot as an MCP server | [MCP Ch 2](../mcp/02-first-server.md) |
 
 ## 1.3 The assembled agent
 
@@ -108,11 +108,11 @@ Run offline with a scripted stand-in model, `langchain` 1.4.7:
 
 | Upgrade | Why it impresses | Where it's taught |
 |---|---|---|
-| Real model + a 20-case eval set (book, sold out, VIP denied, cancel approved/rejected) | shows you **measure** agents, not just demo them | [Langchain Ch 15](../langchain/15-testing-agents-and-tracing.md) |
-| Streaming UI (Streamlit or FastAPI + SSE) with tool steps visible | users and reviewers see the agent think | [Langchain Ch 6](../langchain/06-agents-and-memory.md), 6.7 |
-| Approval across two HTTP requests, stored in SQLite/Postgres | the real HITL pattern, survives restarts | [Langchain Ch 11](../langchain/11-runtime-and-human-in-the-loop.md) |
-| Idempotent `book_seats` with a DB unique constraint | answers the "two users, last seat" question with code | [Langchain Ch 5](../langchain/05-tools.md) |
-| Cost-per-conversation log line | proves production thinking | [Langchain Ch 10](../langchain/10-shell-tools-and-custom-middleware.md) |
+| Real model + a 20-case eval set (book, sold out, VIP denied, cancel approved/rejected) | shows you **measure** agents, not just demo them | LangChain (new book to come) |
+| Streaming UI (Streamlit or FastAPI + SSE) with tool steps visible | users and reviewers see the agent think | LangChain (new book to come) |
+| Approval across two HTTP requests, stored in SQLite/Postgres | the real HITL pattern, survives restarts | [MCP 10.3](../mcp/10-own-agent.md) |
+| Idempotent `book_seats` with a DB unique constraint | answers the "two users, last seat" question with code | [MCP 4.7](../mcp/04-good-tools.md) |
+| Cost-per-conversation log line | proves production thinking | LangChain (new book to come) |
 
 **Resume bullet template:** *Built a LangChain booking agent with role-gated tools, human approval for cancellations and idempotent bookings; evaluated on N scripted scenarios (X% pass) and tracked cost per conversation.* Fill N and X from your own runs only.
 
@@ -218,6 +218,6 @@ Run offline with a scripted stand-in model, `langchain` 1.4.7:
 
 ## Sources and further reading
 
-- The LangChain chapters listed in 1.2
+- The LangChain chapters that this project was built on (that book was deleted on 1 January 2027; a new one is to come)
 
 Next: [Chapter 2, Time Tracker (MCP)](02-time-tracker-mcp.md)

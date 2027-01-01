@@ -254,7 +254,7 @@ app.mount("/mcp", mcp_app)
 | In-memory pytest suite for every tool (+ `ToolError` cases) | servers you can change without fear | |
 | `readOnlyHint` / `destructiveHint` on tools, approval on deletes | host-side safety signals | |
 | HTTP deploy with `/health`, per-user auth tokens | turns a laptop demo into a service | |
-| A LangChain agent consuming it via `langchain-mcp-adapters` | proves the server works with any host | [Langchain Ch 12](../langchain/12-mcp-in-langchain.md) |
+| A LangChain agent consuming it via `langchain-mcp-adapters` | proves the server works with any host | [MCP Ch 10](../mcp/10-own-agent.md) |
 
 **Resume bullet template:** *Built an MCP server (FastMCP) exposing a time-tracking database to AI hosts over STDIO and HTTP, with role-scoped tools, a pytest suite and a health-checked container deploy.*
 

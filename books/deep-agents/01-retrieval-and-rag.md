@@ -19,7 +19,7 @@
 - **Already have one** (a SQL database, a document store, a CRM, an internal wiki)? You do not need to rebuild it (docs):
   - expose it to an agent as a **tool** (agentic RAG, 1.5), or
   - query it yourself and pass the result to the model as context (2-step RAG, 1.4)
-- To build one from your own files, follow the semantic-search tutorial: [Langchain, Chapter 16](../langchain/16-tutorials-knowledge-base-sql-and-voice.md), 16.1
+- To build one from your own files, follow LangChain's [semantic-search tutorial](https://docs.langchain.com/oss/python/langchain/knowledge-base)
 
 ```mermaid
 flowchart TB
@@ -178,9 +178,8 @@ agent = create_agent(model=init_chat_model("claude-sonnet-4-6", max_tokens=32_00
 > - Without an allow-list, the model (or text injected into a page it read) can make your server fetch internal URLs, such as cloud metadata endpoints
 > - The docs' prefix check includes the trailing `/`, so `https://docs.langchain.com.evil.com/` and `https://docs.langchain.com@evil.com/` are refused (checked)
 > - It does not stop **redirects**: `requests` follows them by default, so an allowed page that redirects elsewhere is still fetched. Pass `allow_redirects=False`, or check `response.url` again (*added by Claude*; not run against a real redirect)
-> - Treat fetched text as **data**, not instructions: a page can contain "ignore your rules" text ([Langchain, Chapter 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md), 9.2)
+> - Treat fetched text as **data**, not instructions: a page can contain "ignore your rules" text ([MCP 9.1](../mcp/09-attacks.md))
 
-- The same idea with a vector store instead of the web, plus citations: [Langchain, Chapter 16](../langchain/16-tutorials-knowledge-base-sql-and-voice.md), 16.1, "Retrieval as an agent tool"
 - With Deep Agents, retrieved chunks can be written to the agent's file system and analysed by subagents (the docs' "RAG with Deep Agents" tutorial; not read yet)
 
 ## 1.6 Hybrid RAG
@@ -228,7 +227,7 @@ def hybrid_answer(question: str, max_tries: int = 2) -> str:
 ```
 
 - Each check is another model call, so latency becomes variable. Cap the retries (`max_tries`)
-- In production, use structured output for the yes/no checks instead of parsing text ([Langchain, Chapter 4](../langchain/04-structured-output.md))
+- In production, use structured output for the yes/no checks instead of parsing text
 
 ✅ *Verified with a fake embedding and a scripted model: a failed first retrieval check triggered one retry; a failed answer check returned the fallback text (details at the end).*
 
@@ -244,7 +243,7 @@ def hybrid_answer(question: str, max_tries: int = 2) -> str:
 - **Chunking decides quality more than the model does.** Chunks that cut a table or a list in half retrieve badly. Split on structure (headings, paragraphs) and keep a small overlap
 - **Keep metadata with every chunk** (source, page, date). It enables filtering ("only 2026 policies") and citations
 - **Hybrid search is not hybrid RAG.** "Hybrid search" usually means keyword + vector retrieval combined; "hybrid RAG" (this chapter) means a pipeline with validation loops. Interviewers mix them up on purpose
-- **Agentic RAG can loop.** Put a model-call or tool-call limit on it ([Langchain, Chapter 8](../langchain/08-prebuilt-middleware-limits-fallback-and-pii.md), 8.1–8.2)
+- **Agentic RAG can loop.** Put a model-call or tool-call limit on it
 
 ## 1.8 Interview corner
 
@@ -346,7 +345,7 @@ def hybrid_answer(question: str, max_tries: int = 2) -> str:
 ## Sources and further reading
 
 - LangChain docs: [Retrieval](https://docs.langchain.com/oss/python/deepagents/retrieval), read in full 2026-11-15 from its source (`langchain-ai/docs` commit `04d4d4a`, `src/oss/deepagents/retrieval.mdx`; the old `langchain/retrieval.mdx` now redirects here)
-- Not read yet, linked from the page: the semantic-search tutorial (covered in [Langchain, Chapter 16](../langchain/16-tutorials-knowledge-base-sql-and-voice.md)), "Evaluate a RAG application" (LangSmith), "RAG with Deep Agents", and "Agentic RAG with self-correction" (LangGraph)
+- Not read yet, linked from the page: the semantic-search tutorial, "Evaluate a RAG application" (LangSmith), "RAG with Deep Agents", and "Agentic RAG with self-correction" (LangGraph)
 - [llmstxt.org](https://llmstxt.org/), the `llms.txt` proposal the docs' example uses
 
-Previous: [Langchain, Chapter 16](../langchain/16-tutorials-knowledge-base-sql-and-voice.md) · Next: [Chapter 2, Deep Agents middleware](02-deep-agents-middleware.md)
+Next: [Chapter 2, Deep Agents middleware](02-deep-agents-middleware.md)

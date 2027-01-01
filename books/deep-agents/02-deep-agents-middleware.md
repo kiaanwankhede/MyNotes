@@ -7,7 +7,7 @@
 > - **You will learn:** what `create_deep_agent` includes, and how to use its pieces one by one: files, memory, skills, subagents and rubric grading
 > - **You will build:** an agent that keeps a user's preferences in a file, one that hands work to a subagent, and one that revises its answer until a grader accepts it
 > - **Level:** 🟡 intermediate · **Time:** about 40 minutes
-> - **Builds on:** middleware ([Langchain, Chapter 7](../langchain/07-middleware.md)), the store ([Chapter 6](../langchain/06-agents-and-memory.md), 6.5) and subagents ([Chapter 13](../langchain/13-multi-agent-systems-and-subagents.md))
+> - **Builds on:** LangChain's middleware, store and subagents
 
 **After this chapter you can:**
 
@@ -19,7 +19,7 @@
 ## 2.1 The whole harness, or only the pieces you need
 
 - `create_deep_agent(...)` gives you a ready-made stack. Each piece is also an ordinary middleware that works in `create_agent` (`uv add deepagents`)
-- Build the stack by hand only when you want a **smaller** harness: fewer tools and a shorter prompt ([Langchain, Chapter 2](../langchain/02-langchain-family-and-harness-engineering.md), 2.1)
+- Build the stack by hand only when you want a **smaller** harness: fewer tools and a shorter prompt
 
 | Piece | In `create_deep_agent`? |
 |---|---|
@@ -27,7 +27,7 @@
 | `SubAgentMiddleware`: a `task` tool, with a default `general-purpose` subagent | always |
 | Summarizing old history, prompt caching (Anthropic) | always |
 | `SkillsMiddleware`, `MemoryMiddleware` | only if you pass `skills=[...]` or `memory=[...]` |
-| `TodoListMiddleware`: a to-do list ([Langchain, Chapter 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md), 9.10) | **not since 0.7**: add it to `middleware=[...]` |
+| `TodoListMiddleware`: a to-do list | **not since 0.7**: add it to `middleware=[...]` |
 | `RubricMiddleware`: grade and revise | no, add it yourself |
 
 ```mermaid
@@ -113,7 +113,7 @@ skill listed: True | skill text: False
 > - To load them from your disk, use `FilesystemBackend(root_dir="...", virtual_mode=True)`. The agent then reads **and writes** real files in that folder (checked; `../` is refused)
 
 > [!WARNING]
-> **Two classes called `SummarizationMiddleware`.** `deepagents.middleware.SummarizationMiddleware` needs a `backend` and offloads old history into it. `langchain.agents.middleware.SummarizationMiddleware` ([Langchain, Chapter 7](../langchain/07-middleware.md), 7.5) does not. Check the import line before copying an example.
+> **Two classes called `SummarizationMiddleware`.** `deepagents.middleware.SummarizationMiddleware` needs a `backend` and offloads old history into it. `langchain.agents.middleware.SummarizationMiddleware` does not. Check the import line before copying an example.
 
 ✅ *Output: run on `deepagents` 0.7.38 and 0.7.55 (identical output) against a local stand-in for the OpenAI API, which plays the model.*
 
@@ -194,7 +194,7 @@ thread 3, arjun: Which seats do I like?
 
 ## 2.4 `SubAgentMiddleware`: a `task` tool that hands work to subagents
 
-- Keeps the main agent's context clean while a subagent goes deep ([Langchain, Chapter 13](../langchain/13-multi-agent-systems-and-subagents.md))
+- Keeps the main agent's context clean while a subagent goes deep
 
 ```python
 from deepagents.backends import StateBackend
@@ -387,7 +387,7 @@ agent.get_state(config).values["_rubric_status"]                                
 
 ## How this chapter was checked
 
-- **2026-12-22:** the middleware sections moved here from [Langchain, Chapter 9](../langchain/09-guardrails-to-do-lists-and-tool-resilience.md) (old 9.9 and its interview question 11), rewritten with output, and extended with the table in 2.1
+- **2026-12-22:** the middleware sections moved here from the old Langchain book, Chapter 9 (old 9.9 and its interview question 11), rewritten with output, and extended with the table in 2.1
 - **Run on** `deepagents` 0.7.38 with `langchain` 1.5.0, and `deepagents` 0.7.55 with `langchain` 1.7.1; `langgraph` 1.2.25 and 1.3.5. A local stand-in for the OpenAI API scripts the model's tool calls, drafts and grader verdicts. Files, the store, subagents and the grading loop are the real code. No real provider was called
 - **Corrected while running them:**
   - our copy of the full stack had lost the subagent's `model` line, so it failed with a `ValueError`

@@ -142,7 +142,6 @@ print(len(docs), "chunks used")
   - The ready-made chains are legacy: `create_retrieval_chain`, `create_stuff_documents_chain`, `RetrievalQA` and `LLMChain`. Since LangChain 1.0 they live in the separate `langchain-classic` package (LangChain's v1 migration guide).
   - The course notebook uses them (screenshot below). They still run, because `sap-ai-sdk-gen` 7.5.0 installs `langchain-classic` itself. New code doesn't need them.
   - Not legacy: Runnables. `prompt | llm`, `.invoke()` and retrievers belong to `langchain-core`, and LangChain's current docs still use them.
-  - Old code next to its v1 form: [LangChain 2.11](../langchain/02-langchain-family-and-harness-engineering.md).
 
 The course's version, for reading its notebook (same result, in `out["answer"]` and `out["context"]`):
 
@@ -173,7 +172,6 @@ print(result["messages"][-1].content)
 
 - The model calls `search_policy` only when a question needs the policy, and can search again with a better query.
 - The tool's docstring tells the model when to use it, so write it for the model.
-- A retrieval tool that also returns sources for citations: [LangChain 16.1](../langchain/16-tutorials-knowledge-base-sql-and-voice.md).
 
 | | 2-step RAG (first code) | Agentic RAG |
 |---|---|---|

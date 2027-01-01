@@ -141,7 +141,7 @@ completion.choices[0].message.parsed     # WeatherQuestion, or None on refusal
 - The SDK sends `Model.model_json_schema()`, the provider **constrains decoding**, the SDK validates into your class
 - *Tested (`openai` 3.51.0) against a local server speaking the OpenAI API:* `parse()` returned `WeatherQuestion(city='Tokyo', wants_fahrenheit=True)`. The strict schema the SDK built listed **both** fields as `required`, though `wants_fahrenheit` has a default
 - **Strict mode changes meaning:** every field becomes `required` and `additionalProperties: false`; a default only applies when *you* build the object, so use `X | None` for optional fields
-- LangChain equivalent: `with_structured_output(Model)` / `response_format=` ([Langchain Ch 4](../langchain/04-structured-output.md))
+- LangChain equivalent: `with_structured_output(Model)` / `response_format=`
 
 | Approach | Guarantees | You still need |
 |---|---|---|

@@ -260,7 +260,7 @@ def build_request(system_prompt, messages, question):
             {"role": "user", "content": question}]
 ```
 
-- Fixed-window trimming is the simplest policy; summarising older turns keeps more meaning ([Langchain Ch 7](../langchain/07-middleware.md))
+- Fixed-window trimming is the simplest policy; summarising older turns keeps more meaning
 - The first four gaps, closed in one class (*added by Claude*):
 
 ```python
@@ -351,7 +351,7 @@ Asked during the teaching part of the classes; the after-class doubt sessions ar
 
 - Code runs and can be tested with no key, no cost and no network
 - It must have the same shape as the real client, so swapping is one line
-- *Stronger answer:* scripted fakes make tests deterministic; the LangChain book uses the same idea with `GenericFakeChatModel`
+- *Stronger answer:* scripted fakes make tests deterministic; LangChain has the same idea built in, as `GenericFakeChatModel`
 
 </details>
 
