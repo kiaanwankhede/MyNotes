@@ -6,3 +6,4 @@
 * [How do I get data instead of text? (structured output)](03-data-instead-of-text.md)
 * [How do I build my first agent? (tools and create_agent)](04-build-my-first-agent.md)
 * [How do I step into the loop? (middleware)](05-step-into-the-loop.md)
+* [How does my agent remember something? (memory)](06-remember-something.md)
