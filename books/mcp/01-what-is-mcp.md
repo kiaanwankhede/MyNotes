@@ -14,7 +14,11 @@
 > [!IMPORTANT]
 > **🎤 "What is MCP, and why was it created?"**
 >
-> *"MCP, the Model Context Protocol, is an open standard for connecting AI applications to other systems, such as databases, files or company software. Before it, every AI app needed its own connector for every system. With MCP, a system gets one server, and many different apps can use it, because they all speak MCP. Anthropic published it in November 2024. Today it belongs to the Agentic AI Foundation, which is part of the Linux Foundation."*
+> MCP, the Model Context Protocol, is an open standard for connecting AI applications to other systems, such as databases, files or company software.
+>
+> - Before it, every AI app needed its own connector for every system.
+> - With MCP, a system gets one server, and many different apps can use it, because they all speak MCP.
+> - Anthropic published it in November 2024. Today it belongs to the Agentic AI Foundation, which is part of the Linux Foundation.
 
 **The problem.** Our shop has four systems: orders, stock, invoices and support tickets. It also has three AI apps:
 
@@ -70,7 +74,12 @@ What exactly do the rules fix? Only how an app and a server talk to each other, 
 - It is not an agent framework. The official page says that MCP "does not dictate how AI applications use LLMs"
 - It helps only if both sides speak it. An app without MCP support can't use your server
 
-**Who is behind it?** Anthropic published MCP on 25 November 2024 as open source. On 9 December 2025 it gave the project to the **Agentic AI Foundation**, a fund under the Linux Foundation that Anthropic, Block and OpenAI founded together. Google, Microsoft and AWS support the fund, too. For you this means that one server can work in the apps of companies that compete with each other. The official page names Claude, ChatGPT, Visual Studio Code and Cursor as examples.
+**Who is behind it?** Anthropic published MCP on 25 November 2024 as open source.
+
+- On 9 December 2025 it gave the project to the **Agentic AI Foundation**, a fund under the Linux Foundation that Anthropic, Block and OpenAI founded together.
+- Google, Microsoft and AWS support the fund, too.
+- For you this means that one server can work in the apps of companies that compete with each other.
+- The official page names Claude, ChatGPT, Visual Studio Code and Cursor as examples.
 
 The idea isn't completely new. The specification says that MCP takes some inspiration from the **Language Server Protocol** (LSP). LSP did something similar for code editors: support for a programming language is written once and can be used in many editors.
 
@@ -79,7 +88,12 @@ The idea isn't completely new. The specification says that MCP takes some inspir
 > [!IMPORTANT]
 > **🎤 "Explain the MCP architecture."**
 >
-> *"There are three parts. The host is the AI application, for example Claude Desktop or my own agent. Inside the host there is one client for each server, and the client exchanges the messages with it. The server offers tools, data and prompt templates. The AI model is not one of the three. The host talks to the model, and the model only says which tool it wants."*
+> There are three parts.
+>
+> - The host is the AI application, for example Claude Desktop or my own agent.
+> - Inside the host there is one client for each server, and the client exchanges the messages with it.
+> - The server offers tools, data and prompt templates.
+> - The AI model is not one of the three. The host talks to the model, and the model only says which tool it wants.
 
 **The problem.** The picture in 1.1 was too simple. It showed "the app" and "the server", but where is the AI model? Does the model call the server? **No. The model only says which tool it wants, and the app calls the server.** If you know who talks to whom, a lot of what follows becomes easy: security, errors, and where to look when something fails.
 
@@ -195,11 +209,18 @@ Read step 4 again. `method` says **what** the client wants, `name` says **which 
 > [!IMPORTANT]
 > **🎤 "Isn't MCP just function calling with extra steps?"**
 >
-> *"They solve two different problems and work together. Function calling is between the model and my app: the model says which function it wants, with which inputs. MCP is between my app and the program that has the function. It says how my app finds the tool and runs it, even if another team wrote it. For the model, both are just tools with a name, a description and inputs."*
+> They solve two different problems and work together.
+>
+> - Function calling is between the model and my app: the model says which function it wants, with which inputs.
+> - MCP is between my app and the program that has the function. It says how my app finds the tool and runs it, even if another team wrote it.
+> - For the model, both are just tools with a name, a description and inputs.
 >
 > **If they ask "So what is the difference between a LangChain tool and an MCP tool?"**
 >
-> *"There are two. First, where the function runs: a LangChain tool runs inside my agent's program, an MCP tool runs in a separate server program. Second, who can use it: the LangChain tool belongs to my agent, the MCP server can be used by every app that speaks MCP and is allowed to connect."*
+> There are two.
+>
+> - First, where the function runs: a LangChain tool runs inside my agent's program, an MCP tool runs in a separate server program.
+> - Second, who can use it: the LangChain tool belongs to my agent, the MCP server can be used by every app that speaks MCP and is allowed to connect.
 
 **The problem.** In LangChain, `@tool` turns a Python function into a tool, and `create_agent` builds an agent from a model and a list of tools. That works well. So why should anybody start a second program for the same thing?
 
@@ -399,7 +420,12 @@ If you want to see the LangChain side in detail, read [Chapter 10](10-own-agent.
 > [!IMPORTANT]
 > **🎤 "We already have a good REST API. Why build an MCP server?"**
 >
-> *"The API stays, and the MCP server uses it. The API is made for developers, who read the documentation and write code for it. The MCP server is made for AI apps. I can't put my code into ChatGPT or Claude Desktop, but I can connect my MCP server to them, because they speak MCP already. If only my own program uses the API, I don't need MCP."*
+> The API stays, and the MCP server uses it.
+>
+> - The API is made for developers, who read the documentation and write code for it.
+> - The MCP server is made for AI apps.
+> - I can't put my code into ChatGPT or Claude Desktop, but I can connect my MCP server to them, because they speak MCP already.
+> - If only my own program uses the API, I don't need MCP.
 
 **The problem.** The shop already has a web API for its orders. The developers know it well. Then somebody says "we need MCP now", and a fair question comes up: isn't that the same thing twice? **No. The API is made for developers, and the MCP server makes it usable for AI apps.** It uses the API inside.
 
@@ -501,7 +527,12 @@ There are programs that turn an OpenAPI description into an MCP server, with one
 > [!IMPORTANT]
 > **🎤 "MCP or RAG? MCP or A2A?"**
 >
-> *"They don't compete. RAG is a method: search first, then answer with what you found. MCP is a connection to other systems, so the search can be a tool on an MCP server. A2A is for another agent that plans its own work. I look up my order with MCP, and I give a task to the delivery company's agent with A2A."*
+> They don't compete.
+>
+> - RAG is a method: search first, then answer with what you found.
+> - MCP is a connection to other systems, so the search can be a tool on an MCP server.
+> - A2A is for another agent that plans its own work.
+> - I look up my order with MCP, and I give a task to the delivery company's agent with A2A.
 
 **The problem.** These names often appear together, so it looks as if you had to choose one of them. **You don't, because each one solves a different problem.** Ask of each one: **which question does it answer?**
 
@@ -532,13 +563,22 @@ Interviewers like to ask about the borders:
 > [!IMPORTANT]
 > **🎤 "When would you not use MCP?"**
 >
-> *"When there is only one app, and I own both the app and the tool. Then a normal function is simpler: no second program, no connection, no extra login. I would also not use it when no model has to choose, because then I simply call the API. And for coding agents that already work in a terminal, a command line tool can be better. MCP pays off when several apps share a tool, or when I can't change the code of the app."*
+> When there is only one app, and I own both the app and the tool.
+>
+> - Then a normal function is simpler: no second program, no connection, no extra login.
+> - I would also not use it when no model has to choose, because then I simply call the API.
+> - And for coding agents that already work in a terminal, a command line tool can be better.
+> - MCP pays off when several apps share a tool, or when I can't change the code of the app.
 
 If you can name the costs of MCP, you show that you have thought about it and not only heard about it.
 
 **The problem.** An MCP server is never free. You get a second program that must be started, updated and watched. If it runs online and its data is not public, it needs a login.
 
-There is also a cost that is easy to miss. Normally, every tool that you give to a model uses tokens, because its name, description and inputs are sent as text. A normal `@tool` costs the same. But with MCP it adds up faster: you connect one server and may get fifty tools at once. For a handful of tools this is fine. For hundreds, the official guide says that the definitions alone can take up most of the context window.
+There is also a cost that is easy to miss.
+
+- Normally, every tool that you give to a model uses tokens, because its name, description and inputs are sent as text. A normal `@tool` costs the same.
+- But with MCP it adds up faster: you connect one server and may get fifty tools at once.
+- For a handful of tools this is fine. For hundreds, the official guide says that the definitions alone can take up most of the context window.
 
 **What do you do with hundreds of tools?** Connect only the servers that the task needs, or let the app search: the model first gets one search tool, and the full description of a tool is loaded only when it is needed. Chapter 10 shows this.
 
@@ -565,7 +605,12 @@ flowchart TD
    - The makers of the **Playwright** server, which controls a browser, write that coding agents may be better off with their command line tool, because it needs fewer tokens
    - An engineer at **Sierra** writes about GitHub's MCP server: agents spent a lot of time looking through its hundreds of tools, and large answers filled the context. Agents know the command line tool `gh` well from their training, so for this job they got `gh`, with a key that can only read
 
-**The other side is just as important.** The same engineer helped to build an MCP gateway for the company, one shared entrance to many servers. So the lesson is not "MCP is bad". For one job it didn't fit, and for many others it did. A command line tool also has weak points. The agent needs a terminal and a login on that computer, and a chat app for the support team usually has neither. And with one MCP server, the company has one place where it can check who may do what.
+**The other side is just as important.**
+
+- The same engineer helped to build an MCP gateway for the company, one shared entrance to many servers.
+- So the lesson is not "MCP is bad". For one job it didn't fit, and for many others it did.
+- A command line tool also has weak points. The agent needs a terminal and a login on that computer, and a chat app for the support team usually has neither.
+- And with one MCP server, the company has one place where it can check who may do what.
 
 **When does MCP pay off?** If at least one of these is true:
 
@@ -580,7 +625,12 @@ flowchart TD
 > [!IMPORTANT]
 > **🎤 "Which version of MCP do you use, and what changed?"**
 >
-> *"The current version is 2026-07-28, and its biggest change is that MCP is stateless now. Before, client and server first introduced themselves, and then the server remembered the client. Now each request says by itself which version it uses and what the client can do. So any copy of a server can answer it, which makes it easier to run online. In Python I would use FastMCP 4, because it serves old and new clients."*
+> The current version is 2026-07-28, and its biggest change is that MCP is stateless now.
+>
+> - Before, client and server first introduced themselves, and then the server remembered the client.
+> - Now each request says by itself which version it uses and what the client can do.
+> - So any copy of a server can answer it, which makes it easier to run online.
+> - In Python I would use FastMCP 4, because it serves old and new clients.
 
 **The problem.** You search for "MCP server Python", copy an example, and the first line already fails. This line is from version 1 of the official package:
 

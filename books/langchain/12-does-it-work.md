@@ -123,7 +123,11 @@ with ls.tracing_context(
     agent.invoke(question, context=who)
 ```
 
-I sent such a run to a small server of my own and searched in everything that arrived. The mail address was in the question, in the input of a tool, in an error message and in a label (`metadata`). Each time, only `<mail>` arrived. It does **not** look into tags, the name of a run, and the comment of a thumbs down (12.6). So no personal data there. And it looks only ten levels deep, if data is nested in data. With `max_depth=` you can change that.
+I sent such a run to a small server of my own and searched in everything that arrived.
+
+- The mail address was in the question, in the input of a tool, in an error message and in a label (`metadata`). Each time, only `<mail>` arrived.
+- It does **not** look into tags, the name of a run, and the comment of a thumbs down (12.6). So no personal data there.
+- And it looks only ten levels deep, if data is nested in data. With `max_depth=` you can change that.
 
 But patterns find only what looks like a pattern. "I'm ill since Monday" goes through, and so does the name "Asha". For really private questions, turn the tracing off (4.4).
 
@@ -535,7 +539,13 @@ def test_days_with_real_model(real_model):
     )
 ```
 
-It checks three things: the right tool was among the calls, nothing was booked, and the number is in the answer. Look at the last check. `\b` means "here a word begins or ends". Without it, "30 days" would pass, because there is a 3 in 30. And that was exactly the mistake in 12.1. It is still not perfect: "Until 3 January you had 30 days" would pass, too. So even for a simple "3", you need two ways of writing and a border, and a gap is left. That is a sign: **the closer you look at the words, the more often a test fails although the answer is good.** Where you can, check a tool call or a field (3.2) instead.
+It checks three things: the right tool was among the calls, nothing was booked, and the number is in the answer. Look at the last check.
+
+- `\b` means "here a word begins or ends". Without it, "30 days" would pass, because there is a 3 in 30. And that was exactly the mistake in 12.1.
+- It is still not perfect: "Until 3 January you had 30 days" would pass, too.
+- So even for a simple "3", you need two ways of writing and a border, and a gap is left.
+
+That is a sign: **the closer you look at the words, the more often a test fails although the answer is good.** Where you can, check a tool call or a field (3.2) instead.
 
 ### How do I keep these tests cheap?
 
@@ -592,7 +602,12 @@ def vcr_config():
 
 This goes into `conftest.py`, too. I checked the file: the key wasn't in it. But the question was, with the mail address in it. So record only with invented people.
 
-What is `match_on`? It says what must be the same before the old answer is played: here the method, the address (`uri`) and the content (`body`) of the request. The last one protects you from a trap. I recorded a test, turned the server off and changed the whole system prompt. What happened? **The test was still green.** Normally the recorder compares only the address of a request, and for a model call the address is always the same. So it played the old answer to a completely new prompt. LangChain's page says that such tests fail after a change of the prompt. In my test that was true only with `"body"` in the list. Then a changed prompt gives a red test, and you record it again on purpose.
+What is `match_on`? It says what must be the same before the old answer is played: here the method, the address (`uri`) and the content (`body`) of the request.
+
+The last one protects you from a trap. I recorded a test, turned the server off and changed the whole system prompt. What happened? **The test was still green.**
+
+- Normally the recorder compares only the address of a request, and for a model call the address is always the same. So it played the old answer to a completely new prompt.
+- LangChain's page says that such tests fail after a change of the prompt. In my test that was true only with `"body"` in the list. Then a changed prompt gives a red test, and you record it again on purpose.
 
 You switch with an option when you start pytest:
 
@@ -814,7 +829,16 @@ thanks       3/3 3/3
  'Shall I really book it?')
 ```
 
-Now back to the table. Count it: A has 14 of 18, B has 15 of 18. So B is better? **No.** B books a day of leave for somebody who only asked. That happened in all three runs, and with A it never did. A needless question costs Asha five seconds. A wrong booking costs her a day of leave. So you don't ship B. You write a third version: "If somebody *clearly asks you to book*, book it. If they only ask, answer." Then you run everything again. It is ready only if it keeps the four good rows of A and wins the two others.
+Now back to the table. Count it: A has 14 of 18, B has 15 of 18.
+
+So B is better? **No.** B books a day of leave for somebody who only asked.
+
+- That happened in all three runs, and with A it never did.
+- A needless question costs Asha five seconds. A wrong booking costs her a day of leave.
+
+So you don't ship B. You write a third version: "If somebody *clearly asks you to book*, book it. If they only ask, answer."
+
+Then you run everything again. It is ready only if it keeps the four good rows of A and wins the two others.
 
 (The table comes out like this because I told my practice server how each prompt behaves. With a real model the numbers will be different. But that one change repairs two cases and breaks a third is completely normal.)
 
@@ -826,11 +850,20 @@ So three rules for reading such a table:
 
 But don't trust 20 good runs too much. An agent that fails once in 20 tries still passes 20 of 20 in about 36% of all tries. So a test shows mistakes, it doesn't prove that there are none. What must *never* happen needs a lock: a rule in code (9.3) or the yes of a person (9.6).
 
-Why several runs matter so much, a small calculation shows. Say your agent gets a question right 75 times out of 100. A user who asks this three times gets three right answers only in 42% of the cases (0.75 × 0.75 × 0.75). In articles this is called **pass^k**, "right in all k tries". Its sister is **pass@k**, "right at least once in k tries". For an assistant that talks to employees, the first one counts.
+Why several runs matter so much, a small calculation shows.
+
+- Say your agent gets a question right 75 times out of 100. A user who asks this three times gets three right answers only in 42% of the cases (0.75 × 0.75 × 0.75).
+- In articles this is called **pass^k**, "right in all k tries".
+- Its sister is **pass@k**, "right at least once in k tries".
+- For an assistant that talks to employees, the first one counts.
 
 ### What if the agent asks back?
 
-**Then the case needs a second message.** Look again at "book": A got only 1 of 3, because it asked "Shall I really book it?" For a single question, that is a miss. In a real chat, Asha would say yes, and all would be well. So write such a case as a short talk: first "Take Friday off for me.", then "Yes, please." And check the database after the last message. Do the same if your agent has an approval (9.6): take `live_agent` from 12.2, and your program gives the "yes". Otherwise you test another agent than the one that goes live.
+**Then the case needs a second message.** Look again at "book":
+
+- A got only 1 of 3, because it asked "Shall I really book it?" For a single question, that is a miss. In a real chat, Asha would say yes, and all would be well.
+- So write such a case as a short talk: first "Take Friday off for me.", then "Yes, please." And check the database after the last message.
+- Do the same if your agent has an approval (9.6): take `live_agent` from 12.2, and your program gives the "yes". Otherwise you test another agent than the one that goes live.
 
 Then also write into the table how many model calls, tokens and seconds each version needed. If B is equally good but asks back less often, it is faster and cheaper, and that counts.
 
@@ -838,7 +871,11 @@ And what does an eval cost? Count the calls: 50 cases × 3 runs × 2 versions ar
 
 ### What counts as a new version?
 
-**Everything that can change an answer:** the prompt, the model, the description of a tool, the handbook, and also a limit such as "at most 5 steps". Many teams test their code and then change the prompt directly on the website, without any test. So treat the prompt like code: it lives in Git, it has a number, and a changed prompt must pass the same cases. LangSmith can also store prompts with versions, if people without Git should change them. Then the number must still be in the trace (12.1).
+**Everything that can change an answer:** the prompt, the model, the description of a tool, the handbook, and also a limit such as "at most 5 steps".
+
+- Many teams test their code and then change the prompt directly on the website, without any test.
+- So treat the prompt like code: it lives in Git, it has a number, and a changed prompt must pass the same cases.
+- LangSmith can also store prompts with versions, if people without Git should change them. Then the number must still be in the trace (12.1).
 
 And change **one thing at a time**. With a new model and a new prompt in the same step, you don't know which of them was responsible.
 
@@ -993,7 +1030,11 @@ Is this judge good? **No, it misses six of ten bad answers.** But you don't see 
 
 "Positive" sounds wrong for a bad answer. Think of a medical test: positive means "found something". The other two good answers, which it rejected although they were fine, are **false alarms**. Some people count it the other way round, with "passed" as positive. So always say what you mean by it.
 
-**How many answers does the person have to read?** More than 100. Ten bad answers are few: with one more or one less, 40% becomes 50% or 30%. Better collect 30 to 50 bad ones. If only one answer in ten is bad, that would be 300 to 500 answers. So don't take them by chance only. Look for bad ones on purpose, among the thumbs down and the failed evals. The two numbers allow that, because each one looks at only one group.
+**How many answers does the person have to read?** More than 100.
+
+- Ten bad answers are few: with one more or one less, 40% becomes 50% or 30%.
+- Better collect 30 to 50 bad ones. If only one answer in ten is bad, that would be 300 to 500 answers.
+- So don't take them by chance only. Look for bad ones on purpose, among the thumbs down and the failed evals. The two numbers allow that, because each one looks at only one group.
 
 **And which numbers are good enough?** That depends on what a missed answer costs. As a rough start, I would want more than 90% for both. Let two people judge the same answers, too. If *they* agree in only 85% of the cases, no judge can do better, and your rule is unclear.
 
@@ -1040,7 +1081,11 @@ In English they are called **offline** and **online evaluation**.
 2. **What the users do, for each run:** thumbs, the same question again, "I want to talk to a person"
 3. **A judge on a sample:** for example 5% of the runs (12.5). In LangSmith this is called an **online evaluator**, and you set the share there
 
-The third layer has a side effect that hardly anybody knows. An online evaluator normally moves each trace it has judged into the longer storage, so 180 days instead of 14 on LangSmith's cloud. If you have promised your employees 14 days, switch that off in the evaluator. Automatic rules do the same, and so does a thumbs down from your code, as you will see in a moment. The runs of an experiment (12.4) are kept for the longer time, too.
+The third layer has a side effect that hardly anybody knows.
+
+- An online evaluator normally moves each trace it has judged into the longer storage, so 180 days instead of 14 on LangSmith's cloud. If you have promised your employees 14 days, switch that off in the evaluator.
+- Automatic rules do the same, and so does a thumbs down from your code, as you will see in a moment.
+- The runs of an experiment (12.4) are kept for the longer time, too.
 
 ### How do I save a thumbs down?
 
@@ -1070,7 +1115,10 @@ client.create_feedback(
 )
 ```
 
-`score=0` means thumbs down, `1` means up. `PROJECT_ID` is the ID of the place in LangSmith where your traces are collected. It is a long number with letters, not a name such as "production". `client.read_project(project_name=...).id` gives it to you. (The input is called `session_id`, but it has nothing to do with the chat.) In my test it also worked without it, but with a warning that this will stop working in a future version. And the last line keeps the trace in the short storage. According to the description of the function, a click otherwise moves it into the longer one.
+- `score=0` means thumbs down, `1` means up.
+- `PROJECT_ID` is the ID of the place in LangSmith where your traces are collected. It is a long number with letters, not a name such as "production". `client.read_project(project_name=...).id` gives it to you.
+- (The input is called `session_id`, but it has nothing to do with the chat.) In my test it also worked without it, but with a warning that this will stop working in a future version.
+- And the last line keeps the trace in the short storage. According to the description of the function, a click otherwise moves it into the longer one.
 
 Before you save a click, your server must check that this run really belongs to Asha, as with the chats in 10.3. And read the numbers with care. Only few people click, and mostly the angry ones. So 30 thumbs down don't mean that 30 answers were bad. They mean: read these 30 first.
 
@@ -1115,7 +1163,11 @@ If you compare the two groups for longer, to find out which one helps users more
 
 ### Can the model change without me?
 
-**It depends on the name.** Anthropic promises that the model behind an ID such as `claude-sonnet-5-6` stays the same, and that a new version gets a new ID. Other names have no fixed version, for example OpenAI's names with `latest`. By their name, they follow the newest model. Then the model can change overnight. So in a live app, use a name that stays the same. On the page of the model, OpenAI lists the fixed names under "Snapshots".
+**It depends on the name.** Anthropic promises that the model behind an ID such as `claude-sonnet-5-6` stays the same, and that a new version gets a new ID.
+
+- Other names have no fixed version, for example OpenAI's names with `latest`. By their name, they follow the newest model. Then the model can change overnight.
+- So in a live app, use a name that stays the same.
+- On the page of the model, OpenAI lists the fixed names under "Snapshots".
 
 And let a small part of your cases run with the real model once a week, even if you change nothing. This finds changes at the provider, in your documents and in other systems.
 
@@ -1219,7 +1271,11 @@ run_type:tool AND name:book_leave
 AND output:~"Request sent"
 ```
 
-`:~` searches for words in the text. Set the search to "any run" (12.1), because the tool is a step in the middle. Why not search for the 409 directly? LangSmith's help page says that pure numbers aren't found in this way. And 409 is only one way to fail. So take all hits, and sort out those with 201 in a small script. The others didn't work. For each hit you look at what the agent said. Where it said "booked", you write to the person. Don't wait with that until your traces are deleted after 14 days.
+`:~` searches for words in the text. Set the search to "any run" (12.1), because the tool is a step in the middle.
+
+- Why not search for the 409 directly? LangSmith's help page says that pure numbers aren't found in this way. And 409 is only one way to fail.
+- So take all hits, and sort out those with 201 in a small script. The others didn't work.
+- For each hit you look at what the agent said. Where it said "booked", you write to the person. Don't wait with that until your traces are deleted after 14 days.
 
 ### 4. Write a test that fails
 
@@ -1402,7 +1458,12 @@ Then update about once a month: new versions in a separate copy of the code (a b
 
 ### The models
 
-**Each model is switched off one day, and after that each call fails.** How much time do you get? Anthropic promises at least 60 days for public models. OpenAI gives at least six months for normal models, three for special ones, and for "preview" models sometimes only two weeks. Both write an e-mail to customers who still use the model. (For Claude this holds if you use Anthropic directly. On a cloud platform, look up the date yourself.) Does this e-mail go to somebody who reads it? That is worth checking today.
+**Each model is switched off one day, and after that each call fails.** How much time do you get?
+
+- Anthropic promises at least 60 days for public models.
+- OpenAI gives at least six months for normal models, three for special ones, and for "preview" models sometimes only two weeks.
+- Both write an e-mail to customers who still use the model. (For Claude this holds if you use Anthropic directly. On a cloud platform, look up the date yourself.)
+- Does this e-mail go to somebody who reads it? That is worth checking today.
 
 Three things make it easy:
 
@@ -1432,7 +1493,12 @@ What do you have to change in an agent? If it was built with `create_react_agent
 | `config["configurable"]` for the user | `context=` (4.7) |
 | Step name `"agent"` in the stream | `"model"` |
 
-The old function itself still works and only warns. If you write `create_agent` and forget to change `prompt=`, you get a clear error: `unexpected keyword argument 'prompt'`. **The last two lines give no error at all.** The old way for the user still works, so you may not notice that you forgot it. And if your web page waits for texts from the step `"agent"`, it simply stays empty. So test the page, too, and not only the agent.
+The old function itself still works and only warns.
+
+- If you write `create_agent` and forget to change `prompt=`, you get a clear error: `unexpected keyword argument 'prompt'`.
+- **The last two lines give no error at all.** The old way for the user still works, so you may not notice that you forgot it.
+- And if your web page waits for texts from the step `"agent"`, it simply stays empty.
+- So test the page, too, and not only the agent.
 
 With an old `AgentExecutor` you can't change line by line. There, you take the tools and the prompt with you and build the rest anew with `create_agent`. Mostly the code gets shorter.
 

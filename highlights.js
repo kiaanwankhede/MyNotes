@@ -61,7 +61,27 @@
       var a = S.indexOf(pt);
       if (a >= 0) { var s0 = a + pt.length, b = S.indexOf(qt, s0); if (b >= 0 && b - s0 > 0 && b - s0 <= Math.max(t.length * 2, 60)) return [s0, b]; }
     }
-    return null;
+    return locateLoose(h);
+  }
+  /* The same words, but a paragraph was split into bullets: compare without spaces, line breaks, quotes and upper case. */
+  function squash(t, map) {
+    var o = ''; for (var i = 0; i < t.length; i++) { if (/[\s"]/.test(t[i])) continue; var c = t[i].toLowerCase(); if (c.length !== 1) c = t[i]; o += c; if (map) map.push(i); }
+    return o;
+  }
+  function locateLoose(h) {
+    var map = [], S = squash(idx.S, map), t = squash(h.text), i = -1, best = -1, bs = -1;
+    var p = squash(h.pre || ''), q = squash(h.post || '');
+    if (t.length < 12) return null;
+    while ((i = S.indexOf(t, i + 1)) >= 0) {
+      var sc = sfx(p, S.slice(Math.max(0, i - 40), i)) + pfx(q, S.slice(i + t.length, i + t.length + 40));
+      if (sc > bs) { bs = sc; best = i; }
+    }
+    if (best >= 0) return [map[best], map[best + t.length - 1] + 1];
+    p = p.slice(-20); q = q.slice(0, 20);   // the words changed a little: take what stands between the old neighbours
+    if (p.length < 12 || q.length < 12) return null;
+    var a = S.indexOf(p); if (a < 0) return null;
+    var s0 = a + p.length, e = S.indexOf(q, s0);
+    return e > s0 && e - s0 <= Math.max(t.length * 2, 60) ? [map[s0], map[e - 1] + 1] : null;
   }
   function wrap(a, b, id, kind) {
     idx.nodes.forEach(function (e) {

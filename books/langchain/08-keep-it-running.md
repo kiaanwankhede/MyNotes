@@ -112,7 +112,12 @@ Your user reads that. And it stays in the saved chat, where the model takes it f
 
 ### How long can all this take?
 
-**With these settings, more than 60 seconds for a single model call:** three attempts with `timeout=20`, plus the pauses. An agent with five model calls can wait over five minutes. So for a chat, take few repeats and a `timeout` that is not too long. But measure first how long a normal answer takes. A model that thinks for 25 seconds would always be cut off at 20, and repeated for nothing. For a night job, allow more repeats and a longer `timeout`.
+**With these settings, more than 60 seconds for a single model call:** three attempts with `timeout=20`, plus the pauses.
+
+- An agent with five model calls can wait over five minutes.
+- So for a chat, take few repeats and a `timeout` that is not too long.
+- But measure first how long a normal answer takes. A model that thinks for 25 seconds would always be cut off at 20, and repeated for nothing.
+- For a night job, allow more repeats and a longer `timeout`.
 
 ### And if we get a 429 all day?
 
@@ -357,7 +362,11 @@ Must it be another provider? **Not always.** If only one model is overloaded, a 
 > - Before the hard limit, I have a soft one: then the model gets no more tools and has to answer with what it knows. So the user gets a useful answer, and not an error.
 > - And afterwards I look at the trace, because running in circles is usually a sign of a bad tool or a missing piece of information.
 
-**The problem.** Asha asks for a colleague who can stand in for her in March. The tool finds nobody. So the model searches again, with other words. And again. Who says stop? **Nobody, unless you set a limit: the built-in brake, `recursion_limit`, comes only after about 5,000 model calls (4.3).** You can set it lower, but then the run ends with an error, and the user gets nothing. While I was writing this chapter, one of my own test agents ran like that, until I stopped it by hand two minutes later.
+**The problem.** Asha asks for a colleague who can stand in for her in March. The tool finds nobody. So the model searches again, with other words. And again.
+
+Who says stop? **Nobody, unless you set a limit: the built-in brake, `recursion_limit`, comes only after about 5,000 model calls (4.3).** You can set it lower, but then the run ends with an error, and the user gets nothing.
+
+While I was writing this chapter, one of my own test agents ran like that, until I stopped it by hand two minutes later.
 
 **An everyday example.** You ask somebody to find a certain book in the library. Without a word about time, they may still be there in the evening. Say: "Look for half an hour, then come back and tell me what you found, also if it is nothing." That is a limit with a useful end.
 
@@ -518,7 +527,11 @@ ai: I found nobody who is free in
 
 ### Why does it run in circles at all?
 
-**Mostly because nothing new comes back.** The model asks, gets "nothing found", and tries once more. So say in the result of the tool what it can do now: "Nobody is free in March. Searching again gives the same result. Tell the user." Also typical: two tools where A says "use B" and B says "use A", or a question that no tool can answer. You find it in the trace (4.4): the same tool with nearly the same inputs, several times.
+**Mostly because nothing new comes back.** The model asks, gets "nothing found", and tries once more.
+
+- So say in the result of the tool what it can do now: "Nobody is free in March. Searching again gives the same result. Tell the user."
+- Also typical: two tools where A says "use B" and B says "use A", or a question that no tool can answer.
+- You find it in the trace (4.4): the same tool with nearly the same inputs, several times.
 
 **The limit.** A good number for the limit depends on your task. Look at how many rounds normal questions need, and take about double.
 
@@ -638,7 +651,11 @@ Such a key is called an **idempotency key**. *Idempotent* means: doing it twice 
 > [!WARNING]
 > "No answer" doesn't mean "not booked". It means "I don't know". So the text for the model is: "It isn't clear whether it worked. Look at the bookings first." And never "please try again".
 
-**The limit.** A key from the content needs a rule for "cancelled". If Asha cancels the Friday and books it again later, the old key is still there, and your tool says "already booked". Don't simply delete the key: if an old repeat arrives late, it would book the day again. It is safer to keep the line, mark it as cancelled, and make the key for the new booking with the ID of the new message.
+**The limit.** A key from the content needs a rule for "cancelled".
+
+- If Asha cancels the Friday and books it again later, the old key is still there, and your tool says "already booked".
+- Don't simply delete the key: if an old repeat arrives late, it would book the day again.
+- It is safer to keep the line, mark it as cancelled, and make the key for the new booking with the ID of the new message.
 
 ## 8.5 The server restarts in the middle of a run. What now?
 
@@ -673,7 +690,12 @@ sequenceDiagram
     T->>S: already booked
 ```
 
-What ran again? **Only the tool that wasn't finished.** The first model call, `my_leave_days` and also `find_cover` stayed done, because LangGraph saves the result of each finished tool, also when its neighbour is still running. But `book_day` started from the beginning. In my test, it had already written the booking before the process was killed. So the same booking was sent twice, and the key from 8.4 caught it. (If a *model call* is interrupted, it is also made again, and you pay for it again.)
+What ran again? **Only the tool that wasn't finished.**
+
+- The first model call, `my_leave_days` and also `find_cover` stayed done, because LangGraph saves the result of each finished tool, also when its neighbour is still running.
+- But `book_day` started from the beginning. In my test, it had already written the booking before the process was killed.
+- So the same booking was sent twice, and the key from 8.4 caught it.
+- (If a *model call* is interrupted, it is also made again, and you pay for it again.)
 
 ### Who starts the second call?
 
@@ -878,7 +900,10 @@ A run that stops in this way raises `GraphDrained`. That is no failure. So two l
 
 (You import it with `from langgraph.errors import GraphDrained`.) The line in the table stays "open", and the new process goes on with it. I tried it with three runs at the same time and one `control`. All three finished their tool, stopped, and could be continued. No tool ran twice.
 
-But the system waits only for a limited time before it kills the program. So this helps with short steps, and for the rest you still need `continue_open`. And know what the switch doesn't do: it stops the agents, but not your program. With your own function for `SIGTERM`, Python no longer ends by itself, so you must end it. A web server usually listens to `SIGTERM` itself. There you call `request_drain` in the place that it offers for shutting down, and it does the rest.
+But the system waits only for a limited time before it kills the program. So this helps with short steps, and for the rest you still need `continue_open`.
+
+- And know what the switch doesn't do: it stops the agents, but not your program. With your own function for `SIGTERM`, Python no longer ends by itself, so you must end it.
+- A web server usually listens to `SIGTERM` itself. There you call `request_drain` in the place that it offers for shutting down, and it does the rest.
 
 **The limit.** Continuing means: the same code goes on. If the new version has other tools or other steps, an old open run may not fit any more. Before a large change, let the open runs finish first.
 
@@ -1032,11 +1057,19 @@ Tools that build on each other still need their own rounds. And be careful with 
 
 ### Way 2: less text
 
-You know the tools for this: shorter results (7.4), a shorter chat (6.4), fewer tool descriptions (7.3). Do this once at the start, or rarely. Don't change a little in each call. Otherwise you save 500 tokens and lose the cheap price for the other 6,000 (8.7). And with this model, a token of the answer costs five times as much as a token that you send. So ask for short answers, and let it think less where that is enough (`reasoning_effort`, 2.4). The thoughts are paid like an answer.
+You know the tools for this: shorter results (7.4), a shorter chat (6.4), fewer tool descriptions (7.3).
+
+- Do this once at the start, or rarely. Don't change a little in each call. Otherwise you save 500 tokens and lose the cheap price for the other 6,000 (8.7).
+- And with this model, a token of the answer costs five times as much as a token that you send. So ask for short answers, and let it think less where that is enough (`reasoning_effort`, 2.4). The thoughts are paid like an answer.
 
 ### Way 3: a smaller model
 
-On 1 January 2027, `gpt-5.4-mini` costs less than half of `gpt-6.1-sol` for new text and for answers. Which questions can it answer? **Those with one clear step, such as "How many days do I have left?"** But don't guess. Let it answer your test questions (Chapter 12) and compare. Then sort with the first question of a chat, as in 3.5: simple ones go to an agent with the small model, the others to the large one. Two warnings:
+On 1 January 2027, `gpt-5.4-mini` costs less than half of `gpt-6.1-sol` for new text and for answers.
+
+- Which questions can it answer? **Those with one clear step, such as "How many days do I have left?"** But don't guess. Let it answer your test questions (Chapter 12) and compare.
+- Then sort with the first question of a chat, as in 3.5: simple ones go to an agent with the small model, the others to the large one.
+
+Two warnings:
 
 - **Don't change the model with each question.** With each change, you lose the cheap price for the chat so far (8.7). If a simple chat becomes difficult, change once to the large model and stay there
 - **Count the whole question, not the single call.** A cheap model saves nothing if it needs eight rounds instead of three
@@ -1061,7 +1094,11 @@ Then show something early. The user waits more patiently when words appear, or a
 > - It works only if the beginning is exactly the same. So a timestamp in the system prompt, a changing list of tools, or a shortened chat destroys it.
 > - I check it in the usage data, where I see how many tokens came from the cache.
 
-**The problem.** Your agent sends 6,000 tokens of rules and tools with each call, and they are always the same. Do you have to pay for them in full each time? **No. The provider gives a large discount for a beginning that it has just seen.** This is called **prompt caching**. (A *cache* is a fast memory for things that you will need again soon.) But one changing character at the wrong place is enough, and the discount is gone.
+**The problem.** Your agent sends 6,000 tokens of rules and tools with each call, and they are always the same. Do you have to pay for them in full each time?
+
+**No. The provider gives a large discount for a beginning that it has just seen.** This is called **prompt caching**. (A *cache* is a fast memory for things that you will need again soon.)
+
+But one changing character at the wrong place is enough, and the discount is gone.
 
 **An everyday example.** A teacher corrects a long essay, and the next day gets the same essay with one more page at the end. They read only the new page. But if somebody changed a word on page one, they have to read everything again, because everything after it may have changed, too.
 
@@ -1110,7 +1147,11 @@ agent = create_agent(
 )
 ```
 
-`RULES` is your long system prompt. The middleware sets three marks: after the tools, after the system prompt, and at the end of the chat. Up to each mark, Anthropic keeps the beginning. I looked at the request, and all three were there. With another provider, the middleware does nothing and warns you. With `ttl="1h"`, the beginning is kept for one hour, and writing then costs double. That is good for users who take long breaks.
+`RULES` is your long system prompt.
+
+- The middleware sets three marks: after the tools, after the system prompt, and at the end of the chat. Up to each mark, Anthropic keeps the beginning. I looked at the request, and all three were there.
+- With another provider, the middleware does nothing and warns you.
+- With `ttl="1h"`, the beginning is kept for one hour, and writing then costs double. That is good for users who take long breaks.
 
 Does it work? **Only the numbers in the answer tell you:**
 
@@ -1127,7 +1168,10 @@ print(use["input_token_details"])
  'ephemeral_1h_input_tokens': 0}
 ```
 
-(The numbers are prepared, as they would look in the second call.) 6,500 tokens were read from the memory, and 500 were written for five minutes. With OpenAI, the written tokens stand in `cache_creation`. (The word *ephemeral* means "for a short time", and `5m` is five minutes.) If `cache_read` is 0 in the second call of a chat, something at the beginning is changing, or it is too short. There is no error message for that.
+(The numbers are prepared, as they would look in the second call.) 6,500 tokens were read from the memory, and 500 were written for five minutes.
+
+- With OpenAI, the written tokens stand in `cache_creation`. (The word *ephemeral* means "for a short time", and `5m` is five minutes.)
+- If `cache_read` is 0 in the second call of a chat, something at the beginning is changing, or it is too short. There is no error message for that.
 
 With these numbers, you can now make `cost` from 8.6 exact. There are three kinds of input: `read` from the memory, `write` into it, and the rest at the normal price:
 

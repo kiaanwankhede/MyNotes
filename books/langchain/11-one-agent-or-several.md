@@ -51,7 +51,11 @@ The second price is mistakes between the agents. Two agents decide something wit
 
 > **Reading can be shared. Deciding and writing should stay in one place.**
 
-Three agents can search in three places without harming each other. But three agents that each write one part of the same contract will produce a contract that contradicts itself. This rule is my summary. Behind it are reports from two companies: Anthropic's search system, which runs well with many agents, and two texts by Cognition, the company behind the coding agent Devin. The first one (2025) warns against agents that decide next to each other. The second one (2026) says what works by now: several agents think along, but only one writes.
+Three agents can search in three places without harming each other. But three agents that each write one part of the same contract will produce a contract that contradicts itself. This rule is my summary.
+
+- Behind it are reports from two companies: Anthropic's search system, which runs well with many agents, and two texts by Cognition, the company behind the coding agent Devin.
+- The first one (2025) warns against agents that decide next to each other.
+- The second one (2026) says what works by now: several agents think along, but only one writes.
 
 ### In which order do I try things?
 
@@ -155,7 +159,12 @@ def check(state: Request):
     return {"days_left": left}
 ```
 
-The third node is **a whole agent as one step**. To find a person who covers, you don't know in advance how often you have to look: in the calendar, perhaps in the list of holidays, then again. That is work for an agent. But it only gets this one part. It answers in a fixed form with `ProviderStrategy` (4.9), and the form allows "nobody". Otherwise the sentence "Nobody is free" would be booked as a name:
+The third node is **a whole agent as one step**. To find a person who covers, you don't know in advance how often you have to look: in the calendar, perhaps in the list of holidays, then again. That is work for an agent.
+
+- But it only gets this one part.
+- It answers in a fixed form with `ProviderStrategy` (4.9), and the form allows "nobody".
+
+Otherwise the sentence "Nobody is free" would be booked as a name:
 
 ```python
 class Cover(BaseModel):
@@ -436,7 +445,11 @@ def decide(state: Request) -> Command[
     return Command(goto="find_cover")
 ```
 
-Here the node itself says where to go, with **`Command(goto=...)`**. You know `Command` from 6.5, where a tool used it to change the state. It can do both: change the state and choose the next node. So you need no conditional edge. Both ways are right: take `Command` if the node has to think about the way anyway, and the conditional edge if you only look at a field. The `Literal` behind the arrow says which ways are possible. Without it, the run works in the same way, but the drawing of the graph is missing the arrows.
+Here the node itself says where to go, with **`Command(goto=...)`**.
+
+- You know `Command` from 6.5, where a tool used it to change the state. It can do both: change the state and choose the next node. So you need no conditional edge.
+- Both ways are right: take `Command` if the node has to think about the way anyway, and the conditional edge if you only look at a field.
+- The `Literal` behind the arrow says which ways are possible. Without it, the run works in the same way, but the drawing of the graph is missing the arrows.
 
 > [!WARNING]
 > **Wait for both steps with one edge, not with two.** Write `add_edge(["check_days", "check_team"], "decide")`, with a list. Otherwise `decide` can run twice.
@@ -631,7 +644,12 @@ This is Tuesday:
 mail dc41: {'day': '2027-03-05', 'cover': 'Ben Roy'}
 ```
 
-`__interrupt__` contains the open question, as in 9.6. It has an **ID**, and this ID goes into the link in the mail. (`send_mail` only prints here, and I cut the ID to four characters. Your link needs the whole ID. If I answered with a cut one, LangGraph didn't recognize it as an ID, and the request ended wrongly with "no".) On Thursday, the boss clicks. Your server looks up in its own table which thread belongs to the ID (9.7). Then it sends the answer *to this question*:
+`__interrupt__` contains the open question, as in 9.6. It has an **ID**, and this ID goes into the link in the mail.
+
+- (`send_mail` only prints here, and I cut the ID to four characters. Your link needs the whole ID. If I answered with a cut one, LangGraph didn't recognize it as an ID, and the request ended wrongly with "no".)
+- On Thursday, the boss clicks. Your server looks up in its own table which thread belongs to the ID (9.7).
+
+Then it sends the answer *to this question*:
 
 ```python
 def boss_answers(
@@ -832,7 +850,10 @@ leave_expert = create_agent(
 )
 ```
 
-If it reaches the limit, it stops, and your tool returns the sentence "Model call limits exceeded: run limit (6/6)". The main agent reads that and can go on. But notice: **the limit counts for each call of the subagent.** In my test, the main agent called it twice, and so it made 12 calls. So give the main agent a limit, too. The most that one question can cost is then the main limit, plus the number of calls to the expert times 6.
+If it reaches the limit, it stops, and your tool returns the sentence "Model call limits exceeded: run limit (6/6)". The main agent reads that and can go on.
+
+- But notice: **the limit counts for each call of the subagent.** In my test, the main agent called it twice, and so it made 12 calls.
+- So give the main agent a limit, too. The most that one question can cost is then the main limit, plus the number of calls to the expert times 6.
 
 **The tokens** you count with `get_usage_metadata_callback` from 8.6. It also saw the calls of the subagent in my test. If you add up only the messages, your bill looks half as high as it is.
 
@@ -848,7 +869,10 @@ But the rule from 11.3 also applies here: **your tool starts again from its firs
 
 ### Can a second agent check the work of the first?
 
-**Yes, and it is one of the best uses of a second agent.** One agent writes an offer, and another one only reads it and looks for mistakes. Let the checker start without the chat of the first one. It gets only the result and the rules. That sounds wrong after all that you have read about lost facts, but here it helps: the checker doesn't know the excuses, so it looks at what is really written there.
+**Yes, and it is one of the best uses of a second agent.** One agent writes an offer, and another one only reads it and looks for mistakes.
+
+- Let the checker start without the chat of the first one. It gets only the result and the rules.
+- That sounds wrong after all that you have read about lost facts, but here it helps: the checker doesn't know the excuses, so it looks at what is really written there.
 
 The company Cognition reports this from its own coding agent. Its checker finds two mistakes per change on average, although the same model wrote the code. The one who wrote it then decides what to correct, because only it knows the whole chat. So there is still only one that writes.
 
@@ -1077,7 +1101,12 @@ I built it, and it works, but it has a trap. If the model calls the handoff and 
 
 **How the example fits.** "I'll connect you" is the tool `move_to`. The department that is on the phone now is the field `desk`. And that the card department knows your name is the chat, which all desks share.
 
-**The limit.** **All desks share one chat.** So the leave desk can read what the payroll desk has answered. If a part must not see certain data, a handoff is the wrong way. Take a subagent that returns only what everybody may see. And only one desk works at a time. "Compare my leave and my payslip" makes the chat jump back and forth. And two desks can send each other the same question again and again. So you need the limit from 8.3 here, too. And each move changes the prompt and the tools, so the saved beginning of the chat is no longer cheap (8.7).
+**The limit.** **All desks share one chat.** So the leave desk can read what the payroll desk has answered.
+
+- If a part must not see certain data, a handoff is the wrong way. Take a subagent that returns only what everybody may see.
+- And only one desk works at a time. "Compare my leave and my payslip" makes the chat jump back and forth.
+- And two desks can send each other the same question again and again. So you need the limit from 8.3 here, too.
+- And each move changes the prompt and the tools, so the saved beginning of the chat is no longer cheap (8.7).
 
 ## 11.6 How do I send a question to the right place?
 
@@ -1363,7 +1392,11 @@ You don't have to write it yourself. Deep Agents (11.4) has skills built in, and
 
 The division of labour is pleasant: each department writes its own guide in normal text, and a change needs no new code.
 
-**The limit.** Three things. **First, a loaded skill stays in the chat.** It is sent again with each further call. With three skills in one chat, you pay for all three each time. **Second, a skill is an instruction, not a lock.** "Over 1,000 euros: a person decides" can be overlooked by the model. What must never happen belongs in the code of the tool. **Third, a skill from a stranger is a strange instruction.** Your agent follows it like your own prompt (9.2). So read each one before you use it, and its scripts, too.
+**The limit.** Three things.
+
+- **First, a loaded skill stays in the chat.** It is sent again with each further call. With three skills in one chat, you pay for all three each time.
+- **Second, a skill is an instruction, not a lock.** "Over 1,000 euros: a person decides" can be overlooked by the model. What must never happen belongs in the code of the tool.
+- **Third, a skill from a stranger is a strange instruction.** Your agent follows it like your own prompt (9.2). So read each one before you use it, and its scripts, too.
 
 ## 11.8 Which one do I choose, and what does it cost?
 

@@ -427,7 +427,15 @@ So why not always the provider's library? Because no single part is special in L
 
 The makers know this criticism. When version 1.0 came out in October 2025, they wrote that they had heard from users for three years that LangChain's abstractions "were sometimes too heavy", and that they took it seriously. (An *abstraction* is a simple cover over something complicated.) And Anthropic gives a good rule for every framework: understand the code below it, because the layers can hide your prompts and make errors harder to find.
 
-**Can you trust updates?** Mostly. The promise is: the public functions of `langchain` and `langchain-core` don't break before version 2.0. But there are exceptions. Version 1.5 no longer runs on Python 3.10. Parts marked as *beta*, which means "not finished yet", may change at any time, and that has already happened. And Deep Agents is still at 0.x, so the promise doesn't cover it. So write exact versions into your project, and read the list of changes before you update.
+**Can you trust updates?** Mostly. The promise is: the public functions of `langchain` and `langchain-core` don't break before version 2.0.
+
+But there are exceptions.
+
+- Version 1.5 no longer runs on Python 3.10.
+- Parts marked as *beta*, which means "not finished yet", may change at any time, and that has already happened.
+- And Deep Agents is still at 0.x, so the promise doesn't cover it.
+
+So write exact versions into your project, and read the list of changes before you update.
 
 **Does anybody use it in production?** Yes. One example is close to our own: Rippling, a company for HR and payroll software, runs its assistant on Deep Agents, which is built on LangChain. A customer story from June 2026 says that it is in production. The story is on LangChain's own website, so it shows that LangChain is *used*, and not that it is the best choice for you.
 

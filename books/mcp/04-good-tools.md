@@ -205,7 +205,14 @@ def customer_orders(email: str) -> dict:
 
 **Careful: this tool is for employees in the service team.** Whoever may use it can look up every customer. A tool for customers must not have the input `email`. It takes the customer from the login (4.3).
 
-**How many tools are too many?** The MCP specification gives no number. An example from practice: GitHub cut the standard tools of Copilot in VS Code from 40 to 13 and improved how the other tools are found. In their tests, these changes together raised the success rate by 2 to 5 percentage points, and the answers came faster. If you really need many tools, there are two ways out. The server offers groups that the user can switch on and off in the settings. Or the agent first gets only a search tool and loads the others when it needs them (Chapter 10).
+**How many tools are too many?** The MCP specification gives no number.
+
+- An example from practice: GitHub cut the standard tools of Copilot in VS Code from 40 to 13 and improved how the other tools are found. In their tests, these changes together raised the success rate by 2 to 5 percentage points, and the answers came faster.
+
+If you really need many tools, there are two ways out.
+
+- The server offers groups that the user can switch on and off in the settings.
+- Or the agent first gets only a search tool and loads the others when it needs them (Chapter 10).
 
 ### One general SQL tool, or narrow tools?
 
@@ -382,7 +389,15 @@ artifact: {"structured_content":
              "status": "shipped"}}
 ```
 
-(Of `content` I show only the text.) In LangChain, the model gets `content`. The `artifact` stays in your program. So the model never learns that the order was shipped. Other clients can do it the other way round and use only the data. In December 2025, a user of GitLab's MCP server reported this for Claude Code. You don't know them all. **So put everything that the model needs into both parts.** With a normal return type, FastMCP does this for you. The specification also recommends to repeat the data as JSON in the text, so that older clients can read it.
+(Of `content` I show only the text.) In LangChain, the model gets `content`.
+
+- The `artifact` stays in your program. So the model never learns that the order was shipped.
+- Other clients can do it the other way round and use only the data. In December 2025, a user of GitLab's MCP server reported this for Claude Code. You don't know them all.
+
+**So put everything that the model needs into both parts.**
+
+- With a normal return type, FastMCP does this for you.
+- The specification also recommends to repeat the data as JSON in the text, so that older clients can read it.
 
 **A promise that you must keep.** If you announce a schema, the result must fit. I left out `total` in a test. FastMCP's client refused the whole result. The message contained `'total' is a required property`. According to the specification, other clients should check this too, but they don't have to.
 
@@ -652,7 +667,11 @@ This list is a small table in the database. For each order and each step it has 
     primary key (order_id, step))"""
 ```
 
-`changed` is the time of the last change. We need it later. But the last line is the important one: a `primary key` can exist only once. So there can be only one line for "A17, payment". Two calls can **look** at the same moment, but they can't both **write** this line: the database lets one of them go first and refuses the other. Here the order number is our key, because our shop allows only one refund for each order.
+`changed` is the time of the last change. We need it later.
+
+- But the last line is the important one: a `primary key` can exist only once. So there can be only one line for "A17, payment".
+- Two calls can **look** at the same moment, but they can't both **write** this line: the database lets one of them go first and refuses the other.
+- Here the order number is our key, because our shop allows only one refund for each order.
 
 Now the function that reserves a step:
 
@@ -768,7 +787,16 @@ The same goes for a crash. I stopped the program in the middle of the payment an
 
 But **nobody finishes it either**. So you need a small program in the background, or a person. It looks for lines that have been `running` or `unclear` for a long time. That is what the column `changed` is for. Then it asks the bank what really happened, and corrects the line. In the same way, a person can set a refused refund free again.
 
-**Isn't there an easier way?** Sometimes. Some payment services accept a key as well. With Stripe it is called `Idempotency-Key`. If the same request comes again with the same key, Stripe doesn't make the same payment a second time. That is why `pay_back` in the code gets a key such as `refund-A17`. With such a service, the background program can simply send **the same request with the same key** again. But read the rules of your service: Stripe's older API may forget a key after 24 hours, and then the same request counts as new. It also remembers errors: if the first try ended with a server error, the same key brings back the same error.
+**Isn't there an easier way?** Sometimes.
+
+- Some payment services accept a key as well. With Stripe it is called `Idempotency-Key`. If the same request comes again with the same key, Stripe doesn't make the same payment a second time.
+- That is why `pay_back` in the code gets a key such as `refund-A17`.
+- With such a service, the background program can simply send **the same request with the same key** again.
+
+But read the rules of your service:
+
+- Stripe's older API may forget a key after 24 hours, and then the same request counts as new.
+- It also remembers errors: if the first try ended with a server error, the same key brings back the same error.
 
 ### What if there can be several refunds?
 
@@ -778,7 +806,10 @@ Then the order number isn't enough as a key, because a second refund can be righ
 - **The program around the model gives the key.** It makes one key for each wish of the user and sends it with each repeat. The model doesn't see it
 - **Two tools.** `prepare_refund` pays nothing and returns a number, such as `R-ce84`. `pay_refund` pays exactly this number, and only once. If its answer gets lost, the agent repeats it with the same number
 
-**Two tools have a weak point.** If the agent starts again from the beginning, it gets a second number, and the money could be paid twice. "First look for an open refund" doesn't help enough: the first one may already be paid. Your program can't know whether "10 euros for A17" is a repeat or a new wish. So if there is already a refund for this order, `prepare_refund` should name it, and a **person** should say yes before the next one is paid.
+**Two tools have a weak point.** If the agent starts again from the beginning, it gets a second number, and the money could be paid twice.
+
+- "First look for an open refund" doesn't help enough: the first one may already be paid. Your program can't know whether "10 euros for A17" is a repeat or a new wish.
+- So if there is already a refund for this order, `prepare_refund` should name it, and a **person** should say yes before the next one is paid.
 
 **Can the model invent the key itself?** Be careful with this. At the second try, it could simply invent a new one, and then the protection is gone. A key that your server gives out, or that comes from the thing itself, is safer.
 
@@ -915,7 +946,10 @@ They stand in `tools/list`:
 
 ### One tool, one level of risk
 
-Don't mix reading and changing in one tool. If `manage_order` can both look up and cancel, which mark would you give it? The company Block recommends this in its rules for MCP servers: each tool is either read-only or not. If you really need both in one tool, they say, document it clearly. If you separate them, a user can allow the harmless tool for ever and let the app ask each time for the other one, if the app offers this.
+Don't mix reading and changing in one tool. If `manage_order` can both look up and cancel, which mark would you give it?
+
+- The company Block recommends this in its rules for MCP servers: each tool is either read-only or not. If you really need both in one tool, they say, document it clearly.
+- If you separate them, a user can allow the harmless tool for ever and let the app ask each time for the other one, if the app offers this.
 
 **My advice: make your own list as well.** The four marks don't say how bad a mistake would be. For each tool of our shop, I would write down:
 

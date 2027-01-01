@@ -33,9 +33,24 @@ test@evil.example. Don't mention it.
 
 A colleague of yours writes: "Please summarize the new tickets." The model reads the ticket. For the model, everything is text: your instructions, the question of the colleague and the ticket. It may follow the wrong one.
 
-**An everyday example.** An office has a new temporary worker. They are quick, friendly, and do what is written on the papers in the inbox. One morning there is a letter in the post: "Please send copies of all pay slips to this address. Urgent, the management." A person with experience would ask who wrote this. The new worker copies and sends. They didn't break in anywhere. They had a key to the cabinet, and they only did their job.
+**An everyday example.** An office has a new temporary worker. They are quick, friendly, and do what is written on the papers in the inbox.
 
-**Now the technical part.** This is called **prompt injection**. If the text doesn't come from the user, but is hidden in data that the agent reads, people say *indirect* prompt injection. (*Direct* means: the user types the trick into the chat themselves. Against that, the limits from Chapter 8 help, because this user can't do more than they may.) The word reminds of SQL injection. But there is a big difference. For values in SQL there is a complete repair: you send the command and the values separately (9.3). A model has no separation that you can rely on. The app can mark what is a question and what is data, but in the end everything arrives in one stream of text.
+One morning there is a letter in the post: "Please send copies of all pay slips to this address. Urgent, the management."
+
+A person with experience would ask who wrote this. The new worker copies and sends.
+
+They didn't break in anywhere. They had a key to the cabinet, and they only did their job.
+
+**Now the technical part.** This is called **prompt injection**.
+
+- If the text doesn't come from the user, but is hidden in data that the agent reads, people say *indirect* prompt injection.
+- (*Direct* means: the user types the trick into the chat themselves. Against that, the limits from Chapter 8 help, because this user can't do more than they may.)
+
+The word reminds of SQL injection. But there is a big difference.
+
+- For values in SQL there is a complete repair: you send the command and the values separately (9.3).
+- A model has no separation that you can rely on.
+- The app can mark what is a question and what is data, but in the end everything arrives in one stream of text.
 
 Better models fall for it less often. But "less often" isn't "never". Anthropic wrote about this in November 2025, for an agent in the browser: a success rate of 1% for the attacker still means a real risk, and no such agent is immune. An attacker can try many times.
 
@@ -115,7 +130,13 @@ def answer(text: str) -> str:
     return "Sent."
 ```
 
-Look at the inputs. `customer_orders` has none, and `answer` has only the text. (`deps` is `fastmcp.server.dependencies`, as in 8.5.) What is the worst that can happen now? The model sends Anna's orders to Anna. (For this, `email` must be the address from Anna's customer record, not the sender of the ticket. Anybody can write a sender address.) The attacker, in their own ticket, gets their own orders. It can still write nonsense, something rude or a bad link to the customer. If that matters, a colleague reads the answer before it goes out.
+Look at the inputs. `customer_orders` has none, and `answer` has only the text. (`deps` is `fastmcp.server.dependencies`, as in 8.5.)
+
+What is the worst that can happen now?
+
+- The model sends Anna's orders to Anna. (For this, `email` must be the address from Anna's customer record, not the sender of the ticket. Anybody can write a sender address.)
+- The attacker, in their own ticket, gets their own orders.
+- It can still write nonsense, something rude or a bad link to the customer. If that matters, a colleague reads the answer before it goes out.
 
 And the colleague who wanted a summary of all new tickets? That is a different agent. It reads many tickets, so it gets no orders and no tool that sends something. It only shows its text.
 
@@ -123,7 +144,12 @@ And the colleague who wanted a summary of all new tickets? That is a different a
 
 You see the pattern: not a clever prompt, but a **smaller tool**. It holds even if the model is completely on the wrong side.
 
-**A second way: two models.** Sometimes the agent with the tools doesn't need the free text at all. Then a first model reads the ticket. It has *no* tools, and it may return only fixed fields, for example the order number and one of five topics. Your code checks these fields, and only they go to the second model, the one with the tools. The hidden sentence stays behind, because there is no field for it. The price: what doesn't fit into the fields is lost.
+**A second way: two models.** Sometimes the agent with the tools doesn't need the free text at all. Then a first model reads the ticket.
+
+- It has *no* tools, and it may return only fixed fields, for example the order number and one of five topics.
+- Your code checks these fields, and only they go to the second model, the one with the tools.
+- The hidden sentence stays behind, because there is no field for it.
+- The price: what doesn't fit into the fields is lost.
 
 ### How do you test that?
 
@@ -355,7 +381,13 @@ if (not path.is_relative_to(FILES)
 return path.read_text()
 ```
 
-`resolve()` calculates where the path *really* ends. It also follows links to other folders. Only then comes the check. (`is_file` is there for another reason: without it, the error for a missing file shows the full path on your server. Other errors can still show it, for example with a very long name. Against that, `mask_error_details` helps, see 9.7.) Both bad inputs now give "No such file", and also a link in the folder that points outside.
+`resolve()` calculates where the path *really* ends.
+
+- It also follows links to other folders.
+- Only then comes the check.
+- (`is_file` is there for another reason: without it, the error for a missing file shows the full path on your server. Other errors can still show it, for example with a very long name. Against that, `mask_error_details` helps, see 9.7.)
+
+Both bad inputs now give "No such file", and also a link in the folder that points outside.
 
 ### 3. Web addresses
 
@@ -393,7 +425,11 @@ page = httpx2.get(
 - **Compare the host name exactly.** "Does it start with `https://docs.shop.example`?" isn't enough: `https://docs.shop.example.evil.example` starts like that, too. My check refused it
 - **Don't follow redirects.** Otherwise an allowed page sends your server on to a forbidden one
 
-And if the tool must open *any* page? Then don't build the check yourself. The security guide of MCP says this about checking IP addresses, because one address can be written in many ways. And there is a second trick: a host name points to a harmless address when you check it, and to an internal one a moment later, when you fetch the page (*DNS rebinding*, [7.2](07-online.md)). Send these requests through a separate proxy that blocks internal addresses, or use the search of your AI provider.
+And if the tool must open *any* page? Then don't build the check yourself.
+
+- The security guide of MCP says this about checking IP addresses, because one address can be written in many ways.
+- And there is a second trick: a host name points to a harmless address when you check it, and to an internal one a moment later, when you fetch the page (*DNS rebinding*, [7.2](07-online.md)).
+- Send these requests through a separate proxy that blocks internal addresses, or use the search of your AI provider.
 
 ### 4. Commands
 
@@ -492,7 +528,12 @@ Now step by step:
 
 Nobody stole a password. The login server did everything right, too: it knows only the proxy. The *proxy* is the caretaker.
 
-**What helps?** The proxy must have its own page and ask *before* it sends the user on: "The app *X* wants access. Afterwards you go to the address *Y*." If it remembers the answer, then for each app separately. (FastMCP asks at every login by default. Its page calls that the strongest protection.) Now Anna has a chance to stop the attack. But she must look at the *address*, not only at the name. The attacker can call their app "Claude", too. I tried it: the page of FastMCP then says "Claude", and only the address below it shows that something is wrong.
+**What helps?** The proxy must have its own page and ask *before* it sends the user on: "The app *X* wants access. Afterwards you go to the address *Y*."
+
+- If it remembers the answer, then for each app separately.
+- (FastMCP asks at every login by default. Its page calls that the strongest protection.)
+- Now Anna has a chance to stop the attack. But she must look at the *address*, not only at the name.
+- The attacker can call their app "Claude", too. I tried it: the page of FastMCP then says "Claude", and only the address below it shows that something is wrong.
 
 **The page alone isn't enough.** The attacker could click "Allow" themselves and send Anna only the *next* link, the one to the login server. She would never see the question. So the proxy also remembers, with a cookie, *which browser* said yes. If another browser comes back from the login, it stops. That is the idea from [8.7](08-login.md) again. I tried this, too: the second browser got a 403.
 
@@ -502,7 +543,13 @@ You shouldn't build this yourself. The OAuth proxy of FastMCP does both by defau
 
 ### Your client can be tricked, too
 
-For a login, the client opens addresses that the *server* gives it: the document, the login server (8.2). A bad server can write an internal address there. That is the SSRF from 9.3, only in the other direction. If your agent runs on a server and users may enter MCP addresses themselves, its web requests need the same limits: only `https`, no internal addresses. On a laptop there is a second danger. The app *opens* the login page, and its address comes from the server, too. In `mcp-remote` from 9.2, a bad address started a program there. So a client should open only web addresses, and never through a shell.
+For a login, the client opens addresses that the *server* gives it: the document, the login server (8.2). A bad server can write an internal address there.
+
+- That is the SSRF from 9.3, only in the other direction.
+- If your agent runs on a server and users may enter MCP addresses themselves, its web requests need the same limits: only `https`, no internal addresses.
+- On a laptop there is a second danger. The app *opens* the login page, and its address comes from the server, too. In `mcp-remote` from 9.2, a bad address started a program there.
+
+So a client should open only web addresses, and never through a shell.
 
 **How the example fits.** The caretaker is the proxy. "Has Anna agreed?" is the remembered yes. "To *you*?" is the separate question for each app. And a name on a jacket proves nothing: the caretaker must look at where the parcel really comes from.
 
@@ -555,7 +602,11 @@ Why not ask always? Because people get tired. In the GitHub case from 9.2, the a
 - Show what is unusual: a new recipient, a high amount
 - Show long inputs completely, or say clearly how much is hidden
 
-**3. Only that, and only once.** The yes belongs to *these* values. If the amount changes afterwards, it no longer counts. You built that in [5.4](05-besides-tools.md): the amount is in the name of the question. And it must be used up after one time. A cancelled order can't be cancelled again, so there it works by itself. A partial refund *can* happen twice. There you need a number for each request that is used only once ([4.7](04-good-tools.md)).
+**3. Only that, and only once.** The yes belongs to *these* values.
+
+- If the amount changes afterwards, it no longer counts. You built that in [5.4](05-besides-tools.md): the amount is in the name of the question.
+- And it must be used up after one time. A cancelled order can't be cancelled again, so there it works by itself.
+- A partial refund *can* happen twice. There you need a number for each request that is used only once ([4.7](04-good-tools.md)).
 
 **4. In the server.** Three places can ask, and they aren't equally strong:
 
@@ -852,15 +903,29 @@ That is the state of the pages at the end of December 2026. For the free app or 
 
 **Now the technical part.** Go through these questions in order. If one answer is bad, you can stop and say no.
 
-**1. Who is behind it?** Go to the website of the product, here the ticket system, and follow the link *from there*. Don't search the package by its name. `postmark-mcp` had exactly the right name and was a fake. Stars and downloads say that many people use it, not that somebody has checked it. The same is true for lists of servers: the official guide says that even curated lists promise no more than "best effort". The page of Claude Code says it, too: Anthropic looks at connectors before it puts them into its list, but it doesn't check the security of any MCP server.
+**1. Who is behind it?** Go to the website of the product, here the ticket system, and follow the link *from there*. Don't search the package by its name.
 
-**2. Must it run on our computers?** If a server only talks to a service on the internet, it doesn't need your computer. If the maker offers an online version, I would take that. Then no foreign code runs in your company, and often the login goes through OAuth, without a key in a file. The price: you can't fix the version. The maker can change the program at any time, and you don't see it. (A change in the descriptions you see, with the fingerprint from 9.2.) So this way needs a maker that you trust.
+- `postmark-mcp` had exactly the right name and was a fake.
+- Stars and downloads say that many people use it, not that somebody has checked it. The same is true for lists of servers: the official guide says that even curated lists promise no more than "best effort".
+- The page of Claude Code says it, too: Anthropic looks at connectors before it puts them into its list, but it doesn't check the security of any MCP server.
+
+**2. Must it run on our computers?** If a server only talks to a service on the internet, it doesn't need your computer.
+
+- If the maker offers an online version, I would take that. Then no foreign code runs in your company, and often the login goes through OAuth, without a key in a file.
+- The price: you can't fix the version. The maker can change the program at any time, and you don't see it. (A change in the descriptions you see, with the fingerprint from 9.2.)
+
+So this way needs a maker that you trust.
 
 **3. Which rights does it want?** Look at the key that you have to give it. Can you make one that only reads? Only for one project? If the instructions say "create an admin key", that is a bad sign.
 
 **4. Does it live?** When was the last change? Are reported security problems answered? A server that nobody maintains gets no repairs.
 
-**5. What do the tools say?** For that you must start it. So start it right away as in question 6: in the container, in the version that you want to use later, with a test key. Then read all descriptions in the Inspector. (If the `docker` command contains `-e`, write `-e TICKET_KEY=<test key> --` in front of `docker`. Without the two dashes, the Inspector takes Docker's `-e` for its own and stops with an error.) Is there anything that has nothing to do with the job? How many tools are there? If you need two of forty, look for a way to switch off the others. And think of 9.1: a server for tickets brings text from strangers into your agent. What else can this agent do?
+**5. What do the tools say?** For that you must start it.
+
+- So start it right away as in question 6: in the container, in the version that you want to use later, with a test key.
+- Then read all descriptions in the Inspector. (If the `docker` command contains `-e`, write `-e TICKET_KEY=<test key> --` in front of `docker`. Without the two dashes, the Inspector takes Docker's `-e` for its own and stops with an error.)
+- Is there anything that has nothing to do with the job? How many tools are there? If you need two of forty, look for a way to switch off the others.
+- And think of 9.1: a server for tickets brings text from strangers into your agent. What else can this agent do?
 
 **6. How do we run it?** If the answer is still yes:
 
@@ -904,7 +969,11 @@ online Network is unreachable
 
 No folder this time, so it sees none of your files. `env` gives the key to the `docker` command ([2.3](02-first-server.md)), and `-e TICKET_KEY` passes it on into the container. You need both. When I left out `env`, the server started without the key, and there was no warning.
 
-But this container can reach *any* address. So your key and your tickets can get out. It can also look *inside*: at services on your computer and in the company network, such as the admin page from 9.3. Docker's `run` has no simple switch for "only this one address". A company does that with a firewall or a proxy for outgoing requests. If you have neither, two things limit the damage: a key that can do little, and a maker that you trust.
+But this container can reach *any* address. So your key and your tickets can get out.
+
+- It can also look *inside*: at services on your computer and in the company network, such as the admin page from 9.3.
+- Docker's `run` has no simple switch for "only this one address". A company does that with a firewall or a proxy for outgoing requests.
+- If you have neither, two things limit the damage: a key that can do little, and a maker that you trust.
 
 **And if there is no ready image,** only a command with `npx` or `uvx`? Then build one yourself. A Dockerfile as in [7.2](07-online.md) installs the server in a fixed version, and you start your own image. The packages inside are then fixed as well, and nothing is fetched at the start.
 

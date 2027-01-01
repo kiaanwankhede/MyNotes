@@ -253,7 +253,13 @@ Only the client sends requests, and only the server answers them. A server can't
 > - If the server doesn't speak this version, it answers with an error that lists versions it supports, and the client tries again.
 > - If the client wants to know the server first, it can call `server/discover`. This gives the versions, the capabilities and the server's instructions.
 
-**The problem.** Your client meets a server for the first time. Which version of MCP does it speak? Does it have tools, or only data to read? And the other way round: may the server ask the user a question, or is there no user, because the client is a program that runs at night? **The client can ask the server for all of this in one request. And in each of its own requests, it says what it can do itself.**
+**The problem.** Your client meets a server for the first time.
+
+- Which version of MCP does it speak?
+- Does it have tools, or only data to read?
+- And the other way round: may the server ask the user a question, or is there no user, because the client is a program that runs at night?
+
+**The client can ask the server for all of this in one request. And in each of its own requests, it says what it can do itself.**
 
 **An everyday example.** You write to a hotel that you don't know. "Do you have parking? Are dogs allowed? Which languages do you speak?" The hotel sends one page with everything. And in each letter that you write, you add: "Please answer in English. I have no fax." So whoever opens the letter in the hotel can answer it, even if that person has never heard of you.
 
@@ -380,7 +386,11 @@ Then the server refuses the request and says which versions it knows. I asked fo
 
 **The problem.** The old way was in use until July 2026, so you will still find it in older tutorials, servers and apps. You will meet it in error messages, in logs and in interviews. So you need to recognise it, and you need to know why it was given up.
 
-**An everyday example.** You call an insurance company. The first person asks for your name, your contract and your problem, and writes all of it on a piece of paper on their own desk. The next day you call again and reach **another** person. "I'm sorry, I don't know anything about this." The paper lies on the first person's desk. If you say everything you need in each call, it doesn't matter who picks up the phone.
+**An everyday example.** You call an insurance company. The first person asks for your name, your contract and your problem, and writes all of it on a piece of paper on their own desk. The next day you call again and reach **another** person.
+
+"I'm sorry, I don't know anything about this." The paper lies on the first person's desk.
+
+If you say everything you need in each call, it doesn't matter who picks up the phone.
 
 **Now the technical part.**
 
@@ -411,7 +421,11 @@ After this, `tools/list` had **no `_meta`** at all in my recording. The server h
 
 ### The session, and why it is a problem
 
-With stdio, this remembering was easy: one app, one copy of the server. Over the network, many clients talk to one server. So the server could give each client a **session id**, a long random text. It travelled in an HTTP **header**. That is a line with extra information that HTTP puts in front of a message, like the lines on an envelope. This one was called `Mcp-Session-Id`, and the client sent it back with each request.
+With stdio, this remembering was easy: one app, one copy of the server. Over the network, many clients talk to one server.
+
+- So the server could give each client a **session id**, a long random text.
+- It travelled in an HTTP **header**. That is a line with extra information that HTTP puts in front of a message, like the lines on an envelope.
+- This one was called `Mcp-Session-Id`, and the client sent it back with each request.
 
 A server for many users often runs as several copies. A **load balancer** stands in front and gives each request to one of them. I started two copies of an old server and sent the same request, with the session id from copy 1, to each of them:
 

@@ -120,7 +120,10 @@ Doesn't the filter on `"model"` from above do the same? **Only if the check is a
 
 ### My check at the exit comes too late. What now?
 
-**Hold back the text until it is checked, sentence by sentence or as a whole.** First, why is it too late? Because the words go out while the model is writing, and the check at the exit runs only after that. I tried the check from 9.3 with `stream`: first came the whole bad text, word by word, and only after that did the check run. In the saved chat was the good answer, but Asha had already read the other one.
+**Hold back the text until it is checked, sentence by sentence or as a whole.** First, why is it too late? Because the words go out while the model is writing, and the check at the exit runs only after that.
+
+- I tried the check from 9.3 with `stream`: first came the whole bad text, word by word, and only after that did the check run.
+- In the saved chat was the good answer, but Asha had already read the other one.
 
 ```mermaid
 %%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
@@ -174,7 +177,12 @@ for sentence in by_sentence(words):
 - **`re.split(...)`** cuts behind a full stop, an exclamation mark or a question mark, but only if a space or a new line follows. So "3.5" stays whole, even if it arrives in three pieces
 - **`*done, text = ...`** puts all finished sentences into `done`, and the unfinished rest back into `text`
 
-`yield` gives back one piece and then goes on, so the caller gets sentence after sentence. Before you send one to the page, you check it. (At "Dr. Rao" it cuts too early. For a check, that does no harm.) Such a check sees only one sentence. "Your leave is approved" it can find. A mistake that needs the whole text, it can't. In 10.3 you see how the check gets into the stream, and what happens if a sentence fails.
+`yield` gives back one piece and then goes on, so the caller gets sentence after sentence.
+
+- Before you send one to the page, you check it.
+- (At "Dr. Rao" it cuts too early. For a check, that does no harm.)
+- Such a check sees only one sentence. "Your leave is approved" it can find. A mistake that needs the whole text, it can't.
+- In 10.3 you see how the check gets into the stream, and what happens if a sentence fails.
 
 And the ready-made part for personal data from 9.5? With `PIIMiddleware("email", apply_to_output=True)` the address was already hidden in the stream in my test. But the answer came in **one piece at the end**, and no longer word by word. So it is safe, but the page is silent again. Show the steps in the meantime.
 
@@ -212,7 +220,10 @@ An agent is made for that, because it spends nearly all its time waiting. I let 
 
 The second line is the same mistake in a tool. It was an `async def` with `time.sleep` inside. In real life, it is an `async def` that uses a normal package for the database or for web requests. **Inside `async def`, each wait needs an `await`.**
 
-The third line surprises many people: **a normal tool with `def` is allowed in `ainvoke`.** LangChain puts it into a thread, a second line of work beside the event loop. It was a little slower only because there are not many threads. Python normally takes the number of processor cores plus 4, and at most 32. My computer has 4 cores, so 8 tools ran at the same time, and the other two had to wait.
+The third line surprises many people: **a normal tool with `def` is allowed in `ainvoke`.** LangChain puts it into a thread, a second line of work beside the event loop.
+
+- It was a little slower only because there are not many threads. Python normally takes the number of processor cores plus 4, and at most 32.
+- My computer has 4 cores, so 8 tools ran at the same time, and the other two had to wait.
 
 What must fit if you switch to async?
 
@@ -224,9 +235,19 @@ What must fit if you switch to async?
 | `wrap` hooks | Their own async version (5.3) |
 | `PostgresSaver` | `AsyncPostgresSaver` (6.3) |
 
-If you mix them up, you mostly notice it at the first call. I tried an async tool with `invoke`, a normal `wrap` hook with `ainvoke`, and `PostgresSaver` with `ainvoke`. Each time came a `NotImplementedError`. But a tool that blocks inside `async def` gives no error. It is only slow. To find it, start your app once with the environment variable `PYTHONASYNCIODEBUG=1`. Then Python writes each place into the log that holds up the event loop for longer than 0.1 seconds.
+If you mix them up, you mostly notice it at the first call.
 
-**Do I have to do that?** No, there is a simpler way for a small app. If you write an endpoint of FastAPI with a normal `def`, FastAPI puts it into a thread by itself. Inside it, `agent.invoke` is fine. These are other threads than those for the tools above, and there are 40 of them. So 40 users can wait for an answer at the same time, and the 41st has to wait for a free thread. If an answer takes half a second, nobody notices that: with 100 users at once, both ways were about equally fast in my test. If it takes 30 seconds, they do notice. So for a small app inside the company, `def` is enough, and for long answers and many users, take async.
+- I tried an async tool with `invoke`, a normal `wrap` hook with `ainvoke`, and `PostgresSaver` with `ainvoke`. Each time came a `NotImplementedError`.
+- But a tool that blocks inside `async def` gives no error. It is only slow.
+- To find it, start your app once with the environment variable `PYTHONASYNCIODEBUG=1`. Then Python writes each place into the log that holds up the event loop for longer than 0.1 seconds.
+
+**Do I have to do that?** No, there is a simpler way for a small app.
+
+- If you write an endpoint of FastAPI with a normal `def`, FastAPI puts it into a thread by itself. Inside it, `agent.invoke` is fine.
+- These are other threads than those for the tools above, and there are 40 of them. So 40 users can wait for an answer at the same time, and the 41st has to wait for a free thread.
+- If an answer takes half a second, nobody notices that: with 100 users at once, both ways were about equally fast in my test. If it takes 30 seconds, they do notice.
+
+So for a small app inside the company, `def` is enough, and for long answers and many users, take async.
 
 **The limit.** Async helps only with waiting. If your tool *calculates* for ten seconds, for example with a large Excel file, the event loop stands still in spite of `async`. Such work belongs in a thread or in a job of its own (10.6).
 
@@ -450,7 +471,11 @@ data: ""
 
 On the page, JavaScript reads these events. The browser has a ready-made reader for them, `EventSource`, but it can only make `GET` requests without a header of your own. We send a text and a token. So the page uses `fetch`, reads the answer piece by piece, and cuts it at each empty line. 10.5 has a table of what the page does with each event.
 
-**It streams on my computer, but online everything comes at once. Why?** Mostly, something between your server and the browser collects the answer first, for example a *proxy*, a server that stands in front of yours and passes everything on. FastAPI already sends a header that asks nginx, a common proxy, not to do that. With others, you have to switch it off in their settings. FastAPI also sends a tiny sign every 15 seconds when nothing is happening, so that the connection isn't closed for being quiet.
+**It streams on my computer, but online everything comes at once. Why?** Mostly, something between your server and the browser collects the answer first, for example a *proxy*, a server that stands in front of yours and passes everything on.
+
+- FastAPI already sends a header that asks nginx, a common proxy, not to do that.
+- With others, you have to switch it off in their settings.
+- FastAPI also sends a tiny sign every 15 seconds when nothing is happening, so that the connection isn't closed for being quiet.
 
 ### How does the yes come back?
 
@@ -571,7 +596,13 @@ sequenceDiagram
     Note over W: goes on, saves
 ```
 
-The API server writes down the run and answers at once. A **worker** is a process that takes the next run from the list and carries it out. The words go back to the page through Redis. The big advantage: if the page is closed, the worker goes on. And if a worker dies, the run can be continued from the last saved step. Keep this picture in mind. It is the same plan that you would build yourself in 10.6.
+The API server writes down the run and answers at once. A **worker** is a process that takes the next run from the list and carries it out.
+
+- The words go back to the page through Redis.
+- The big advantage: if the page is closed, the worker goes on.
+- And if a worker dies, the run can be continued from the last saved step.
+
+Keep this picture in mind. It is the same plan that you would build yourself in 10.6.
 
 You need a small file that says where your agent is, `langgraph.json`:
 
@@ -623,7 +654,10 @@ CMD ["uvicorn", "app:app", \
 
 **`uvicorn`** is the program that runs a FastAPI app. `app:app` means: the file `app.py`, and in it the object `app`. The last option is important for restarts (10.8). Write the exact versions into `requirements.txt`, such as `langchain==1.7.1`. Otherwise you get another version with the next build, without having changed anything.
 
-**Where do the keys go? Into the secret store of your platform.** That is a safe place for passwords. From there, the program gets them only at the start, as environment variables, which are values from outside that it can read. So they are not in the image and not in the code, where everybody could read them who gets the image. Take a separate key for testing and for the real app. Then you can block one without the other.
+**Where do the keys go? Into the secret store of your platform.** That is a safe place for passwords.
+
+- From there, the program gets them only at the start, as environment variables, which are values from outside that it can read. So they are not in the image and not in the code, where everybody could read them who gets the image.
+- Take a separate key for testing and for the real app. Then you can block one without the other.
 
 ### How does the platform know that it is alive?
 
@@ -661,7 +695,11 @@ async def ready():
 > - If the user clicks Stop, I cancel the task, but that doesn't undo anything: a tool may already have booked something.
 > - And in one chat, only one run works at a time. Otherwise a message can get lost.
 
-**The problem.** In 10.3, the run hangs on the open page. Asha goes into the lift, and her phone loses the connection. Then the run should go on. But if she clicks Stop, it really should stop. How does the server tell the two apart? **It can't, as long as both are simply a closed connection.** So you make two things out of it: a closed page means nothing, and Stop is a request of its own. And if she sends a second message while the first is still running? Then the server says "not now".
+**The problem.** In 10.3, the run hangs on the open page. Asha goes into the lift, and her phone loses the connection. Then the run should go on. But if she clicks Stop, it really should stop.
+
+How does the server tell the two apart? **It can't, as long as both are simply a closed connection.** So you make two things out of it: a closed page means nothing, and Stop is a request of its own.
+
+And if she sends a second message while the first is still running? Then the server says "not now".
 
 **An everyday example.** You order a pizza by phone, and the call breaks off. The pizza still comes. If you don't want it any more, you must call and say so. And if it is already in the oven, it may be too late.
 
@@ -875,7 +913,12 @@ I tried all of it. With a closed page, the booking was finished, and the answer 
 
 ### Why not simply let two runs work in one chat?
 
-**Because one message can get lost.** I sent two questions at the same moment into the same chat, four times. On the page, both always got an answer. But in the *saved* chat, something was missing each time. Once it was the whole second question with its answer. Three times, one of the two answers was gone. There was no error. Both runs read the same old chat, and then both write their own version of it.
+**Because one message can get lost.** I sent two questions at the same moment into the same chat, four times.
+
+- On the page, both always got an answer.
+- But in the *saved* chat, something was missing each time. Once it was the whole second question with its answer. Three times, one of the two answers was gone.
+- There was no error.
+- Both runs read the same old chat, and then both write their own version of it.
 
 So you must decide what happens with the second message. LangChain's server knows four ways. It calls this **double texting**, and I tried each of them with a run that was just booking:
 
@@ -1046,7 +1089,11 @@ In simple steps:
 
 The worker itself is only a loop: take a job, do it, and if there is none, wait a second. It is a program of its own, and you start as many of them as you need.
 
-**Do you have to build that yourself?** Often not. Many companies already have a job system, for example Celery or the queue of their cloud. Then use it, and only call `finish` in it. LangChain's server has it built in: `client.runs.create(...)` came back after 0.01 seconds in my test, and the run worked on in the background. There, `client` comes from LangChain's package `langgraph-sdk`. With `webhook=` it calls an address of yours at the end, and with `client.crons` you start runs by the clock. The times are in UTC if you don't give a time zone.
+**Do you have to build that yourself?** Often not.
+
+- Many companies already have a job system, for example Celery or the queue of their cloud. Then use it, and only call `finish` in it.
+- LangChain's server has it built in: `client.runs.create(...)` came back after 0.01 seconds in my test, and the run worked on in the background. There, `client` comes from LangChain's package `langgraph-sdk`.
+- With `webhook=` it calls an address of yours at the end, and with `client.crons` you start runs by the clock. The times are in UTC if you don't give a time zone.
 
 FastAPI also has `BackgroundTasks`. They run in the same process, after the answer. That is fine for a short mail. For a run of ten minutes it isn't, because it is lost with the next restart.
 
@@ -1278,7 +1325,11 @@ So `running` stays. It holds the tasks of this one copy, because only this copy 
 
 ### How many connections does the database allow?
 
-**PostgreSQL normally allows only about 100 at the same time, so each copy gets a fixed number.** That is a **pool** (6.3), for example with 10 connections. Is that enough for 40 runs? Yes. In my test, 40 chats shared only 3 connections, and nobody had to wait noticeably. The agent needs the connection only for the short moment when it saves. But that isn't true if you hold a connection during the whole run, as with the lock in 9.7.
+**PostgreSQL normally allows only about 100 at the same time, so each copy gets a fixed number.** That is a **pool** (6.3), for example with 10 connections.
+
+- Is that enough for 40 runs? Yes. In my test, 40 chats shared only 3 connections, and nobody had to wait noticeably.
+- The agent needs the connection only for the short moment when it saves.
+- But that isn't true if you hold a connection during the whole run, as with the lock in 9.7.
 
 **The limit.** Calculations are only a beginning. Before the big Monday, let a program play 100 users, with real questions and a small budget. Watch three numbers: how long until the first word, how many errors 429, and how many open connections. Chapter 12 shows how you measure what happens in the runs.
 
@@ -1460,7 +1511,11 @@ One line is new in `finish`. A yes or no has an empty text, and it must never st
 
 Then the line is closed and the question is still open in the chat. So the page shows it again, and Asha decides again. (So for a chat, let `tell` say "There is news in your chat", and not "Your job is done".)
 
-I tried both with real processes and PostgreSQL. After a normal stop signal, the worker continued at once, and the finished tool didn't run again. After a hard kill in the middle of a tool, it took the line when the sign of life was old enough, and this tool ran a second time. So here, too, it needs a key. Asha's page saw only a stream without `end`. It loads the saved chat, sees `busy`, and waits for the answer, as in 10.5.
+I tried both with real processes and PostgreSQL.
+
+- After a normal stop signal, the worker continued at once, and the finished tool didn't run again.
+- After a hard kill in the middle of a tool, it took the line when the sign of life was old enough, and this tool ran a second time. So here, too, it needs a key.
+- Asha's page saw only a stream without `end`. It loads the saved chat, sees `busy`, and waits for the answer, as in 10.5.
 
 One rare case is left out: Asha clicks Stop, and the server crashes before it has looked. Then the worker should only close the line, and not continue.
 
