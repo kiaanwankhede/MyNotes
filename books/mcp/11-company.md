@@ -599,7 +599,22 @@ There is a new problem, and many forget it. I let the shop print who calls. For 
 gateway
 ```
 
-The shop doesn't know the person any more. For the status of a parcel that may be fine. But imagine that customers use the same gateway and ask for "*my* orders". Then it is a disaster. The repair is the one from [8.7](08-login.md): the gateway **exchanges the token**. It takes the token of the user and gets a new one from the login server that is made for the shop, with the person still in it. In code, that means: no fixed key any more, but a new client for each request.
+The shop doesn't know the person any more. For the status of a parcel that may be fine. But imagine that customers use the same gateway and ask for "*my* orders". Then it is a disaster. The repair is the one from [8.7](08-login.md): the gateway **exchanges the token**. It takes the token of the user and gets a new one from the login server that is made for the shop, with the person still in it:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant L as Login server
+    participant G as Gateway
+    participant S as Shop
+    Note over G: Ben's token<br/>arrives
+    G->>L: Ben's token
+    L-->>G: new token
+    G->>S: new token
+    Note over S: sees ben
+```
+
+The new token is made for the shop, and Ben is still in it. In code, that means: no fixed key any more, but a new client for each request.
 
 ```python
 def shop_client():
