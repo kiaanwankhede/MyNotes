@@ -17,7 +17,7 @@ LangChain from the beginning, in simple English. The example in the whole book i
 | [8. How do I keep it running? (retries, limits, caching)](08-keep-it-running.md) | Ready |
 | [9. How do I keep it safe? (guardrails and human approval)](09-keep-it-safe.md) | Ready |
 | [10. How do I turn it into an app? (streaming and deployment)](10-turn-it-into-an-app.md) | Ready |
-| 11. One agent or several? (multi-agent and LangGraph) | To come |
+| [11. One agent or several? (multi-agent and LangGraph)](11-one-agent-or-several.md) | Ready |
 | 12. How do I know that it works? (testing, evaluation, LangSmith) | To come |
 | 13. How do I show in an interview that I can do this? | To come |
 
