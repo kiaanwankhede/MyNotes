@@ -13,7 +13,7 @@ LangChain from the beginning, in simple English. The example in the whole book i
 | [4. How do I build my first agent? (tools and create_agent)](04-build-my-first-agent.md) | Ready |
 | [5. How do I step into the loop? (middleware)](05-step-into-the-loop.md) | Ready |
 | [6. How does my agent remember something? (memory)](06-remember-something.md) | Ready |
-| 7. How do I give the model the right information? (context and RAG) | To come |
+| [7. How do I give the model the right information? (context and RAG)](07-right-information.md) | Ready |
 | 8. How do I keep it running? (retries, limits, caching) | To come |
 | 9. How do I keep it safe? (guardrails and human approval) | To come |
 | 10. How do I turn it into an app? (streaming and deployment) | To come |
