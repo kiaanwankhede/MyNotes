@@ -14,7 +14,11 @@
 > [!IMPORTANT]
 > **🎤 "What is LangChain, and why would you use it?"**
 >
-> *"LangChain is an open-source framework for applications with language models. It solves two problems. Each provider has its own API, and LangChain gives me one way to use them all. And every agent needs the same loop: ask the model, run the tool it wants, and ask again. LangChain has this loop ready, and I can add my own rules to it. So I can change the model with little code, but I still have to test the answers again."*
+> LangChain is an open-source framework for applications with language models. It solves two problems.
+>
+> - Each provider has its own API, and LangChain gives me one way to use them all.
+> - And every agent needs the same loop: ask the model, run the tool it wants, and ask again. LangChain has this loop ready, and I can add my own rules to it.
+> - So I can change the model with little code, but I still have to test the answers again.
 
 **The problem.** Your company wants an assistant for its employees. You take a model from OpenAI, and it works. (A company that offers models is called a **provider**.) Three months later, somebody asks: "Can we try Claude?" How much of your code do you have to change? **Everything that builds a request or reads an answer.** If you were careful, that is one file. But you must write this translation yourself, and maintain it.
 
@@ -123,7 +127,12 @@ The first two rows are from my own test. The 5,000 are worth remembering, becaus
 > [!IMPORTANT]
 > **🎤 "What is the difference between an agent and a workflow?"**
 >
-> *"The question is who decides what happens next. In a workflow, my code decides: the steps are fixed, and a model may do some of them. In an agent, the model decides: it uses tools in a loop until the task is done. So an agent can handle requests that I didn't foresee. But it's harder to predict, and more expensive, because each round is another model call. If I can write down the steps, I use a workflow. Reading sick notes is a workflow for me, and free questions about leave are an agent."*
+> The question is who decides what happens next.
+>
+> - In a workflow, my code decides: the steps are fixed, and a model may do some of them.
+> - In an agent, the model decides: it uses tools in a loop until the task is done.
+> - So an agent can handle requests that I didn't foresee. But it's harder to predict, and more expensive, because each round is another model call.
+> - If I can write down the steps, I use a workflow. Reading sick notes is a workflow for me, and free questions about leave are an agent.
 
 **The problem.** Today almost everything is called an "agent": a chatbot, a script with a model in it, a program that sorts mails. Then your boss says "build an agent", and you don't know what they expect. What makes a program an agent? **That the model chooses the next step, and not your code.**
 
@@ -282,7 +291,11 @@ You will also hear the word **harness**. LangChain's documentation writes "Agent
 > [!IMPORTANT]
 > **🎤 "What is the difference between LangChain and LangGraph?"**
 >
-> *"They aren't rivals, they are layers. LangGraph is the lower one: it runs steps, saves the progress, and can pause and continue. LangChain is built on top of it and gives me the ready agent loop and one form for all models. I start with LangChain. I go down to LangGraph when the normal loop doesn't fit: when I set the order of the steps myself, and the run has to wait, branch or survive a restart."*
+> They aren't rivals, they are layers.
+>
+> - LangGraph is the lower one: it runs steps, saves the progress, and can pause and continue.
+> - LangChain is built on top of it and gives me the ready agent loop and one form for all models.
+> - I start with LangChain. I go down to LangGraph when the normal loop doesn't fit: when I set the order of the steps myself, and the run has to wait, branch or survive a restart.
 
 If they ask for the others, add: "Deep Agents is one layer higher, for long tasks with files and subagents. LangSmith is a platform beside them that shows and tests what the agent did."
 
@@ -353,7 +366,9 @@ Under the same name, the company also offers a service that *runs* agents for yo
 > [!IMPORTANT]
 > **🎤 "When would you not use LangChain?"**
 >
-> *"When I have simple calls to one provider. Then the provider's own library is enough, and I have one layer fewer. And I don't build an agent if I can write down the steps, because normal code is cheaper and easier to predict. I use LangChain when I need an agent with approvals, limits or saved chats around it, and I don't want to depend on one provider."*
+> - When I have simple calls to one provider. Then the provider's own library is enough, and I have one layer fewer.
+> - And I don't build an agent if I can write down the steps, because normal code is cheaper and easier to predict.
+> - I use LangChain when I need an agent with approvals, limits or saved chats around it, and I don't want to depend on one provider.
 
 An interviewer doesn't want to hear praise here. They want to hear that you can say no.
 
@@ -441,7 +456,12 @@ Several of them can also use models of other providers. So "only LangChain can c
 > [!IMPORTANT]
 > **🎤 "Why do LangChain tutorials look so different from each other?"**
 >
-> *"Because the recommended way to build has changed twice since 2022. First there were ready-made classes such as `AgentExecutor`. Then came the pipe style, where I connect the steps myself. Since version 1.0, in October 2025, the standard for agents is `create_agent`. The old classes were moved to another package, and I wouldn't start anything new with them. The pipe style still works."*
+> Because the recommended way to build has changed twice since 2022.
+>
+> - First there were ready-made classes such as `AgentExecutor`. Then came the pipe style, where I connect the steps myself.
+> - Since version 1.0, in October 2025, the standard for agents is `create_agent`.
+> - The old classes were moved to another package, and I wouldn't start anything new with them.
+> - The pipe style still works.
 
 **The problem.** You copy an example from a blog, and the first line fails:
 

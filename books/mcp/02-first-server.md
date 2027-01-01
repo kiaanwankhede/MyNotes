@@ -480,7 +480,10 @@ If somebody asks you about it in an interview: *"npx and uvx download a package 
 > [!IMPORTANT]
 > **🎤 "A local MCP server doesn't connect. How do you find the reason?"**
 >
-> *"First I restart the app completely and read its log, because the server's own error message is often there. If that isn't enough, I test the config entry outside the app, with the same command, the same paths and the same keys. If it fails there, it's usually a wrong path, the wrong Python or a missing key. If it works there, I ask what is different in the app: does it read another config file, does it find the program, and does my server print something to stdout?"*
+> - First I restart the app completely and read its log, because the server's own error message is often there.
+> - If that isn't enough, I test the config entry outside the app, with the same command, the same paths and the same keys.
+> - If it fails there, it's usually a wrong path, the wrong Python or a missing key.
+> - If it works there, I ask what is different in the app: does it read another config file, does it find the program, and does my server print something to stdout?
 
 **The problem.** The app often shows no useful message. The server is simply not there, or it says "disconnected". Then many people change five things at once, and in the end nobody knows what helped.
 

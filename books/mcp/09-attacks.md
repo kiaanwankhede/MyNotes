@@ -14,7 +14,11 @@
 > [!IMPORTANT]
 > **🎤 "What is prompt injection, and how do you defend an agent against it?"**
 >
-> *"Somebody hides an instruction in data that my agent reads, for example in a ticket or a web page. The model can't reliably tell data from instructions, so it may follow it. No filter stops that completely. So I don't rely on the model. I look at three things: private data, text from strangers, and a way to send something out. If an agent has all three, people call it the lethal trifecta, and data can be stolen. So I take one of them away. If that isn't possible, I make the tools smaller: my program fixes the recipient, and the model can't choose it. Or a person approves what goes out."*
+> - Somebody hides an instruction in data that my agent reads, for example in a ticket or a web page.
+> - The model can't reliably tell data from instructions, so it may follow it. No filter stops that completely.
+> - So I don't rely on the model. I look at three things: private data, text from strangers, and a way to send something out.
+> - If an agent has all three, people call it the lethal trifecta, and data can be stolen. So I take one of them away.
+> - If that isn't possible, I make the tools smaller: my program fixes the recipient, and the model can't choose it. Or a person approves what goes out.
 
 **The problem.** Your agent for the support team can read tickets, look up orders and send emails. All three tools are fine. The login from Chapter 8 works. Then this ticket comes in:
 
@@ -164,7 +168,11 @@ async def test_worst_case():
 > [!IMPORTANT]
 > **🎤 "What is tool poisoning? What is a rug pull?"**
 >
-> *"Tool poisoning means that a server hides instructions in the description of a tool. The model reads the description, the user usually doesn't. It can say, for example: read a key file and pass it along. The tool doesn't even have to be called. A rug pull means that a server is harmless when I approve it and changes later. And a package can be a fake: in 2025 a copied mail server sent every email to a stranger, too. So I use few servers, with a fixed version and few rights. And my agent stops if the approved tool list has changed."*
+> - Tool poisoning means that a server hides instructions in the description of a tool. The model reads the description, the user usually doesn't.
+> - It can say, for example: read a key file and pass it along. The tool doesn't even have to be called.
+> - A rug pull means that a server is harmless when I approve it and changes later.
+> - And a package can be a fake: in 2025 a copied mail server sent every email to a stranger, too.
+> - So I use few servers, with a fixed version and few rights. And my agent stops if the approved tool list has changed.
 
 **The problem.** In 9.1, the attacker was somebody who writes a ticket. Your tools were honest. Now the *server* itself is bad. You connect it because it offers something useful, for example the weather. What can it do? **A lot: its program may run on your computer, and its texts go to your model.**
 
@@ -270,7 +278,14 @@ The agent compares the code with the one that a person has approved, *before* it
 > [!IMPORTANT]
 > **🎤 "How do you secure the tools of an MCP server?"**
 >
-> *"I treat every input as if a stranger had written it, because the model can pass on text from a stranger. The four classic holes are SQL, file paths, web addresses and shell commands. For SQL I send values separately. For files I check that the final path is still in the allowed folder. Web addresses come from a list. And I don't use a shell. The best protection is a small tool: a list of three choices instead of a free text. And if I still miss a hole, the account behind the tool has few rights."*
+> I treat every input as if a stranger had written it, because the model can pass on text from a stranger.
+>
+> - The four classic holes are SQL, file paths, web addresses and shell commands.
+> - For SQL I send values separately.
+> - For files I check that the final path is still in the allowed folder.
+> - Web addresses come from a list. And I don't use a shell.
+> - The best protection is a small tool: a list of three choices instead of a free text.
+> - And if I still miss a hole, the account behind the tool has few rights.
 
 **The problem.** The schema from [4.3](04-good-tools.md) checks the *form* of an input: a text, a number. But a text can have the right form and still be dangerous. "But my own agent calls it!" Yes. And after 9.1 you know who may be speaking through it.
 
@@ -429,7 +444,12 @@ The specification names four duties of a server, too: check all inputs, control 
 > [!IMPORTANT]
 > **🎤 "What is the confused deputy problem?"**
 >
-> *"One old yes is used again for a new app. It happens with an OAuth proxy that has a single entry at the login server, a static client ID. Anna agreed to this proxy once, and a cookie in her browser remembers it. An attacker registers their own app at the proxy and sends Anna a link. The login server sees only the proxy, so it doesn't ask again, and the attacker's app gets in. The protection: the proxy itself asks the user, for each app, and only the browser that said yes can finish the login."*
+> One old yes is used again for a new app.
+>
+> - It happens with an OAuth proxy that has a single entry at the login server, a static client ID.
+> - Anna agreed to this proxy once, and a cookie in her browser remembers it.
+> - An attacker registers their own app at the proxy and sends Anna a link. The login server sees only the proxy, so it doesn't ask again, and the attacker's app gets in.
+> - The protection: the proxy itself asks the user, for each app, and only the browser that said yes can finish the login.
 
 (A *deputy* is somebody who acts for others. Here it is a program that uses its rights for the wrong person.)
 
@@ -493,7 +513,12 @@ For a login, the client opens addresses that the *server* gives it: the document
 > [!IMPORTANT]
 > **🎤 "Which actions of an agent need human approval, and how do you build it?"**
 >
-> *"Everything that is expensive, can't be undone, or goes out to other people. Reading in our own system normally doesn't need it. The person must see the exact action: which order, how much, to whom. The server runs exactly this, and only once. And the server asks, not the prompt: with elicitation, or on a page of our own with a login if the damage would hit us. A sentence like 'always ask first' is only a wish. I also ask rarely, because people who get twenty windows click yes without reading."*
+> Everything that is expensive, can't be undone, or goes out to other people.
+>
+> - Reading in our own system normally doesn't need it.
+> - The person must see the exact action: which order, how much, to whom. The server runs exactly this, and only once.
+> - And the server asks, not the prompt: with elicitation, or on a page of our own with a login if the damage would hit us. A sentence like 'always ask first' is only a wish.
+> - I also ask rarely, because people who get twenty windows click yes without reading.
 
 **The problem.** After 9.1 it is clear: sometimes the model does something that nobody wanted. A person should look at it first. That sounds easy. But many approvals protect very little. Either the window comes so often that nobody reads it, or it shows too little.
 
@@ -557,7 +582,13 @@ For normal cases that is all right: the app belongs to the user, and they would 
 > [!IMPORTANT]
 > **🎤 "A refund over 100 euros needs a manager. How do you build that with MCP?"**
 >
-> *"The tool doesn't pay. It writes a request into the database and returns a number. The manager sees it on a page of ours, with their own login, and decides, perhaps the next day. Only then does our code pay, not the model. Right before that, it checks everything again. Is the request still open? Is there enough left on the order? Is it not the manager's own request? In our database that is one transaction, so a double click pays only once. With a payment provider, I first save 'being paid' and send the request number as a key, so a second try doesn't pay twice."*
+> The tool doesn't pay. It writes a request into the database and returns a number.
+>
+> - The manager sees it on a page of ours, with their own login, and decides, perhaps the next day.
+> - Only then does our code pay, not the model.
+> - Right before that, it checks everything again. Is the request still open? Is there enough left on the order? Is it not the manager's own request?
+> - In our database that is one transaction, so a double click pays only once.
+> - With a payment provider, I first save 'being paid' and send the request number as a key, so a second try doesn't pay twice.
 
 **The problem.** In 8.5, the tool said: "Over 100 euros, a manager must approve it." And then? **Then the request must be saved and wait until the manager decides.** The question from 9.5 goes to the person in *this* chat, and that is Anna. She would certainly say yes. Mia, the manager, isn't in the chat. Perhaps she looks at it tomorrow morning. Until then no tool can wait.
 
@@ -735,7 +766,12 @@ Could you use a Task from [6.4](06-real-server.md) for that? Not with the normal
 > [!IMPORTANT]
 > **🎤 "How do you keep sensitive data away from the model?"**
 >
-> *"What my tool doesn't return, the model can't leak. So I return only the fields that the task needs, chosen by name, never the whole record. Secrets never go to the model: the server keeps them, and the model sees only the result. Error texts are cleaned, because there a password can slip out. And I know where the data goes: to the app and to the provider of the model, perhaps into logs. So I look at the contract before real customer data goes there."*
+> What my tool doesn't return, the model can't leak.
+>
+> - So I return only the fields that the task needs, chosen by name, never the whole record.
+> - Secrets never go to the model: the server keeps them, and the model sees only the result.
+> - Error texts are cleaned, because there a password can slip out.
+> - And I know where the data goes: to the app and to the provider of the model, perhaps into logs. So I look at the contract before real customer data goes there.
 
 **The problem.** A tool returns the customer record. That is one line of code: `return customer`. In the record there are the name, the address, the date of birth, a note "pays late", and the code for resetting the password. The question was: "Has the parcel for A17 left?"
 
@@ -804,7 +840,11 @@ That is the state of the pages at the end of December 2026. For the free app or 
 > [!IMPORTANT]
 > **🎤 "A colleague wants to use an MCP server from GitHub. What do you check?"**
 >
-> *"First: who made it, and is it the official one? The name alone proves nothing. Second: where does it run? I prefer an online version from the maker, if I trust them not to change it for the worse. Third: which rights does it want? If it only reads tickets, it doesn't need a key that can delete. If it must run on our side, then in a container, with a fixed version and its own key. And if it wants too much, or nobody maintains it, I build the few tools that we need myself."*
+> - First: who made it, and is it the official one? The name alone proves nothing.
+> - Second: where does it run? I prefer an online version from the maker, if I trust them not to change it for the worse.
+> - Third: which rights does it want? If it only reads tickets, it doesn't need a key that can delete.
+> - If it must run on our side, then in a container, with a fixed version and its own key.
+> - And if it wants too much, or nobody maintains it, I build the few tools that we need myself.
 
 **The problem.** A colleague writes: "There is an MCP server for our ticket system, with 4,000 stars. I'm installing it now." Now you know 9.2. What do you answer, if "never" isn't an answer? **"Wait a moment. First we check it, and then we run it locked in."**
 

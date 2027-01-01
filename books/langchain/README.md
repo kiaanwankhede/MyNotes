@@ -18,7 +18,7 @@ LangChain from the beginning, in simple English. The example in the whole book i
 | [9. How do I keep it safe? (guardrails and human approval)](09-keep-it-safe.md) | Ready |
 | [10. How do I turn it into an app? (streaming and deployment)](10-turn-it-into-an-app.md) | Ready |
 | [11. One agent or several? (multi-agent and LangGraph)](11-one-agent-or-several.md) | Ready |
-| 12. How do I know that it works? (testing, evaluation, LangSmith) | To come |
+| [12. How do I know that it works? (testing, evaluation, LangSmith)](12-does-it-work.md) | Ready |
 | 13. How do I show in an interview that I can do this? | To come |
 
 - The boxes with a 🎤 are answers that you can say in an interview

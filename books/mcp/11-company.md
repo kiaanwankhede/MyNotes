@@ -15,7 +15,12 @@
 > [!IMPORTANT]
 > **🎤 "Your MCP server is in production. What do you log?"**
 >
-> *"For each tool call one line: when, which user, through which agent, which tool, whether it worked, how long it took, and a trace ID. No passwords, no tokens, and no complete inputs and results, because they contain customer data. At most an ID, such as the order number. From these lines I make a few numbers with an alarm: calls, errors and time for each tool. With the trace ID I can follow one question through all systems. And one copy goes to a storage that nobody can change."*
+> For each tool call one line: when, which user, through which agent, which tool, whether it worked, how long it took, and a trace ID.
+>
+> - No passwords, no tokens, and no complete inputs and results, because they contain customer data. At most an ID, such as the order number.
+> - From these lines I make a few numbers with an alarm: calls, errors and time for each tool.
+> - With the trace ID I can follow one question through all systems.
+> - And one copy goes to a storage that nobody can change.
 
 **The problem.** A customer calls: "Yesterday I got a refund that I never asked for." Your boss wants to know: who started it? Was it a colleague, or did the agent do it alone? Did it happen to others, too? If you find only "tools/call 200 OK" in the log, you can answer none of these questions.
 
@@ -275,7 +280,12 @@ How long? That is a question for your legal department, not for you. Because the
 > [!IMPORTANT]
 > **🎤 "How do you test whether the model uses your tools correctly?"**
 >
-> *"With a fixed set of questions, an eval. I take twenty to fifty real questions, and for each one I write down which tool should be called, and with which important inputs. Some need no tool at all. Then I run them several times, because the model doesn't always answer the same, and I count. That gives me a score. Before I change a description, a tool or the model, I run it again. A better text for one tool can take away questions from another one, and you only see that in the whole set. And each mistake from production becomes a new question."*
+> With a fixed set of questions, an eval.
+>
+> - I take twenty to fifty real questions, and for each one I write down which tool should be called, and with which important inputs. Some need no tool at all.
+> - Then I run them several times, because the model doesn't always answer the same, and I count. That gives me a score.
+> - Before I change a description, a tool or the model, I run it again. A better text for one tool can take away questions from another one, and you only see that in the whole set.
+> - And each mistake from production becomes a new question.
 
 **The problem.** The agent searched for "parcel" in the products. So a colleague improves the description of the order tool. The question works now. He is happy and puts it online. Next week the *price* questions go wrong. Nobody has touched them. What happened? **The new description of the order tool now attracts the price questions, too.**
 
@@ -437,7 +447,13 @@ Even with a good score, don't give a new description to everybody at once. Give 
 > [!IMPORTANT]
 > **🎤 "Your company has thirty MCP servers. How do you keep control?"**
 >
-> *"With a gateway. That is one server in front of all others. The agents know only this one address. The gateway checks the login, shows each user only the tools they may use, writes the record, sets limits, and passes the call on to the right server. The servers behind it accept calls only from the gateway, otherwise people go around it. And they must still know which user is asking, so the gateway exchanges the token. The price: it is one more stop on the way, and if it is down, everything is down. With two or three servers I don't need one."*
+> With a gateway. That is one server in front of all others.
+>
+> - The agents know only this one address.
+> - The gateway checks the login, shows each user only the tools they may use, writes the record, sets limits, and passes the call on to the right server.
+> - The servers behind it accept calls only from the gateway, otherwise people go around it.
+> - And they must still know which user is asking, so the gateway exchanges the token.
+> - The price: it is one more stop on the way, and if it is down, everything is down. With two or three servers I don't need one.
 
 **The problem.** Thirty servers from ten teams. Each has its own login, its own log in its own form, and its own idea of who may do what. Then the security department asks: "Which tools can Ben use, over all servers?" Nobody can answer that. And if a server must be switched off, you must find all agents that use it.
 
@@ -679,7 +695,14 @@ You can buy it from the big clouds, for example *Azure API Management* or *Amazo
 > [!IMPORTANT]
 > **🎤 "How would you organize which MCP servers people may use in your company?"**
 >
-> *"With a list of allowed servers. Everything else is blocked. A team that wants a new server fills in a short form: what is it for, who is the owner, which data does it see, what can it change, how does the login work. Our own servers that only read harmless data go through quickly. Servers that come from outside, change something or see confidential data are checked by security. Then the tools are frozen with a fingerprint, and if they change, the check starts again. Each server has an owner and a date for the next check. And the apps and the network must block the rest, because a page in the wiki stops nobody."*
+> With a list of allowed servers. Everything else is blocked.
+>
+> - A team that wants a new server fills in a short form: what is it for, who is the owner, which data does it see, what can it change, how does the login work.
+> - Our own servers that only read harmless data go through quickly.
+> - Servers that come from outside, change something or see confidential data are checked by security.
+> - Then the tools are frozen with a fingerprint, and if they change, the check starts again.
+> - Each server has an owner and a date for the next check.
+> - And the apps and the network must block the rest, because a page in the wiki stops nobody.
 
 **The problem.** In [9.8](09-attacks.md), *one* colleague asked for *one* server, and you checked it. Now there are 500 colleagues. Somebody has long since connected a server from the internet, and nobody knows it. If you forbid everything, people do it secretly. If you allow everything, you have the problems from Chapter 9 five hundred times.
 
@@ -742,7 +765,13 @@ And somebody walks around: search in the network and on the computers for MCP se
 > [!IMPORTANT]
 > **🎤 "Would you build one MCP server for the whole company, or many?"**
 >
-> *"Several, but not one for each tool. I cut where people and rights change. One server for each team or area, for example shop, customers and finance. Then each has one owner, its own release, and its own key that can do only what is needed there. If some tools only read and others move money, I separate them, too. But each server has to be run, watched and updated, so I don't cut more than necessary. If the users should see only one address, I put a gateway in front."*
+> Several, but not one for each tool.
+>
+> - I cut where people and rights change. One server for each team or area, for example shop, customers and finance.
+> - Then each has one owner, its own release, and its own key that can do only what is needed there.
+> - If some tools only read and others move money, I separate them, too.
+> - But each server has to be run, watched and updated, so I don't cut more than necessary.
+> - If the users should see only one address, I put a gateway in front.
 
 **The problem.** The first server had three tools. It worked so well that every team added something. Now it has sixty tools, four teams wait for each other at each release, and its key can do *everything*: read orders, pay salaries, delete customers.
 
@@ -770,7 +799,12 @@ What about the number of tools? It isn't a reason by itself. The model doesn't c
 > [!IMPORTANT]
 > **🎤 "Your agent has become expensive. Where do you look first?"**
 >
-> *"First I measure where the tokens go: by agent, by user and by question. Usually it is the input. In each round, the model gets everything again: the instructions, the descriptions of all tools, and all results so far. So the cost is roughly the size of that times the number of rounds. I look at three things: too many tools, results that are too long, and too many rounds. Then I switch on the prompt cache, because most of the text is the same each time. And I set limits: a number of rounds for each question and a budget for each user per day."*
+> First I measure where the tokens go: by agent, by user and by question.
+>
+> - Usually it is the input. In each round, the model gets everything again: the instructions, the descriptions of all tools, and all results so far. So the cost is roughly the size of that times the number of rounds.
+> - I look at three things: too many tools, results that are too long, and too many rounds.
+> - Then I switch on the prompt cache, because most of the text is the same each time.
+> - And I set limits: a number of rounds for each question and a budget for each user per day.
 
 **The problem.** In the test, one question cost two cents. In the first month, the bill is ten times higher than planned. Nobody has done anything wrong. What did you forget? **That the agent sends the whole conversation again in each round, with all tool descriptions.**
 
@@ -864,7 +898,14 @@ So also ask what it *brings*. "The agent costs 40 cents for each ticket" sounds 
 > [!IMPORTANT]
 > **🎤 "An MCP server was attacked. What do you do first?"**
 >
-> *"First I stop it, then I look for the reason. I switch the tool or the whole server off at the gateway, for everybody, and tell the owner and security right away. Then I take back its keys, because switching off doesn't help if somebody has copied the key. I save the logs before anything is deleted. Then I look in the record: which calls since when, which users, which data? And I compare that with the system behind it. If personal data could be concerned, I also call the data protection officer early, because in the EU there can be a limit of 72 hours for telling the authority. The repair and the question 'how did that happen?' come after that."*
+> First I stop it, then I look for the reason.
+>
+> - I switch the tool or the whole server off at the gateway, for everybody, and tell the owner and security right away.
+> - Then I take back its keys, because switching off doesn't help if somebody has copied the key.
+> - I save the logs before anything is deleted.
+> - Then I look in the record: which calls since when, which users, which data? And I compare that with the system behind it.
+> - If personal data could be concerned, I also call the data protection officer early, because in the EU there can be a limit of 72 hours for telling the authority.
+> - The repair and the question 'how did that happen?' come after that.
 
 **The problem.** It is Thursday, 31 December, a quarter to nine in the evening. (All times here are in UTC, as in the record.) In the numbers you see thirty refunds in ten minutes. Normal are three each day. The agent is still running.
 

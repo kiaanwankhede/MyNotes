@@ -12,7 +12,12 @@
 > [!IMPORTANT]
 > **🎤 "How do you design retries for an agent?"**
 >
-> *"First I ask who can fix the error. If time fixes it, such as an overloaded server, I try again with exponential backoff and jitter, so with growing, slightly random pauses. If the model can fix it, for example a wrong input, I give it the error as text. If only a person can fix it, I ask the user or raise an alarm. And only one layer retries. Three attempts inside three attempts are already nine requests."*
+> First I ask who can fix the error.
+>
+> - If time fixes it, such as an overloaded server, I try again with exponential backoff and jitter, so with growing, slightly random pauses.
+> - If the model can fix it, for example a wrong input, I give it the error as text.
+> - If only a person can fix it, I ask the user or raise an alarm.
+> - And only one layer retries. Three attempts inside three attempts are already nine requests.
 
 **The problem.** The model provider is overloaded for two minutes. Your agent tries again, LangChain tries again, and the program that started the agent tries again, too. Does more trying help more? **No. Each layer multiplies the requests, and the server is already too busy.** So you decide two things: which errors are worth another try, and which *one* place does it.
 
@@ -161,7 +166,13 @@ test_model = init_chat_model(
 > [!IMPORTANT]
 > **🎤 "Your model provider has an outage. How does your agent survive it?"**
 >
-> *"With a second model, if possible from another provider. LangChain has a ready middleware for that, the `ModelFallbackMiddleware`. I switch only for errors that are the provider's problem. A wrong key should still stop the agent, or nobody notices it. After some errors, a circuit breaker skips the broken provider for a minute, so that nobody waits for it. And I test the second model before I need it, because it can behave differently with the same prompt. I also check that we may send our data there."*
+> With a second model, if possible from another provider.
+>
+> - LangChain has a ready middleware for that, the `ModelFallbackMiddleware`.
+> - I switch only for errors that are the provider's problem. A wrong key should still stop the agent, or nobody notices it.
+> - After some errors, a circuit breaker skips the broken provider for a minute, so that nobody waits for it.
+> - And I test the second model before I need it, because it can behave differently with the same prompt.
+> - I also check that we may send our data there.
 
 **The problem.** On Tuesday at ten, OpenAI answers only with errors. Your repeats don't help, because it has been like that for half an hour. Does your agent have to stand still, too? **No. A second model can take over, but you must prepare it on a quiet day.**
 
@@ -340,7 +351,11 @@ Must it be another provider? **Not always.** If only one model is overloaded, a 
 > [!IMPORTANT]
 > **🎤 "How do you stop an agent that never finishes?"**
 >
-> *"With limits in several layers. I limit the model calls per question, and the calls of single expensive tools. I also limit the time. Before the hard limit, I have a soft one: then the model gets no more tools and has to answer with what it knows. So the user gets a useful answer, and not an error. And afterwards I look at the trace, because running in circles is usually a sign of a bad tool or a missing piece of information."*
+> With limits in several layers.
+>
+> - I limit the model calls per question, and the calls of single expensive tools. I also limit the time.
+> - Before the hard limit, I have a soft one: then the model gets no more tools and has to answer with what it knows. So the user gets a useful answer, and not an error.
+> - And afterwards I look at the trace, because running in circles is usually a sign of a bad tool or a missing piece of information.
 
 **The problem.** Asha asks for a colleague who can stand in for her in March. The tool finds nobody. So the model searches again, with other words. And again. Who says stop? **Nobody, unless you set a limit: the built-in brake, `recursion_limit`, comes only after about 5,000 model calls (4.3).** You can set it lower, but then the run ends with an error, and the user gets nothing. While I was writing this chapter, one of my own test agents ran like that, until I stopped it by hand two minutes later.
 
@@ -512,7 +527,11 @@ ai: I found nobody who is free in
 > [!IMPORTANT]
 > **🎤 "How do you make sure that an agent doesn't book twice?"**
 >
-> *"I assume that each call can happen twice, and make the second one harmless. Each booking gets an idempotency key. With a known key, the other system doesn't book again. What matters is where the key comes from. A random one made in the tool is useless. It must come from data that stays the same, for example the employee and the day, or an ID that the app gives to this message. Then a second click sends the same ID."*
+> I assume that each call can happen twice, and make the second one harmless.
+>
+> - Each booking gets an idempotency key. With a known key, the other system doesn't book again.
+> - What matters is where the key comes from. A random one made in the tool is useless.
+> - It must come from data that stays the same, for example the employee and the day, or an ID that the app gives to this message. Then a second click sends the same ID.
 
 **The problem.** Asha's Friday was booked twice, and two days are gone. In the code, there is only one call. How can that be? **Somebody repeated it, because nobody knew whether the first try had worked.** You know this case from 4.5: the booking went through, but the answer got lost. There you saw the solution: a key. This section shows who sends twice, and where a good key comes from.
 
@@ -626,7 +645,10 @@ Such a key is called an **idempotency key**. *Idempotent* means: doing it twice 
 > [!IMPORTANT]
 > **🎤 "What happens to a running agent when the server dies?"**
 >
-> *"With a checkpointer in a database, the finished steps are saved. I call the agent again with the same thread ID and `None` as the input, and it goes on after the last finished step. But two things don't happen by themselves. Nobody starts this second call, so I need a list of the open runs. And a tool that was just running starts again from the beginning. So each tool that changes something needs a key that makes the second call harmless."*
+> - With a checkpointer in a database, the finished steps are saved.
+> - I call the agent again with the same thread ID and `None` as the input, and it goes on after the last finished step.
+> - But two things don't happen by themselves. Nobody starts this second call, so I need a list of the open runs.
+> - And a tool that was just running starts again from the beginning. So each tool that changes something needs a key that makes the second call harmless.
 
 **The problem.** You put a new version online, and the server restarts. That means: the running program, the **process**, is stopped, and a new one starts with an empty memory. At this moment, 30 agents are working. Some of them started three minutes ago. Is everything lost? **Not with a database as the checkpointer (6.3). The finished steps are there. But you must start the rest yourself.**
 
@@ -865,7 +887,12 @@ But the system waits only for a limited time before it kills the program. So thi
 > [!IMPORTANT]
 > **🎤 "Your agent is too slow and too expensive. What do you do?"**
 >
-> *"First I measure: tokens, cost and seconds for each question, and for each user. Then I check that prompt caching works, because each round sends the whole chat again. Next I save rounds, with better tools and tools that run at the same time. That helps most with the waiting time. Then I shorten the tool results and the answers, and lower the reasoning effort for easy questions. Simple questions can go to a smaller model. And after each change I check whether the answers are still good."*
+> - First I measure: tokens, cost and seconds for each question, and for each user.
+> - Then I check that prompt caching works, because each round sends the whole chat again.
+> - Next I save rounds, with better tools and tools that run at the same time. That helps most with the waiting time.
+> - Then I shorten the tool results and the answers, and lower the reasoning effort for easy questions.
+> - Simple questions can go to a smaller model.
+> - And after each change I check whether the answers are still good.
 
 **The problem.** The bill for December is 880 dollars. Your boss asks: for what? **You can only answer that if you have measured it for each question.** And you may be surprised: the answer that the user sees is often only a small part of it. The rest are the steps before.
 
@@ -1029,7 +1056,10 @@ Then show something early. The user waits more patiently when words appear, or a
 > [!IMPORTANT]
 > **🎤 "What is prompt caching, and what destroys it?"**
 >
-> *"In each call, the agent sends the same beginning: tools, system prompt and the chat so far. The provider can remember this beginning for a while, and then reading it again costs only a tenth or even less. It works only if the beginning is exactly the same. So a timestamp in the system prompt, a changing list of tools, or a shortened chat destroys it. I check it in the usage data, where I see how many tokens came from the cache."*
+> - In each call, the agent sends the same beginning: tools, system prompt and the chat so far.
+> - The provider can remember this beginning for a while, and then reading it again costs only a tenth or even less.
+> - It works only if the beginning is exactly the same. So a timestamp in the system prompt, a changing list of tools, or a shortened chat destroys it.
+> - I check it in the usage data, where I see how many tokens came from the cache.
 
 **The problem.** Your agent sends 6,000 tokens of rules and tools with each call, and they are always the same. Do you have to pay for them in full each time? **No. The provider gives a large discount for a beginning that it has just seen.** This is called **prompt caching**. (A *cache* is a fast memory for things that you will need again soon.) But one changing character at the wrong place is enough, and the discount is gone.
 

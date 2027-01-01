@@ -10,7 +10,11 @@ An employee writes: "I'd like Friday and Monday off, my sister is getting marrie
 > [!IMPORTANT]
 > **🎤 "Why do you need structured output? You can ask for JSON in the prompt."**
 >
-> *"I can, and it often works. But it is only a request, and the model may add a friendly sentence, rename a field or write a number as a word. Then my code breaks, often only when real users write to it. With structured output I describe the fields once. The provider then makes sure that the answer fits, and my code checks it again. So I get an object instead of text."*
+> I can, and it often works.
+>
+> - But it is only a request, and the model may add a friendly sentence, rename a field or write a number as a word. Then my code breaks, often only when real users write to it.
+> - With structured output I describe the fields once. The provider then makes sure that the answer fits, and my code checks it again.
+> - So I get an object instead of text.
 
 **The problem.** You write into the prompt: "Answer as JSON with the field `days`." **JSON** is a text form for data, with names and values in curly brackets. You test it ten times, and it works. Can your code rely on it? **No. The model still writes free text, and this text only looks like data most of the time.**
 
@@ -77,7 +81,11 @@ Does this replace the prompt? **No.** The form says *how* the answer looks. The 
 > [!IMPORTANT]
 > **🎤 "How do you design a schema for structured output?"**
 >
-> *"I use a Pydantic class. Each field has a type and a short description, because the model reads both. If there are only a few valid values, I use `Literal`, so the model has to choose from my list. The most important point is missing information. If a field must be filled and the text doesn't say it, the model may invent something. So I allow `None` there, and my code asks the user."*
+> I use a Pydantic class.
+>
+> - Each field has a type and a short description, because the model reads both.
+> - If there are only a few valid values, I use `Literal`, so the model has to choose from my list.
+> - The most important point is missing information. If a field must be filled and the text doesn't say it, the model may invent something. So I allow `None` there, and my code asks the user.
 
 **The problem.** The form should have boxes for the kind of leave, the first day and the last day. How do you tell that to LangChain? **With a class that lists the fields and their types.** The library for it is called **Pydantic**. LangChain brings it with it.
 
@@ -210,7 +218,12 @@ class LeaveRequest(BaseModel):
 > [!IMPORTANT]
 > **🎤 "What does `with_structured_output` do?"**
 >
-> *"It gives the model my Pydantic class as a form, and I get a checked object back. Inside there are two ways. The provider can have its own feature, and then the schema is enforced while the model writes. Or LangChain offers the form as a tool, a function that the model can call, and reads the values from that call. I prefer the first way. I set the method myself, because the default is different for each provider."*
+> It gives the model my Pydantic class as a form, and I get a checked object back.
+>
+> - Inside there are two ways. The provider can have its own feature, and then the schema is enforced while the model writes.
+> - Or LangChain offers the form as a tool, a function that the model can call, and reads the values from that call.
+> - I prefer the first way.
+> - I set the method myself, because the default is different for each provider.
 
 **The problem.** You have the class and the sentence of the employee. How do they come together? **With one extra line: `model.with_structured_output(LeaveRequest)`.**
 
@@ -351,7 +364,13 @@ You also need the list for single days. "Tuesday and Thursday off" doesn't fit i
 > [!IMPORTANT]
 > **🎤 "With structured output, can you trust the data?"**
 >
-> *"I can trust the form, but not the content. The schema makes sure that there is a date, not that it is the right date. So I check in three places. First simple rules: the last day isn't before the first. Then my own data: does the employee have enough days left? And before something important happens, a person confirms it. If a rule is broken, I show the model its answer and the mistake, once. After that I ask the user."*
+> I can trust the form, but not the content.
+>
+> - The schema makes sure that there is a date, not that it is the right date.
+> - So I check in three places. First simple rules: the last day isn't before the first.
+> - Then my own data: does the employee have enough days left?
+> - And before something important happens, a person confirms it.
+> - If a rule is broken, I show the model its answer and the mistake, once. After that I ask the user.
 
 **The problem.** You have called the model with the form. Can you book the leave now? **Not yet. First there may be no usable form at all, and second a filled form isn't necessarily a right one.** These four things can happen:
 
@@ -536,7 +555,10 @@ A limit is written like this: `age: int = Field(le=120)`, *le* for "less or equa
 > [!IMPORTANT]
 > **🎤 "How do you build a classifier with a language model, and how do you know that it is good?"**
 >
-> *"I use a form with one field that only allows my groups, plus one group called unsure. Unsure goes to a person. To measure it, I collect real messages, and people write the right group next to each. Then I compare, and not only the total. For each group I look at two numbers. Recall: how many of the real ones did I find? Precision: how many that I put there really belong there? A small group can fail almost every time, and the total still looks great."*
+> - I use a form with one field that only allows my groups, plus one group called unsure. Unsure goes to a person.
+> - To measure it, I collect real messages, and people write the right group next to each. Then I compare, and not only the total.
+> - For each group I look at two numbers. Recall: how many of the real ones did I find? Precision: how many that I put there really belong there?
+> - A small group can fail almost every time, and the total still looks great.
 
 **The problem.** The assistant gets all kinds of messages: about leave, about expenses, about broken computers. Before it can help, it has to know what a message is about. This is called **classification**. In Chapter 2 you did it with the instruction "Answer with one word". What is better now? **The form allows only your groups, so your program never gets another word.** If something else does come back, Pydantic raises an error.
 

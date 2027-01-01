@@ -12,7 +12,12 @@
 > [!IMPORTANT]
 > **🎤 "When do you use several agents instead of one?"**
 >
-> *"I start with one. One agent with good tools is cheaper, and I can find mistakes more easily. I split only for a clear reason: too much text for one chat, different teams that own their parts, or independent work that can run at the same time. Different access rights can be a reason, too. A list of job titles is no reason. Each new agent costs tokens, and facts get lost when one agent hands work to another."*
+> I start with one.
+>
+> - One agent with good tools is cheaper, and I can find mistakes more easily.
+> - I split only for a clear reason: too much text for one chat, different teams that own their parts, or independent work that can run at the same time. Different access rights can be a reason, too.
+> - A list of job titles is no reason.
+> - Each new agent costs tokens, and facts get lost when one agent hands work to another.
 
 **The problem.** Your leave agent works well. Now payroll wants to join, then IT, then travel. Somebody in the meeting says: "Then we build a multi-agent system!" Do you need that? **Mostly not. One agent with good tools is enough for most tasks.** LangChain's own page says the same: not every complex task needs several agents, and one agent with the right tools and prompt can often reach similar results.
 
@@ -66,7 +71,12 @@ Before and after each step, you measure with the same test questions. How you do
 > [!IMPORTANT]
 > **🎤 "When do you use LangGraph instead of an agent?"**
 >
-> *"When I know the steps in advance. In a normal agent, the model decides what comes next. In a graph, I decide it: nodes do the work, edges say what comes next, and a shared state carries the data. A node can be normal code, one model call, or a whole agent. Compared with plain Python, a graph also saves its progress. So it can wait for a person or go on after a restart. If I need none of that, plain Python is enough."*
+> When I know the steps in advance.
+>
+> - In a normal agent, the model decides what comes next. In a graph, I decide it: nodes do the work, edges say what comes next, and a shared state carries the data.
+> - A node can be normal code, one model call, or a whole agent.
+> - Compared with plain Python, a graph also saves its progress. So it can wait for a person or go on after a restart.
+> - If I need none of that, plain Python is enough.
 
 **The problem.** Each leave request goes the same way: find the day, check the days left, find a person who covers, book. You could give these steps to an agent as four tools. Nearly always, it does everything in the right order. And once it books without checking. How do you prevent that? **You take the order away from the model and write it down yourself.** That is a graph.
 
@@ -343,7 +353,12 @@ So why do we use `create_agent`? Because it brings middleware, a fixed form for 
 > [!IMPORTANT]
 > **🎤 "How do you build a workflow that waits two days for a person?"**
 >
-> *"With LangGraph's `interrupt` and a checkpointer. The node calls `interrupt` with the question, the state is saved in the database, and the program is free. Two days later I continue the same thread with `Command(resume=...)`, even from another server. One trap: the node then starts again from its first line. So I send no mail inside the graph. My server sends it as soon as the graph has stopped, and each answer belongs to exactly one question."*
+> With LangGraph's `interrupt` and a checkpointer.
+>
+> - The node calls `interrupt` with the question, the state is saved in the database, and the program is free.
+> - Two days later I continue the same thread with `Command(resume=...)`, even from another server.
+> - One trap: the node then starts again from its first line.
+> - So I send no mail inside the graph. My server sends it as soon as the graph has stopped, and each answer belongs to exactly one question.
 
 **The problem.** The real leave request is longer. Two things must be checked: the days left, and whether there is a software release on that day, because then everybody is needed. Then the boss has to agree, and the boss answers on Thursday. How do you do that? **With three things: two arrows for steps at the same time, a pause that is saved, and an arrow back for "please try again".**
 
@@ -658,7 +673,11 @@ Four things are your job. The first two are ready in 9.7:
 > [!IMPORTANT]
 > **🎤 "How do you build a subagent in LangChain?"**
 >
-> *"I build a second agent and put it into a tool. The main agent calls this tool like any other one. It sees only the description, sends a question, and gets one text back. All the searching in between stays with the subagent, so the main chat stays short. The weak point is the handover: the subagent doesn't see the chat. So I decide exactly what goes in, and I tell it exactly what must come back."*
+> I build a second agent and put it into a tool. The main agent calls this tool like any other one.
+>
+> - It sees only the description, sends a question, and gets one text back.
+> - All the searching in between stays with the subagent, so the main chat stays short.
+> - The weak point is the handover: the subagent doesn't see the chat. So I decide exactly what goes in, and I tell it exactly what must come back.
 
 **The problem.** Your agent answers questions about leave. For some of them it has to read the handbook, and then there are 20 pages in the chat. They are sent again with each later call, and the model finds the important things less easily (7.1). How do you get the answer without the 20 pages? **You let a second agent read them, and it returns only the result.** Such a helper is called a **subagent**.
 
@@ -848,7 +867,11 @@ If a rule can be checked in code, take code (9.3). It is cheaper and always look
 > [!IMPORTANT]
 > **🎤 "What is the difference between a subagent and a handoff?"**
 >
-> *"The difference is who talks to the user. With a subagent, the main agent asks and stays in charge. With a handoff, the chat moves: from now on the specialist answers, also the next question. I mostly build it with one agent. A tool changes a field in the state, and a middleware picks the prompt and the tools for it. Really separate agents in a graph I use only when they are built very differently."*
+> The difference is who talks to the user.
+>
+> - With a subagent, the main agent asks and stays in charge.
+> - With a handoff, the chat moves: from now on the specialist answers, also the next question.
+> - I mostly build it with one agent. A tool changes a field in the state, and a middleware picks the prompt and the tools for it. Really separate agents in a graph I use only when they are built very differently.
 
 **The problem.** Asha has a question about her payslip. That takes ten messages: which month, which line, what does the abbreviation mean. With a subagent, each message goes through the main agent, back and forth, and each time something can get lost. How does she talk to the specialist directly? **The chat is handed over, and the specialist stays until the topic changes.** This is called a **handoff**.
 
@@ -1061,7 +1084,11 @@ I built it, and it works, but it has a trap. If the model calls the handoff and 
 > [!IMPORTANT]
 > **🎤 "What is a router, and how is it different from a main agent?"**
 >
-> *"A router sorts once and then sends the question on. It is one cheap model call, or just a rule in code. Several places can work at the same time, and at the end one step puts the answers together. A main agent with subagents decides again after each answer, and it knows the chat. So I take a router for clear topics and single questions, and a main agent when one step depends on the one before."*
+> A router sorts once and then sends the question on. It is one cheap model call, or just a rule in code.
+>
+> - Several places can work at the same time, and at the end one step puts the answers together.
+> - A main agent with subagents decides again after each answer, and it knows the chat.
+> - So I take a router for clear topics and single questions, and a main agent when one step depends on the one before.
 
 **The problem.** Asha writes: "How much leave do I have left, and will it be paid out if I quit?" The first part is in the leave system, the second one in the handbook. Both can be looked up at once. Do you need an agent that thinks about it in several rounds? **No. One step sorts, the sources work at the same time, and one step writes the answer.**
 
@@ -1240,7 +1267,12 @@ def search_all(
 > [!IMPORTANT]
 > **🎤 "What are skills, and when do you use them instead of a subagent?"**
 >
-> *"A skill is a folder with instructions for one kind of task. The agent always sees only the name and one sentence. When the task comes up, it loads the full text with a tool. So 50 instructions don't fill the prompt. It stays one agent with one chat, so nothing gets lost between agents. I take a subagent instead if the work brings a lot of text with it, or if it needs its own tools and rights."*
+> A skill is a folder with instructions for one kind of task.
+>
+> - The agent always sees only the name and one sentence. When the task comes up, it loads the full text with a tool.
+> - So 50 instructions don't fill the prompt.
+> - It stays one agent with one chat, so nothing gets lost between agents.
+> - I take a subagent instead if the work brings a lot of text with it, or if it needs its own tools and rights.
 
 **The problem.** Payroll has written two pages on how to check a travel expense report. Personnel has three pages on parental leave. There are 30 such guides. In the system prompt, they would be sent with every single question. Do you need 30 subagents? **No. The agent needs only the right guide at the right moment.** That is a **skill**.
 
@@ -1338,7 +1370,14 @@ The division of labour is pleasant: each department writes its own guide in norm
 > [!IMPORTANT]
 > **🎤 "Which multi-agent patterns do you know, and how do you choose?"**
 >
-> *"Four. Subagents: a main agent asks specialists and stays in charge. Handoff: the chat moves to the specialist. Router: sort once, then ask one or more sources. Skills: one agent loads guides. I begin with one agent, and for a fixed order I take code or a graph. If a part needs its own rights or reads a lot, I take a subagent. If only knowledge is missing, a skill. If the specialist should talk to the user, a handoff."*
+> Four.
+>
+> - Subagents: a main agent asks specialists and stays in charge.
+> - Handoff: the chat moves to the specialist.
+> - Router: sort once, then ask one or more sources.
+> - Skills: one agent loads guides.
+> - I begin with one agent, and for a fixed order I take code or a graph.
+> - If a part needs its own rights or reads a lot, I take a subagent. If only knowledge is missing, a skill. If the specialist should talk to the user, a handoff.
 
 **The problem.** You know the graph and four ways to divide the work now, and each of them works in a demo. Which one do you take? **The first one in this picture that fits.**
 
