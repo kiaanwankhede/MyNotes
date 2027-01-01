@@ -1,4 +1,4 @@
-# Chapter 1: What is LangChain, and do I need it?
+# Chapter 1: What is LangChain, and do I need it? (overview)
 
 *You have heard the name, and maybe you have seen ten different tutorials. This chapter shows what LangChain does for you, what an agent is, and when you are better off without either of them.*
 
@@ -520,7 +520,7 @@ Try to answer aloud before you open an answer.
 
 **Run on 1 January 2027** with LangChain 1.7.1, LangGraph 1.3.6, `langchain-openai` 1.8.11, `langchain-anthropic` 1.9.3 and Python 3.13:
 
-- the three forms in 1.1. I printed the two requests before sending. Nothing was sent, because I have no key here. OpenAI's form is the one of its newer interface, the *Responses API*, as LangChain uses it for the model `gpt-6.1-sol`. For some other models it uses the older one, *Chat Completions*, and that looks different again
+- the three forms in 1.1. I printed the two requests before sending. Nothing was sent, because I have no key here. OpenAI's form is the one of its newer interface, the *Responses API*, which LangChain uses for the model `gpt-6.1-sol` as soon as it gets functions. In other cases it uses the older one, *Chat Completions*, and that looks different again
 - a tool that fails, and a model that never stops (1.1).
 - the agent in 1.2 with its three ways, and the chain in 1.5. **The answers of the model were prepared**
 - the type of the agent in 1.3, and that Deep Agents 0.7.58 builds on `create_agent`
