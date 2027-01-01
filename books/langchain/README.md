@@ -7,18 +7,18 @@ LangChain from the beginning, in simple English. The example in the whole book i
 
 | Chapter | Status |
 |---|---|
-| [1. What is LangChain, and do I need it?](01-what-is-langchain.md) | Ready |
-| 2. How do I talk to a model? | To come |
-| 3. How do I get data instead of text? | To come |
-| 4. How do I build my first agent? | To come |
-| 5. How do I step into the loop? | To come |
-| 6. How does my agent remember something? | To come |
-| 7. How do I give the model the right information? | To come |
-| 8. How do I keep it running? | To come |
-| 9. How do I keep it safe? | To come |
-| 10. How do I turn it into an app? | To come |
-| 11. One agent or several? | To come |
-| 12. How do I know that it works? | To come |
+| [1. What is LangChain, and do I need it? (overview)](01-what-is-langchain.md) | Ready |
+| 2. How do I talk to a model? (models and messages) | To come |
+| 3. How do I get data instead of text? (structured output) | To come |
+| 4. How do I build my first agent? (tools and create_agent) | To come |
+| 5. How do I step into the loop? (middleware) | To come |
+| 6. How does my agent remember something? (memory) | To come |
+| 7. How do I give the model the right information? (context and RAG) | To come |
+| 8. How do I keep it running? (retries, limits, caching) | To come |
+| 9. How do I keep it safe? (guardrails and human approval) | To come |
+| 10. How do I turn it into an app? (streaming and deployment) | To come |
+| 11. One agent or several? (multi-agent and LangGraph) | To come |
+| 12. How do I know that it works? (testing, evaluation, LangSmith) | To come |
 | 13. How do I show in an interview that I can do this? | To come |
 
 - The boxes with a 🎤 are answers that you can say in an interview
