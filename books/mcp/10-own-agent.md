@@ -15,7 +15,7 @@
 >
 > *"My program opens an MCP client and asks the server for its tools. It gives the names, descriptions and schemas to the model, together with the question. The model doesn't call anything itself. It answers: 'please call this tool with these inputs'. My program does the call, puts the result into the conversation and asks the model again. That repeats until the model answers with text. Errors go back to the model as text, so that it can correct itself. And I limit the rounds and the time, and I stop if the same call brings the same result again and again."*
 
-**The problem.** Claude, ChatGPT or an editor have the MCP client built in. You type an address, and it works. In your own agent, nobody has done that for you. Who asks for the tools? Who calls them? And who says "stop" if the model goes round in circles?
+**The problem.** Claude, ChatGPT or an editor have the MCP client built in. You type an address, and it works. In your own agent, nobody has done that for you. Who asks for the tools? Who calls them? And who says "stop" if the model goes round in circles? **Your own code must do all three now, or a library such as LangChain.**
 
 **An everyday example.** You have lost your glasses, and a friend helps you on the phone. The friend can't see your flat. They say: "Look in the kitchen." You go, look, and report: "Not there." They think and say: "Then look in the bathroom." You do the walking, the friend does the thinking. And at some point one of you must say: "We have looked in eight places. Buy new ones."
 
@@ -176,7 +176,7 @@ answer: I couldn't finish this.
 
 ### When does it stop?
 
-This is the most important question for your own loop. Without a limit, a confused agent works all night, and you pay for each round. Name these four limits:
+When the model is finished, or when one of your limits is reached. This is the most important question for your own loop. Without a limit, a confused agent works all night, and you pay for each round. Name these four limits:
 
 1. **The model is finished.** It answers with text and without a call. That is the normal end
 2. **A number of rounds.** Here eight. Then the user gets an honest sentence, not an empty page
@@ -223,7 +223,7 @@ If you import it, LangChain warns that this part is still in *beta*. So the deta
 
 ### What arrives in the agent?
 
-I asked for a good and a bad order number. These are the messages that the adapter made out of the answers:
+A message with the text for the model, and beside it the data for your program. I asked for a good and a bad order number. These are the messages that the adapter made out of the answers:
 
 ```output
 order_status A17
@@ -239,7 +239,7 @@ order_status X9
 
 Two details are worth knowing. The **error** becomes a message for the model, and the agent goes on, as in our own loop. And the **structured result** from [4.4](04-good-tools.md) lies in `artifact`. The model doesn't see this part. *Your program* can use it, for example to draw a table on the page without reading the text of the model.
 
-And if the server is slow, or it is switched off in the middle of a chat? I tried both:
+And if the server is slow, or it is switched off in the middle of a chat? Then the model gets an error text, and the agent goes on. I tried both:
 
 ```output
 error  MCP tool 'slow' timed out. It may
@@ -251,7 +251,7 @@ error  MCP tool 'my_orders' failed with
        without it.
 ```
 
-So the agent doesn't stop here either. The first text is honest about a danger that you know from [4.7](04-good-tools.md): perhaps the refund *was* paid. (Take LangChain 1.6 or newer. Then you have these texts and everything else in this chapter.)
+The first text is honest about a danger that you know from [4.7](04-good-tools.md): perhaps the refund *was* paid. (Take LangChain 1.6 or newer. Then you have these texts and everything else in this chapter.)
 
 **Set the time limit yourself.** If you give the adapter only an address, it waits up to 300 seconds for each request. That is long for a chat. If you give it your own `Client`, it waits for an answer without any limit until you set one. So write `Client(url, timeout=20)`.
 
@@ -497,7 +497,7 @@ Neither is what you want. With the group, one dead server stops everything. With
 
 ### 3. Different versions
 
-You know from [Chapter 3](03-one-tool-call.md) that there are old and new servers: with a handshake at the beginning, and without. One client can talk to both. But what if they share *one* connection? I asked for the version each time:
+You know from [Chapter 3](03-one-tool-call.md) that there are old and new servers: with a handshake at the beginning, and without. One client can talk to both. But what if they share *one* connection? Then all of them speak the old way. I asked for the version each time:
 
 ```output
 shop alone                 2026-07-28
@@ -505,7 +505,7 @@ old server alone           2025-11-25
 both in one config         2025-11-25
 ```
 
-One old server pulls all others down. The page of LangChain says the same, and it says that in a `ClientGroup` each server keeps its own version. At first you notice nothing. But then I called the tool that asks before it cancels, in a config together with the old server:
+So one old server pulls all others down. The page of LangChain says the same, and it says that in a `ClientGroup` each server keeps its own version. At first you notice nothing. But then I called the tool that asks before it cancels, in a config together with the old server:
 
 ```output
 error  Tool 'cancel_order' returned an
@@ -696,7 +696,7 @@ A good model may try another word, but you can't rely on it. So there is also th
 
 That gives the good description from [4.1](04-good-tools.md) a second job. It must not only be understood but also be *found*. So write the words into it that people really use: "invoice (bill)". And test it: take 20 real questions, and look whether the right tool is among the results. That is the first part of a test that comes in Chapter 11.
 
-**And the prompt cache?** The providers save the beginning of a prompt and charge less if the next request begins in the same way. The tool list is part of this beginning. If a search adds tools to this list in the middle of a chat, the beginning changes, and the saving is lost. The guide of MCP warns that this can cost more than the descriptions that you saved.
+**And the prompt cache?** A search can destroy its advantage. The providers save the beginning of a prompt and charge less if the next request begins in the same way. The tool list is part of this beginning. If a search adds tools to this list in the middle of a chat, the beginning changes, and the saving is lost. The guide of MCP warns that this can cost more than the descriptions that you saved.
 
 The searches of the providers avoid that. They put the found tools at the *end* of the conversation. The LangChain middleware changes the list if you leave out `loading`, as in my measurement. With `loading="dispatch"` the list stays the same all the time: `tool_search`, `call_tool` and the tools that you always show. The search then returns the descriptions as text, and the model starts a found tool through `call_tool`. The question to the user from 10.2 still works: in my test, the middleware saw the real name `delete_order`, not `call_tool`.
 
@@ -735,7 +735,7 @@ It can save a lot. But you now run code that a model has written, perhaps after 
 >
 > *"No. Anthropic, OpenAI and Google can connect to a remote server themselves. I put the address into the request, their side fetches the tools, calls them, and I get the final answer. That saves the client and the loop. But the server must be reachable from the internet, or I need a tunnel from the provider. And my code isn't in the middle any more. OpenAI still asks me for a yes before a call. But the result goes to the model without passing my code. For a public server that only reads, that is convenient. For internal servers, or if my code must check each call and each result, I use my own client."*
 
-**The problem.** You only want to ask the public documents of a product from your backend. For that you now need a client, a loop, error handling and limits. Isn't there a shorter way?
+**The problem.** You only want to ask the public documents of a product from your backend. For that you now need a client, a loop, error handling and limits. Isn't there a shorter way? **Yes. The provider of the model can call the server for you.**
 
 **An everyday example.** You can shop for food yourself. Or you give a list to a delivery service. It is convenient: you don't have to go out, and you carry no bags. But somebody else chooses the tomatoes. The service knows what you eat. And it can fetch things only from shops, not from your own cellar.
 
@@ -795,6 +795,8 @@ A few differences are important in practice:
 
 ### When is it a good idea?
 
+Above all when the server is on the internet, only reads, and you want to start quickly:
+
 | Take the provider | Take your own client |
 |---|---|
 | The server is on the internet | The server is in your company network, or on the same computer |
@@ -804,7 +806,7 @@ A few differences are important in practice:
 
 For servers behind a firewall, OpenAI and Anthropic offer a *tunnel*: a small program in your network opens the connection to the outside. Then the server needn't stand on the internet. (In the API of Anthropic, this is still a preview.) But the data still goes to the provider.
 
-And think of the question from [9.7](09-attacks.md): what does the provider get? With your own client, the provider sees the tool results, because the model must read them. That is the same here. New is that the provider also gets the *token* for your server. And the rules for how long data is kept can be different for this function. Some companies have an agreement with the provider that nothing is stored ("zero data retention"). Anthropic says that this agreement doesn't cover the connector. OpenAI says that it does cover its MCP tool, but that the foreign server has its own rules.
+And think of the question from [9.7](09-attacks.md): what does the provider get? The tool results, and now also the token for your server. With your own client, the provider sees the tool results, because the model must read them. That is the same here. New is that the provider also gets the *token* for your server. And the rules for how long data is kept can be different for this function. Some companies have an agreement with the provider that nothing is stored ("zero data retention"). Anthropic says that this agreement doesn't cover the connector. OpenAI says that it does cover its MCP tool, but that the foreign server has its own rules.
 
 **How the example fits.** The delivery service is the provider. The list is your request. The tomatoes are the tool calls that somebody else chooses. Your cellar is the internal server that the service can't reach.
 

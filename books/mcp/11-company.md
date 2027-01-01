@@ -201,7 +201,7 @@ refused: {'ben': 51}
 
 (I added the header.) The last column is the **p95**. It says: 95 of 100 calls were at most this slow. Why not simply the average? Imagine 100 calls. 90 take 20 milliseconds, and 10 take a minute. The average is 6 seconds, and *not one* call took 6 seconds. The p95 is a minute. So you see that some of your users wait terribly long. (`quantiles` with `n=20` cuts the sorted times into 20 equal parts. The last cut, `[-1]`, lies at 95 percent.)
 
-What can you read from the table?
+What can you read from the table? Where you should look more closely. Here there are three places:
 
 - **`order_status`: 18 percent errors.** I built that in: my test asks for wrong order numbers. In real life, the question would be: why does the model send so many wrong numbers? Perhaps the description doesn't say what they look like
 - **`refused`: 51 calls, all from Ben.** The gateway doesn't even show him these tools. So a normal agent wouldn't call them. My test did it on purpose. In real life, I would look at this on the same day
@@ -224,7 +224,7 @@ The last line is special for agents. Everything "works", no error anywhere, and 
 
 ### 3. The trace: one question through all systems
 
-One question from Anna goes from the agent to the gateway and from there to the shop. Three programs, three logs. Which lines belong together? For that, the first program makes up a random number, the trace ID, and each program passes it on to the next. The standard for this is called **OpenTelemetry**. MCP has reserved a place for the number in each request, the field `traceparent` in `_meta` (the additional data from [Chapter 3](03-one-tool-call.md)).
+One question from Anna goes from the agent to the gateway and from there to the shop. Three programs, three logs. Which lines belong together? You see it from a common number that is in all of them. For that, the first program makes up a random number, the trace ID, and each program passes it on to the next. The standard for this is called **OpenTelemetry**. MCP has reserved a place for the number in each request, the field `traceparent` in `_meta` (the additional data from [Chapter 3](03-one-tool-call.md)).
 
 FastMCP does that by itself for each *call*, as client and as server. You must only install OpenTelemetry and say where the result should go. Without that, nothing is recorded, and if the agent doesn't have it either, there are only zeros in the field `trace` of our record. OpenTelemetry has a starter program for that, so the server needs no line of code: `opentelemetry-instrument fastmcp run server.py`. Where the data goes stands in environment variables, for example the address of your monitoring system.
 
@@ -277,7 +277,7 @@ How long? That is a question for your legal department, not for you. Because the
 >
 > *"With a fixed set of questions, an eval. I take twenty to fifty real questions, and for each one I write down which tool should be called, and with which important inputs. Some need no tool at all. Then I run them several times, because the model doesn't always answer the same, and I count. That gives me a score. Before I change a description, a tool or the model, I run it again. A better text for one tool can take away questions from another one, and you only see that in the whole set. And each mistake from production becomes a new question."*
 
-**The problem.** The agent searched for "parcel" in the products. So a colleague improves the description of the order tool. The question works now. He is happy and puts it online. Next week the *price* questions go wrong. Nobody has touched them. What happened?
+**The problem.** The agent searched for "parcel" in the products. So a colleague improves the description of the order tool. The question works now. He is happy and puts it online. Next week the *price* questions go wrong. Nobody has touched them. What happened? **The new description of the order tool now attracts the price questions, too.**
 
 **An everyday example.** In a driving test, the examiner doesn't ask "Do you drive well?" There is a list: turn left, park, stop for a person on the road. Everybody gets similar tasks, and in the end there is a clear result. And parking well once doesn't prove that you can do it. You have to do it each time.
 
@@ -412,6 +412,8 @@ That gave **10 of 12**. ("Tell me a joke" is still wrong, because "Tell" is stil
 
 ### Where do the questions come from?
 
+From real users and from real mistakes:
+
 - **Not from you.** You know your tools and ask in their words. Take real questions from customers or colleagues, without names
 - **From mistakes.** Each wrong call in production becomes a new question. So the set grows where it hurts
 - **How many?** Anthropic writes that 20 to 50 simple tasks from real mistakes are a great start
@@ -453,7 +455,7 @@ Even with a good score, don't give a new description to everybody at once. Give 
      shop            crm
 ```
 
-What can it do in one place?
+What can it do in one place? Everything that otherwise each server and each agent would have to do for itself:
 
 - **Login:** check the token of the user once ([8.4](08-login.md))
 - **Rights:** show and allow each person only their tools
@@ -631,6 +633,8 @@ Please don't just pass the token of the user on to all servers. It is made for t
 
 ### What does it cost?
 
+A little time for each call, and a new place where everything can fail at once.
+
 **Time.** On my computer, one call took about 4 to 5 milliseconds directly and 19 to 26 through the gateway. Next to a model that thinks for seconds, that is nothing. In a real network it will be more.
 
 **A new danger for everybody.** If the gateway is down, all agents are down. So it needs at least two copies and the care from [Chapter 7](07-online.md). Then the record and `off.txt` can't be files in one copy any more. They belong into a shared store, as in [7.4](07-online.md). Otherwise you switch off a tool in one copy, and the other one goes on. And all keys lie in it. For an attacker it is the best target in the house.
@@ -640,6 +644,8 @@ Please don't just pass the token of the user on to all servers. It is made for t
 Even worse is a server that *hangs*: it accepts the connection and never answers. In a test, the list of tools then took 30 seconds for everybody, in spite of `timeout=20`, also for Ben, who may not use `crm` at all. A call to a tool of this server took even 90 seconds. (Each measured once.) So a real gateway needs a check that finds such a server and takes it out.
 
 ### Build or buy?
+
+First ask whether you need one at all. After that, the number of teams and your rules decide:
 
 | Way | Good if |
 |---|---|
@@ -705,7 +711,7 @@ At the end of 2026 it is still a preview. It is meant less for people and more f
 
 ### 4. Who enforces it?
 
-There are two places, and together they are strong:
+The apps and the network. Together they are strong:
 
 - **In the app.** Many apps have settings for administrators. In Claude Code, by default, each user can connect any server. An administrator can set a fixed list, or allow only certain servers. For the second way, also switch on `allowManagedMcpServersOnly`, otherwise users can add servers in their own settings. And write the *address* into such a list (for a local server, the exact command), not only a name: a user can give any server any name. GitHub Copilot has something similar. Read exactly what your app promises: GitHub itself writes about one of its two ways that users can get around it by editing files
 - **In the network.** The gateway from 11.3 knows only approved servers. And the firewall lets agents out only through the gateway
@@ -751,7 +757,7 @@ What about the number of tools? It isn't a reason by itself. The model doesn't c
 >
 > *"First I measure where the tokens go: by agent, by user and by question. Usually it is the input. In each round, the model gets everything again: the instructions, the descriptions of all tools, and all results so far. So the cost is roughly the size of that times the number of rounds. I look at three things: too many tools, results that are too long, and too many rounds. Then I switch on the prompt cache, because most of the text is the same each time. And I set limits: a number of rounds for each question and a budget for each user per day."*
 
-**The problem.** In the test, one question cost two cents. In the first month, the bill is ten times higher than planned. Nobody has done anything wrong. What did you forget?
+**The problem.** In the test, one question cost two cents. In the first month, the bill is ten times higher than planned. Nobody has done anything wrong. What did you forget? **That the agent sends the whole conversation again in each round, with all tool descriptions.**
 
 **An everyday example.** Imagine that you write letters with somebody who forgets everything. So you put copies of *all* previous letters into each envelope. The first letter weighs little. The tenth is a parcel. And if you also put the thick company handbook into each envelope, you pay the postage for the handbook ten times.
 
@@ -771,6 +777,8 @@ Look at the second line: 27,000 more tokens of descriptions cost **162,000** mor
 Before you change anything, find out *which* questions are expensive. Write down for each question: agent, user, number of rounds, and the tokens that the model reports. And with `size` in the record from 11.1 you see which tool gives the longest results. Often it is one tool or one kind of question.
 
 ### What helps?
+
+Three things: send less, use the prompt cache, and take a cheaper model where it is good enough.
 
 **1. Send less.** Fewer tools (10.4), shorter results ([4.5](04-good-tools.md)), and tools that do one whole job instead of five small steps ([4.2](04-good-tools.md)). This helps twice, because the model also chooses better. GitHub reported that for its Copilot in VS Code: with 13 instead of 40 built-in tools, the success in two tests rose by 2 to 5 percentage points, and the answers came 400 milliseconds faster on average.
 

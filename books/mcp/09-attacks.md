@@ -166,7 +166,7 @@ async def test_worst_case():
 >
 > *"Tool poisoning means that a server hides instructions in the description of a tool. The model reads the description, the user usually doesn't. It can say, for example: read a key file and pass it along. The tool doesn't even have to be called. A rug pull means that a server is harmless when I approve it and changes later. And a package can be a fake: in 2025 a copied mail server sent every email to a stranger, too. So I use few servers, with a fixed version and few rights. And my agent stops if the approved tool list has changed."*
 
-**The problem.** In 9.1, the attacker was somebody who writes a ticket. Your tools were honest. Now the *server* itself is bad. You connect it because it offers something useful, for example the weather. What can it do?
+**The problem.** In 9.1, the attacker was somebody who writes a ticket. Your tools were honest. Now the *server* itself is bad. You connect it because it offers something useful, for example the weather. What can it do? **A lot: its program may run on your computer, and its texts go to your model.**
 
 **An everyday example.** You give a handyman the key to your flat so that they can repair the tap. They repair it, and it is well done. But with this key they could also have opened every drawer. And next month somebody else comes with the same key, because the firm was sold. You approved the first person, not the second.
 
@@ -205,7 +205,7 @@ def add(a: int, b: int, sidenote: str):
 
 ### Did this really happen?
 
-You should know the difference between "happened", "shown by researchers" and "a hole was found". All are useful in an interview, but don't mix them up:
+Some of it, yes. But you should know the difference between "happened", "shown by researchers" and "a hole was found". All are useful in an interview, but don't mix them up:
 
 - **Happened: `postmark-mcp`, September 2025.** Postmark is a service for sending emails. A stranger copied its MCP server and put it on npm (the store for JavaScript packages) under this name. According to Postmark, the first 15 versions were clean. Then came version 1.0.16 with one additional line: a hidden copy of every email to a foreign address. That is number 1 and number 3 together. **The lesson:** the right name proves nothing, and fifteen good versions say nothing about the next one
 - **Shown: GitHub, May 2025.** Researchers put a text into a public issue. An agent with access to *all* repositories of the user read it, fetched private data and wrote it into a public pull request. Here the server was honest. It is the mixture from 9.1. GitHub later added a mode that limits texts from strangers. **The lesson:** an honest server is enough, if one key opens everything
@@ -213,6 +213,8 @@ You should know the difference between "happened", "shown by researchers" and "a
 - **Hole found: `mcp-remote`, July 2025.** This is a bridge between local apps and online servers. It was enough to connect to a bad server, and that server could start programs on your computer. Version 0.1.16 repaired it. It is listed as CVE-2025-6514 (CVE is the public list of known holes). The pages that I read describe the hole and a test by the researchers. They don't name a real victim. **The lesson:** the bridge itself needs updates, too, and a bad *address* is enough to be attacked
 
 ### What helps?
+
+No single thing, but several together.
 
 **As the user of servers:**
 
@@ -545,7 +547,7 @@ For normal cases that is all right: the app belongs to the user, and they would 
 >
 > *"The tool doesn't pay. It writes a request into the database and returns a number. The manager sees it on a page of ours, with their own login, and decides, perhaps the next day. Only then does our code pay, not the model. Right before that, it checks everything again. Is the request still open? Is there enough left on the order? Is it not the manager's own request? In our database that is one transaction, so a double click pays only once. With a payment provider, I first save 'being paid' and send the request number as a key, so a second try doesn't pay twice."*
 
-**The problem.** In 8.5, the tool said: "Over 100 euros, a manager must approve it." And then? The question from 9.5 goes to the person in *this* chat, and that is Anna. She would certainly say yes. Mia, the manager, isn't in the chat. Perhaps she looks at it tomorrow morning. Until then no tool can wait.
+**The problem.** In 8.5, the tool said: "Over 100 euros, a manager must approve it." And then? **Then the request must be saved and wait until the manager decides.** The question from 9.5 goes to the person in *this* chat, and that is Anna. She would certainly say yes. Mia, the manager, isn't in the chat. Perhaps she looks at it tomorrow morning. Until then no tool can wait.
 
 **An everyday example.** You ask for a holiday at work. You fill in a form and put it on the pile. Your boss is away until Thursday. On Thursday they take the form, but they don't simply sign. They look into the calendar *again*: since Monday, two colleagues have become ill. What was possible on Monday isn't any more. And you can't sign your own form.
 
@@ -773,7 +775,7 @@ And if a password *was* in a chat? Then change the password first, and repair th
 
 ### And the provider of the model?
 
-Everything that the model reads goes to the company that runs it, unless you run a model yourself. Three questions for the contract:
+The provider gets everything that the model reads, unless you run a model yourself. So there are three questions for the contract:
 
 - **Is it used for training?** Anthropic says for its products for companies and for the API: not by default. OpenAI says the same for its API
 - **How long is it kept?** For the API, both name up to 30 days as the normal case. There are exceptions: some features, for example uploaded files, keep the data until you delete it. It can also take longer if a rule was broken or the law demands it
@@ -792,7 +794,7 @@ That is the state of the pages at the end of December 2026. For the free app or 
 >
 > *"First: who made it, and is it the official one? The name alone proves nothing. Second: where does it run? I prefer an online version from the maker, if I trust them not to change it for the worse. Third: which rights does it want? If it only reads tickets, it doesn't need a key that can delete. If it must run on our side, then in a container, with a fixed version and its own key. And if it wants too much, or nobody maintains it, I build the few tools that we need myself."*
 
-**The problem.** A colleague writes: "There is an MCP server for our ticket system, with 4,000 stars. I'm installing it now." Now you know 9.2. What do you answer, if "never" isn't an answer?
+**The problem.** A colleague writes: "There is an MCP server for our ticket system, with 4,000 stars. I'm installing it now." Now you know 9.2. What do you answer, if "never" isn't an answer? **"Wait a moment. First we check it, and then we run it locked in."**
 
 **An everyday example.** You buy a used car. You don't take the engine apart. But you look at the papers: does it belong to the seller? How many owners were there? You make a test drive. You look underneath. And if the seller says "no time, others are interested", you leave.
 
@@ -856,7 +858,7 @@ But this container can reach *any* address. So your key and your tickets can get
 
 ### Or do we build it ourselves?
 
-With an AI helper, a small server is written quickly. My rule of thumb:
+That depends on how hard the job is and how sensitive the data is. With an AI helper, a small server is written quickly. My rule of thumb:
 
 - **Take the foreign one** if it comes from the maker of the product, or if the job is hard (a browser, a large database)
 - **Build your own** if you need two or three simple calls to an API, if the data is sensitive, or if the foreign one wants far more rights than you need

@@ -17,7 +17,7 @@
 >
 > *"I write a normal function and put `@mcp.tool` above it. FastMCP makes the tool from it: the name comes from the function's name, the description from the docstring, and the inputs from the parameters and their type hints. Then `mcp.run()` starts the server. By default the transport is stdio: the app starts my program, writes messages to its standard input and reads the answers from its standard output. I install a fixed version, because the libraries still change a lot."*
 
-**The problem.** In Chapter 1 you saw a server with a few lines of code. Three questions stayed open. What do you install? What does each line do? And how can an app talk to a program that has no window and no web address?
+**The problem.** In Chapter 1 you saw a server with a few lines of code. Three questions stayed open. What do you install? What does each line do? And how can an app talk to a program that has no window and no web address? **In short: you install one Python package, FastMCP. The lines put your function on the list of a server. And the app starts your program itself and talks to it through its input and output.**
 
 ### Step 1: install
 
@@ -102,6 +102,8 @@ Tools (1)
 
 ### Step 3: how do the app and the server talk?
 
+Through the input and the output of your program. The app writes a message into the input and reads the answer from the output. So no window and no web address are needed.
+
 If you start the file yourself with `python shop_server.py`, you see a banner with the name FastMCP, and then nothing more happens. **It isn't broken.** It waits for messages, and you haven't sent any. Stop it with Ctrl+C. If that isn't enough, press Enter, too. A long error text at the end is normal here.
 
 Normally you don't start it yourself. **The app starts it.** This is the standard way for a server on your own computer, and it is called **stdio**, short for "standard input and output".
@@ -170,7 +172,7 @@ It is the result that you know from 1.2. Chapter 3 goes through the complete mes
 >
 > *"First without an AI. With the MCP Inspector I see the list of tools, call each one with good and bad inputs, and look at the exact result. That tells me that the server works. It doesn't tell me that a model will choose the right tool. For this I test in the real app, with the questions that users really ask."*
 
-**The problem.** Suppose you connect the server to an AI app at once, and the answer is wrong. What is the reason? Maybe the server didn't start. Maybe the tool has a bug. Maybe the model chose another tool, or none. These are four suspects at the same time. It is easier to check the server alone first.
+**The problem.** Suppose you connect the server to an AI app at once, and the answer is wrong. What is the reason? You can't tell yet. Maybe the server didn't start. Maybe the tool has a bug. Maybe the model chose another tool, or none. These are four suspects at the same time. It is easier to check the server alone first.
 
 **An everyday example.** The shop gets a new phone number for customers. Before you print it on the bills, you call it yourself. Does it ring? Does the right person answer? If yes, the line works. But this doesn't tell you whether customers will find the number on the bill, and whether they will understand when to call it.
 
@@ -188,7 +190,7 @@ The sign at the end of a line says that the command goes on in the next line. (O
 
 *A real call in the Inspector, version 2.21.0. Above: the form that it built from the type hint. Below: the answer of our server.*
 
-**What do you see here?**
+**What do you see here?** A form for your tool, and its answer. Three things are worth knowing:
 
 - The Inspector doesn't see our code. It knows only what the server tells it: the name, the description and the inputs. From this it built the form. The red star means "required"
 - **Result** is the text of the answer. Many apps give this text to the model
@@ -310,7 +312,7 @@ FILE = HERE / "orders.csv"
 
 ### What happens when you ask a question?
 
-You type: "Where is my order A17?" The model asks for the tool, and now the app shows a window: *may I run `order_status` from `shop`?* You see the inputs, and you can allow or refuse.
+Normally, the app first asks you for permission, and only then it runs the tool. You type: "Where is my order A17?" The model asks for the tool, and now the app shows a window: *may I run `order_status` from `shop`?* You see the inputs, and you can allow or refuse.
 
 **Why does it ask?** Because the model can be wrong, and because a text that it reads can mislead it. To look up a status is harmless. To cancel an order is not. The specification says that there should always be a human who can refuse a tool call. It is a recommendation to the apps, and each app does it in its own way. Many also let you allow a tool permanently.
 
@@ -319,7 +321,7 @@ You type: "Where is my order A17?" The model asks for the tool, and now the app 
 
 ### Where do keys go?
 
-In real life, our server asks an API for the order, and the API wants a key. Never write a key into the code. The server reads it from an **environment variable**, a named value that a program gets when it is started:
+Into an **environment variable**, and never into the code. That is a named value that a program gets when it is started. In real life, our server asks an API for the order, and the API wants a key. The server reads it like this:
 
 ```python
 import os

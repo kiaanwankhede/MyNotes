@@ -15,7 +15,7 @@
 >
 > *"Three things: tools, resources and prompts. The difference is who decides. The model decides to call a tool. The app decides which resource goes into the conversation. And the user picks a prompt, for example with a slash command. In practice I put everything important into tools, because not every app reads resources or shows prompts."*
 
-**The problem.** Your shop has return rules. The assistant needs them often. Do you write a tool `get_return_rules`? Or is this one of those "resources"? And the text that your support team pastes into the chat every morning, is that a prompt? All three are possible, and all three would somehow work.
+**The problem.** Your shop has return rules. The assistant needs them often. Do you write a tool `get_return_rules`? Or is this one of those "resources"? And the text that your support team pastes into the chat every morning, is that a prompt? All three are possible, and all three would somehow work. **The best choice depends on who should start it: the model, the app or the user.**
 
 **An everyday example.** Think of a team meeting. A new colleague sits in it and is supposed to help.
 
@@ -143,7 +143,7 @@ Two things surprise people here:
 
 ### Resource or search?
 
-A client can list resources and read one of them by its address. The protocol has no request such as "find the text that fits this question". So 20,000 wiki pages as resources help a model little when it is looking for an answer, unless the app builds its own search over them. You can't count on that. So you build a search tool. It finds the few texts that fit and returns them, or links to them.
+For many texts, build a search tool. A client can list resources and read one of them by its address. The protocol has no request such as "find the text that fits this question". So 20,000 wiki pages as resources help a model little when it is looking for an answer, unless the app builds its own search over them. You can't count on that. The search tool finds the few texts that fit and returns them, or links to them.
 
 ### Old data
 
@@ -660,7 +660,7 @@ If the user writes "done" but hasn't paid, the new call sends the link once more
 
 ### Whose link is it?
 
-The link must not contain secrets or personal data, and it must not log anybody in. And there is an attack that you should know. Think of a page where a user connects their calendar to your server:
+It belongs only to the person who asked in the chat, and your page must check that. The link must also contain no secrets or personal data, and it must not log anybody in. Why the check? Because there is an attack that you should know. Think of a page where a user connects their calendar to your server:
 
 1. Ben starts the tool in *his* chat and gets a link
 2. He doesn't open it. He sends it to Anna: "Can you quickly click here?"
@@ -708,7 +708,7 @@ def can_ask(ctx):
 
 Forms and links are two separate abilities, `form` and `url`. An app may have only one of them. So before you send a link, look at `caps.elicitation.url` as well. If you forget it, nothing bad happens: FastMCP refuses to send the question, with the error from above.
 
-Which apps can ask? The pages of Claude Code and of VS Code with Copilot say that they support both, forms and links. On some older connections, Claude Code offers only forms.
+Which apps can ask? Claude Code and VS Code with Copilot, for example. Their pages say that they support both, forms and links. On some older connections, Claude Code offers only forms.
 
 **Never go on without the yes** only because the app can't ask. This isn't a made-up danger. The MongoDB server says in its description: "If the client does not support elicitation, the tool will execute without confirmation." There it is documented, and you can decide with open eyes. In your own server, I would always choose no.
 
@@ -845,7 +845,7 @@ Careful: the text in an event comes from outside. A customer can write "ignore y
 
 ### Who supports what?
 
-There is an official table, looked after by the community. Two examples from it, on 31 December 2026:
+That differs from app to app, so look before you build on it. There is an official table, looked after by the community. Two examples from it, on 31 December 2026:
 
 - **Apps:** a mark for Claude on the web and on the desktop, ChatGPT, Cursor and VS Code with Copilot. No mark for Claude Code
 - **Tasks:** a mark for Claude on the web and Claude Code. No mark for ChatGPT, Cursor and VS Code with Copilot

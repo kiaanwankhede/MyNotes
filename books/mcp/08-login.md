@@ -18,7 +18,7 @@
 >
 > *"A local server over stdio usually doesn't have its own login. It runs with the rights of the user who starts it, and it takes its keys from the environment. A server on the network needs one as soon as the data isn't public. For that, MCP uses OAuth. And I separate two questions: authentication says who you are, and authorization says what you may do. A valid login alone doesn't mean that this user may see this order."*
 
-**The problem.** Our order server is online. The tool `order_status` gives the status of *each* order to *everybody* who knows the address. Now we want to change that. But what exactly has to be checked?
+**The problem.** Our order server is online. The tool `order_status` gives the status of *each* order to *everybody* who knows the address. Now we want to change that. But what exactly has to be checked? **Two things: who is this person, and what may this person do?**
 
 **An everyday example.** You go to the theatre. At the entrance they look at your ticket. That is the first check: you belong here today. Inside there is a door with the sign "Stage". Your ticket is real, but you still don't get through this door. For that you need to be on the list of the actors. That is the second check. And the first one can't replace it.
 
@@ -34,6 +34,8 @@
 Why is this so important? Because the first check is the one that people build, and the second is the one that they forget. Then every customer who has logged in sees every order.
 
 ### When do I need which?
+
+You need the check of rights wherever not everybody may do everything. Whether you need a login depends on where the server runs and whose data it shows:
 
 | Your server | Login |
 |---|---|
@@ -95,7 +97,7 @@ flowchart TD
 
 ### Steps 1 to 3: where do I log in?
 
-The client doesn't know anything yet. It simply calls. Your server refuses:
+Your server tells the app where. At first, the client doesn't know anything. It simply calls, and your server refuses:
 
 ```output
 HTTP/1.1 401 Unauthorized
@@ -170,7 +172,7 @@ In my test the token lived for 120 seconds, because I had set it so. Each login 
 
 ### What if somebody steals the code?
 
-This is the question that interviewers like. The answer is **PKCE** (people say "pixy"). Think of a cloakroom where you choose a secret word when you hand in your coat. Whoever finds your ticket on the floor still doesn't know the word:
+Then the code alone is worth nothing. This protection is called **PKCE** (people say "pixy"), and interviewers like this question. Think of a cloakroom where you choose a secret word when you hand in your coat. Whoever finds your ticket on the floor still doesn't know the word:
 
 1. Before the login, the app makes up a long random text and keeps it. That is the secret word, the *verifier*
 2. It sends only a fingerprint (a hash) of it to the login server. That is the `code_challenge` in the link. Nobody can calculate the text from the fingerprint
@@ -187,7 +189,7 @@ In MCP, PKCE is a must for the client. And if the login server doesn't say that 
 
 ### And what do `state` and `iss` protect?
 
-PKCE protects *your* code from a thief. **`state`** protects you from a *foreign* code. The attack goes like this:
+`state` protects you from a login that somebody else started, and `iss` from an answer of the wrong login server. PKCE protects *your* code from a thief. **`state`** protects you from a *foreign* code. The attack goes like this:
 
 1. Ben starts a login in the app, but stops before the last step. Now he has a fresh code for *his own* account
 2. He sends Anna a link: the return address of the app, with *his* code in it. She clicks
@@ -219,7 +221,7 @@ Authorization: Bearer eyJhbGciOiJS…
 >
 > *"There are three ways. If the app is known in advance, an admin registers it by hand and gives it an ID. If it isn't, the app uses the address of a document as its ID, and the login server reads there who the app is. That is the Client ID Metadata Document, or CIMD, and it's the recommended way for unknown apps. The old way is Dynamic Client Registration, DCR, where each app registers itself. It has been deprecated since July 2026, but you still meet it. So I first look at what my login server can do."*
 
-**The problem.** In step 4, the app sent `client_id = my-app`. Where does this ID come from? In normal web projects, the developer goes to the login server once and registers the app. But MCP is different: *any* app should be able to use *any* server. The people who build Claude Code have never heard of your shop. So they can't have registered with your login server.
+**The problem.** In step 4, the app sent `client_id = my-app`. Where does this ID come from? In normal web projects, the developer goes to the login server once and registers the app. But MCP is different: *any* app should be able to use *any* server. The people who build Claude Code have never heard of your shop. So they can't have registered with your login server. **The newest way needs no registration: the app's ID is a web address where it describes itself.** Two other ways exist beside it.
 
 **An everyday example.** A visitor comes to the reception of a company. How do they know who it is? First possibility: a colleague has put the visitor on the list. Second: the visitor hands over a business card with a web address, and the reception looks at the page of this firm. Third: the visitor fills in a form at the desk, and the reception prints a new badge each time. After a year the drawer is full of badges, and nobody knows whom they belong to.
 
@@ -276,7 +278,7 @@ Policy 'Trusted Hosts' rejected request
 
 ### Which way can my login server do?
 
-Look into the document of the *login server* (the second one in step 3). Two entries tell you:
+It says so itself. Look into the document of the *login server* (the second one in step 3). Two entries tell you:
 
 - `"client_id_metadata_document_supported": true`: it can do way 2. (Claude also wants to see `"none"` in the list `token_endpoint_auth_methods_supported`. Otherwise it falls back to way 3.)
 - `"registration_endpoint": "…"`: it can do way 3
@@ -301,7 +303,7 @@ This is practical, but it makes your server a part of the login, and there is a 
 >
 > *"At each request, I check four things: the signature with the public key of the login server, the issuer, the audience and the expiry time. The audience is the one that people forget. It says for which server the token was made. Without that check, a token for another service would also open mine. If the token is missing or bad, I answer 401. If a right is missing, the answer should be 403. And because I check the token locally, a blocked user can still get in until it expires. So tokens must be short-lived."*
 
-**The problem.** A request comes with a long text in the header. Anybody can send a long text. How does your server know that it is real, without asking the login server each time?
+**The problem.** A request comes with a long text in the header. Anybody can send a long text. How does your server know that it is real, without asking the login server each time? **It checks the signature of the token, and then three entries: who made it, for whom, and until when it is valid.**
 
 **An everyday example.** In the train, the conductor looks at your ticket. They check four things. Is it printed on the real paper with the watermark? Does it come from this railway company? Is it for this train? Is it for today? They don't call the ticket office. The ticket itself tells them everything.
 
@@ -327,7 +329,7 @@ These entries are the **claims**. `sub` is the user. It is usually not a name, b
 
 It doesn't fetch the key at each request. FastMCP keeps it for an hour. In the head of the token stands a `kid`, the name of the key. When the login server gets new keys, a token comes with an unknown name, and FastMCP fetches the list again (at most every 30 seconds).
 
-**What happens if you leave out one of the four?**
+**What happens if you leave out one of the four?** Each time, somebody gets in who shouldn't:
 
 | Without … | Who gets in? |
 |---|---|
@@ -404,6 +406,8 @@ What is the **ID token** in the last line? At a login there are sometimes two to
 
 ### 401 or 403?
 
+401 means "log in first", and 403 means "you are logged in, but you may not do this":
+
 - **401:** I don't know you. The token is missing, too old or wrong. The client should log in, or get a new token
 - **403** with `insufficient_scope`: I know you, but this right is missing. The answer names the right, and the client can ask the user for more
 
@@ -432,7 +436,7 @@ This has a price: you give up "start small", and each token now carries the refu
 
 ### Why does a token work after somebody has left?
 
-Tom leaves the company at noon, and the admin blocks his account. I did this in Keycloak:
+Because your server checks the token itself and doesn't ask the login server each time. An example: Tom leaves the company at noon, and the admin blocks his account. I did this in Keycloak:
 
 ```output
 old token, after blocking:  works
@@ -440,7 +444,7 @@ new token with refresh:
   400  User disabled
 ```
 
-This isn't a mistake. Your server checks the token itself and doesn't ask the login server. In the token stands "valid until 12:45", and nobody can change that afterwards. The conductor also doesn't know that you have given your ticket back.
+This isn't a mistake. In the token stands "valid until 12:45", and nobody can change that afterwards. The conductor also doesn't know that you have given your ticket back.
 
 What helps:
 
@@ -614,7 +618,7 @@ This limit counts for *one order*. With three orders, 300 euros are possible. If
 
 ### Does it hold?
 
-`ORDERS` contains A17 of Anna, 120 euros, and B20 of Ben. This is what Anna gets. "R" means that her token has the right `orders:refund`:
+Yes, in my test each layer stopped what it should. `ORDERS` contains A17 of Anna, 120 euros, and B20 of Ben. This is what Anna gets. "R" means that her token has the right `orders:refund`:
 
 ```output
    status A17      paid
@@ -817,6 +821,8 @@ Mixing up customers doesn't happen only to beginners. In June 2025, Asana, a too
 
 ### Where else does the company belong?
 
+Everywhere where you store or search something:
+
 - **Files:** its own folder or storage for each company
 - **Jobs** that run longer ([6.4](06-real-server.md)): the company stands in the table, and the worker reads it from there
 - **Handles** such as a cart ([6.5](06-real-server.md)), and stored tokens of other services (8.7): saved with the company *and* the user
@@ -837,7 +843,7 @@ And one level stricter: a database for each company, or even a server for each c
 >
 > *"Never. The token from the client was made for my server, and the specification forbids passing it on. I get a second token for the other service. If both trust the same login server, I use token exchange, which Microsoft calls on-behalf-of. If the other service has its own login, like Salesforce, the user connects it once: my server sends a link, the user signs in there, and my server stores that token. And I check that the person who opens the link is the one who asked in the chat."*
 
-**The problem.** Now a server for employees. The notes about customers are in Salesforce, a well-known program for sales teams. (Such programs are called **CRM**.) Your tool `customer_info` should read them, and only those that *Mia* may see there. You already have a token from Mia. Can't you simply send it on to Salesforce?
+**The problem.** Now a server for employees. The notes about customers are in Salesforce, a well-known program for sales teams. (Such programs are called **CRM**.) Your tool `customer_info` should read them, and only those that *Mia* may see there. You already have a token from Mia. Can't you simply send it on to Salesforce? **No, that is forbidden. Your server needs a second token, one that is made for Salesforce.**
 
 **An everyday example.** You want a friend to collect a letter for you at the town hall. You don't give them your passport. With it they could do anything in your name, and the town hall couldn't see who was really there. You write a short letter: "My friend may collect *this one letter* for me." It names both people and only one task.
 
@@ -1115,7 +1121,7 @@ One detail for planning: Claude as an app doesn't support this flow. The page of
 
 From there on, everything is as before. Your MCP server gets a token and checks it as in 8.4. So *your* code hardly changes. But the login server in front of your MCP server must accept such proofs, and the app must be able to ask for them.
 
-**What does it bring?**
+**What does it bring?** Less work for the employees, and more control for the company:
 
 - **For the employees:** one login instead of 20
 - **For the security team:** one list of who may use which server, and one place where it is written down
@@ -1215,13 +1221,13 @@ It only *reads* the token. It checks nothing. So never use it in your server.
 
 Read this only when you need it. Many companies have Entra, and many articles about it are out of date. This is what the pages say in December 2026. I read them. I didn't test them with a real Entra.
 
-**How does an app become known (8.3)?**
+**How does an app become known (8.3)?** Best by hand. The other two ways work only partly or not at all:
 
 - **By hand** always works, and Microsoft recommends it wherever it is possible
 - **The metadata document** (CIMD) works as a *preview*. Microsoft doesn't recommend it for production yet. Claude, Claude Code and Codex are on the list of tested apps. But with the normal settings, a user can't agree to a right of *your* server in this way. An admin must allow it first
 - **Automatic registration:** a Microsoft page about MCP servers says that Entra doesn't support it
 
-**What is different in the token and in the check (8.4)?**
+**What is different in the token and in the check (8.4)?** Five things:
 
 - **The address.** You must enter the full address of your MCP server, with `/mcp`, as "Application ID URI". That is the name of your server inside Entra. Otherwise the app gets no token, and the error is `AADSTS9010010` (this number comes from the Claude pages)
 - **The version.** Microsoft's guide needs tokens of version 2.0. You must switch that on in the entry of your server
@@ -1229,7 +1235,7 @@ Read this only when you need it. Many companies have Entra, and many articles ab
 - **Two addresses.** The one for the login (it ends with `/oauth21/2026-08`) is different from the `iss` in the token (it ends with `/v2.0`). So one `LOGIN_URL`, as in our `guard.py`, isn't enough
 - **The rights** have a long name when the app asks for them, and a short one in the token
 
-**And later?**
+**And later?** Two more things are different:
 
 - **Who is it (8.7)?** `sub` is different for each registered app. To find the same person again, take `tid` (the company) and `oid` (the ID of the person in this company) together
 - **Programs without a person (8.8)** ask for `<address of your server>/.default`. Their rights are in the token under `roles`. (The rights of a user are under `scp`.) `required_scopes` doesn't look at `roles`, so you need your own check, for example with `require_roles`. **Don't leave it out:** Entra can also give a program a token *without any* rights. Then the signature, the issuer and the audience are right, and only your check stops it

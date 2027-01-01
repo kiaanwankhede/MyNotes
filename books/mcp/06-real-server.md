@@ -399,7 +399,7 @@ way 2    6 seconds      5.7 s
 way 3    2 seconds      0.01 s
 ```
 
-**Way 2 is the trap.** It looks modern, because it says `async`. But it is pharmacist A. Why?
+**Way 2 is the trap.** It looks modern, because it says `async`. But it is pharmacist A. Why? Because it waits without letting the others work in the meantime:
 
 - **`async def`** means: this function runs in the *one* main thread of the server, together with all other async functions. They take turns. The part of Python that gives out the turns is called the **event loop**. A turn ends only at an `await`
 - **`time.sleep` has no `await`.** So the function keeps its turn for two full seconds. Nobody else gets one. Three calls run one after the other
@@ -421,7 +421,7 @@ The documentation of FastMCP prefers async tools for network and database, becau
 
 ### Threads, connections and copies belong together
 
-Forty threads, but only ten connections in the pool: what happens if 30 calls come at once, and each query takes three seconds? I tried it, with the `timeout=5` from 6.1:
+Forty threads, but only ten connections in the pool: what happens if 30 calls come at once, and each query takes three seconds? Some of them get an error. I tried it, with the `timeout=5` from 6.1:
 
 ```output
 10 calls: answer after 3 seconds
@@ -598,7 +598,7 @@ async def make_report(
 
 ### What happens when the client gives up?
 
-Over HTTP it closes the answer stream. With stdio it sends a `notifications/cancelled`. The server should then stop working. Over HTTP, a lost connection counts as cancelled, too, so nobody has to press a button for that. I looked at what really happens:
+The work doesn't always stop. That depends on how your tool is written. Over HTTP it closes the answer stream. With stdio it sends a `notifications/cancelled`. The server should then stop working. Over HTTP, a lost connection counts as cancelled, too, so nobody has to press a button for that. I looked at what really happens:
 
 ```output
 async tool: step 1, step 2, stopped
@@ -788,7 +788,7 @@ returning id, year, tries
 
 ### And Tasks?
 
-You know the extension from [5.6](05-besides-tools.md). It does the same thing in the protocol: the server returns a number, and the *app* asks for the status, not the model. In FastMCP it looks like this:
+They are a good way if your app supports them. You know the extension from [5.6](05-besides-tools.md). It does the same thing in the protocol: the server returns a number, and the *app* asks for the status, not the model. In FastMCP it looks like this:
 
 ```python
 from fastmcp_tasks import TasksExtension
@@ -820,7 +820,7 @@ It is less code and nicer for the user. (You need `pip install "fastmcp[tasks]"`
 >
 > *"The server creates the cart, stores it in a database and returns an id. The model passes this id in each further call, like any other input. So any copy of the server can answer. The id is only a name, not a key: at each call I check that the cart belongs to the logged-in user. The id is random, and the cart has an end date."*
 
-**The problem.** The user says: "Put the lamp into my cart." Then: "And the chair, too." These are two calls. In [3.3](03-one-tool-call.md) you saw that each request stands alone. How does the second call find the cart with the lamp?
+**The problem.** The user says: "Put the lamp into my cart." Then: "And the chair, too." These are two calls. In [3.3](03-one-tool-call.md) you saw that each request stands alone. How does the second call find the cart with the lamp? **Through an ID of the cart that comes along in each call.**
 
 **An everyday example.** Think of your bank account number. It is on every invoice that you write, and it isn't a secret. If you go to any branch of your bank and give the number, they find your account. But they don't give money to everybody who knows the number. They want to see your ID card first. **The number says which account. The ID card says whether you may.**
 

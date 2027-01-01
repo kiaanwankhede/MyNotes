@@ -40,14 +40,14 @@ Now each of them in detail.
 
 **4. Who is hit by a mistake?** If a local tool hangs, one person waits. Online, one slow tool can block all of them ([6.3](06-real-server.md)).
 
-**So which one?** My advice:
+**So which one?** That depends on where the data is and how many people need it. My advice:
 
 - **Files and programs on the user's computer:** local. An online server can't see them
 - **Company data for a team:** online
 - **One person tries something out:** local. It is the fastest way
 - **A company network in between:** also online, but with an address that works only inside the company
 
-The last point has a trap. **Where does the client run?**
+The last point has a trap. **Where does the client run?** Not always on the user's computer:
 
 - **Claude Code and Cursor** normally run on the user's computer. (Both also have cloud versions.) They can reach an address inside the company network
 - **A custom connector in Claude** is different. The help page says that Claude connects "from Anthropic's cloud infrastructure, rather than from your local device". So a server behind the firewall, the wall around the company network, can't be reached, "even if you can reach them from your own machine"
@@ -118,7 +118,7 @@ GET /health  ->  {"status":"ok"}
 
 (Starlette is the web library under FastMCP. It is already installed.) This address isn't a tool. The model never sees it. It also needs no login, even if the rest of the server has one. So don't put any secrets into the answer.
 
-**Should the health check also test the database?** Two different questions hide here:
+**Should the health check also test the database?** Not if a failed check restarts your server. Two different questions hide here:
 
 - **"Is the process stuck?"** If yes, it should be restarted. Kubernetes, a common system for running containers (step 4), calls this *liveness*. Don't ask the database here. If the database is down for a minute, all your copies would be restarted again and again, and that repairs nothing
 - **"Can it take work right now?"** If no, it should get no requests for a moment. Kubernetes calls this *readiness*. Here a question to the database makes sense
@@ -137,7 +137,7 @@ The trick is called **DNS rebinding**, and it goes like this:
 
 (Chrome now asks the user before a web page may reach the local network. Don't rely on it: not every browser does that, and users click "Allow".)
 
-What gives the attacker away? The request still carries the *name* that the browser believes in. There are two headers for it. **`Host`** says which name was called. **`Origin`** says which web page sent the request. So the server compares both with a list.
+What gives the attacker away? The *name* in the request. It is still the one that the browser believes in. There are two headers for it. **`Host`** says which name was called. **`Origin`** says which web page sent the request. So the server compares both with a list.
 
 The specification says that a server *must* check `Origin` and refuse a wrong one with the status 403. FastMCP can do it. But look at when:
 
@@ -175,7 +175,7 @@ Origin: evil.example   200    403
 
 And programs that send no `Origin` at all, such as `curl`? They are let in. Only an `Origin` that is there *and* wrong is refused. It is a header that browsers send.
 
-**Does a server on the internet need this, too?** The story above is about a laptop. But the same trick can also reach servers inside a company network, through the browser of an employee, above all those without HTTPS. And the rule in the specification makes no exception. So switch it on everywhere.
+**Does a server on the internet need this, too?** Yes, switch it on everywhere. The story above is about a laptop. But the same trick can also reach servers inside a company network, through the browser of an employee, above all those without HTTPS. And the rule in the specification makes no exception.
 
 If a web page of your own should call the server directly from the browser, its address goes into a second list, `allowed_origins`. It also needs CORS (7.3).
 
@@ -466,7 +466,7 @@ FastMCP refuses requests over 4 MB. (nginx has its own limit, 1 MB if you don't 
 
 nginx waits 60 seconds by default. But it counts only the *silence*. After about 15 seconds without a word, FastMCP starts to send small signs of life, and nginx starts to count again. I let a tool work for 24 seconds behind an nginx that waits only 20 seconds. It worked. With a limit of 3 seconds, the call failed.
 
-So when do you see a problem at all?
+So when do you see a problem at all? In these three cases:
 
 - **The limit is below 15 seconds.** Keep it clearly above
 - **The service counts the *whole* request,** and signs of life don't help. Google's Cloud Run, for example, stops a request after 5 minutes by default. For such long work, use a job number ([6.4](06-real-server.md))
@@ -628,7 +628,7 @@ This also helps if you have only *one* copy. After each restart, a process with 
 
 ### When a copy stops
 
-During an update, new copies start and old ones stop. What happens to a call that is running just then? uvicorn gets the signal to stop, takes no new requests and waits for the running ones. I stopped a server in the middle of a call of six seconds:
+During an update, new copies start and old ones stop. What happens to a call that is running just then? If there is enough time, it is finished. If not, it breaks off. uvicorn gets the signal to stop, takes no new requests and waits for the running ones. I stopped a server in the middle of a call of six seconds:
 
 ```output
 normal:           "ready" arrived
@@ -672,7 +672,7 @@ Kubernetes and many cloud services do this for you, if the health check and the 
 
 **The problem.** You rename the input `order_id` to `order_number`, because it sounds nicer. On your laptop everything works. In the evening, the support team calls: the assistant only says "that didn't work".
 
-For a model, a new name isn't a big thing. It reads the list and uses the new name. So who breaks?
+For a model, a new name isn't a big thing. It reads the list and uses the new name. So who breaks? Everything that has the old name stored somewhere:
 
 - **Apps that still have the old list,** in the middle of a conversation or in a cache
 - **Fixed code** that calls your tool by its name, for example a nightly program
@@ -681,7 +681,7 @@ For a model, a new name isn't a big thing. It reads the list and uses the new na
 
 **An everyday example.** A dentist gets a new phone number. From one day to the next, the old one is dead? Then patients hear only a tone, and nobody knows why. A good dentist keeps the old number for half a year, with a message: "Our new number is …". And when almost nobody calls the old one any more, it is switched off.
 
-**Now the technical part.** First, what breaks and what doesn't? The tool is `refund(order_id, amount)`, with the amount in euros. I took a client that sends the old call, `order_id="A17"` and `amount=20`, and changed the server:
+**Now the technical part.** First, what breaks and what doesn't? Only a new input with a default is harmless. Most other changes give an error, and one is worse than that. The tool is `refund(order_id, amount)`, with the amount in euros. I took a client that sends the old call, `order_id="A17"` and `amount=20`, and changed the server:
 
 | Change on the server | The old call |
 |---|---|
@@ -772,7 +772,7 @@ Then you want to go back, quickly. Think about it *before* the update:
 
 ### How long do clients keep the old list?
 
-In [3.2](03-one-tool-call.md) you saw that the server says how long the tool list may be kept. In FastMCP you set it like this, in seconds:
+Up to the time that your server names. In [3.2](03-one-tool-call.md) you saw that the server says how long the tool list may be kept. In FastMCP you set it like this, in seconds:
 
 ```python
 mcp = FastMCP(
@@ -837,7 +837,7 @@ In a talk about versions, people often mix three things:
 | Tasks ([6.4](06-real-server.md)) | Two normal tools with a job number |
 | Apps, a small page in the chat ([5.6](05-besides-tools.md)) | The same facts as text |
 
-How do you find out what an app can do?
+How do you find out what an app can do? Some things the app tells you, and for the others you must look into its documentation and try:
 
 - **Questions, Tasks and Apps** are declared by the client. New clients do that in each request ([3.2](03-one-tool-call.md)), old ones once at the start. Your code can look there
 - **Resources, prompts and progress** are *not* declared. The server can't see whether the app shows them. Here only the documentation of the app helps, and a try
@@ -969,7 +969,7 @@ I started the bridge directly (without `uvx`, a tool that loads and starts Pytho
 
 ### What do you promise?
 
-"Works with every app" is a promise that you can't test. My advice: write down two or three apps that you support, with the features that work in each. Try these before each release. For all others you say: the tools should work, the rest may be missing.
+Only what you have tested. "Works with every app" is a promise that you can't test. My advice: write down two or three apps that you support, with the features that work in each. Try these before each release. For all others you say: the tools should work, the rest may be missing.
 
 **How the example fits.** The web page of the party is the full feature, for example the question in the chat. The phone number is plan B. And "don't guess from the name" is the rule not to check the name of the app.
 

@@ -117,7 +117,7 @@ def cancel_order(
 
 **Does the model see anything else?** That depends on the app. Some also give it the `instructions` of the server (3.2) or the description of the result (4.4). The marks from 4.9 are mainly for the app. So don't hide anything important there.
 
-**Does this really help?** Two results from others, which I read but didn't repeat:
+**Does this really help?** Mostly yes, but not always. Here are two results from others, which I read but didn't repeat:
 
 - The company Neon tests its MCP server with fixed questions. For two of its tools, the share of passed tests rose from about 60% to 100%. They say that they changed only the descriptions
 - A study looked at 856 tools and found a weakness in 97.1% of the descriptions. On the whole, better descriptions helped. But in 16.67% of the cases the results got **worse**
@@ -200,7 +200,7 @@ def customer_orders(email: str) -> dict:
 
 ### One general SQL tool, or narrow tools?
 
-You may be asked this in an interview. You could give the agent a single tool, `run_sql(query)`. It could then try to answer every question about your data.
+In most cases, narrow tools. You may be asked this in an interview, so you should know both sides. You could give the agent a single tool, `run_sql(query)`. It could then try to answer every question about your data.
 
 - **Narrow tools,** such as `customer_orders`: easy to check, easy to limit, hard to misuse. But they answer only questions that you thought of before
 - **A general SQL tool:** answers questions that nobody planned. But the model can write a wrong or very expensive query, or read data that it shouldn't see. If the account may write, it can also change data
@@ -209,7 +209,7 @@ You may be asked this in an interview. You could give the agent a single tool, `
 
 ### And documents?
 
-If users ask about handbooks or contracts, you don't need a tool for each document. One tool, `search_handbook(question)`, finds the right passages and returns them **with their source**. Behind it is the search that you know from RAG.
+For documents, one search tool is enough. If users ask about handbooks or contracts, you don't need a tool for each document. One tool, `search_handbook(question)`, finds the right passages and returns them **with their source**. Behind it is the search that you know from RAG.
 
 **How the example fits.** Office B is the generated server. Office A is the tool for a task. The rooms are still there, but somebody else goes through them.
 
@@ -307,7 +307,7 @@ Three simple fields. There is no object left that could arrive as a text.
 
 **The limit.** The schema checks the form, not the truth. `A99` has the right form and may still not exist. And the order may belong to another customer. Your code must check both.
 
-**And later?** A live tool has users. A new input with a default value usually breaks nothing. If you rename an input or make a new one required, old descriptions and saved prompts no longer fit. Then it is better to build a new tool next to the old one and to remove the old one later.
+**And later?** Then be careful with changes, because a live tool has users. A new input with a default value usually breaks nothing. If you rename an input or make a new one required, old descriptions and saved prompts no longer fit. Then it is better to build a new tool next to the old one and to remove the old one later.
 
 ## 4.4 What should a tool give back?
 
@@ -354,7 +354,7 @@ FastMCP makes both parts from it:
 
 (I broke the text into lines and left out `isError` and `resultType`.) The same data twice: once as text, once as data. The return type also becomes the **output schema**. It stands in `tools/list`, so a program knows before the first call that `total` is a number.
 
-**Why twice?** I built a tool that puts different things into the two parts: the text "Order found.", and the status only in the data. Then I called it with LangChain's adapter:
+**Why twice?** Because some apps give the model only the text, and others only the data. To see it, I built a tool that puts different things into the two parts: the text "Order found.", and the status only in the data. Then I called it with LangChain's adapter:
 
 ```output
 content:  "Order found."
@@ -493,7 +493,7 @@ A model can't know whether trying again helps. So tell it:
 
 ### What the model must not see
 
-What happens with an error that you didn't expect? I let the database connection fail:
+What happens with an error that you didn't expect? By default, its full text goes to the model, with everything that is in it. I let the database connection fail:
 
 ```output
 "text": "Error calling tool
@@ -701,7 +701,7 @@ bank paid: A17
 
 ### What if it is unclear whether the bank paid?
 
-In another test, the pretend bank didn't answer in time. **Perhaps the money is gone, perhaps not.** The next call didn't pay again, and the state stayed `unclear`. That is what we want.
+Then nobody may pay again until somebody has asked the bank. In another test, the pretend bank didn't answer in time. **Perhaps the money is gone, perhaps not.** The next call didn't pay again, and the state stayed `unclear`. That is what we want.
 
 The same goes for a crash. I stopped the program in the middle of the payment and started it again. The line still said `running`, and nobody paid a second time.
 
@@ -782,7 +782,7 @@ The email went out, and there was no second payment. The function did only what 
 
 **Is this an error, with `isError: true`?** The specification doesn't say anything about half-finished work. My advice: no, if the main thing worked. If the payment itself fails, then yes, as in 4.7. The result with one state for each step says more than the word "error", and the agent is less likely to start again.
 
-**Which way for which case?**
+**Which way for which case?** That depends on whether you can repeat the rest, and whether everything is in one database:
 
 - **Finish the rest later:** if the rest can be repeated, such as an email
 - **Undo the first step:** if both or nothing must happen. In interviews you hear the words *compensation* for this and *saga* for the whole pattern. You reserved a flight, but there is no hotel. So the tool gives the flight back. This can fail as well. Then save that too, and let a person look at it
@@ -803,7 +803,7 @@ The email went out, and there was no second payment. The function did only what 
 >
 > *"They are marks on a tool: it only reads, it destroys something, it can be repeated, or it talks to the outside world. An app can use them to decide when to ask the user. But they are only hints. The server writes them itself, and MCP doesn't check them. So a client must not rely on them if it doesn't trust the server. And as a server developer, I never use them as protection. The protection is in my code."*
 
-**The problem.** An app wants to ask the user before something dangerous happens. But it sees only names, descriptions and inputs. How should it know that `customer_orders` changes nothing and `refund_order` does?
+**The problem.** An app wants to ask the user before something dangerous happens. But it sees only names, descriptions and inputs. How should it know that `customer_orders` changes nothing and `refund_order` does? **You tell it, with marks on each tool.**
 
 **An everyday example.** Bottles with cleaning liquid have warning signs. They help you to be careful. But a sign doesn't make the liquid harmless. And if somebody fills acid into a water bottle, the label is simply wrong.
 

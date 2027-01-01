@@ -92,7 +92,7 @@ I would take both. Two or three fixed tools for the most important numbers, with
 
 **5. Danger.** "Somebody deletes a table" is the answer that everybody gives. That is solved quickly: rights that only allow reading a few views, and a time limit for each query. The heart is something else: **a wrong number that looks right.** The model adds up all orders and forgets that cancelled ones are in it. There is no error. The manager believes it and decides.
 
-What helps against it?
+What helps against it? Code and the database must fix what "sales" means, not the model:
 
 - **The definition is built into the view.** Cancelled orders aren't in it at all. A sentence in the description alone would only be a request. The price: the company must agree on *one* definition of "sales", and that can take longer than the code
 - **For the important numbers, the fixed tools.** The model can still choose the wrong one, but the calculation is checked
@@ -377,7 +377,7 @@ And one more, because nearly everybody is asked this. *"What does idempotent mea
 
 ### Where is MCP going?
 
-The project has a page with its plans, last changed on 16 November 2026. The next version should come on 30 March 2027, and after that one every six months. These are the five areas, in my words:
+Above all toward long work, agents with rights of their own, and simpler basic parts. The project has a page with its plans, last changed on 16 November 2026. The next version should come on 30 March 2027, and after that one every six months. These are the five areas, in my words:
 
 1. **Long work and events.** Today there are several ways to say "it isn't finished yet". They should fit together, and a server should be able to report by itself that something has happened. (A first step is there: the Events extension from [5.6](05-besides-tools.md), still in beta)
 2. **One transport.** Local servers should speak HTTP, too, only through stdin and stdout. Then each feature must be built only once

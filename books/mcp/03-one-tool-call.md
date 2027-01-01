@@ -143,7 +143,7 @@ The answer (it also had a `_meta`, which I left out):
 
 ### What is the `id` for?
 
-A client doesn't have to wait. It can send the next request before the first answer is there. So answers can come back in another order. I sent two calls to a test server at once: number 7 to a slow tool, number 8 to a fast one. These are the ids and texts of the answers, in the order in which they came:
+It shows which answer belongs to which request. A client doesn't have to wait. It can send the next request before the first answer is there. So answers can come back in another order. I sent two calls to a test server at once: number 7 to a slow tool, number 8 to a fast one. These are the ids and texts of the answers, in the order in which they came:
 
 ```output
 "id": 8   "text": "fast is ready"
@@ -154,7 +154,7 @@ Without the ids, the client couldn't tell which answer belongs to which question
 
 ### What is a notification?
 
-A tool that runs for a long time can say in between how far it is. I gave a test server a tool with three steps. Before the final result, this came three times, with `step 1`, `step 2` and `step 3`:
+A message that gets no answer. For example, a tool that runs for a long time can say in between how far it is. I gave a test server a tool with three steps. Before the final result, this came three times, with `step 1`, `step 2` and `step 3`:
 
 ```output
 {
@@ -223,9 +223,9 @@ These are the codes that you will most likely see in an `error`:
 
 ### What if no answer comes at all?
 
-The tool hangs, or the network is gone. MCP doesn't say how long is too long. It only says that a client should have a time limit. After that, it tells the server to stop and doesn't wait any longer. How it tells the server depends on the way the messages travel (3.4).
+Then the client stops waiting after some time, and it doesn't know whether the work was done. Perhaps the tool hangs, or the network is gone. MCP doesn't say how long is too long. It only says that a client should have a time limit. After that, it tells the server to stop. How it tells the server depends on the way the messages travel (3.4).
 
-What then? If the tool only reads, the client can simply call it again. If the tool **changes** something, be careful: perhaps the refund was paid, and only the answer got lost. Chapter 4 shows how to build a tool that you can safely call twice.
+What then? That depends on the tool. If the tool only reads, the client can simply call it again. If the tool **changes** something, be careful: perhaps the refund was paid, and only the answer got lost. Chapter 4 shows how to build a tool that you can safely call twice.
 
 ### Who may start?
 
@@ -242,7 +242,7 @@ Only the client sends requests, and only the server answers them. A server can't
 >
 > *"There is no handshake any more. Each request carries the protocol version and the client's capabilities in a field called `_meta`. If the server doesn't speak this version, it answers with an error that lists versions it supports, and the client tries again. If the client wants to know the server first, it can call `server/discover`. This gives the versions, the capabilities and the server's instructions."*
 
-**The problem.** Your client meets a server for the first time. Which version of MCP does it speak? Does it have tools, or only data to read? And the other way round: may the server ask the user a question, or is there no user, because the client is a program that runs at night?
+**The problem.** Your client meets a server for the first time. Which version of MCP does it speak? Does it have tools, or only data to read? And the other way round: may the server ask the user a question, or is there no user, because the client is a program that runs at night? **The client can ask the server for all of this in one request. And in each of its own requests, it says what it can do itself.**
 
 **An everyday example.** You write to a hotel that you don't know. "Do you have parking? Are dogs allowed? Which languages do you speak?" The hotel sends one page with everything. And in each letter that you write, you add: "Please answer in English. I have no fax." So whoever opens the letter in the hotel can answer it, even if that person has never heard of you.
 
@@ -298,7 +298,7 @@ Not each app shows this text to the model. So don't put anything into it that is
 
 No. I let LangChain's adapter fetch the tools and then call `order_status` three times. In the recording there was one `tools/list` and three `tools/call`. The program had its list and kept using it.
 
-But what if the server gets a new tool in the meantime? Two things help:
+But what if the server gets a new tool in the meantime? Then the client works with an old list until it asks again. Two things help:
 
 - **`ttlMs`:** with each list, the server says for how many milliseconds it counts as fresh. After that, the client should fetch it again **the next time it needs the list**. In my recording it was `0`: "I promise nothing"
 - **`subscriptions/listen`:** with this request, the client says "tell me when your list of tools changes". The request stays open, and the server can send a notification when something changes. Claude Code sent this request in my recording. But FastMCP doesn't send the notification by itself. When your code adds a tool while the server is running, it must also call `notify_tools_changed()`
@@ -337,7 +337,7 @@ This stands in **every** request, again and again. It looks like a waste. But th
 
 ### What if the versions don't match?
 
-I asked for a version that doesn't exist, `2030-01-01`:
+Then the server refuses the request and says which versions it knows. I asked for a version that doesn't exist, `2030-01-01`:
 
 ```output
 {
@@ -411,6 +411,8 @@ Then I did the same with two copies of a new server. No session, and the complet
 
 ### What exactly changed?
 
+Five things. They all follow from one idea: each request now stands alone.
+
 - **The start.** Before: always `initialize`. Now: no fixed start, and `server/discover` if the client likes
 - **What the client can do.** Before: said once, in `initialize`. Now: in each request
 - **The version.** Before: agreed at the start. Since the version of June 2025, it also stood in a header of each later request over the network. Now: in each request, always
@@ -425,7 +427,7 @@ If your tools need it, for example for a shopping cart, the server creates an id
 
 ### Do old and new still work together?
 
-A program that knows both ways is called **dual-era** in the specification: it can live in both times.
+Yes, if at least one of the two sides knows both ways. Such a program is called **dual-era** in the specification: it can live in both times.
 
 | Client speaks | Server speaks | Does it work? |
 |---|---|---|
@@ -445,7 +447,7 @@ This is why the three new clients in the next table begin with `server/discover`
 
 **Your FastMCP 4 server knows both.** You don't have to do anything for that. It looks at how the client begins: with `initialize`, or with a new request. With stdio it sees this in `_meta`. Over the network, it looks at the header `MCP-Protocol-Version`: if it names the new version, the request is handled in the new way (3.4).
 
-And the clients? This is what the four in my recordings sent first:
+And the clients? Three of the four in my recordings begin in the new way. This is what they sent first:
 
 | Client | First message |
 |---|---|
@@ -470,7 +472,7 @@ And the clients? This is what the four in my recordings sent first:
 >
 > *"Two standard ones. stdio is for a server on the same computer: the app starts it and talks to it through standard input and output. Streamable HTTP is for a server on the network: each message from the client is an HTTP POST to one address, and the answer comes back as JSON or as a stream. The messages are the same in both. The older HTTP+SSE transport with two addresses is deprecated. SSE itself still exists as the format of the stream inside Streamable HTTP."*
 
-**The problem.** You know the messages now. But how do they get from one program to the other? On your laptop there is a direct line. A server in a data centre needs an address, and between you and the server there are other machines: load balancers, firewalls, gateways.
+**The problem.** You know the messages now. But how do they get from one program to the other? **There are two standard ways: stdio for programs on the same computer, and HTTP for the network.** On your laptop there is a direct line. A server in a data centre needs an address, and between you and the server there are other machines: load balancers, firewalls, gateways.
 
 **An everyday example.** You write a note to a colleague. If the colleague sits next to you, you hand it over. If the colleague works in another town, you put **the same note** into an envelope. On the envelope you write the address, and perhaps "invoice" or "urgent". The post office reads the envelope and never opens it.
 
@@ -508,7 +510,7 @@ Mcp-Name: order_status
 
 The lower part is the message that you know. The lines on top are the headers, and these three are special: the version, the method and the name of the tool. They stand in the message, too. **Why twice?** For the machines in between. A gateway can read "this is a `tools/call` for `order_status`" from the envelope, without opening the letter. So it can count, limit or block calls to certain tools.
 
-**What if the envelope lies?** Somebody could write a harmless tool on the envelope and a dangerous one into the letter. So the server must compare them. I wrote `cancel_order` into the header and `order_status` into the message:
+**What if the envelope lies?** Then the server must refuse the request. Somebody could write a harmless tool on the envelope and a dangerous one into the letter. So the server must compare them. I wrote `cancel_order` into the header and `order_status` into the message:
 
 ```output
 HTTP/1.1 400 Bad Request
@@ -564,7 +566,7 @@ The server decides which form it uses. A client must understand both.
 
 ### Is SSE old or not?
 
-This confuses many people, because the word "SSE" is used for two things:
+One kind is old, and the other one isn't. This confuses many people, because the word "SSE" is used for two things:
 
 - **SSE, the format:** current. Streamable HTTP uses it for streams, as you just saw
 - **HTTP+SSE, the old transport** from 2024: out of date. It needed **two** addresses. The client opened a stream at the first address and kept it open. The server used this stream to tell it the second address. The client then sent its messages to the second one, and the answers came back over the stream
@@ -572,6 +574,8 @@ This confuses many people, because the word "SSE" is used for two things:
 So "SSE is deprecated" means the second one. It has been out of date since March 2025, when Streamable HTTP came. If a tutorial tells you to use `transport="sse"` or shows an address that ends in `/sse`, it means the old transport. FastMCP can still do it for old clients. Don't use it for something new.
 
 ### Which one do I take?
+
+In short: stdio for one person on one computer, HTTP as soon as others want to use it. This is the comparison:
 
 | | stdio | Streamable HTTP |
 |---|---|---|
