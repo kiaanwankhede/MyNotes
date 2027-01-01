@@ -35,16 +35,17 @@ There are only three kinds of messages:
 I put a small recorder between FastMCP's client and our server. My small program first asked for the list of tools and then called `order_status`. This is what came through. The yellow note in the middle is not a message. I added it to show where the model comes in when an agent does the same:
 
 ```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 70, "width": 110, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
 sequenceDiagram
     participant C as Client
     participant S as Server
     C->>S: 1 server/discover
-    S->>C: 1 who I am, what I can do
+    S-->>C: 1 who I am, what I can do
     C->>S: 2 tools/list
-    S->>C: 2 order_status, ...
+    S-->>C: 2 order_status, ...
     Note over C: model picks a tool
     C->>S: 3 tools/call A17
-    S->>C: 3 shipped on 12 May
+    S-->>C: 3 shipped on 12 May
 ```
 
 *The numbers are the ids. Each answer has the number of its question.*
@@ -375,15 +376,16 @@ Then the server refuses the request and says which versions it knows. I asked fo
 The Inspector still uses the old way by default. So I could record it with the same server:
 
 ```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 70, "width": 110, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
 sequenceDiagram
     participant C as Client
     participant S as Server
     C->>S: initialize
-    S->>C: version, capabilities
+    S-->>C: version, capabilities
     C->>S: notifications/initialized
     Note over C,S: now the work can start
     C->>S: tools/list
-    S->>C: order_status, ...
+    S-->>C: order_status, ...
 ```
 
 *Three messages before the first real question. I left out one more pair, in which the Inspector set the level for log messages.*
@@ -442,6 +444,15 @@ How does a client that speaks both notice that a server is old? It tries the new
 - **A normal answer:** the server speaks the new way
 - **An error from the new version, such as `-32022`:** the server also speaks the new way, only with another version number. The client takes a version from the list in the error
 - **Any other error, or nothing at all:** the server is old. The client starts again with `initialize`
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    A[Client sends a<br/>new request] --> B{What comes<br/>back?}
+    B -->|normal<br/>answer| C[Go on in the<br/>new way]
+    B -->|-32022| D[Take a version<br/>from the list]
+    B -->|other error<br/>or nothing| E[Old server:<br/>initialize]
+```
 
 This is why the three new clients in the next table begin with `server/discover`, although they don't have to. It is a harmless first question.
 

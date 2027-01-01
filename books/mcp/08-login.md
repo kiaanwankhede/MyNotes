@@ -84,16 +84,26 @@ With OAuth, each user has their own proof, it ends after a short time, and it ca
 I built this with a real login server, Keycloak, and wrote down each step. In the outputs I replaced my local addresses with these names and shortened them.
 
 ```mermaid
-flowchart TD
-    A["1. Call without a token"] --> B["2. MCP server: 401,<br/>look at this document"]
-    B --> C["3. Document: this is<br/>my login server"]
-    C --> D["4. Browser: Anna signs in<br/>and agrees"]
-    D --> E["5. Back to the app<br/>with a code"]
-    E --> F["6. App: code for token"]
-    F --> G["7. Call with the token"]
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 8, "width": 58, "messageFontSize": 16, "actorFontSize": 16, "noteFontSize": 15, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant L as Login<br/>server
+    participant B as Browser
+    participant A as App
+    participant M as MCP<br/>server
+    A->>M: 1 call
+    M-->>A: 2 no: 401
+    A->>M: 3 where?
+    M-->>A: 3 there
+    A->>B: 4 link
+    B->>L: 4 sign in
+    L-->>B: 5 code
+    B-->>A: 5 code
+    A->>L: 6 code
+    L-->>A: 6 token
+    A->>M: 7 token
 ```
 
-*The seven steps. Only steps 1, 2, 3 and 7 touch your MCP server.*
+*The seven steps. Only steps 1, 2, 3 and 7 touch your MCP server. And look at the browser: the code passes through it, but the token doesn't.*
 
 ### Steps 1 to 3: where do I log in?
 
@@ -614,7 +624,7 @@ paid, refused
 
 This limit counts for *one order*. With three orders, 300 euros are possible. If that is too much, add a second limit in the same way: the sum for this customer today. And what happens above the limit, when a manager must decide? That is in Chapter 9.
 
-**A second wall in the database.** Perhaps one day somebody writes a tool without `my_order`. Some databases can filter by themselves: only rows of this user, whatever the query says. This is called **row-level security** ([6.3](06-real-server.md)). But your server uses *one* account for all users, so the database doesn't know who is asking. You must tell it at the start of each transaction, with the user from the token. Be careful with shared connections: the next request may get a connection that still carries the last user.
+**A second wall in the database.** Perhaps one day somebody writes a tool without `my_order`. Some databases can filter by themselves: only rows of this user, whatever the query says. This is called **row-level security** ([6.2](06-real-server.md)). But your server uses *one* account for all users, so the database doesn't know who is asking. You must tell it at the start of each transaction, with the user from the token. Be careful with shared connections: the next request may get a connection that still carries the last user.
 
 ### Does it hold?
 
@@ -866,6 +876,20 @@ So your server needs a **second token**. There are two ways, and they depend on 
 
 Your server goes to the login server and says: "I am the MCP server. Here is the token that Mia sent me. Please give me one for our own CRM, in her name." This is called **token exchange**:
 
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant L as Login server
+    participant M as MCP server
+    participant C as CRM
+    Note over M: token 1 from<br/>Mia arrives
+    M->>L: token 1
+    L-->>M: token 2
+    M->>C: token 2
+```
+
+Token 1 is made for your server, and token 2 for the CRM. In both, the user is Mia. Token 1 never reaches the CRM. Now the code:
+
 ```python
 import httpx2
 
@@ -924,7 +948,7 @@ flowchart TD
     E --> F["My server: code for token,<br/>saved for Mia"]
 ```
 
-*Only the fourth box happens at Salesforce. Everything else is the work of your server. The third box, "is this really Mia?", is the check that people forget.*
+*Mia signs in at Salesforce (fourth box), and there your server also exchanges the code for the token (last box). Everything else is the work of your server. The third box, "is this really Mia?", is the check that people forget.*
 
 **First the danger, then the code.** Why does the link go to a page of *your* server, and not directly to Salesforce? Because of the attack from [5.4](05-besides-tools.md). Step by step:
 
@@ -932,6 +956,20 @@ flowchart TD
 2. He sends it to Mia: "Can you quickly confirm this?"
 3. Mia opens it, sees the real page of Salesforce, signs in and agrees
 4. Your server stores the token under the person who started: Tom. Now Tom reads Salesforce with Mia's rights
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant T as Tom
+    participant S as My server
+    participant M as Mia
+    T->>S: starts
+    S-->>T: link
+    Note over T: sends the link<br/>to Mia
+    Note over M: signs in at<br/>Salesforce
+    M->>S: code
+    Note over S: saves it<br/>for Tom
+```
 
 Every page was real, and every password was right. It is like a contract that somebody else puts in front of you to sign: your signature, but *their* account number on it.
 

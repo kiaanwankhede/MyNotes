@@ -96,6 +96,28 @@ Two kinds of errors come in here, and you know them from [4.6](04-good-tools.md)
 3. Otherwise we do each call and write the result into the conversation
 4. Then we ask again, but not more than eight times
 
+With a wrong order number at the start, it looks like this:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant M as Model
+    participant P as Your program
+    participant S as Server
+    P->>M: question, tools
+    M-->>P: call: 17
+    P->>S: 17
+    S-->>P: no order 17
+    P->>M: this error
+    M-->>P: call: A17
+    P->>S: A17
+    S-->>P: on its way
+    P->>M: this result
+    M-->>P: final answer
+```
+
+The model and the server never talk to each other. Your program carries every message.
+
 ```python
 async def run(client, question,
               max_steps=8):
@@ -372,6 +394,29 @@ The last line is a question. In [5.4](05-besides-tools.md) you built a tool that
    'mode': 'form',
    'requested_schema': {…}}]}
 ```
+
+The whole way, from the question to the end:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 100, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant U as Anna
+    participant G as Agent
+    participant S as Server
+    U->>G: cancel A17
+    G->>S: call
+    S-->>G: 120 euros: sure?
+    G-->>U: sure?
+    Note over G: stops and<br/>saves the state
+    U->>G: yes
+    G->>S: call again
+    S-->>G: 120 euros: sure?
+    G->>S: call + yes
+    S-->>G: cancelled
+    G-->>U: cancelled
+```
+
+Anna is asked only once. But the server sees three calls, and trap 1 below shows why that matters.
 
 `key` is the name that the *tool* gave to its question. Under this name you send the answer back. `Command(resume=…)` is the way in which LangGraph continues a stopped run. It goes into the same function, in the place of a message:
 

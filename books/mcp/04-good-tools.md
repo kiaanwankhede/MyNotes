@@ -592,7 +592,20 @@ remember(order_id)
 bank paid: A19, A19
 ```
 
-(The two answers, and the list of my pretend bank.) Both calls looked at the same moment, and both saw "not refunded yet". Then both paid.
+(The two answers, and the list of my pretend bank.) Both calls looked at the same moment, and both saw "not refunded yet". Then both paid:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant A as Call 1
+    participant K as Bank
+    participant B as Call 2
+    Note over A: looks:<br/>not yet
+    Note over B: looks:<br/>not yet
+    A->>K: pay 30
+    B->>K: pay 30
+    Note over K: paid twice
+```
 
 ### Second try: the database decides
 
@@ -627,6 +640,24 @@ def reserve(order_id, step):
 - **`insert or ignore`** means: write this line, but do nothing if the key is already there. This is SQLite. Other databases have the same idea in other words
 - **`rowcount`** says how many lines were written: 1 or 0. So `reserve` returns `True` for **one** call only, as long as the line is there
 - **`with connect()`** opens a connection just for this step, and at the end it saves the line for good. This must happen **before** the bank is called. If the line isn't saved yet and the program crashes, it is gone, and the next call pays again
+
+The same two calls, now with the table between them:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant A as Call 1
+    participant T as Table
+    participant B as Call 2
+    A->>T: write line
+    T-->>A: 1 written
+    B->>T: write line
+    T-->>B: 0 written
+    Note over A: pays
+    Note over B: doesn't pay
+```
+
+Both can still come at the same moment. But only one of them gets the answer "1 written".
 
 **What does the model have to read** if the payment isn't done? As you know from 4.6: what is wrong and what to do next. So we write one text for each case:
 

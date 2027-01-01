@@ -535,6 +535,15 @@ never answers: "doesn't answer", 4.3 s
 
 If the stock system is down for an hour, each call still wastes several seconds. So count the failures. After three in a row, raise `StockDown` at once for the next 30 seconds, without asking. Then let one call through. If it works, the count starts again at zero. If not, wait another 30 seconds. This is called a **circuit breaker**, like the fuse in your house that cuts the power before something burns. The three states are called *closed* (all calls go through), *open* (none does) and *half-open* (one may try).
 
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    C["Closed:<br/>all calls go through"] -->|3 failures in a row| O["Open:<br/>no call goes through"]
+    O -->|after 30 seconds| H["Half-open:<br/>one may try"]
+    H -->|works| C
+    H -->|fails| O
+```
+
 With a stock system that never answered, I made five calls (again with a limit of one second for each try):
 
 ```output
@@ -838,6 +847,25 @@ copy B: No cart c1.
 ```
 
 Each process has its own memory. Also, after a restart everything is gone. So the cart belongs into the database, and the model gets its id. The specification calls such an id a **handle** and uses exactly this example.
+
+This is how the two calls find the same cart. (I left out the app, which stands between the model and the server.)
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant A as Copy A
+    participant M as Model
+    participant B as Copy B
+    M->>A: create cart
+    A-->>M: id c1
+    M->>A: c1, lamp
+    Note over A: saves in the<br/>database
+    M->>B: c1, chair
+    Note over B: finds the lamp<br/>in the database
+    B-->>M: lamp, chair
+```
+
+The model carries the id, and the database keeps the cart. So the copies need to remember nothing.
 
 ```python
 @mcp.tool

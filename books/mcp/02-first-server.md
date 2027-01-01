@@ -123,14 +123,15 @@ Normally you don't start it yourself. **The app starts it.** This is the standar
 You know stdout already, perhaps without the name: `print()` normally writes there. That is why a simple `print()` in a server can cause trouble. Section 2.4 shows it.
 
 ```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 60, "width": 130, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
 sequenceDiagram
     participant A as App
-    participant S as shop_server.py
+    participant S as Your server
     A->>S: starts the program
     A->>S: stdin: "which tools?"
-    S->>A: stdout: order_status
+    S-->>A: stdout: order_status
     A->>S: stdin: "call it with A17"
-    S->>A: stdout: shipped on 12 May
+    S-->>A: stdout: shipped on 12 May
     A->>S: closes stdin
     Note over S: stops
 ```
@@ -422,6 +423,15 @@ async with MCPAdapter(config) as shop:
 **An everyday example.** A lamp stays dark. You don't start by opening the wall. You take the lamp to another socket. If it is dark there, too, the problem is in the lamp. If it shines there, you look at the first socket next. One test has made the search much smaller.
 
 **Now the technical part.** There are three steps: read, test outside, compare.
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    A["1. Restart the app,<br/>read the log"] -->|reason found| R[Repair it]
+    A -->|nothing there| B["2. Test the entry<br/>outside the app"]
+    B -->|fails| C["Read the line above<br/>Connection closed"]
+    B -->|works| D["3. Compare the app<br/>and your test"]
+```
 
 ### Step 1: restart the app and read the log
 

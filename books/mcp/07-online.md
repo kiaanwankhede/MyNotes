@@ -52,6 +52,15 @@ The last point has a trap. **Where does the client run?** Not always on the user
 - **Claude Code and Cursor** normally run on the user's computer. (Both also have cloud versions.) They can reach an address inside the company network
 - **A custom connector in Claude** is different. The help page says that Claude connects "from Anthropic's cloud infrastructure, rather than from your local device". So a server behind the firewall, the wall around the company network, can't be reached, "even if you can reach them from your own machine"
 
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    C["Claude Code on<br/>your computer"] -->|works| S["Server inside<br/>the company network"]
+    K["Custom connector<br/>in Claude"] --> A["Anthropic's<br/>cloud"]
+    A -->|from outside| F["Firewall"]
+    F --x|blocked| S
+```
+
 For the second case you don't have to open the server to the whole world. The firewall can let in only the addresses of Anthropic, and the help page links them. That isn't a login: other customers of Claude come from the same addresses. The login from Chapter 8 is still needed. Or the company uses a tunnel, a protected connection between the two sides. (The page offers tunnels for Enterprise plans.) Ask this question before you choose a place for your server.
 
 **How the example fits.** The printed guide is the local server: always there, but the updates are slow. The information desk is the online server. "Closed for everybody" is the price of the one place.
@@ -134,6 +143,21 @@ The trick is called **DNS rebinding**, and it goes like this:
 1. You open the page `evil.example` in your browser
 2. The page loads. Then its owner changes the address book of the internet (the DNS), so that the name `evil.example` now points to `127.0.0.1`. That is your own computer
 3. The page sends a request to `evil.example`. For the browser, this is still the same page, so it is allowed. But the request arrives at your local MCP server
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 20, "width": 110, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant E as evil.example
+    participant B as Browser
+    participant S as Local server
+    B->>E: open page
+    E-->>B: page
+    Note over E: name now means<br/>127.0.0.1
+    B->>S: Host: evil.example
+    S-->>B: status of A17
+```
+
+The last arrow is the damage: without a check, your own server gives its data to the foreign page.
 
 (Chrome now asks the user before a web page may reach the local network. Don't rely on it: not every browser does that, and users click "Allow".)
 
@@ -394,7 +418,18 @@ print(httpx2.get(u))"
 
 The first place where it fails is your place. If only step 1 works, think of `0.0.0.0`. If steps 1 and 2 work, the reason lies in the proxy, in the name or in HTTPS.
 
-If the client works from outside and the app still doesn't, the problem is in the app or in the login. Otherwise look at the status. The list at the end of this section is for looking things up. Here come the reasons, in the order of the path.
+If the client works from outside and the app still doesn't, the problem is in the app or in the login. Otherwise look at the status. The list at the end of this section is for looking things up. Here come the reasons. This is the path, with the errors that are typical for each station:
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "16px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    A[App] --> D["Name and HTTPS<br/><i>could not resolve, certificate</i>"]
+    D --> P["Proxy<br/><i>502, 504, 413</i>"]
+    P --> H["Check of Host and Origin<br/><i>421, 403</i>"]
+    H --> S["MCP server<br/><i>405 with curl: arrived</i>"]
+```
+
+(The size limit, 413, can also come from FastMCP.)
 
 ### Nobody answers
 

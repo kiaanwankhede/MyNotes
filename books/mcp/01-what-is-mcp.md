@@ -124,6 +124,27 @@ Most of this book is about tools. Chapter 5 explains the other two.
 
 Here is what happens when the user asks **"Where is my order A17?"**
 
+First as a picture. "App" stands for the host and its client together:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant M as AI model
+    participant A as App
+    participant S as Orders server
+    A->>S: which tools?
+    S-->>A: order_status
+    A->>M: question + tools
+    M-->>A: wish: A17
+    Note over A: allowed?
+    A->>S: call it, A17
+    S-->>A: shipped
+    A->>M: this text
+    M-->>A: final sentence
+```
+
+No arrow goes from the model to the server. Everything passes through the app in the middle. Now step by step:
+
 1. The host has already asked the orders server for its tools. It knows that there is a tool `order_status`
 2. The host sends the user's question **and the list of tools** to the AI model
 3. The model can't look anything up. It answers with a wish: "call `order_status` with `order_id` A17". (Without an order number, it could ask the user for it first)
@@ -524,14 +545,14 @@ There is also a cost that is easy to miss. Normally, every tool that you give to
 To decide, ask these questions in this order:
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
 flowchart TD
-    A{Must a model<br/>choose the<br/>action?}
-    A -->|no| A1[Call the API<br/>in your code]
-    A -->|yes| B{Does a good<br/>MCP server<br/>exist already?}
+    A{Must a model<br/>choose?} -->|no| A1[Call the API<br/>in your code]
+    A -->|yes| B{Good server<br/>exists?}
     B -->|yes| B1[Use it]
-    B -->|no| C{Several apps,<br/>or an app you<br/>can't change?}
+    B -->|no| C{Several apps, or<br/>one you can't<br/>change?}
     C -->|yes| C1[Build an<br/>MCP server]
-    C -->|no| C2[Normal tool,<br/>@tool]
+    C -->|no| C2[Normal tool,<br/>#64;tool]
 ```
 
 *This picture is my advice, not an official rule. For a coding agent with a terminal, also look at a command line tool, see case 3 below.*
@@ -597,7 +618,7 @@ In July 2026, MCP changed the way in which client and server talk.
 **The same as two pictures.** The server runs as two copies, A and B. First the old way:
 
 ```mermaid
-%%{init: {"sequence": {"actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
 sequenceDiagram
     participant A as Copy A
     participant C as Client
@@ -616,7 +637,7 @@ Read it from top to bottom. The handshake goes to copy A, and A remembers sessio
 Now the new way:
 
 ```mermaid
-%%{init: {"sequence": {"actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
 sequenceDiagram
     participant A as Copy A
     participant C as Client
