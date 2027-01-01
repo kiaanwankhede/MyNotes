@@ -576,7 +576,12 @@ where FastMCP was renamed to MCPServer ...
 or pin 'mcp<2' to keep running v1 code.
 ```
 
-You did nothing wrong. The example is older than your package. There are **two** separate reasons why examples look so different.
+You did nothing wrong. The example is older than your package. There are **two** separate reasons why examples look so different:
+
+| What changed? | Old | New |
+|---|---|---|
+| **1. The protocol:** how client and server talk | With a handshake | Version 2026-07-28, without one |
+| **2. The Python package** `mcp`: the names in the code | Version 1, class `FastMCP` | Version 2, class `MCPServer` |
 
 ### Reason 1: the protocol itself changed
 
@@ -588,6 +593,41 @@ In July 2026, MCP changed the way in which client and server talk.
 
 - **Old way.** The client starts with a message called `initialize`. Both sides tell each other their version and what they can do. This is the **handshake**. After that they usually share a **session** over the network: the server remembers the client
 - **New way.** There is no `initialize` and no session in the protocol. **Every request** says which version it uses and what the client can do. The word for this is **stateless**: the server needs nothing from earlier requests to answer this one
+
+**The same as two pictures.** The server runs as two copies, A and B. First the old way:
+
+```mermaid
+%%{init: {"sequence": {"actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant A as Copy A
+    participant C as Client
+    participant B as Copy B
+    C->>A: initialize
+    A-->>C: session 7
+    Note over A: knows 7
+    C->>A: tool, 7
+    A-->>C: result
+    C->>B: tool, 7
+    B-->>C: error
+```
+
+Read it from top to bottom. The handshake goes to copy A, and A remembers session 7. The next request with this number goes well. But the last one lands on copy B, and B has never heard of session 7. So there is an error.
+
+Now the new way:
+
+```mermaid
+%%{init: {"sequence": {"actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant A as Copy A
+    participant C as Client
+    participant B as Copy B
+    C->>A: tool + who I am
+    A-->>C: result
+    C->>B: tool + who I am
+    B-->>C: result
+```
+
+There is no handshake and no session. "Who I am" stands for the version and what the client can do, and it is in each request. So copy B can answer, although it has never seen this client.
 
 **Why is that good?** Because any copy of the server can answer any request. A busy server runs as several copies, so that they share the work. With a session, a client must always come back to the copy that remembers it. If each request is complete, it doesn't matter which copy gets it, as long as all copies reach the same data, such as the orders.
 
