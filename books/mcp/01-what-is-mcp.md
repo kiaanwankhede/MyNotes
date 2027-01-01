@@ -156,7 +156,7 @@ Here is what happens when the user asks **"Where is my order A17?"**
 
 6. The host gives this text to the model. The model writes the final sentence for the user: "Your order was shipped on 12 May."
 
-These are real messages between a client and a server. I left out some technical fields. Chapter 3 shows the messages completely.
+These are real messages between a client and a server. I left out some technical fields. Chapter 3 shows the messages in more detail.
 
 Read step 4 again. `method` says **what** the client wants, `name` says **which tool**, and `arguments` holds the inputs. There is no chat history in there, and no question from the user. The fields I left out hold technical data, such as the name of the app. The server gets only what the host sends. This is one of the design rules of MCP: a server should not be able to read the whole conversation.
 

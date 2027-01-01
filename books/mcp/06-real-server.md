@@ -1347,7 +1347,7 @@ Before each release, try it once by hand in the app that your users have, with t
 
 </details>
 
-<details class="qa"><summary>All tools are a normal `def`. With 30 users, some calls fail after five seconds. Why?</summary>
+<details class="qa"><summary>All tools are a normal "def". With 30 users, some calls fail after five seconds. Why?</summary>
 
 - 40 threads, but only ten connections in the pool. Some calls wait longer than the `timeout` of the pool
 - The log says `PoolTimeout`
