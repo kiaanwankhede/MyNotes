@@ -44,7 +44,8 @@
     "How do I step into the loop? (middleware)",
     "How does my agent remember something? (memory)",
     "How do I give the model the right information? (context and RAG)",
-    "How do I keep it running? (retries, limits, caching)"
+    "How do I keep it running? (retries, limits, caching)",
+    "How do I keep it safe? (guardrails and human approval)"
    ]
   },
   "MCP": {
