@@ -407,8 +407,6 @@ The idea is always the same: a program, its arguments, and its variables. The pl
 
 Most of these files use the name `mcpServers`. An older format of VS Code uses `servers`. If you copy an entry and nothing happens, compare this word first.
 
-**What do `npx` and `uvx` mean as `command`?** In the README of a finished server you often see them. They download a package and run it, so there is no path to a file. `npx` is for JavaScript and `uvx` for Python.
-
 **Claude Code** has a small trap. A server that you add with `claude mcp add` belongs only to the **project folder** where you are. In another project it seems to be gone. With `--scope user` it works in all your projects. With `--scope project` it goes into `.mcp.json`, which you can share with your team, and each person has to approve it first.
 
 **Your own LangChain agent** can use the same entry. In 1.3 you gave `MCPAdapter` only a file. With a dictionary you can also give it the right Python and the key. `PYTHON` and `SERVER` are the two full paths, and `KEY` comes from an environment variable of your agent, not from the code:
@@ -429,6 +427,49 @@ async with MCPAdapter(config) as shop:
 ```
 
 **One difference is important:** nobody asks for permission here. Claude Desktop has a window for that. In your own agent, the tool simply runs, unless you build the question yourself. [10.3](10-own-agent.md) shows how.
+
+### What do `npx` and `uvx` mean as `command`?
+
+**They are small starter programs: you give them the name of a package, they download it if it isn't there yet, and they run it straight away.** You see them in the README of many finished servers.
+
+Why do you need them? Because an app must know which program it has to start, and there are two cases:
+
+- **You wrote the server yourself.** The file is on your computer, so you give its path, as above
+- **Somebody else wrote it.** You have no file, so there is no path to give. You know only the name of the package. `npx` or `uvx` does the rest
+
+It is like a film. Your own server is a film that is saved on your laptop: you open the file. With `npx` and `uvx` you stream it: you say the title, and it is fetched and played.
+
+In the config file, a finished server looks like this. `mcp-server-time` is a small server that tells the time:
+
+```json
+"time": {
+  "command": "uvx",
+  "args": ["mcp-server-time"]
+}
+```
+
+Compare it with the entry of our shop: there is no path any more, only a name. When the app starts this server, three things happen:
+
+1. The app runs `uvx mcp-server-time`
+2. `uvx` looks whether the package is already saved on your computer. If not, it downloads it from PyPI, the public collection of Python packages
+3. `uvx` starts the server. From here on, all is as with your own server: app and server talk over stdio
+
+And when do you take which one? **You don't choose. It depends on the language in which the server was written,** and the README tells you:
+
+| | `npx` | `uvx` |
+|---|---|---|
+| Server written in | JavaScript | Python |
+| Downloads from | npm | PyPI |
+| You install first | Node.js | uv |
+
+With `npx` you often see `-y` as well. Normally, `npx` asks before it downloads something. `-y` means "yes, go on", because nobody can answer this question when an app starts the server.
+
+Two things to watch:
+
+- **You run somebody else's code, with your rights.** So check who made the package, and check each letter of its name. Wrong names that look right are a known trick
+- **Without a version, you can get another one later.** At work, write it behind the name, for example `some-package@1.2.0`. This works with both
+
+If somebody asks you about it in an interview: *"npx and uvx download a package and run it in one step, npx for JavaScript and uvx for Python. In an MCP config they start finished servers, so I give a package name instead of a path. At work I fix the version, because it is foreign code that runs with my rights."*
 
 **How the example fits.** The config file is the note for the taxi driver. The full path is the full address, and the key in `env` is the code for the gate.
 
@@ -715,6 +756,7 @@ Try to answer aloud before you open an answer.
 - **Written on 31 December 2026** from the pages below, which I opened, and from my own tests. It is for protocol version `2026-07-28`
 - **Code and outputs.** The Python code and the commands were run on Linux, with Python 3.13, FastMCP 4.2.12, the official package `mcp` 2.4.1, the Inspector 2.21.0, LangChain 1.7.1 and Claude Code 2.1.358. For the commands, I used the Linux form. The outputs are real. Where I shortened one or changed line breaks, the text says so, or you see three dots
 - **The two pictures** are real screenshots from 1 January 2027. I added the red numbers, cut out the important part, and put the card and the Console of the same attempt together
+- **`npx` and `uvx`:** I started one finished server with each of them on 1 January 2027, `mcp-server-time` and `@modelcontextprotocol/server-filesystem`, and both answered. The comparison with the film and the advice about versions are mine
 - **Not tested:** Windows and Claude Desktop. The Windows commands and paths follow the official pages. The clicks in Claude Desktop come from the documentation and can change
 - **From reports of users and not from official pages:** the second config file on Windows. The report shows that the problem exists, not how common it is
 - **Only from my tests, not from a page:** that `fastmcp list` reads a config file, and what the three clients did with `print()`
@@ -727,4 +769,5 @@ Try to answer aloud before you open an answer.
 - Inspector: [overview](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector) · [browser](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/web) · [old and new protocol](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/protocol-eras) · [load test](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/load-testing)
 - Apps: [Claude Desktop help](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop) · [Claude Code](https://code.claude.com/docs/en/mcp) · [Cursor](https://cursor.com/docs/mcp) (the page now uses the name Grok Build) · [ChatGPT](https://learn.chatgpt.com/docs/extend/mcp) · [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 - Python: [virtual environments](https://docs.python.org/3/library/venv.html)
+- Starters: [npx](https://docs.npmjs.com/cli/v11/commands/npx) · [uvx](https://docs.astral.sh/uv/concepts/tools/) · [mcp-server-time](https://pypi.org/project/mcp-server-time/)
 - Reports: [Windows, wrong config file](https://github.com/anthropics/claude-code/issues/26073)
