@@ -50,7 +50,7 @@ flowchart LR
 
 Now count again. Four servers, plus three apps that speak MCP: **7 pieces of work and not 12**. A fifth system costs one more server, and not three connectors. In short, **N×M becomes N+M**.
 
-What exactly do the rules fix? Here are the most important points:
+What exactly do the rules fix? Only how an app and a server talk to each other, and not how the server does its work inside. These are the most important points:
 
 | The question | The fixed answer in MCP |
 |---|---|
@@ -81,7 +81,7 @@ The idea isn't completely new. The specification says that MCP takes some inspir
 >
 > *"There are three parts. The host is the AI application, for example Claude Desktop or my own agent. Inside the host there is one client for each server, and the client exchanges the messages with it. The server offers tools, data and prompt templates. The AI model is not one of the three. The host talks to the model, and the model only says which tool it wants."*
 
-**The problem.** The picture in 1.1 was too simple. It showed "the app" and "the server", but where is the AI model? Does the model call the server? It is easy to think so, but it is wrong. If you know who talks to whom, a lot of what follows becomes easy: security, errors, and where to look when something fails.
+**The problem.** The picture in 1.1 was too simple. It showed "the app" and "the server", but where is the AI model? Does the model call the server? **No. The model only says which tool it wants, and the app calls the server.** If you know who talks to whom, a lot of what follows becomes easy: security, errors, and where to look when something fails.
 
 **An everyday example.** A manager has an adviser in the office. The adviser is very clever, but has **no phone**. When a customer asks something, the adviser can only say: "Please ask the warehouse about order A17." The manager has several clerks, one for each supplier. The clerk for the warehouse makes the call, and the manager passes the answer on to the adviser.
 
@@ -206,7 +206,7 @@ The user asks: "Where is my order A17?" Follow the steps:
 
 Steps 1 and 4 are the same. The difference is only in the middle: who runs the function.
 
-Why does this matter? The server is a program of its own. Another team can write it, in another programming language, and can correct it without touching your agent. But it can also be down when you need it.
+Why does this matter? Because the server is a program of its own. That has a good side: another team can write it, in another programming language, and can correct it without touching your agent. And it has a bad side: it can be down when you need it.
 
 ### Difference 2: who can use it
 
@@ -290,7 +290,7 @@ shipped on 12 May
 
 **What happened?** `Client` started the server program and connected to it. `call_tool` sent the message from step 4 in 1.2, and the answer came back. `await` means "wait for the answer of the other program". It is only allowed inside an `async def` function, and `asyncio.run` starts such a function. `async with` closes the connection at the end. You will use this often, because you can test a server without paying for a model.
 
-**What does the model see?** Now we compare both tools from the side of a LangChain agent. `MCPAdapter` is LangChain's bridge to MCP servers. The program prints the name, the description and the inputs of each tool:
+**What does the model see?** The same in both cases: a name, a description and the inputs. It doesn't see where the tool lives. To prove it, we compare both tools from the side of a LangChain agent. `MCPAdapter` is LangChain's bridge to MCP servers. The program prints the name, the description and the inputs of each tool:
 
 ```python
 import asyncio
@@ -380,13 +380,17 @@ If you want to see the LangChain side in detail, read [Chapter 10](10-own-agent.
 >
 > *"The API stays, and the MCP server uses it. The API is made for developers, who read the documentation and write code for it. The MCP server is made for AI apps. I can't put my code into ChatGPT or Claude Desktop, but I can connect my MCP server to them, because they speak MCP already. If only my own program uses the API, I don't need MCP."*
 
-**The problem.** The shop already has a web API for its orders. The developers know it well. Then somebody says "we need MCP now", and a fair question comes up: isn't that the same thing twice?
+**The problem.** The shop already has a web API for its orders. The developers know it well. Then somebody says "we need MCP now", and a fair question comes up: isn't that the same thing twice? **No. The API is made for developers, and the MCP server makes it usable for AI apps.** It uses the API inside.
 
 **An everyday example.** Think of a hotel. In the cellar there is a technical room with many switches and pipes. The technicians know what each one does, because they have learned it. The guest doesn't go there. The guest goes to **reception** and says: "It is too cold in my room." Reception knows what to do in the cellar. The technical room is still needed, but it is the wrong place for a guest.
 
 **Now the technical part.** Two different questions are mixed here. Let us take them one by one.
 
-**Question 1: is the API easy to use for a model?** This is what the shop's API answers to `GET /orders/A17`:
+**Question 1: is the API easy to use for a model?**
+
+**Often not.** One answer may need several calls, and the results contain codes that only the documentation explains. So the model has to call, combine and guess. It is better to do this work once in your code, inside one tool.
+
+Here is an example. This is what the shop's API answers to `GET /orders/A17`:
 
 ```output
 {
@@ -407,7 +411,7 @@ A developer looks into the documentation. There it says that status 3 means "on 
 }
 ```
 
-A model that gets only the first answer sees a 3 and an 8. It may guess what they mean. So we write one tool that does the whole job and uses the API inside:
+A model that gets only the first answer sees a 3 and an 8. It may guess what they mean. So we write one tool that does the whole job:
 
 ```python
 import httpx2
@@ -447,10 +451,11 @@ A17: on its way (DHL, sent 2026-05-12)
 
 Be honest about this step: **a normal `@tool` could do the same.** A clear tool is good design, with or without MCP.
 
-**Question 2: how does the tool get into the AI apps?** This is where MCP comes in.
+**Question 2: how does the tool get into the AI apps?**
 
-- **You can't change the app.** Nobody can put your `@tool` into the code of ChatGPT or Claude Desktop. But these apps speak MCP, so you can connect your server. (ChatGPT in the browser connects over the network: to a server that runs online, or through a tunnel program from OpenAI to a private one. The desktop apps of ChatGPT and Claude can also start a server on your computer)
-- **There are several apps.** The support team's assistant, the coding assistant and your agent get the same tool. You write it once and correct it in one place
+**Through MCP.** You can't put your own `@tool` into the code of ChatGPT or Claude Desktop. But these apps speak MCP, so you can connect your server to them. And you write the tool only once: the support team's assistant, the coding assistant and your agent all use the same one, and you correct it in one place.
+
+(How do these apps reach your server? ChatGPT in the browser connects over the network: to a server that runs online, or through a tunnel program from OpenAI to a private one. The desktop apps of ChatGPT and Claude can also start a server on your computer.)
 
 The two side by side:
 
@@ -477,7 +482,7 @@ There are programs that turn an OpenAPI description into an MCP server, with one
 >
 > *"They don't compete. RAG is a method: search first, then answer with what you found. MCP is a connection to other systems, so the search can be a tool on an MCP server. A2A is for another agent that plans its own work. I look up my order with MCP, and I give a task to the delivery company's agent with A2A."*
 
-**The problem.** These names often appear together, so it looks as if you had to choose. Ask of each one: **which question does it answer?**
+**The problem.** These names often appear together, so it looks as if you had to choose one of them. **You don't, because each one solves a different problem.** Ask of each one: **which question does it answer?**
 
 | Name | The question it answers |
 |---|---|
@@ -584,7 +589,7 @@ In July 2026, MCP changed the way in which client and server talk.
 - **Old way.** The client starts with a message called `initialize`. Both sides tell each other their version and what they can do. This is the **handshake**. After that they usually share a **session** over the network: the server remembers the client
 - **New way.** There is no `initialize` and no session in the protocol. **Every request** says which version it uses and what the client can do. The word for this is **stateless**: the server needs nothing from earlier requests to answer this one
 
-**Why is that good?** A busy server runs as several copies, so that they share the work. With a session, a client must always come back to the copy that remembers it. If each request is complete, any copy can answer, as long as all copies reach the same data, such as the orders.
+**Why is that good?** Because any copy of the server can answer any request. A busy server runs as several copies, so that they share the work. With a session, a client must always come back to the copy that remembers it. If each request is complete, it doesn't matter which copy gets it, as long as all copies reach the same data, such as the orders.
 
 **Three questions that follow from this:**
 
