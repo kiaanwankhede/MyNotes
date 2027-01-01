@@ -39,7 +39,8 @@
    "chapters": [
     "What is LangChain, and do I need it? (overview)",
     "How do I talk to a model? (models and messages)",
-    "How do I get data instead of text? (structured output)"
+    "How do I get data instead of text? (structured output)",
+    "How do I build my first agent? (tools and create_agent)"
    ]
   },
   "MCP": {

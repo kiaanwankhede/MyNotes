@@ -86,7 +86,7 @@ Somebody must read the request of the model, run the function, give the result b
 2. Does it want a function? Then run it, add the result, and go back to step 1
 3. Does it answer with text? Then you are finished
 
-A first version is short, and in [Chapter 4](README.md) you write it yourself. The real work is everything that can happen on the way. LangChain's loop is called `create_agent`. **Does it solve all of this alone? No. It has a ready part for each case, but you must switch most of them on:**
+A first version is short, and in [Chapter 4](04-build-my-first-agent.md) you write it yourself. The real work is everything that can happen on the way. LangChain's loop is called `create_agent`. **Does it solve all of this alone? No. It has a ready part for each case, but you must switch most of them on:**
 
 | What happens | `create_agent` alone | What you add |
 |---|---|---|
