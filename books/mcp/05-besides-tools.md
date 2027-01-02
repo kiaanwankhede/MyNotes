@@ -5,7 +5,8 @@
 > [!NOTE]
 > **How to read this chapter**
 > - You need Chapters 1 to 4, above all the messages from [3.1](03-one-tool-call.md) and the safe repeat from [4.7](04-good-tools.md)
-> - The chapter has six sections. The longest and most important one is 5.4: a tool that asks the user
+> - The chapter has six sections. The most important one is 5.4: a tool that asks the user. It has a core, and a second part that you can read later
+> - Who the user is, and what they may do, is a topic for Chapter 8. The tools in this chapter leave it out
 > - If you have little time, read 5.1 and 5.4. Read 5.5 and 5.6 before an interview: old answers are common there
 
 ## 5.1 Tool, resource or prompt?
@@ -16,7 +17,7 @@
 > Three things: tools, resources and prompts. The difference is who decides.
 >
 > - The model decides to call a tool.
-> - The app decides which resource goes into the conversation.
+> - The app decides how a resource gets into the conversation.
 > - And the user picks a prompt, for example with a slash command.
 > - In practice I put everything important into tools, because not every app reads resources or shows prompts.
 
@@ -28,35 +29,54 @@
 - The person who runs the meeting lays a folder with papers on the table. The colleague didn't ask for it. It is just there
 - You say to the colleague: "Today we use the agenda for complaints." You picked it from a list of ready agendas
 
-**Now the technical part.** The specification describes the three parts by asking who is in control:
+**Now the technical part.** These are the three next to each other:
 
-- **Tool:** the **model** decides. It sees the list of tools and asks for a call. You know this from Chapters 1 to 4
-- **Resource:** the **app** decides. A resource is data to read. The app can show a list to the user, search in it, or put something into the conversation by its own rules
-- **Prompt:** the **user** decides. A prompt is a ready-made message with a few blanks to fill in. Many people know the form: you type `/` and pick a command
+| | Who starts it? | May it change something? |
+|---|---|---|
+| **Tool:** a function | The model | Yes |
+| **Resource:** data to read | The app | No |
+| **Prompt:** a ready message with blanks | The user | No, it is only text |
+
+In our shop: cancelling an order is a tool, the return rules can be a resource, and "answer a complaint" is a prompt.
+
+Each one has a request for the list and a request for the thing itself:
+
+- **Tool:** `tools/list`, then `tools/call`
+- **Resource:** `resources/list`, then `resources/read`
+- **Prompt:** `prompts/list`, then `prompts/get`
+
+Two of these need a sentence more:
+
+- **Resource:** the app decides **how** the data gets into the conversation. One app adds it by its own rules. Another one shows a list and lets the user pick
+- **Prompt:** the user types `/` and picks a command. (You perhaps call everything that you type into a chat a "prompt". In MCP, it is only the ready-made text that a server offers)
 
 "Decides" means: who starts it. It doesn't mean who wrote it. You, the author of the server, write all three.
 
-There is a second difference. A tool may change something: cancel an order, send an email. A resource only gives data. Reading it should not change anything.
+**How do I choose?** Ask in this order:
 
-Three questions help you to choose:
+1. **Does it change something?** Then it is a tool
+2. **Must the model find something out by itself during the chat?** Then it is a tool, too, even if it only reads
+3. **Is it a fixed text or file that a person would attach to a chat?** Then it can be a resource
+4. **Is it an instruction that people type again and again?** Then it can be a prompt
 
-1. **Does it do something, or does the model have to work out the inputs?** Then it is a tool
-2. **Is it a text or data with a fixed address, and would a person want to attach it to a chat?** Then it can be a resource
-3. **Is it an instruction that people type again and again?** Then it can be a prompt
+### A tool that only reads, or a resource?
 
-For our shop:
+Both can give you the return rules. The difference is what has to happen first:
 
-- `cancel_order`: a tool, because it changes something
-- The return rules: a resource. *And* a tool, as you will see in a moment
-- "Answer a complaint about order A17 politely": a prompt
+- **With a tool `get_return_rules`:** a customer asks about a return. The model notices that it needs the rules and calls the tool. Nobody else has to do anything
+- **With a resource:** the app must have put the rules into the chat before. If it didn't, the model often doesn't even know that they exist
+
+So if you aren't sure, build a tool. For the return rules I would offer both, and 5.2 shows how.
+
+### Do I need resources and prompts at all?
+
+For many servers: no. Almost all servers have tools, and fewer than half have the other two. The analytics company Amplitude writes about its own server: "only one in ten users is on a client that reads resources." Those are the numbers of one company, but the lesson is useful: **what the model must know in every app belongs in a tool.** Resources and prompts come on top.
+
+**And in my LangChain agent?** The adapter gives your agent only the tools. If you want resources or prompts there, your own code must fetch them with FastMCP's client ([10.2](10-own-agent.md)).
 
 **How the example fits.** The check in the warehouse is the tool call: the colleague is the model, and it was their own idea. The folder is the resource: the app puts it on the table. The agenda is the prompt: you pick it. The example is weak at one point: a model can't walk to the warehouse. It only asks for the call, and the app carries it out ([1.2](01-what-is-mcp.md)).
 
 **The limit.** The specification says who *should* be in control. It doesn't force an app to build it like this. Claude Code is a good example: the user can attach a resource with `@`, and in addition the app gives the model tools to list and read resources. So there, the model can decide, too.
-
-And many apps don't use everything. The analytics company Amplitude writes about its own server: "only one in ten users is on a client that reads resources." Those are the numbers of one company, but the lesson is useful: **what the model must know in every app belongs in a tool.** Resources and prompts come on top.
-
-The servers are not further along. On 30 November 2026, a project called Serverdex asked the online servers from the official registry, a public list of MCP servers. 10,139 answered: 99.97 % said tools, 45 % resources, 39 % prompts. The real numbers are probably lower, because a server can announce something that it doesn't have (you saw it in [3.2](03-one-tool-call.md)).
 
 ## 5.2 How do I offer data to read?
 
@@ -65,7 +85,7 @@ The servers are not further along. On 30 November 2026, a project called Serverd
 >
 > A resource is data that a server offers under a fixed address, a URI.
 >
-> - The client can list the addresses and read one.
+> - The client can list the addresses and read one. The app then puts the text into the conversation.
 > - Two things help against old data. The server says how long an answer may be kept.
 > - And a client can listen for a message that a resource has changed. That message contains only the address, so the client reads again.
 > - For important facts, my tool checks the data again when it acts.
@@ -74,7 +94,26 @@ The servers are not further along. On 30 November 2026, a project called Serverd
 
 **An everyday example.** You take a photo of the timetable at your bus stop. The photo is handy: no walk to the stop each time. In December the times change, and your photo doesn't know it. Two things would help. On the timetable stands "valid until 12 December". Or the bus company sends you a message: "Line 7 has a new timetable." Then you still have to look at the new one yourself.
 
-**Now the technical part.** First we offer the data. The function carries `@mcp.resource` and an address:
+**Now the technical part.** First the whole way of a resource, from the server to the model:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 70, "width": 110, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant A as App
+    participant S as Server
+    A->>S: resources/list
+    S-->>A: shop://return-rules
+    Note over A: user or app picks it
+    A->>S: resources/read
+    S-->>A: the text
+    Note over A: text goes to the model
+```
+
+The model didn't ask for anything here. It gets the text together with the question of the user.
+
+### How do I write one?
+
+The function carries `@mcp.resource` and an address:
 
 ```python
 RULES = "Return within 30 days."
@@ -118,7 +157,7 @@ The client asks with `resources/list` what there is. The answer for our resource
 ]
 ```
 
-`contents` is a list, because one address can bring several parts. Pictures and other files are possible, too: then `blob` stands there instead of `text`, with the file written as letters (base64). The first two lines are about old data. We come to them in a moment.
+`contents` is a list, because one address can bring several parts. Pictures and other files are possible, too: then `blob` stands there instead of `text`, with the file written as letters (base64). The first two lines are about old data. I explain them below, under "What if the data gets old?".
 
 ### One address for many products
 
@@ -138,40 +177,70 @@ def product(product_id: str) -> str:
     return json.dumps(p)
 ```
 
-`ResourceError` is for resources what `ToolError` is for tools ([4.6](04-good-tools.md)): the client gets exactly this text. It comes from `fastmcp.exceptions`.
-
 This is a **resource template**. If the client reads `shop://products/P2`, the function gets `product_id="P2"` and answers:
 
 ```output
 {"name": "Headphones", "price": 120.0}
 ```
 
-Two things surprise people here:
+**How does a client know that `P2` exists?** Not from `resources/list`. The template has its own list, `resources/templates/list`, and there stands only the address with the blank. So the number must come from somewhere else, for example from a tool. In [4.4](04-good-tools.md), a tool returned a `resource_link`: the tool finds the product and hands over its address. Then the app can read it.
 
-- **The template is not in `resources/list`.** It has its own list, `resources/templates/list`. So a client doesn't see 5,000 products. It sees one address with a blank and must know from somewhere that `P2` exists, for example from a tool. In [4.4](04-good-tools.md) a tool returned a `resource_link`. That is the elegant way: the tool finds the product and hands over the address
-- **The value in the blank comes from outside.** Treat it like any input. If your function opens a file with it, somebody can try `../secret`. FastMCP refuses such values by default, before your function runs. In my test, the client got only `Resource not found` and the address that it had asked for. But this check looks only at the value. If you open files, also check that the final path is inside your folder. And whether *this user* may see *this product* is something your function must check itself. How you know the user is a topic for Chapter 8
+These three names belong together:
+
+| Name | What is it? | Example |
+|---|---|---|
+| Resource | One fixed address | `shop://return-rules` |
+| Template | An address with a blank | `shop://products/{product_id}` |
+| Resource link | An address in the result of a tool | `shop://products/P2` |
+
+**What if the product doesn't exist?** Then the function raises a `ResourceError` (from `fastmcp.exceptions`). The client gets this:
+
+```output
+"error": {
+  "code": -32603,
+  "message": "No P9 here."
+}
+```
+
+Don't rely on the number. For a missing resource, the specification wants `-32602`. But if the error comes from your own function, FastMCP sends `-32603`, "something went wrong inside the server".
+
+Do you see the difference to a tool? After a `ToolError`, there is a `result` with `isError: true`, for the model ([4.6](04-good-tools.md)). Here it is an `error`, for the program. That fits: the app asked, not the model.
+
+**Be careful with the value in the blank.** It comes from outside, so treat it like any input:
+
+- **The danger.** `../` means "one folder up". If your function opens a file with this value, somebody can try `../secret` and read a file that you didn't want to offer
+- **What FastMCP does.** It refuses such values before your function runs. In my test, the client got only `Resource not found`
+- **What you must do.** If you open files, check that the final path is inside your folder. And check whether this user may see this product
 
 ### Resource or search?
 
 For many texts, build a search tool.
 
-- A client can list resources and read one of them by its address. The protocol has no request such as "find the text that fits this question".
-- So 20,000 wiki pages as resources help a model little when it is looking for an answer, unless the app builds its own search over them. You can't count on that.
-- The search tool finds the few texts that fit and returns them, or links to them.
+- MCP has no request such as "find the text that fits this question". A client can only list resources and read one of them
+- So 20,000 wiki pages as resources help a model little, unless the app builds its own search over them
+- The search tool finds the few texts that fit and returns them, or links to them
 
-### Old data
+### What if the data gets old?
 
-**Help number one: say how long the answer is good.** That is `ttlMs` in the answer above, the time in milliseconds. `0` means: treat this as old at once. FastMCP sends 0 if you say nothing. For data that changes rarely, you set a time for the whole server, in seconds:
+There are two ways to deal with this:
+
+| | `ttlMs` | Update message |
+|---|---|---|
+| What does it say? | "This copy is good for five minutes" | "This address has changed" |
+| Who must act? | The client looks at the time | Your code sends it |
+| What can go wrong? | The data changes earlier | The client doesn't listen |
+
+**Way one: `ttlMs`,** the time in milliseconds in the answer above. `0` means: treat this as old at once. FastMCP sends 0 if you say nothing. You can set a time for the whole server, in seconds:
 
 ```python
 mcp = FastMCP("Shop", cache_ttl=300)
 ```
 
-Now an answer says `"ttlMs": 300000`, five minutes. **`cacheScope`** says for whom the copy is good. `private` means: only for the same login. `public` means: a program in between may give the same copy to everybody. Never write `public` on data that belongs to one customer.
+Now an answer says `"ttlMs": 300000`, five minutes. This holds for the lists, too, also for the list of tools ([3.2](03-one-tool-call.md)). The time is only a hint: your data may change earlier, and a client may ask earlier.
 
-Careful, this time is no promise: you may change the rules after one minute, and then a client has the old text for up to four more minutes. And it is no order: a client may ask earlier. When I tested the client of FastMCP, it read a resource fresh each time, although the server allowed two seconds. It can keep the *lists*, if you switch that on.
+**`cacheScope`** says for whom the copy is good. `private` means: only for the same login. `public` means: a program in between may give the same copy to everybody. Never write `public` on data that belongs to one customer.
 
-**Help number two: send a message.** A client can say: "Tell me when this address changes." For this it opens a request that stays open, `subscriptions/listen`, and names the addresses. Your part is one line in the function that saves the new rules:
+**Way two: the update message.** The client opens a request that stays open, `subscriptions/listen`, and names the addresses. Your part is one line in the function of your program that saves the new rules:
 
 ```python
 async def save_rules(text: str):
@@ -193,21 +262,20 @@ client reads again:
   Return within 14 days.
 ```
 
-The first two lines are the trap: **FastMCP doesn't notice that your data changed.** You must send the message. If another program changes them, your server learns nothing about it. Then the server must look from time to time itself, or you choose a short `ttlMs`. And look at what arrives: only the address, not the new text. The client has to read again.
-
-If the connection breaks, the messages of that time are gone. So a client should read again after every new connection.
-
-Two small things for later. The same open request can also tell a client that a *list* has changed, for example because there is a new prompt. And in 3.2 you saw `"subscribe": true` in what the server can do. Today it means: this server can send update messages. The old request `resources/subscribe`, from before July 2026, is gone.
+- **FastMCP doesn't notice that your data changed.** You must send the message. If another program changes the data, your server must look from time to time itself, or you choose a short `ttlMs`
+- **Only the address arrives,** not the new text. The client has to read again
+- **With several copies of the server,** the message reaches only the clients of the copy that sent it. In my test with two copies, the client at the other one heard nothing. For this case, a short `ttlMs` is the simple way out
+- **If the connection breaks,** the messages of that time are gone. So a client should read again after a new connection
 
 **How the example fits.** The timetable at the stop is the resource, your photo is the copy in the app. "Valid until" is `ttlMs`. The message about line 7 is the update message: it says *that* something changed, not *what*. One difference: a printed "valid until" is normally kept. A `ttlMs` is only a good guess.
 
-**The limit.** Even a perfect resource doesn't change a chat that is already running.
+### Does a running chat get the new text by itself?
 
-- What the model has read stands in the conversation. If the app doesn't put in the new text, the model goes on with the old one.
-- So for facts that decide about money, such as a price or a return time, don't trust the conversation. Let the *tool* check them again when it acts.
-- A tool `start_return` looks at the current rules itself.
+**No.** This is the most important point of the section. What the model has read stands in the conversation. If the app doesn't put in the new text, the model goes on with the old one.
 
-And as you know from 5.1: not every app reads resources. My advice is to write the data once and offer it twice:
+So for facts that decide about money, such as a price or a return time, don't trust the conversation. Let the **tool** check them again when it acts. A tool `start_return` looks at the current rules itself.
+
+**The limit.** Not every app reads resources (5.1). My advice is to write the data once and offer it twice:
 
 ```python
 @mcp.tool
@@ -216,8 +284,6 @@ def get_return_rules() -> str:
     shop: time limit, exceptions."""
     return RULES
 ```
-
-Amplitude does the same with its instructions: one way as a resource, and one through a normal tool.
 
 ## 5.3 How do I offer ready-made prompts?
 
@@ -234,7 +300,15 @@ Amplitude does the same with its instructions: one way as a resource, and one th
 
 **An everyday example.** A washing machine has programs: "Wool", "Sport", "Quick". The maker thought about water, time and speed. You turn the knob, perhaps set the temperature, and press start. You didn't invent the program, but *you* chose it. The machine doesn't start "Wool" by itself.
 
-**Now the technical part.** A prompt is a function that returns text:
+**Now the technical part.** This happens when a user picks a prompt:
+
+1. The app asks for the prompts with `prompts/list` and shows them, for example after `/`
+2. The **user** picks one and fills in the blanks
+3. The app sends `prompts/get` with the values
+4. The server returns the finished text
+5. The app puts the text into the conversation, and now the model starts to work
+
+In your server, a prompt is a function that returns text:
 
 ```python
 @mcp.prompt
@@ -270,7 +344,7 @@ With `prompts/list`, the client sees the name, the description and the blanks:
 }
 ```
 
-(Shortened by one technical field. The real description contains a line break, written as `\n`, because my docstring has two lines.) `tone` isn't required, because it has a default value. Now a user picks the prompt and fills in the blanks. The client sends `prompts/get` with the values, and the server answers with a finished message:
+(Shortened by one technical field. The real description contains a line break, written as `\n`, because my docstring has two lines.) `tone` isn't required, because it has a default value. After `prompts/get`, the server answers with the finished message:
 
 ```output
 "messages": [
@@ -298,47 +372,34 @@ In Claude Code, a prompt becomes a command. If the server is called `shop`, the 
 /mcp__shop__answer_complaint A17 formal
 ```
 
+(The menu of Claude Code may show it with a shorter name, `/shop:answer_complaint`.)
+
 The values come after the name, with spaces between them.
 
-### Suggestions while typing
+**What if somebody types `angry` as the tone?** Your function must check it, as in a tool. For example with `tone: Literal["friendly", "formal", "short"]` from [4.1](04-good-tools.md): in my test, `angry` then brought an `error` with the code `-32602`, "wrong values".
 
-Which tones exist? The user can't know. For this there are suggestions, in MCP called **completion**. The app sends what the user has typed so far, and the server answers with values that fit:
+**Can the app suggest values while the user types?** Yes, this is called **completion**. The user types `f`, and your server answers `friendly, formal`. In FastMCP you write one function with `@mcp.completion` for it. You will rarely need it: in a count of more than 10,000 servers, only 1.5 % had it.
 
-```python
-TONES = ["friendly", "formal", "short"]
+### Prompt, system prompt or description?
 
-@mcp.completion
-def suggest(ref, argument, context):
-    if argument.name == "tone":
-        return [
-            t for t in TONES
-            if t.startswith(
-                argument.value)
-        ]
-    return None
-```
+An instruction can stand in many places. They differ in who gets it and whether you can rely on it:
 
-When I sent the letter `f`, this came back:
+| Where? | Good for | Who sees it? |
+|---|---|---|
+| Description of a tool ([4.1](04-good-tools.md)) | How to use this one tool | The model, whenever it sees the tool |
+| `instructions` of the server ([3.2](03-one-tool-call.md)) | How the tools work together | The model, but not in every app |
+| Prompt | A task that a user starts | The model, only after the user picked it |
+| System prompt | The role of your own agent | The model, but only in **your** agent |
+| Skill (5.6) | A long instruction with files | The model, only in some apps |
+| **Code of the tool** | A rule that must hold | Nobody has to see it. It always works |
 
-```output
-{ "values": ["friendly", "formal"] }
-```
+The system prompt isn't a part of MCP. You write it in your LangChain agent. An MCP server can't set it, because the agent belongs to somebody else.
 
-A server has one such function in FastMCP, for all prompts and templates. `ref` says which one is meant, and `context` carries the values that are already filled in. Suggest only what this user may see: a list of order numbers tells something about your customers.
-
-A suggestion is no check. The user can still type `angry`. If only three values are allowed, your prompt function must refuse the others. And don't expect too much: in the count from 5.1, only 1.5 % of the servers offered suggestions.
+Only the last line is a lock. All the others are text.
 
 **How the example fits.** You are the maker of the machine and write the program. The user turns the knob. The temperature is the argument `tone`. One thing is different, and it matters: a washing machine follows its program exactly. A model reads the text and *usually* follows it.
 
-**The limit.** What does a prompt guarantee? Only that everybody who picks it starts with the same text. "Don't promise a refund" in a prompt is a request, not a lock. If a refund needs a yes, build the check into the refund tool. In addition, the user can change the text or not use the prompt at all.
-
-Some apps show only tools. Then your prompts are invisible. So it helps to know all the places where an instruction can stand:
-
-- **How to use one tool:** in its description ([4.1](04-good-tools.md)). This is the safest place, because the model needs it for every call
-- **How the tools work together:** in the server's `instructions` ([3.2](03-one-tool-call.md)). Not every app shows them to the model, so put in only what helps, not what is necessary
-- **A task that a user starts:** in a prompt
-- **A long instruction with files:** in a **skill**, see 5.6. Only some apps can do that
-- **A rule that must hold:** in the code of the tool
+**The limit.** A prompt guarantees only that everybody who picks it starts with the same text. "Don't promise a refund" is a request, not a lock. The user can change the text or not use the prompt at all. So if a refund needs a yes, build the check into the refund tool.
 
 Before you write ten prompts, look at which app your users really have and try one prompt there.
 
@@ -349,24 +410,29 @@ Before you write ten prompts, look at which app your users really have and try o
 >
 > Elicitation means that a tool asks the user for something.
 >
-> - The tool doesn't wait. It returns `input_required` with a question.
+> - The tool doesn't wait. It ends with `input_required` and a question.
 > - The app asks the user and calls the same tool again, with the answer. The specification calls this multi round-trip requests.
 > - The function runs again from the top, so I must not change anything before I ask.
-> - And only an accept counts: decline and cancel mean no.
+> - This isn't a session: the app carries the state, and the server remembers nothing. If I run several copies, they need the same key to read it.
+> - Only a clear yes counts: the user must accept and tick the box. Everything else means no.
 >
 > **If they ask further:**
 >
-> - What the tool must remember travels through the client as `requestState`, so it must be protected.
-> - And for passwords I send a link to a web page, never a form.
+> - Before July 2026, the server sent a request to the client and waited in the middle of the function.
+> - The state is called `requestState`. It goes through the client, so it must be protected.
+> - For passwords I send a link to a web page, never a form.
 
 **The problem.** The user writes: "Cancel my order." The model calls `cancel_order("A17")`. But the order costs 120 euros, and perhaps the user meant another one. You want a clear yes from a person before something is lost. A sentence such as "Ask the user first" in the description isn't enough: the model can forget it. The question must come from your code.
 
 **"But the app already asks!"** Yes, many apps do. In [2.3](02-first-server.md) you saw the window *may I run this tool?* That is something else:
 
-- **The window belongs to the app.** The app decides whether it appears, and the user can often switch it off. It shows the name of the tool and the inputs, here `A17`
-- **The question belongs to your tool.** It comes from your code, and it can say what only the server knows: this order costs 120 euros
+| | The window of the app | The question of your tool |
+|---|---|---|
+| Who decides that it comes? | The app, and the user can often switch it off | Your code |
+| What does it show? | The tool and its inputs: `A17` | What only the server knows: 120 euros |
+| In your own agent | You must build it | It arrives, and you must show it ([10.2](10-own-agent.md)) |
 
-So a user may see both. For a harmless tool the window is enough. For something expensive I want the question, because I don't know what the app does. In your own agent there may be no window at all.
+For a harmless tool the window is enough. For something expensive I want the question, because I don't know what the app does. Then a user may see both: first the window, then the question.
 
 **An everyday example.** You bring a chair back to a very large furniture shop. There are ten service desks.
 
@@ -376,36 +442,88 @@ You get a slip with a stamp: *chair, 120 euros, voucher, valid today*. The clerk
 
 The clerk there has never seen you. But the slip has everything, and the stamp shows that nobody changed the numbers.
 
-**Now the technical part.** The name for this is **elicitation**: a tool asks the user for something. In the version from July 2026, one question needs two calls:
+**Now the technical part.** I start with the flow, then comes the code, and then what can go wrong.
+
+### How does it work, now and before?
+
+**Now: two calls.** The tool ends with a question, and the app calls it again:
 
 ```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 70, "width": 110, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
 sequenceDiagram
     participant A as App
     participant S as Server
-    Note over A: model picks the tool
     A->>S: cancel_order A17
-    S->>A: question + state
+    S-->>A: question + state
     Note over A: user says yes
     A->>S: same call + yes + state
-    S->>A: A17 is cancelled
+    S-->>A: A17 is cancelled
 ```
-
-*The model asks for the first call. The second one comes from the app alone.*
 
 1. The app calls the tool. The tool finds out that it needs an answer. It **ends** with the result `input_required`. The question is in it
 2. The app shows the question to the user
 3. The app calls **the same tool with the same inputs again**, and adds the answer
 4. The function runs **from the top**, finds the answer and goes on
 
-The specification calls this pattern **multi round-trip requests**, short MRTR. "Multi", because a tool may ask again. Then there is a third call, and so on.
+The model asks only for the first call. The second one comes from the app alone. So the model sees one call and one result.
 
-Between the two calls, nothing waits in your server. No open connection, no stopped function. That is why another copy of your server can take the second call. What the copies must share for this is a topic for Chapter 7. Before July 2026 it was different: the first call stayed open, and the function really waited in the middle, in one process.
+**Before July 2026: one long call.** The function really waited in the middle:
 
-Tools are not alone here. A prompt and a resource may ask the user in the same way.
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 70, "width": 110, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant A as App
+    participant S as Server
+    A->>S: cancel_order A17
+    Note over S: function waits
+    S->>A: question
+    Note over A: user says yes
+    A-->>S: yes
+    S-->>A: A17 is cancelled
+```
+
+Look at the second arrow: here the **server** sends a request. That is no longer allowed ([3.1](03-one-tool-call.md)). And one process had to wait the whole time, until the user came back from lunch.
+
+**What is better now?** Between the two calls, nothing waits in your server. So another copy of the server can take the second call. But only if you prepare it: **all copies need the same secret key** to read the state. FastMCP makes a new key in each process, and then the second copy refuses the call. [7.4](07-online.md) shows the setting.
+
+### What do all these names mean?
+
+- **`input_required`:** the kind of result that means "I need something first"
+- **`inputRequests`:** the questions, from the server
+- **`inputResponses`:** the answers, from the app
+- **`requestState`:** the slip. The server makes it, and the app carries it
+
+In Python, the last three have a `_`: `input_requests`, `input_responses`, `request_state`.
+
+**Elicitation** is the name of the idea: a tool asks the user. **Multi round-trip requests** is the name of the way with several calls. Resources and prompts may ask in this way, too.
+
+**Isn't `requestState` just a session again?** No. With a session, the **server** remembers, and only the copy that knows you can help ([3.3](03-one-tool-call.md)). Here the **app** carries everything, and the server forgets you. It is the slip in your hand and not the paper on the clerk's desk.
+
+### Which cases must the tool handle?
+
+Before you read the code, look at what it must do each time it starts:
+
+| What does the tool find? | What does it do? |
+|---|---|
+| Order shipped or unknown | An error for the model |
+| Already cancelled | Says so. The wish is fulfilled |
+| The app can't ask | Nothing, and says where the user can do it |
+| No state: first call | **Asks** |
+| State, but no clear yes | Cancels nothing |
+| A yes, but the total has changed | **Asks again** |
+| A yes, and all is the same | **Cancels** |
 
 ### The tool
 
-First the tool itself. It uses two small helpers, `ask` and `said_yes`. You see them right after it:
+It uses four small helpers:
+
+- **`find_open`** returns the order. If it is unknown or already shipped, it raises a `ToolError`
+- **`can_ask`** says whether the app can show a question
+- **`ask`** builds the question
+- **`said_yes`** looks at the answer
+
+The last two come right after the tool, and the first two a little later.
+
 
 ```python
 @mcp.tool
@@ -414,20 +532,20 @@ async def cancel_order(
 ) -> str | InputRequiredResult:
     """Cancel an open order.
     Asks the user before it cancels."""
-    order = ORDERS.get(order_id)
-    if order is None:
-        raise ToolError(
-            f"No order {order_id}. Ask "
-            "the user for the number.")
-    if order["status"] != "open":
-        status = order["status"]
-        return f"Already {status}."
+    order = find_open(order_id)
+    if order["status"] == "cancelled":
+        return f"{order_id} is cancelled."
+    if not can_ask(ctx):
+        return (
+            "This app can't ask the "
+            "user. Nothing was "
+            "cancelled. They can do it "
+            "at shop.example/orders.")
 
     total = str(order["total"])
     question = (
         f"Cancel {order_id} for "
-        f"{total} euros?"
-    )
+        f"{total} euros?")
 
     if ctx.request_state is None:
         return ask(question, total)
@@ -435,34 +553,30 @@ async def cancel_order(
         return (
             "Not cancelled. The user "
             "didn't say yes. Don't try "
-            "again on your own."
-        )
+            "again on your own.")
     if ctx.request_state != total:
-        new = "The total changed. "
-        new += question
-        return ask(new, total)
+        return ask(
+            "The total changed. "
+            + question, total)
 
     order["status"] = "cancelled"
     return f"{order_id} is cancelled."
 ```
 
-`ctx` is the **context** of this call. FastMCP hands it in. The model doesn't see it: in the input schema there is only `order_id`. I kept the tool short: the `reason` and the pattern for the order number from [4.1](04-good-tools.md) are missing here. And `async` isn't necessary in this tool. Chapter 6 explains when you need it.
+`ctx` is the **context** of this call. FastMCP hands it in. The model doesn't see it: in the input schema there is only `order_id`.
 
 Read the function twice, once for each call.
 
-**First call.** The order exists and is open. `ctx.request_state` is `None`, so nobody has been asked yet. The tool ends with the question and keeps the total, 120, as the state.
+- **First call.** The order is open, and `ctx.request_state` is `None`. So nobody has been asked yet. The tool ends with the question and keeps the total, 120, as the state
+- **Second call.** Everything runs from the top, and the order is looked up again. Now there is a state, so the tool looks at the answer. If it was a yes and the total is still 120, the order is cancelled
 
-**Second call.** Everything runs from the top. The order is looked up again.
+**Why does it compare the total?** Perhaps somebody adds a product to the order while the user is thinking. Then the user has said yes to 120 euros, but the order costs 150 now. A yes to the old amount isn't a yes to the new one. So the tool asks again.
 
-- Now there is a state, so the tool looks at the answer.
-- If it wasn't a yes, nothing is cancelled, and the text tells the model not to try again. Without this sentence, the model might call the tool once more, and the user gets the same question.
-- If it was a yes and the total is still 120, the order is cancelled.
+**Why "Don't try again on your own"?** Without this sentence, the model might call the tool once more, and the user gets the same question again.
 
-**And a third call?** Perhaps somebody adds a product to the order while the user is thinking. Then the user has said yes to 120 euros, but the order costs 150 now. A yes to the old amount isn't a yes to the new one. So the tool asks again, with the new total as the state.
+### How does the question look?
 
-### The question
-
-The first helper builds the question. It looks long, but it is only a form in a box in a box:
+The user should see a sentence and a box for a tick. So you describe a small form:
 
 ```python
 from fastmcp import FastMCP, Context
@@ -472,41 +586,43 @@ from mcp.types import (
     InputRequiredResult,
 )
 
-def ask(message, total):
-    sure = {
-        "type": "boolean",
-        "title": "Yes, cancel it",
-    }
+def ask(question, total):
     form = ElicitRequestFormParams(
-        message=message,
+        message=question,
         requested_schema={
             "type": "object",
             "properties": {
-                "sure": sure
+                "sure": {
+                    "type": "boolean",
+                    "title":
+                    "Yes, cancel it"}
             },
             "required": ["sure"],
         },
     )
+    name = f"confirm-{total}"
     return InputRequiredResult(
         result_type="input_required",
         input_requests={
-            f"confirm-{total}":
-            ElicitRequest(params=form)
-        },
+            name: ElicitRequest(
+                params=form)},
         request_state=total,
     )
 ```
 
-- **`message`** is the sentence that the user reads
-- **`requested_schema`** describes the form. Here it has one field, a yes/no box. A form can only be simple: text, numbers, yes/no and lists to choose from. No objects inside objects
-- **`confirm-120`** is a name that I give to the question. The answer comes back under the same name. Why is the amount in the name? So that a yes to 120 euros can never be taken as a yes to 150. In a moment you see that this matters
-- **`request_state`** is the slip from the furniture shop: what the tool wants to know again in the second call. Here it is the total. FastMCP encrypts it on the way out and decrypts it on the way in, so the tool simply reads `120`
+From the inside to the outside, there are three layers:
 
-You need more than one answer? Put several questions into `input_requests`. If the second question depends on the first answer, ask one after the other, and write the earlier answer into the state.
+1. **The form:** the sentence for the user, and one yes/no field called `sure`. A form can only be simple: text, numbers, yes/no and lists to choose from
+2. **The name of the question:** `confirm-120`. The answer comes back under the same name
+3. **The result:** "I need something first", with the question and the state
 
-### The answer
+**Why is the amount in the name of the question?** Because comparing the state isn't enough in every app.
 
-The second helper looks at the answer:
+When a tool asks something, LangChain stops the agent with an **interrupt**. You know it from human-in-the-loop. Your program shows the question, and when it has the answer, the agent goes on. But LangChain starts the tool from the beginning again, without the state.
+
+Now think of an order that has changed during this time, from 120 to 150 euros. There is no old state to compare. But the name doesn't fit any more: the tool asks for `confirm-150`, and the stored answer is called `confirm-120`. In my test, the agent stopped with an error, and nothing was cancelled.
+
+### When is it a yes?
 
 ```python
 def accepted(ctx, name):
@@ -525,15 +641,18 @@ def said_yes(ctx):
     return values.get("sure") is True
 ```
 
-Why so much for a yes? Because there are three actions, and only one of them can be a yes:
+It looks like a lot of code for a yes. But an answer can mean different things:
 
-- **`accept`:** the user sent the form. The values are in `content`. But perhaps the user sent it without a tick in the box "Yes, cancel it"
-- **`decline`:** the user refused, for example with a button "Decline"
-- **`cancel`:** the user closed the window without a decision. Careful with the word: it means that the *question* was cancelled, not the order
+| What the user did | What arrives | Is it a yes? |
+|---|---|---|
+| Ticked the box and sent it | `accept`, `sure` is true | **Yes** |
+| Sent it without the tick | `accept`, `sure` is false | No |
+| Pressed "Decline" | `decline` | No |
+| Closed the window | `cancel` | No |
 
-Only `accept` *with* the tick counts.
+Careful with the word `cancel`: it means that the *question* was closed, not that the order should be cancelled.
 
-### What goes over the line
+### What goes over the line?
 
 This is the answer of the server to the first call:
 
@@ -553,7 +672,7 @@ This is the answer of the server to the first call:
 "requestState": "v1.COWR_bOQqGj29…"
 ```
 
-(I left out the schema, which is the one from above, and most of the long state.) `elicitation/create` looks like a request from the server. But it is only a part of the answer: the server says what it needs, and the client decides what to do.
+(I left out the schema and most of the long state.) `elicitation/create` looks like a request from the server. But it is only a part of the answer. The state is `120`, and FastMCP has encrypted it.
 
 The second call has a new `id` and the same tool with the same inputs:
 
@@ -569,107 +688,118 @@ The second call has a new `id` and the same tool with the same inputs:
 "requestState": "v1.COWR_bOQqGj29…"
 ```
 
-Two fields are new: `inputResponses` with the answer, and `requestState`, which comes back exactly as it was. The model did nothing for this second call. The *app* sends it. The model sees one tool call and one result.
+Two fields are new: `inputResponses` with the answer, and `requestState`, which comes back exactly as it was.
 
-I played all the cases with a test client:
+### The rule to remember: nothing before the question
 
-```output
-yes            A17 is cancelled.   2
-box empty      Not cancelled. …    2
-decline        Not cancelled. …    2
-cancel         Not cancelled. …    2
-total changed  A17 is cancelled.   3
-```
-
-The number at the end says how often the function ran. In the last case, the user was asked twice: "Cancel A17 for 120 euros?" and then "The total changed. Cancel A17 for 150 euros?"
-
-**That is the core of this section.** The rest shows what can go wrong, and how to ask for a payment. If you are tired, this is a good place for a break.
-
-### The same tool in a LangChain agent
-
-Perhaps you know `interrupt()` from LangGraph, which pauses an agent until a person answers. In LangChain, the `MCPAdapter` turns the question of a tool into such a pause. I tried it with our tool: the agent stopped, I gave the yes, and the order was cancelled.
-
-But there is a trap. When the agent goes on, the adapter doesn't send the second call. It starts **from the first call again**, gets the question once more, and then gives your stored answer to it. If the order costs 150 euros by then, the question is a new one, but the answer is the old yes.
-
-My first version of the tool had the simple name `confirm` for each question. The user had seen 120 euros, the total became 150 during the pause, and the order was cancelled without a new question. With the amount in the name, the same test ended differently: the adapter found no answer for `confirm-150` and stopped with an error. Nothing was cancelled. So put what the user agrees to into the name of the question.
-
-Chapter 10 comes back to MCP in your own agent.
-
-### Mistake 1: something happens before the question
-
-"Runs from the top" is the sentence to remember. I built a wrong tool that sends an email first and asks then. One call by the model, one yes from the user:
+The function runs from the top each time. I built a wrong tool that sends an email **first** and asks then. One call by the model, one yes from the user:
 
 ```output
 test client:      2 emails
 LangChain agent:  3 emails
 ```
 
-The third one comes from the restart that you just saw.
+- **The test client** calls twice: once for the question, once with the yes
+- **LangChain** calls three times: once for the question, once again after the interrupt, and once with the yes ([10.2](10-own-agent.md) shows why)
 
 So before the question, only read and check. Everything with an effect comes after the yes.
 
-- And because a client can repeat the second call, too, the rules from [4.7](04-good-tools.md) still hold. Our tool has a simple protection: it looks at the status, and a cancelled order isn't open any more.
-- In a real database, both checks (still open? still the same total?) and the change must be one step, so that nothing can come in between.
-- For payments you need the table from 4.7.
+And because a client can repeat the last call, too, the rules from [4.7](04-good-tools.md) still hold. In a real database, the checks (still open? still the same total?) and the change must be one step, so that nothing can come in between.
 
-### Mistake 2: trusting the state
+> [!TIP]
+> **This was the core of 5.4.** You can go on to 5.5 here and read the rest when you build such a tool.
 
-The state goes through the user's app. Somebody could change it.
+### What if the app can't ask?
 
-- In our tool that brings little, because it reads the total from the database and only compares.
-- But imagine a refund tool that writes the amount into the state and pays out what comes back. Then somebody turns 120 into 1,200.
-- The specification says: a server must treat it as if an attacker had written it. If it plays a role for rights or for your business logic, it must be protected, and a changed state must be refused.
-
-FastMCP does this for you. It encrypts the state, and the result is the long text `v1.COWR…`. I tried to trick it:
-
-- **I changed three letters:** refused
-- **I used the state for another order:** refused. The state belongs to one tool with exactly these inputs
-- **I waited longer than allowed:** refused. The normal time is 10 minutes
-- **I sent the state to another server process:** refused, because each process makes its own key when it starts
-
-The client always gets the same text, `Invalid or expired requestState`. The true reason stands only in the log of the server. This call has failed. Somebody must start again, the user or sometimes the model, and then the tool begins with the question.
-
-So if your server runs online in several copies, all of them need the same key. FastMCP has the setting `request_state_security` for it, and with the same key my second process accepted the state. More on this in Chapter 7.
-
-What the encryption doesn't do:
-
-- **It doesn't make the state single-use.** Within ten minutes, the same yes can be sent twice. Your own check must catch that, as above
-- **Without a login, it doesn't tie the state to a person.** Then the server doesn't know who is calling. With a login, FastMCP writes the user into the state, if the login says who the user is and not only which app is calling. In my test with two users, Ben sent the state that belonged to Anna, and the server refused it. The login is a topic for Chapter 8
-
-There is one more trick. A client can send an answer to a question that you never asked: `inputResponses` in the very first call, with a yes in it. Our tool isn't fooled. It looks at the *state* first, and there is none. So it asks. If your tool looks only at the answers, it takes the invented yes.
-
-### Mistake 3: a password in a form
-
-A form goes through the app. The app sees every value and could write it into a log. So the specification says clearly: a server must not ask for passwords, API keys or payment data in a form. For this there is the second kind of question, the **URL mode**. The tool sends a link:
+The client says in each request what it can do ([3.2](03-one-tool-call.md)). If `elicitation` is missing there, a server must not send a question. FastMCP then ends the call with the error `-32021`, and nothing is cancelled. That is safe, but not friendly. So `cancel_order` looks first. These are the two checks:
 
 ```python
-from mcp.types import (
-    ElicitRequestURLParams,
-)
+def can_ask(ctx):
+    s = ctx.session
+    caps = s.client_capabilities
+    if not (caps and caps.elicitation):
+        return False
+    e = caps.elicitation
+    only_links = e.url and not e.form
+    return not only_links
 
-def pay_link(order_id):
-    page = ElicitRequestURLParams(
-        mode="url",
-        message=f"Pay {order_id} "
-                "on our web page.",
-        url="https://shop.example"
-            f"/pay/{order_id}",
-    )
-    return InputRequiredResult(
-        result_type="input_required",
-        input_requests={
-            "pay": ElicitRequest(
-                params=page)
-        },
-        request_state="link sent",
-    )
+def find_open(order_id):
+    # Chapter 8: and is it *their* order?
+    order = ORDERS.get(order_id)
+    if order is None:
+        raise ToolError(
+            f"No order {order_id}. Ask "
+            "the user for the number.")
+    if order["status"] == "shipped":
+        raise ToolError(
+            "Already shipped. It can't "
+            "be cancelled any more.")
+    return order
 ```
+
+(`ctx.session` is only a name in FastMCP. The session from old MCP versions isn't coming back.) There are two kinds of questions: a **form**, as here, and a **link**, which comes in a moment. An app that can only do links can't show our form, and that is what `only_links` finds out. An empty entry, `elicitation: {}`, counts as "forms". The specification says so, because of older clients.
+
+**Never go on without the yes** only because the app can't ask. This isn't a made-up danger. The MongoDB server says in its description: "If the client does not support elicitation, the tool will execute without confirmation."
+
+**Can't the model ask the user instead?** You could add an input `confirmed: bool`, and the model sets it to true "after it has asked". But then the model says yes, not the user. In a study from November 2026, six programs got the task to delete a note, with a tool that has such a field. In five of them, the model simply set it to true, and nobody was asked.
+
+**And old apps?** With an old connection, this tool fails with a clear error, and nothing is cancelled. FastMCP has another way for them, `await ctx.elicit(…)`, and [7.6](07-online.md) has a tool that can do both. You see it in the Inspector from Chapter 2, too: it starts in the old way, so for this tool it needs `--protocol-era modern` ([2.2](02-first-server.md)).
+
+### Can somebody change the state?
+
+The state goes through the user's app, so somebody could try. Imagine a refund tool that writes the amount into the state and pays out what comes back. Then somebody turns 120 into 1,200. The specification says: a server must treat the state as if an attacker had written it.
+
+FastMCP encrypts it for you. I tried to trick it, and it refused each time:
+
+- a state with three changed letters
+- a state from another order. It belongs to one tool with exactly these inputs
+- a state that was too old. The normal time is **10 minutes**, so a user who answers after an hour must start again
+- a state from another server process, without the common key
+
+The client always gets `Invalid or expired requestState`. The true reason stands only in the log of the server.
+
+Two things the encryption doesn't do:
+
+- **It doesn't make the state single-use.** Within ten minutes, the same yes can be sent twice. Your own check must catch that. Ours does: a cancelled order isn't cancelled again
+- **Without a login, it doesn't tie the state to a person.** With a login, FastMCP writes the user into the state, if the login says who the user is
+
+And one more trick: a client can send a yes in the very first call, to a question that you never asked. Our tool isn't fooled. It looks at the **state** first, and there is none. So it asks.
+
+### How do I ask for a password or a payment?
+
+Not with a form. A form goes through the app, and the app could write the value into a log. So the specification forbids to ask for passwords, API keys or card data in a form. For this there is the second kind, the **URL mode**: the tool sends a link.
+
+| | Form | Link (URL mode) |
+|---|---|---|
+| Good for | A yes, a choice, an address | Passwords, keys, payments |
+| Where does the user type? | In the app | On your web page |
+| Who sees the value? | The app and your server | Only your web page |
+| What does `accept` mean? | "I sent the form" | "I agree to open the page" |
 
 You know the idea from the supermarket: you type your PIN into the card terminal. The cashier doesn't see it. They only learn whether the payment worked.
 
-The app shows the full address and asks before it opens it. The user types the secret on your page, in the browser. The app and the model never see it.
+**The last line of the table causes real errors.** With a link, `accept` doesn't mean "I have paid". So how does the tool find out? Your web page writes it into your database, and the tool looks there:
 
-One detail causes real errors. In URL mode, **`accept` means only "I agree to open the page"**. It doesn't mean "I have paid". So the tool must look into its own database, and it does that first:
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 24, "width": 92, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant A as App
+    participant S as Server
+    participant W as Web page
+    A->>S: pay_order A17
+    S-->>A: link
+    Note over A: user opens it
+    A->>S: same call + accept
+    S-->>A: not paid yet
+    Note over W: user pays here
+    Note over S,W: page saves "paid"
+    A->>S: new call
+    S-->>A: A17 is paid
+```
+
+*The last call is a new one from the model, after the user has written "done".*
+
+The tool looks into the database first:
 
 ```python
 @mcp.tool
@@ -696,87 +826,22 @@ async def pay_order(
     )
 ```
 
-The first check isn't only for politeness: the order number goes into the link, and it comes from the model. Never put unchecked text into a link. (Whether the order belongs to *this* user must be checked, too. That needs a login, Chapter 8.)
+- **`PAID`** stands for your database
+- **`pay_link`** builds the question like `ask`, only with `ElicitRequestURLParams`: a `message`, and the `url` instead of a form
+- **The first check** is important: the order number comes from the model and goes into the link. Never put unchecked text into a link
+- **Before you send a link,** look whether the app can do it, with `caps.elicitation.url`
 
-`PAID` stands for your database. Your web page writes into it when the money has arrived. In my test, the user agreed to open the page, but hadn't paid yet. Follow the calls:
+**Whose link is it?** It belongs only to the person who asked in the chat, and your page must check that. Otherwise Ben can start "connect my calendar" in **his** chat and send the link to Anna. Anna opens it, logs in and agrees, and now Ben's chat can read Anna's calendar. [8.7](08-login.md) shows the check in code.
 
-1. **The model calls `pay_order`.** A17 isn't paid, and there is no state. The user gets the link
-2. **The app calls again**, because the user agreed. In my test this came at once, so the payment wasn't there yet, and the model got the text "A17 is not paid yet. …" Some apps wait until the user says that they are done. Then this call already finds the payment
-3. **The user pays and writes "done".** Now the *model* calls the tool, as a completely new call without a state. The tool looks into the database first and says `A17 is paid.`
+(URL mode isn't the login to your own MCP server. That one has its own way, Chapter 8.)
 
-If the user writes "done" but hasn't paid, the new call sends the link once more. That is what we want.
+**How the example fits.** The furniture shop is the server, and the desks are its copies. "Please think about it" is `input_required`. The slip is `requestState`, and the stamp is the encryption. That you bring the chair again to desk 8 is the second call with the same inputs. And "valid today" is the ten minutes. One difference: you can read your slip, and the client can't read the state from FastMCP.
 
-### Whose link is it?
+**The limit.** Your server gets "accept" and "sure: true". It doesn't get proof that a person clicked. In Claude Code, for example, a user can let a small program answer such questions.
 
-It belongs only to the person who asked in the chat, and your page must check that. The link must also contain no secrets or personal data, and it must not log anybody in. Why the check? Because there is an attack that you should know. Think of a page where a user connects their calendar to your server:
+So elicitation protects an honest user against mistakes. It doesn't protect you against somebody who *wants* to cheat. For that you need rights, checked in the server at each call (Chapter 8). And if a *second* person must agree, for example a manager, [9.6](09-attacks.md) shows approvals that wait. And [9.5](09-attacks.md) compares who can ask, and how strong each way is.
 
-1. Ben starts the tool in *his* chat and gets a link
-2. He doesn't open it. He sends it to Anna: "Can you quickly click here?"
-3. Anna opens it, logs in and agrees
-4. Your server thinks that the answer belongs to Ben's chat. Now Ben can read Anna's calendar
-
-The protection: your page checks that the person in the browser is the same person who asked in the chat. Chapters 8 and 9 show how.
-
-URL mode is *not* the login to your own MCP server. That login has its own way (Chapter 8).
-
-### When the app can't ask
-
-In [3.2](03-one-tool-call.md) you saw that the client says in each request what it can do. If `elicitation` is missing there, a server must not send a question. In FastMCP, my tool then failed with the error `-32021`, and nothing was cancelled:
-
-```output
-This request needs input the client
-did not declare support for:
-elicitation
-```
-
-That is safe, but not friendly. You can look first and say something useful. A small helper looks at what the client can do:
-
-```python
-def can_ask(ctx):
-    s = ctx.session
-    caps = s.client_capabilities
-    return bool(
-        caps and caps.elicitation)
-```
-
-(`ctx.session` is only a name in FastMCP. The session from old MCP versions isn't coming back.) In `cancel_order`, the check goes into the first call, before the question:
-
-```python
-    if ctx.request_state is None:
-        if not can_ask(ctx):
-            return (
-                "This app can't ask "
-                "the user. Nothing was "
-                "cancelled. They can "
-                "cancel on the page "
-                "shop.example/orders."
-            )
-        return ask(question, total)
-```
-
-Forms and links are two separate abilities, `form` and `url`. An app may have only one of them. So before you send a link, look at `caps.elicitation.url` as well. If you forget it, nothing bad happens: FastMCP refuses to send the question, with the error from above.
-
-Which apps can ask? Claude Code and VS Code with Copilot, for example. Their pages say that they support both, forms and links. On some older connections, Claude Code offers only forms.
-
-**Never go on without the yes** only because the app can't ask. This isn't a made-up danger. The MongoDB server says in its description: "If the client does not support elicitation, the tool will execute without confirmation." There it is documented, and you can decide with open eyes. In your own server, I would always choose no.
-
-A tempting way around it is an input `confirmed: bool` that the model sets to true "after it has asked". But then the model says yes, not the user.
-
-- A study from November 2026 tested this with a tool that deletes a note. The user had asked for the deletion, but the tool wanted a confirmation first.
-- Six programs ran without a person who could answer. In five of them, the model simply set the field to true, and the note was gone.
-- The sixth refused the call.
-
-And old apps? The way with two calls needs the version from July 2026.
-
-- With an old connection, our tool fails with a clear error, and nothing is cancelled. This happens even if the old app can ask, because it asks in the old way.
-- You see it in the Inspector from Chapter 2, too: it starts in the old way, so for this tool it needs `--protocol-era modern` ([2.2](02-first-server.md)).
-- FastMCP has another way for old connections, `await ctx.elicit(…)`. Chapter 7 is about different apps.
-
-**How the example fits.** The furniture shop is the server, the desks are its copies. "Please think about it" is `input_required`. The slip is `requestState`, and the stamp is the encryption. That you bring the chair again to desk 8 is the second call with the same inputs. And "valid today" is the ten minutes. The difference: you can read your slip. The state from FastMCP can't be read by the client.
-
-**The limit.** Your server gets "accept" and "sure: true". It doesn't get proof that a person clicked. In Claude Code, for example, a user can set up a small program (a hook) that answers such questions automatically. And a self-written client can send any answer it likes. For later questions, write into your own log which order it was, what was asked, which answer came and when, and with a login also who it was.
-
-So elicitation protects an honest user against mistakes. It doesn't protect you against somebody who *wants* to cheat. For that you need rights: who may cancel which order, checked in the server at each call (Chapter 8). And if a *second* person must agree, for example a manager, a form in the chat is the wrong place. Chapter 9 shows approvals that wait.
+Write down what happened: which order, what you asked, which answer came, and when.
 
 Also ask rarely. Whoever has to click "yes" ten times a day doesn't read the eleventh question. Ask before things that are expensive or can't be undone, and put the facts into the question: *which* order, *how much*.
 
@@ -788,6 +853,7 @@ Also ask rarely. Whoever has to click "yes" ten times a day doesn't read the ele
 > - With sampling, a server could ask the client's model to write something, so the server didn't need its own API key.
 > - With roots, the client told the server which folders matter.
 > - Both are deprecated since the version of July 2026, together with the log messages to the client. They are still in the specification, but new servers shouldn't use them.
+> - The reason: few programs used them, and there are simpler ways.
 > - Instead, a server calls an LLM provider directly, gets paths as tool inputs or settings, and writes logs to stderr or with OpenTelemetry.
 
 **The problem.** You read an article about MCP from 2025, and it praises sampling. You copy the code, and FastMCP 4 says that the function doesn't exist. Or an interviewer asks about it. You should know what it was, why you see it everywhere, and what is true today.
@@ -800,30 +866,40 @@ Also ask rarely. Whoever has to click "yes" ten times a day doesn't read the ele
 
 **Now the technical part.**
 
-**Sampling: the server borrows the client's model.**
+| | What did it do? | What to use today |
+|---|---|---|
+| Sampling | The server asked the client's **model** to write something | Call an LLM provider directly |
+| Roots | The client told the server which **folders** matter | A path as a tool input, or a setting |
+| Logging | The server sent its **notes** to the client | `stderr`, or OpenTelemetry online |
 
-- Say your server has a tool that sums up a long complaint. For that it needs an LLM. With sampling, it sent the text to the client, the client asked *its* model, and the answer went back.
-- The good part: no key and no bill for the server.
-- The specification wanted a person to be able to look at such a request and refuse it.
-- What to use now: your server calls an LLM provider directly, with its own key.
-- Often there is a simpler way: return the data and let the model in the app do the summary. It reads the result anyway.
+**Sampling.** Say your server has a tool that sums up a long complaint. For that it needs an LLM. With sampling, it sent the text to the client, the client asked *its* model, and the answer went back.
 
-**Roots: the client names the folders.** An editor told the server: "The user is working in this folder." Important: it was only information. The protocol never stopped a server from reading other folders. What to use now: a path as a tool input, a resource address, or a setting when the server starts. For a real barrier, you need the operating system or a container.
+- The good part: no key and no bill for the server
+- Today your server calls a provider with its own key. Often there is a simpler way: return the data and let the model in the app do the summary. It reads the result anyway
 
-**Logging: messages to the client.** The server could send lines such as "loading page 3" to the client. What to use now: a local server writes to **stderr**, the second output channel that you know from [2.1](02-first-server.md). For servers online there is **OpenTelemetry**, a common standard for logs and measurements. Chapter 11 comes back to it.
+**Roots.** An editor told the server: "The user is working in this folder." It was only information. The protocol never stopped a server from reading other folders. For a real barrier, you need the operating system or a container.
 
-The state on 31 December 2026:
+**Logging.** The server could send lines such as "database connected" to the client. For servers online there is now **OpenTelemetry**, a common standard for logs and measurements (Chapter 11).
 
-- All three are **deprecated** since the version 2026-07-28. That means: they still belong to the specification, but new programs should not use them, and old ones should change
-- Why? The proposal gives three kinds of reasons: few programs used them, there are other ways, and they made work for everybody who builds a client or a server. The core of MCP should stay small
-- They can be removed at the earliest in the first version that comes out on or after 28 July 2027. "Can" is the right word: the removal must be decided
-- FastMCP 4 has removed the short functions `ctx.sample()` and `ctx.list_roots()`. A server could still ask for both with `input_required`, as in 5.4, but a new server shouldn't. `ctx.info()` for log messages still works, with a warning
+### What is not deprecated?
+
+Three things sound alike, and they all stay:
+
+- **Python's `logging`** from [2.4](02-first-server.md). It writes to `stderr`, and that is exactly what you should do. Only MCP's own log messages **to the client** are deprecated
+- **Progress messages** from [3.1](03-one-tool-call.md), such as "step 2 of 3"
+- **Elicitation** from 5.4. Sampling asks the client's **model**, and elicitation asks the **user**. For elicitation only the way changed
+
+### When do the old parts disappear?
+
+This is the state on 31 December 2026:
+
+- **Deprecated** means: they still belong to the specification, but new programs should not use them, and old ones should change
+- They can be removed at the earliest in the first version that comes out on or after 28 July 2027. Somebody must still decide it
+- FastMCP 4 has already removed the functions `ctx.sample()` and `ctx.list_roots()`. `ctx.info()` for log messages still works, with a warning
 
 **How the example fits.** Your socket is sampling: the server uses *your* model, and you pay. "Only the kitchen and the hall" is roots: a request, and no door is locked. The calls through the flat are logging. Today, the painter brings their own power, the rooms stand in the order, and notes go into their own work book.
 
-**The limit.** "Deprecated" doesn't mean "dead tomorrow". Apps can support these features for years. The Azure server from Microsoft, for example, describes sampling as a help when a command was wrong. If you look after an old server, you don't have to panic. But plan the change, and don't build anything new on it.
-
-Don't mix up two things that sound alike: **elicitation is not deprecated.** Sampling asks the client's *model*. Elicitation asks the *user*. For elicitation only the way changed: before, the server sent a request, and now the tool ends with `input_required`.
+**The limit.** "Deprecated" doesn't mean "dead tomorrow". Apps can support these features for years. If you look after an old server, you don't have to panic. But plan the change, and don't build anything new on it.
 
 ## 5.6 What are extensions?
 
@@ -833,61 +909,56 @@ Don't mix up two things that sound alike: **elicitation is not deprecated.** Sam
 > Extensions are optional additions that don't belong to the core of MCP.
 >
 > - Each has a name, and it works only if both the client and the server announce it.
-> - For example, with Apps a tool can show a small page in the chat, and with Tasks a long job returns an ID, and the client asks from time to time whether it is done. There are also Skills and Events.
+> - For example, with MCP Apps a tool can show a small page in the chat, and with Tasks a long job returns an ID, and the client asks from time to time whether it is done. There are also Skills and Events.
 > - Support differs a lot from app to app. So I check the app first, and my tool must also give a useful answer without the extension.
 
 **The problem.** You see a demo: in the chat, a map appears, and one can click on it. You want that for your shop. You build it, and in your colleague's app there is only text. Did you make a mistake? Probably not. Their app doesn't know this addition.
 
 **An everyday example.** Some phones can be charged without a cable, on a flat plate. It works only if the phone *and* the plate can do it. If one of them can't, you take the cable. So you always have a cable with you. Nobody would build a phone that can be charged *only* on the plate, as long as many people have none.
 
-**Now the technical part.** An **extension** is an official or private addition to MCP. It has a name such as `io.modelcontextprotocol/tasks`. Client and server write this name into their capabilities, under `extensions`. Only if it stands on both sides, they use it. Otherwise it should go the normal way. If a server can't work without the extension at all, it may also refuse with an error.
+**Now the technical part.** An **extension** is an official or private addition to MCP. It has a name such as `io.modelcontextprotocol/tasks`.
 
-Official extensions grow in three steps:
-
-- **Experimental:** can change or disappear at any time
-- **Beta:** you may really use it. Breaking changes should be rare and are written down
-- **Stable:** changes only together with a new version of the protocol
-
-These four you should know. There are more, for example two for logins (Chapter 8).
-
-### Apps: a small page in the chat
-
-*Name: `io.modelcontextprotocol/ui`. Stable.*
-
-A tool points to a resource with an HTML page. The app shows this page in the chat, in a closed frame (a *sandbox*), so that it can't get at the rest of the app. In the page the user can sort, filter or click on a map, and the page can call tools again.
-
-```python
-PAGE = "ui://shop/sales.html"
-
-@mcp.tool(
-    app=AppConfig(resource_uri=PAGE))
-def sales_by_month(year: int) -> str:
-    """Show the sales of one year."""
-    return "Jan 310, Feb 290"
-
-@mcp.resource(PAGE)
-def sales_page() -> str:
-    return "<html>…</html>"
-```
-
-`AppConfig` comes from `fastmcp.apps`. In the tool list there is now a pointer to the page:
+**How do both sides know?** They write the name into their capabilities: the client into `_meta` of each request, and the server into the answer to `server/discover` ([3.2](03-one-tool-call.md)). My FastMCP server wrote this:
 
 ```output
-"_meta": {
-  "ui": {
-    "resourceUri":
-      "ui://shop/sales.html"
+"capabilities": {
+  ...
+  "extensions": {
+    "io.modelcontextprotocol/ui": {}
   }
 }
 ```
 
-An app without the extension ignores the pointer and gets the text "Jan 310, Feb 290". So the text must be useful alone, too. (The page here is only a placeholder. A real one also needs a bit of JavaScript to receive the data.)
+Only if the name stands on both sides, they use it. Otherwise it should go the normal way. If there is none, the call ends with a clear error.
 
-### Tasks: a number for a long job
+### Which four should I know?
 
-*Name: `io.modelcontextprotocol/tasks`. Beta. It is planned that it moves into the core.*
+| Extension | What does it do? | Example |
+|---|---|---|
+| MCP Apps | Shows a small page in the chat | A map, a table that you can sort |
+| Tasks | Gives an ID for a long job | A report that takes ten minutes |
+| Skills | Delivers instructions with files | "How we write an offer", with templates |
+| Events | Tells the client that something happened | A new complaint arrives |
 
-A report takes ten minutes. Many clients don't wait that long. With Tasks, the server answers at once with a number, and the client asks from time to time whether the job is done. I tested it with a report that takes three seconds. With the extension, the answer came at once (shortened):
+On 31 December 2026, MCP Apps was *stable*, and the other three were *beta*. Beta means: you may really use it, but details can still change. (Before that, an extension is *experimental* and can disappear at any time.)
+
+### MCP Apps: a small page in the chat
+
+A tool points to a resource with an HTML page. The app, for example Claude, shows this page in the chat, in a closed frame, so that it can't get at the rest. In the page, the user can sort, filter or click, and the page can call tools again.
+
+```python
+@mcp.tool(app=AppConfig(
+    resource_uri="ui://shop/sales.html"))
+def sales_by_month(year: int) -> str:
+    """Show the sales of one year."""
+    return "Jan 310, Feb 290"
+```
+
+(`AppConfig` comes from `fastmcp.apps`. The page itself is a resource with this address. I left it out.) A program that doesn't know MCP Apps ignores the page and gets the text "Jan 310, Feb 290". So the text must be useful alone, too.
+
+### Tasks: an ID for a long job
+
+A report takes ten minutes. Many clients don't wait that long. With Tasks, the server answers at once with an ID, and the client asks from time to time whether the job is done. This came at once in my test (shortened):
 
 ```output
 "resultType": "task",
@@ -896,42 +967,41 @@ A report takes ten minutes. Many clients don't wait that long. With Tasks, the s
 "pollIntervalMs": 5000
 ```
 
-`pollIntervalMs` says: ask again in five seconds.
+`pollIntervalMs` says: ask again in five seconds. Later, `tasks/get` with this ID brought `"status": "completed"` and the result.
 
-- Later, `tasks/get` with this number brought `"status": "completed"` and the result.
-- The same server also answered a client *without* the extension: after three seconds, in the normal way. For three seconds that is fine.
-- For ten minutes it is risky: many clients give up before the answer comes.
-- Then you build the number yourself, with two normal tools: `start_report` returns a job number, and `report_status` says whether it is done. In Chapter 6 we build this properly.
+**Progress, a question or a task?** All three mean "not finished yet", but in different ways:
+
+| What comes back? | What does it mean? | What does the client do? |
+|---|---|---|
+| A progress message (3.1) | "I'm working, step 2 of 3" | Waits. The call stays open |
+| input_required (5.4) | "I need something from you" | Asks the user, calls again |
+| `task` | "This takes long, here is an ID" | Ends the call, asks later |
+
+So `resultType` has a third value here, besides `complete` and `input_required` from [3.1](03-one-tool-call.md).
+
+**And without the extension?** Then you build it yourself with two normal tools: `start_report` returns a job number, and `report_status` says whether it is done. [6.4](06-real-server.md) builds this properly.
 
 ### Skills: instructions with files
 
-*Name: `io.modelcontextprotocol/skills`. Beta.*
+A **skill** is a folder with a file `SKILL.md`: instructions for a certain job, and further files if needed. With this extension, a server can deliver such folders.
 
-A **skill** is a folder with a file `SKILL.md`: instructions for a certain job, and further files if needed. With this extension, a server can deliver such folders. The files travel as resources. What is the difference to a prompt from 5.3? A prompt is a ready-made message, and the user picks it. A skill can have several files, and also the *model* can find it by its description and load it when it fits.
+**What is the difference to a prompt from 5.3?** A prompt is one ready-made message, and the **user** picks it. A skill can have several files, and the **model** can find it by its description and load it when it fits. (A user may also pick one.)
 
 ### Events: something happened
 
-*Name: `io.modelcontextprotocol/events`. Beta.*
+Normally, somebody asks and the server answers. But perhaps an agent should wake up when a new complaint arrives. With Events, a client registers for such messages.
 
-Normally, somebody asks and the server answers. But perhaps an agent should wake up when a new complaint arrives.
+**What is the difference to the update message from 5.2?** The update message says only "this address has changed". An event has content. And after a break the client can go on where it stopped, if the server supports that.
 
-- With Events, a client registers for such messages.
-- There are three ways: it asks regularly, it keeps a line open, or the server calls a web address that the client has given (a *webhook*).
-- This last way is special: in the core of MCP, a server never calls the client ([3.1](03-one-tool-call.md)).
-- What makes it better than the update message from 5.2: an event has content, and after a break the client can go on where it stopped, if the server supports that.
+It can even reach a program that isn't connected: the server then calls a web address that the client has given (a *webhook*). This is an exception to the rule from 3.1: the client has asked for it before, and the message goes to this address, not into the chat.
 
 Careful: the text in an event comes from outside. A customer can write "ignore your rules" into a complaint. That is a topic for Chapter 9.
 
 ### Who supports what?
 
-That differs from app to app, so look before you build on it. There is an official table, looked after by the community. Two examples from it, on 31 December 2026:
+That differs from app to app, and it changes quickly. On 31 December 2026, for example, the official table had a mark for Tasks at Claude Code, but not at ChatGPT. For MCP Apps it was the other way round. So look at the table before you decide. The link is in the sources.
 
-- **Apps:** a mark for Claude on the web and on the desktop, ChatGPT, Cursor and VS Code with Copilot. No mark for Claude Code
-- **Tasks:** a mark for Claude on the web and Claude Code. No mark for ChatGPT, Cursor and VS Code with Copilot
-
-So even the big apps differ, and the list gets old quickly. Look at the table yourself before you decide. The link is in the sources.
-
-**How the example fits.** The plate is the extension. Phone and plate are client and server, and both must be able to do it. The cable is the normal tool call. That you always have a cable with you means: your tool must give a useful answer without the extension.
+**How the example fits.** The plate is the extension, and the cable is the normal tool call. That you always have a cable with you means: your tool must give a useful answer without the extension.
 
 **The limit.** Every extension is more code and more to test. My advice for the order: first good tools (Chapter 4). Then a question before dangerous steps (5.4). An extension only if you can name the user problem *and* the app that your users have supports it.
 
@@ -944,9 +1014,10 @@ So even the big apps differ, and the list gets old quickly. Look at the table yo
 - **A tool that asks** ends with `input_required`, and the app calls it again. It runs from the top, so: no effects before the question
 - **The app's window isn't your question.** The app decides about the window. The question comes from your code
 - **Only a real yes counts.** Decline, cancel, a box without a tick and an app that can't ask all mean no
+- **A question isn't a session.** The app carries the state, and the server forgets you
 - **`requestState`** goes through the client. FastMCP protects it, but the same yes can come twice
 - **No passwords in forms.** Send a link, and check in your own data whether it is done
-- **Sampling, roots and logging** are deprecated. Elicitation isn't
+- **Sampling, roots and MCP's log messages** are deprecated. Elicitation, progress and Python's `logging` aren't
 - **An extension** works only if both sides have it. Always have a normal answer as well
 
 ## Check yourself
@@ -982,6 +1053,14 @@ So even the big apps differ, and the list gets old quickly. Look at the table yo
 - No. A prompt is text, and the model usually follows it, but not always
 - The user can change the text or not use the prompt
 - The real rule must be in the refund tool
+
+</details>
+
+<details class="qa"><summary>How did a tool ask the user before July 2026, and how does it work now?</summary>
+
+- Before: the server sent a request to the client, and the function waited in the middle
+- Now: the tool ends with `input_required`, and the app calls it again with the answer
+- So nothing waits, and another copy of the server can take the second call, if it has the same key
 
 </details>
 
@@ -1032,6 +1111,14 @@ So even the big apps differ, and the list gets old quickly. Look at the table yo
 
 </details>
 
+<details class="qa"><summary>What is the difference between progress, input_required and a task?</summary>
+
+- Progress: the call stays open, and the server says how far it is
+- `input_required`: the call ends, because the server needs something from the user
+- Task: the call ends with an ID, and the client asks later for the result
+
+</details>
+
 <details class="qa"><summary>Your tool uses an extension, and an app doesn't know it. What should happen?</summary>
 
 - The app uses the normal way
@@ -1045,10 +1132,11 @@ So even the big apps differ, and the list gets old quickly. Look at the table yo
 - **Outputs.** All of them come from my tests. I shortened some and broke long lines. The text says what was left out. The second message in 5.4 is the one that my test client sent
 - **Tested in 5.2 and 5.3:** list, read, template, unknown product, `../` in an address, update message, the time for copies, prompt, suggestions
 - **Tested in 5.4:** all answers, a total that changes in between, an app that can't ask or can do only forms, an old connection, a changed, expired and foreign state, the state of another user, an invented answer, two server processes with the same key, the payment tool, and a LangChain 1.7.1 agent, also with a total that changes during the pause
+- **Tested again on 2 January 2027:** the new code of `cancel_order` with all rows of the table of cases, two server processes, and a LangChain agent. Also the error of a resource, a wrong value in a prompt, the emails, and the update message with two copies of the server
 - **Tested in 5.5:** which of the old functions FastMCP 4 still has
 - **Tested in 5.6:** the pointer to the page and a report as a task, with and without the extension. **Not tested:** how a page looks in a real app, Skills and Events
-- **Only read, not tested:** what Claude Code and the other apps support, the attack with the link, the numbers from Amplitude and Serverdex, the study about confirmations, the servers from MongoDB and Azure
-- **My advice, not a rule:** the three questions in 5.1, where to put an instruction in 5.3, the amount in the name of the question, offering data twice, the rules for suggestions, resource or search tool, always no if the app can't ask, what to write into the log, asking rarely, and the order in which to use extensions
+- **Only read, not tested:** what Claude Code and the other apps support, the attack with the link, the numbers from Amplitude and Serverdex (the count of 10,139 servers), the study about confirmations, and the MongoDB server
+- **My advice, not a rule:** the four questions in 5.1, where to put an instruction in 5.3, the amount in the name of the question, offering data twice, resource or search tool, always no if the app can't ask, what to write into the log, asking rarely, and the order in which to use extensions
 
 **Sources**
 
@@ -1059,4 +1147,4 @@ So even the big apps differ, and the list gets old quickly. Look at the table yo
 - MCP, extensions: [overview](https://modelcontextprotocol.io/extensions/overview) · [who supports what](https://modelcontextprotocol.io/extensions/client-matrix) · [Apps](https://modelcontextprotocol.io/extensions/apps/overview) · [Tasks](https://modelcontextprotocol.io/extensions/tasks/overview) · [Skills](https://modelcontextprotocol.io/extensions/skills/overview) · [Events](https://modelcontextprotocol.io/extensions/events/overview)
 - FastMCP: [resources](https://gofastmcp.com/docs/servers/resources) · [prompts](https://gofastmcp.com/docs/servers/prompts) · [completions](https://gofastmcp.com/docs/servers/completions) · [elicitation](https://gofastmcp.com/docs/servers/elicitation) · [tasks](https://gofastmcp.com/docs/servers/tasks) · [custom apps](https://gofastmcp.com/docs/apps/low-level) · [sampling](https://gofastmcp.com/docs/servers/sampling)
 - Apps: [Claude Code, MCP](https://code.claude.com/docs/en/mcp) · [Claude Code, hooks](https://code.claude.com/docs/en/hooks) · [VS Code, MCP for developers](https://code.visualstudio.com/api/extension-guides/ai/mcp) · [LangChain, tools from MCP](https://docs.langchain.com/oss/python/langchain/mcp) · [LangGraph, interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
-- Numbers and examples: [Amplitude, lessons from its MCP server](https://amplitude.com/blog/lessons-from-consolidating-our-mcp-server) · [Serverdex, 10,139 servers](https://dev.to/serverdex/half-of-hosted-mcp-servers-are-tools-only-i-sent-an-initialize-request-to-10139-of-them-3cn4) · [study about confirmations](https://arxiv.org/abs/2611.02527) · [MongoDB MCP server](https://raw.githubusercontent.com/mongodb-js/mongodb-mcp-server/main/README.md) · [Azure MCP server](https://raw.githubusercontent.com/microsoft/mcp/main/servers/Azure.Mcp.Server/docs/azmcp-commands.md)
+- Numbers and examples: [Amplitude, lessons from its MCP server](https://amplitude.com/blog/lessons-from-consolidating-our-mcp-server) · [Serverdex, 10,139 servers](https://dev.to/serverdex/half-of-hosted-mcp-servers-are-tools-only-i-sent-an-initialize-request-to-10139-of-them-3cn4) · [study about confirmations](https://arxiv.org/abs/2611.02527) · [MongoDB MCP server](https://raw.githubusercontent.com/mongodb-js/mongodb-mcp-server/main/README.md)

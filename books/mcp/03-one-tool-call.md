@@ -389,6 +389,13 @@ Now we open the field that I left out. This is `_meta` from the call that LangCh
 
 This stands in **every** request, again and again. It looks like a waste, but it is short. And it is what makes MCP stateless: whoever gets the request has all they need. Your library writes it, not you and not the model.
 
+**But the server never calls the client. Why does it need this, then?** Because it has to answer, and the right answer depends on who is asking. Say your tool wants to ask: "Cancel the order for 120 euros?"
+
+- **The client can show questions:** the server answers with the question, as `input_required` (3.1)
+- **It can't:** the server must not send a question. It can answer with a text instead: "This app can't ask the user. Nothing was cancelled."
+
+It is the same with the version: the server must answer in a form that this client understands.
+
 **So both sides have capabilities.** Don't mix them up:
 
 | Who says it? | Where? | Example |
@@ -430,7 +437,7 @@ Then the server refuses the request and says which versions it knows. I asked fo
 }
 ```
 
-(This is the inside of `error`.) The error is helpful: it says what would work. A good client takes a version from `supported` that it knows, and sends the request again.
+(This is the inside of `error`.) The error is helpful: it says what would work. A good client takes a version from `supported` that it knows, and sends the request again. If there is no version that both know, they can't work together. Then the client should show the user an error.
 
 **How the example fits.** You can walk past the sign. A program that already knows the name of a tool can even order without the menu. But a model can't choose without it. And because the extra line stands on each slip, it doesn't matter which waiter takes it.
 
@@ -563,6 +570,7 @@ No. Both give you versions and capabilities, and that is why they look alike. Bu
 With stdio, this remembering was easy: one app, one copy of the server, and no id was needed. Over the network, many clients talk to one server.
 
 - So the server could give each client a **session id**, a long random text.
+- The client got it together with the answer to `initialize`, so right at the start.
 - It travelled in an HTTP **header**. That is a line with extra information that HTTP puts in front of a message, like the lines on an envelope.
 - This one was called `Mcp-Session-Id`, and the client sent it back with each request.
 
