@@ -130,7 +130,7 @@ def answer(text: str) -> str:
     return "Sent."
 ```
 
-Look at the inputs. `customer_orders` has none, and `answer` has only the text. (`deps` is `fastmcp.server.dependencies`, as in 8.5.)
+Look at the inputs. `customer_orders` has none, and `answer` has only the text. (`deps` is `fastmcp.server.dependencies`, as in [6.5](06-real-server.md).)
 
 What is the worst that can happen now?
 
@@ -701,7 +701,7 @@ The *values* are stored now: this order, this amount, this person. Nobody can ch
 
 (`db` stands for a connection to the database. In a real server, each call opens its own. Why that is important comes below.)
 
-**Part 2: the decision.** This is *not* a tool. It is a function behind a page in your admin area, where Mia is logged in. First the payment. It checks and changes in one command, as in [8.5](08-login.md):
+**Part 2: the decision.** This is *not* a tool. It is a function behind a page in your admin area, where Mia is logged in. First the payment. It checks and changes in one command, so that no other call can come in between. (In [8.5](08-login.md), `for update` did the same job.) Here it is:
 
 ```python
 def pay(order_id, amount):
@@ -850,7 +850,7 @@ def parcel(order_id: str) -> dict:
     }
 ```
 
-`my_order` from [8.5](08-login.md) checks the owner. The other way round, "return all but the password", breaks one day: somebody adds a column `iban`, and it goes out without anybody having decided that.
+`my_order` reads the order and checks the owner, like `find_status` in [6.5](06-real-server.md). The other way round, "return all but the password", breaks one day: somebody adds a column `iban`, and it goes out without anybody having decided that.
 
 **2. Hide the rest if a part is enough.** "Card ending 4711" instead of the number. `a…@mail.example` instead of the address. And sometimes a sign for a person is enough: "customer 1" and "customer 2". The model can compare them without knowing the names.
 
