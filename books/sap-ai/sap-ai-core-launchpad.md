@@ -182,7 +182,7 @@ flowchart TB
   - Use them for complex or high-stakes tasks. For a canned reply to a store review, a small non-reasoning model is enough.
 - **Embedding models** don't return text: they return vectors. They power RAG and document grounding ([chapter 7](tutorial-rag-grounding-genai-hub.md)).
   - A knowledge graph does not replace them (trainer): embeddings give similarity search over text, a graph gives relationships between objects. Serious RAG uses both.
-- **Leaderboard tab:** SAP scores models on its own benchmarks, for example how often a model refuses biased or discriminatory requests. Useful when, say, an HR app must never discriminate. For general rankings, see public sites such as llm-stats.com ([LLM chapter 3.11](../llm/llm-prompt-to-answer.md)).
+- **Leaderboard tab:** SAP scores models on its own benchmarks, for example how often a model refuses biased or discriminatory requests. Useful when, say, an HR app must never discriminate. For general rankings, see public sites such as llm-stats.com.
   - In class the columns included **AIRBench Refusal Rate** and **AIRBench Discrimination/Bias Refusal Rate**. The same Catalog, Leaderboard and Chart views come up when you pick a model in Chat (3.6).
 
 ![The Leaderboard view while picking a chat model: filters for capabilities and input types, Models (44), and the columns AIRBench Refusal Rate (0.932 for Claude 4.5 Haiku) and AIRBench Discrimination/Bias Refusal Rate; the orchestration deployment ID is pixelated](images/launchpad-leaderboard.png)
@@ -227,9 +227,9 @@ flowchart TB
 |---|---|---|
 | **System** | The app builder | Role, tone, format, scope, what to refuse. Weighs more than the user's words and lasts the whole conversation |
 | **User** | The end user | The actual question |
-| **Assistant** | You, as an example | A sample answer: one example is **one-shot**, several are **few-shot** ([LLM chapter 5.2](../llm/prompt-engineering.md)) |
+| **Assistant** | You, as an example | A sample answer: one example is **one-shot**, several are **few-shot** |
 
-- **Three layers of instruction (trainer):** the vendor's own rules baked into the model, which jailbreakers try to break; then your system prompt; then the user. Each outranks the one below, so a user cannot talk the bot out of its system prompt ([LLM chapter 5.4](../llm/prompt-engineering.md)).
+- **Three layers of instruction (trainer):** the vendor's own rules baked into the model, which jailbreakers try to break; then your system prompt; then the user. Each outranks the one below, so a user cannot talk the bot out of its system prompt.
 - **Scope is a guardrail.** In class, "You are a tour guide" still answered a tax question. Adding "answer only tourism and travel questions; for anything else, say it's outside your scope" made it refuse.
   - **Counter-example:** the Joule on api.sap.com happily listed tourist spots in India. That is a chatbot without enough guardrails.
   - **A guardrail covers what authorization can't (trainer):** a leave bot may hold update rights on your own leave balance and must still only debit it, never credit it. That rule lives in the system prompt; who may see whose data stays with Cloud Identity Services and the backend roles.

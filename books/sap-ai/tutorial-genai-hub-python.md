@@ -133,7 +133,7 @@ response = chat.completions.create(model_name="gpt-4o-mini", messages=messages)
 print(response.choices[0].message.content)
 print(response.usage.total_tokens, "tokens")</code></pre></td>
 <td><ul>
-<li><code>system</code> sets the rules, <code>user</code> asks, <code>assistant</code> holds earlier answers for multi-turn context (<a href="../llm/prompt-engineering.md">prompt engineering</a>).</li>
+<li><code>system</code> sets the rules, <code>user</code> asks, <code>assistant</code> holds earlier answers for multi-turn context.</li>
 <li><strong>Pick the model by name or by deployment ID.</strong> <code>model_name="gpt-4o-mini"</code> goes to any deployment of that model, with no load balancing (course): fine for learning. <code>deployment_id="d123…"</code> pins one deployment, which production needs for reproducible results.</li>
 <li><strong>One deployment per app</strong> (course advice): apps that share a deployment share its rate limit, so a spike in one slows the others.</li>
 <li>The response also carries <code>content_filter_results</code>: the hub's safety filter verdicts for each answer.</li>
@@ -235,7 +235,7 @@ e = embeddings.create(
 vector = e.data[0].embedding
 print(len(vector))          # 1536 in the course run</code></pre></td>
 <td><ul>
-<li>Similar meanings give vectors that are close together. That powers semantic search, duplicate-ticket detection, classification and RAG (<a href="../llm/prompt-engineering.md">Prompt engineering</a>, grounded prompts).</li>
+<li>Similar meanings give vectors that are close together. That powers semantic search, duplicate-ticket detection, classification and RAG.</li>
 <li>Store the vectors in a vector store, for example the SAP HANA Cloud vector engine, and search them before you prompt (<a href="tutorial-rag-grounding-genai-hub.md">chapter 7</a>).</li>
 </ul></td>
 </tr>

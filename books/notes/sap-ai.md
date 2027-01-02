@@ -232,7 +232,7 @@
 |---|---|---|
 | **System** | The app builder | Role, tone, format, scope, what to refuse. Weighs more than the user's words and lasts the whole conversation |
 | **User** | The end user | The actual question |
-| **Assistant** | You, as an example | A sample answer: one example is one-shot, several are few-shot ([LLM chapter 5.2](../llm/prompt-engineering.md)) |
+| **Assistant** | You, as an example | A sample answer: one example is one-shot, several are few-shot |
 
 - **Scope is a guardrail.** In class, "You are a tour guide" still answered a tax question. Adding "answer only tourism and travel questions; for anything else, say it's outside your scope" made it refuse.
 - The editor also has a Tool Calling section for functions the model may call (only functions are supported).

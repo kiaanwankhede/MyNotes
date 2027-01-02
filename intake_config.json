@@ -4,18 +4,6 @@
  "format": "GitBook-style markdown, one folder per book under books/",
  "push": "main after each batch (confirmed by owner)",
  "books": {
-  "LLM": {
-   "folder": "books/llm",
-   "chapters": [
-    "Course roadmap and prerequisites",
-    "AI, machine learning, deep learning and generative AI",
-    "Inside a large language model: from prompt to answer",
-    "Inside the model",
-    "Prompt engineering: from zero-shot to grounded prompts",
-    "The agentic loop in pure Python",
-    "Glossary"
-   ]
-  },
   "LangChain": {
    "folder": "books/langchain",
    "chapters": [
@@ -49,13 +37,6 @@
     "How does my own agent use MCP servers?",
     "How does a company run MCP?",
     "How do I show in an interview that I can do this?"
-   ]
-  },
-  "Deep Agents": {
-   "folder": "books/deep-agents",
-   "chapters": [
-    "Retrieval and RAG",
-    "Deep Agents middleware: files, subagents and rubrics"
    ]
   },
   "SAP BTP": {

@@ -72,6 +72,6 @@ Every chapter in every book follows this. The reader (`index.html`) and GitHub b
 - Cards come from the chapter text only. Never copy a question from the interview corner (it is already a card), never add facts the chapter doesn't have.
 
 ## Registering a new book (reader)
-- Add one entry to `books.json`: `slug` (folder name under `books/`), `title`, `shelf` (Foundations, GenAI & Agents or SAP; add a new shelf name to `shelves` if needed; leave `shelf` out for a book on no shelf, such as Notes, which the reader lists first with no heading) and a one-line `blurb`.
+- Add one entry to `books.json`: `slug` (folder name under `books/`), `title`, `shelf` (GenAI & Agents or SAP; add a new shelf name to `shelves` if needed; leave `shelf` out for a book on no shelf, such as Notes, which the reader lists first with no heading) and a one-line `blurb`.
 - The book needs `books/<slug>/SUMMARY.md` and `README.md`. No change to `index.html` is needed; the library page and the "Book ▾" picker read `books.json`.
 - Empty shelves are hidden, so the SAP shelf appears when its first book is registered.
