@@ -5,7 +5,7 @@
 > [!NOTE]
 > **How to read this chapter**
 > - You need Chapters 1 to 3, above all `tools/list`, `tools/call` and `isError` ([3.1](03-one-tool-call.md))
-> - The chapter has nine short sections. Each one answers a question that comes up in real projects
+> - The chapter has nine sections. Each one answers a question that comes up in real projects
 > - If you have little time, read 4.1, 4.6, 4.7 and 4.8. I think they help you most, in an interview and at work
 
 ## 4.1 How does the AI choose a tool?
@@ -79,7 +79,16 @@ def cancel_order(
     """
 ```
 
-`Annotated` and `Field` add information to an input. `Literal` is a list of allowed values. The value `other` is there on purpose: without it, a model might choose a reason that isn't true. This is what the client gets now:
+Four things are new in this code. `Annotated` and `Literal` come from `typing`, and `Field` comes from `pydantic`:
+
+- **`Annotated[str, ...]`** means: a text, plus extra information about it
+- **`Field(description=...)`** explains this one input. The text in `"""` below explains the whole tool
+- **`pattern`** says what the text must look like. `^[A-Z]\d+$` means: one capital letter, then digits, and nothing else. So `A17` fits, and `a17` doesn't
+- **`Literal`** is a list of allowed values. The value `other` is there on purpose: without it, a model might choose a reason that isn't true
+
+The description also names a second tool, `start_return`. I don't show it here. But if two tools are similar, each one should say when the **other** one is right.
+
+This is what the client gets now:
 
 ```output
 "name": "cancel_order",
@@ -110,7 +119,29 @@ def cancel_order(
 }
 ```
 
-(In both outputs I left out some fields and broke long texts into lines.)
+(In both outputs I left out some fields and broke long texts into lines. In JSON, `\` is written as `\\`.)
+
+**So each part of your code becomes a line for the model:**
+
+| What you write | What the model gets |
+|---|---|
+| The function name | `name` |
+| The text in `"""` | `description` of the tool |
+| `Field(description=...)` | `description` of this input |
+| `str`, `int` | `type` |
+| `pattern=...` | `pattern` |
+| `Literal[...]` | `enum`, the list of allowed values |
+
+And if the model still sends something else, for example `reason="bored"`? Then the call is refused before your code runs (4.3).
+
+**Don't write this twice.** Many tools need an order number. So I give it a name once, and use it in the tools below:
+
+```python
+OrderId = Annotated[str, Field(
+    description="Order number, "
+        "for example A17",
+    pattern=r"^[A-Z]\d+$")]
+```
 
 **A checklist for each tool:**
 
@@ -120,14 +151,28 @@ def cancel_order(
 - **What comes back,** if the name doesn't make it clear
 - **Inputs with clear names:** `order_id`, not `id`. With one example
 
-**Does the model see anything else?** That depends on the app. Some also give it the `instructions` of the server (3.2) or the description of the result (4.4). The marks from 4.9 are mainly for the app. So don't hide anything important there.
+### Which of my texts does the model see?
 
-**Does this really help?** Mostly yes, but not always. Here are two results from others, which I read but didn't repeat:
+There are four places where you can write something about your server. They are easy to mix up:
 
-- The company Neon tests its MCP server with fixed questions. For two of its tools, the share of passed tests rose from about 60% to 100%. They say that they changed only the descriptions
-- A study looked at 856 tools and found a weakness in 97.1% of the descriptions. On the whole, better descriptions helped. But in 16.67% of the cases the results got **worse**
+| Text | What it is about | Does the model see it? |
+|---|---|---|
+| Description of the tool | One tool | Yes, this is the safest place |
+| `Field(description=...)` | One input | Yes |
+| `instructions` (3.2) | The whole server | Depends on the app |
+| Marks such as "only reads" (4.9) | How risky a tool is | They are mainly for the app |
 
-So longer is not always better. Change one thing, test with real questions, compare.
+So write everything important into the first two.
+
+### How do I test it?
+
+1. Write down real questions, such as "I don't want my order any more", and for each one the tool that should be called
+2. Let your agent answer them several times, and count how often it picks the right tool
+3. Change **one** description, and count again
+
+Section 11.2 does this step by step.
+
+**Don't skip the counting.** The company Neon improved only the descriptions, and for two of its tools the share of passed tests rose from about 60% to 100%. In a study that looked at 856 tools, better descriptions also helped on the whole. But in about one case out of six, the result got worse. (I read both and didn't repeat them.) So a new text is not always a better text.
 
 **If the agent uses several servers:** two servers can both have a tool called `search`. MCP only wants a name to be unique within one server. A name such as `shop_search` helps the model and the person who reads the logs.
 
@@ -146,7 +191,7 @@ So longer is not always better. Change one thing, test with real questions, comp
 > - So I ask first what users want to get done, and I build a few tools for these tasks. One tool can call several endpoints.
 > - Generating all tools from the API description is fine for a first test, but I would leave out most of them, above all those that delete something.
 
-**The problem.** Your company already has an API. A library can turn it into an MCP server with a few lines. It looks like a gift. Then the agent has 80 tools, picks the wrong ones and gets slow.
+**The problem.** Your company already has an API. Its **endpoints** are the single things that it offers: an address plus an action, such as "read order A17" or "delete order A17". A library can turn it into an MCP server with a few lines. It looks like a gift. Then the agent has 80 tools, picks the wrong ones and gets slow.
 
 **An everyday example.** You want to renew your passport. In office A, one desk does everything. In office B you go to room 1 for a number, to room 2 with the number for a form, and to room 3 with the form. Each room works correctly. But you make all the steps, and at each door you can go wrong.
 
@@ -157,7 +202,7 @@ mcp = FastMCP.from_openapi(
     openapi_spec=spec, client=client)
 ```
 
-`spec` is the description of the API in the OpenAPI format. The result has seven tools, one for each endpoint:
+`spec` is the description of the API in the OpenAPI format. `client` is the web client with which the server calls the API. (It isn't an MCP client.) The result has seven tools, one for each endpoint:
 
 ```output
 listCustomers  Executes GET /customers
@@ -172,11 +217,11 @@ listShipments  Executes GET
                /orders/{id}/shipments
 ```
 
-(Name and description of each tool. My API description had no explaining texts, so FastMCP could only write the address there.)
+(Name and description of each tool. My API description had no explaining texts, so FastMCP could only write the address there. `GET` reads, `POST` creates, `DELETE` deletes.)
 
 Two things are bad here:
 
-1. **The question "Where are Mira's orders?" needs at least three calls:** find the customer, list the orders, look at the shipments. After each call the model must read the result and choose the next step
+1. **Simple questions need many calls.** You see it below
 2. **`deleteOrder` is there, too.** Nobody decided that an AI may delete orders. It came along with the rest
 
 **Better: one tool for the task.**
@@ -201,35 +246,67 @@ def customer_orders(email: str) -> dict:
 }
 ```
 
-(I tested this with a small invented `api` object. The output is the data part of the answer.) Three steps, one call. The order of the steps is in your code. You test it once, and the model can't mix it up. (My example is short. With many orders you also need a limit, see 4.5.)
+(`api` is a small object that I invented for the test. It calls the API. The output is the data part of the answer.)
 
-**Careful: this tool is for employees in the service team.** Whoever may use it can look up every customer. A tool for customers must not have the input `email`. It takes the customer from the login (4.3).
+**The same question, "Where are Mira's orders?", both ways:**
+
+| Step | One tool per endpoint | One tool for the task |
+|---|---|---|
+| 1 | Model calls `listCustomers`, reads the list, finds Mira | Model calls `customer_orders` |
+| 2 | Model calls `listOrders`, finds her orders | Your code does all the steps |
+| 3 | Model calls `listShipments` for each order | |
+| 4 | Model answers | Model answers |
+
+The API is still called several times. But now your **code** does it, and not the model. You test the order of the steps once, and the model can't mix it up. (With many orders you also need a limit, see 4.5.)
+
+**Careful: `customer_orders` is for employees in the service team.** Whoever may use it can look up every customer. A tool for customers must not have the input `email`. It takes the customer from the login (Chapter 8).
+
+**And if you still want a generated server,** leave out everything that changes data:
+
+```python
+mcp = FastMCP.from_openapi(
+    openapi_spec=spec, client=client,
+    route_maps=[
+        RouteMap(methods=["GET"],
+            mcp_type=MCPType.TOOL),
+        RouteMap(
+            mcp_type=MCPType.EXCLUDE),
+    ])
+```
+
+The rules are read from top to bottom: each `GET` becomes a tool. The second rule names no method, so it takes all the rest and leaves it out. In my test, `deleteOrder` was gone. But `listCustomers` is still there. So this protects your data from being **changed**, not from being **read**. (`RouteMap` and `MCPType` come from `fastmcp.server.providers.openapi`.)
 
 **How many tools are too many?** The MCP specification gives no number.
 
 - An example from practice: GitHub cut the standard tools of Copilot in VS Code from 40 to 13 and improved how the other tools are found. In their tests, these changes together raised the success rate by 2 to 5 percentage points, and the answers came faster.
 
-If you really need many tools, there are two ways out.
+If you really need many tools, the agent can first get only a search tool and load the others when it needs them. Section 10.4 shows that.
 
-- The server offers groups that the user can switch on and off in the settings.
-- Or the agent first gets only a search tool and loads the others when it needs them (Chapter 10).
+### Which kinds of tools can I build?
 
-### One general SQL tool, or narrow tools?
+Interviewers like this question, because each kind has a good and a bad side:
 
-In most cases, narrow tools. You may be asked this in an interview, so you should know both sides. You could give the agent a single tool, `run_sql(query)`. It could then try to answer every question about your data.
+| Kind | Good | Be careful |
+|---|---|---|
+| One per endpoint: `getOrder` | Quick to generate | The model makes all the steps |
+| One per task: `customer_orders` | Easy to check and to limit | Answers only what you planned |
+| One with an action: `manage_order` | Fewer tools to choose from | Easily mixes harmless and dangerous steps |
+| One for everything: `run_sql(query)` | Answers questions that nobody planned | Wrong or expensive queries, too much data |
 
-- **Narrow tools,** such as `customer_orders`: easy to check, easy to limit, hard to misuse. But they answer only questions that you thought of before
-- **A general SQL tool:** answers questions that nobody planned. But the model can write a wrong or very expensive query, or read data that it shouldn't see. If the account may write, it can also change data
+(SQL is the language in which you ask a database, for example `select * from orders`.)
 
-**My advice:** narrow tools for customers and for everything that changes data. A SQL tool only for analysis, for your own employees, and with a database account that can only read, and only what it needs. Section 6.2 shows how to do that.
+**My advice:** for customers, and for everything that changes data, build one tool per task.
+
+- **An action input** only for steps that belong closely together and are equally harmless. Anthropic recommends it for related steps
+- **A SQL tool** only for analysis by your own employees, with a database login that can only read, and only what it needs. Section 6.2 shows how
 
 ### And documents?
 
-For documents, one search tool is enough. If users ask about handbooks or contracts, you don't need a tool for each document. One tool, `search_handbook(question)`, finds the right passages and returns them **with their source**. Behind it is the search that you know from RAG.
+For documents, one search tool is enough. If users ask about handbooks or contracts, you don't need a tool for each document. One tool, `search_handbook(question)`, finds the right passages and returns them **with their source**. Behind it is the search from RAG: find the right passages first, then let the model answer from them.
 
 **How the example fits.** Office B is the generated server. Office A is the tool for a task. The rooms are still there, but somebody else goes through them.
 
-**The limit.** Don't go too far in the other direction. My advice: a good size is one task that a user would name in one sentence. Opinions differ about one tool with an input such as `action="cancel"` or `action="refund"`. Anthropic recommends this for steps that belong closely together, because the model then has fewer tools to choose from. I would never put harmless and dangerous steps into the same tool (4.9).
+**The limit.** Don't go too far in the other direction and build one giant tool. My advice: a good size is one task that a user would name in one sentence.
 
 ## 4.3 Why does my input arrive broken?
 
@@ -245,7 +322,7 @@ For documents, one search tool is enough. If users ask about handbooks or contra
 
 **The problem.** You expect an address with street and city. What arrives is one long text with brackets and quotation marks. Or you expect a date and get "yesterday".
 
-**An everyday example.** A paper form at a doctor's. On one form it says "Tell us about your complaints". On the other one there are boxes to tick, a field with eight small spaces for the date of birth, and "maximum 3". The second form comes back filled in correctly much more often.
+**An everyday example.** A paper form at a doctor's. On one form it says "Tell us about your complaints". On the other one there are boxes to tick, a field with eight small spaces for the date of birth, and "maximum 3". At the counter, somebody looks at the form before the doctor gets it, and gives it back if a box is empty. The second form comes back filled in correctly much more often.
 
 **Now the technical part.** FastMCP builds the form from the types of your function, and it checks each call before your code runs:
 
@@ -270,11 +347,23 @@ limit
 
 (Shortened.) This is a result with `isError: true`, as you know it from 3.1. The function didn't run, and the model can read what is allowed.
 
-**FastMCP forgives small mistakes.** I sent `limit="5"`, a text and not a number. It arrived in the function as the number 5. If you don't want that, there is the setting `strict_input_validation=True`.
+**FastMCP forgives small mistakes.** I sent `limit="5"`, a text and not a number. It arrived in the function as the number 5. If you don't want that, write `FastMCP("Shop", strict_input_validation=True)`.
+
+### Who checks what?
+
+Two checks, and you need both:
+
+| | Check of the form | Check of the truth |
+|---|---|---|
+| Who does it? | FastMCP, before your code | Your code |
+| Question | Does it look right? | Is it true, and allowed? |
+| `limit=500` | Refused | Never gets here |
+| `A99`, which doesn't exist | Passes | Refused |
+| `A18`, which belongs to somebody else | Passes | Refused |
 
 ### Nested inputs are the difficult case
 
-Here the address is an object inside the input:
+**Flat** means that each input is a simple value: a text, a number. **Nested** means that there is an object inside. Here the address is such an object:
 
 ```python
 class Address(BaseModel):
@@ -283,11 +372,21 @@ class Address(BaseModel):
 
 @mcp.tool
 def change_address(
-    order_id: str, address: Address
+    order_id: OrderId, address: Address
 ) -> str:
 ```
 
-If the client sends a real object, all is well. But some clients or models send the object **as a text**. There are public error reports about this, for example for the app Cursor. I did the same on purpose:
+(`BaseModel` is from Pydantic, which checks the data.) Now look closely at what can arrive:
+
+```json
+{"address":
+  {"street": "Hill 1", "city": "Pune"}}
+
+{"address":
+  "{\"street\": \"Hill 1\", ...}"}
+```
+
+The first one is a real object, and all is well. The second one has quotation marks around the whole thing. So it is **one long text** that only looks like an object. Some clients or models send it this way. There are public error reports about this, for example for the app Cursor. I did the same on purpose:
 
 ```output
 1 validation error for
@@ -300,14 +399,16 @@ address
   input_type=str]
 ```
 
-(Shortened.) Look at `input_type=str`: everything is there, but it came as a text.
+(Shortened.) `input_type=str` says it: a text came, and no object.
+
+**But why was the text `"5"` fine before?** Because FastMCP turns a text into a number if it is clearly one. It doesn't do this for whole objects.
 
 **The simplest cure is to have no nesting:**
 
 ```python
 @mcp.tool
 def change_address(
-    order_id: str,
+    order_id: OrderId,
     street: str,
     city: str,
 ) -> str:
@@ -315,20 +416,38 @@ def change_address(
 
 Three simple fields. There is no object left that could arrive as a text.
 
-**And if you need a list,** for example an order with several items? A list of simple values, such as `list[str]`, is easy. If each item needs a number and an amount, you can't avoid an object. Then keep it one level deep and test it.
+**And if you need a list,** for example an order with several products? Then you can't avoid objects. Keep them one level deep:
+
+```python
+class Item(BaseModel):
+    product: str
+    amount: int
+
+@mcp.tool
+def create_order(
+    items: list[Item]
+) -> str:
+```
+
+With a real list of two products, this worked in my test. When I sent the list as a text, it was refused, just like the address. So test such a tool with the app that your users have.
 
 ### Four more rules
 
 - **Say the format.** For a date, use the type `date`, and write "for example 2026-12-31". When I sent "yesterday", FastMCP refused it
 - **Give default values.** What the model leaves out, it can't fill in wrongly
-- **Don't ask the model for what you know already.** Who the user is comes from the login (Chapter 8) and never from an input. Otherwise the model could write any name there
-- **Look at the real result.** An input that can be a date or nothing (`date | None` in Python) becomes two alternatives in the schema (`anyOf`). A developer reported that this failed in Claude Desktop with a list. So test with the app that your users have
+- **Don't ask the model for what you know already.** Who the user is comes from the login, and your code reads it there (Chapter 8). It is never an input. Otherwise the model could write any name there
+- **Avoid "a list or nothing".** `list[str] | None` becomes two alternatives in the schema, called `anyOf`. A developer reported that Claude Desktop had trouble with that. Write `list[str] = []`: an empty list says the same, and in my test the schema had no `anyOf`. For a simple text or number, such as `str | None` in 4.5, I know of no such report
 
-**How the example fits.** The schema is the form. `Literal` gives the boxes to tick, and `le=50` is "maximum 3". The check at the counter happens before the doctor sees the form.
+**How the example fits.** The schema is the form. `Literal` gives the boxes to tick, and `le=50` is "maximum 3". The person at the counter is FastMCP. And the doctor is your code: only the doctor can see that the patient's story isn't true.
 
-**The limit.** The schema checks the form, not the truth. `A99` has the right form and may still not exist. And the order may belong to another customer. Your code must check both.
+**The limit.** A strict form also refuses real customers. If your order numbers look different next year, the pattern must change, too.
 
-**And later?** Then be careful with changes, because a live tool has users. A new input with a default value usually breaks nothing. If you rename an input or make a new one required, old descriptions and saved prompts no longer fit. Then it is better to build a new tool next to the old one and to remove the old one later.
+### How do I change a tool that people already use?
+
+Carefully, because old descriptions and saved prompts may still expect the old form:
+
+- **Usually safe:** a new input with a default value
+- **Breaks things:** a new name for an input, or a new input that is required. Then build a new tool next to the old one, and remove the old one later
 
 ## 4.4 What should a tool give back?
 
@@ -337,14 +456,24 @@ Three simple fields. There is no object left that could arrive as a text.
 >
 > A result can have two parts.
 >
-> - `content` is a list of parts such as text or pictures, mostly for the model.
+> - `content` is a list of parts such as text or pictures. It is meant mostly for the model.
 > - `structuredContent` is data for programs, and an output schema describes its form.
-> - If I return data, I put the same facts into both parts, because I don't know which part a client gives to the model.
-> - In FastMCP, a return type at my function is enough for both.
+> - But each client decides which part the model really gets. So I put the same facts into both.
+> - In FastMCP, a return type such as `-> Order` is enough for both.
 
 **The problem.** You return a table with nice data. The program shows it correctly, but the model answers "I found an order", without any details. It never saw the data.
 
-**Now the technical part.** Give your function a precise return type:
+**An everyday example.** A parcel comes with a delivery note for you and a barcode for the scanner. Both must say the same. If only the barcode says "glass, be careful", you don't know it, because you can't read a barcode.
+
+**Now the technical part.** Three names belong together here:
+
+| Name | What it is | When does it come? |
+|---|---|---|
+| content | The result to read: text, pictures | With the result |
+| structuredContent | The same result as data | With the result, if the tool has data (not for an error or a picture) |
+| outputSchema | The **form** of this data | Before, in the list of tools |
+
+Give your function a precise return type:
 
 ```python
 @dataclass
@@ -354,11 +483,15 @@ class Order:
     total: float
 
 @mcp.tool
-def get_order(order_id: str) -> Order:
+def get_order(
+    order_id: OrderId
+) -> Order:
     """Get one order."""
     return Order(
         order_id, "shipped", 49.9)
 ```
+
+(`@dataclass` makes a small class with three named values.)
 
 FastMCP makes both parts from it:
 
@@ -378,9 +511,44 @@ FastMCP makes both parts from it:
 }
 ```
 
-(I broke the text into lines and left out `isError` and `resultType`.) The same data twice: once as text, once as data. The return type also becomes the **output schema**. It stands in `tools/list`, so a program knows before the first call that `total` is a number.
+(I broke the text into lines and left out `isError` and `resultType`.) The same data twice: once as text, once as data. The return type also becomes the **output schema**, the partner of the input schema from 4.1:
 
-**Why twice?** Because some apps give the model only the text, and others only the data. To see it, I built a tool that puts different things into the two parts: the text "Order found.", and the status only in the data. Then I called it with LangChain's adapter:
+```output
+"outputSchema": {
+  "type": "object",
+  "properties": {
+    "order_id": { "type": "string" },
+    "status": { "type": "string" },
+    "total": { "type": "number" }
+  },
+  "required":
+    ["order_id", "status", "total"]
+}
+```
+
+So a program knows before the first call that `total` is a number.
+
+**What comes out depends on your return type:**
+
+- **`-> Order`:** each field is described, as above
+- **`-> dict`:** the data is there, but the schema says only "some object". That is enough if only a model reads it
+- **`-> str`:** FastMCP puts the text into a small object, `{"result": "shipped on 12 May"}`. You saw that in 2.2 and 3.1. For a simple text, you don't need to think about it
+
+### Why twice?
+
+Because some apps give the model only the text, and others only the data. To see it, I built a tool that puts **different** things into the two parts:
+
+(`ToolResult` lets you fill both parts yourself. In Python you write `structured_content`, and in the message it is called `structuredContent`.)
+
+```python
+return ToolResult(
+    content="Order found.",
+    structured_content={
+        "order_id": order_id,
+        "status": "shipped"})
+```
+
+Then I called it with LangChain's adapter:
 
 ```output
 content:  "Order found."
@@ -389,17 +557,17 @@ artifact: {"structured_content":
              "status": "shipped"}}
 ```
 
-(Of `content` I show only the text.) In LangChain, the model gets `content`.
+(Of `content` I show only the text.)
 
-- The `artifact` stays in your program. So the model never learns that the order was shipped.
-- Other clients can do it the other way round and use only the data. In December 2025, a user of GitLab's MCP server reported this for Claude Code. You don't know them all.
+- In LangChain, the model gets `content`. The data goes into the `artifact`, and that stays in your program. So this model never learns that the order was shipped.
+- Other clients can do it the other way round and use only the data. In December 2025, a user of GitLab's MCP server reported this for Claude Code.
 
 **So put everything that the model needs into both parts.**
 
 - With a normal return type, FastMCP does this for you.
 - The specification also recommends to repeat the data as JSON in the text, so that older clients can read it.
 
-**A promise that you must keep.** If you announce a schema, the result must fit. I left out `total` in a test. FastMCP's client refused the whole result. The message contained `'total' is a required property`. According to the specification, other clients should check this too, but they don't have to.
+**A promise that you must keep.** With `-> Order` you announce a schema, and then the result must fit. In a test, I used `ToolResult` to send data without `total` on purpose. FastMCP's client refused the whole result. The message contained `'total' is a required property`. According to the specification, other clients should check this too, but they don't have to.
 
 ### Pictures and files
 
@@ -419,6 +587,8 @@ What stands behind such an address is a resource. Chapter 5 shows how to offer o
 
 **An easy trap with names.** "Structured output" also exists in LangChain and with the model providers. There it means that the **model** answers in a fixed form. Here it is about what the **tool** returns.
 
+**How the example fits.** The delivery note is `content`, the barcode is `structuredContent`, and you are a model that gets only the text. Another model may be the scanner and get only the barcode.
+
 **The limit.** Good data doesn't mean a good answer. The model can still read a table wrongly. If a number is really important, calculate it in the tool and return the finished value.
 
 ## 4.5 The result is far too big. What now?
@@ -435,9 +605,9 @@ What stands behind such an address is a resource. Chapter 5 shows how to offer o
 
 **The problem.** In your test there were five orders. In the real shop there are 2,000. The tool returns them all, and the agent forgets what the question was.
 
-**An everyday example.** You ask in the accounts department what you paid in May. Somebody puts the whole filing cabinet in front of you. The answer is in there. But you asked for one number.
+**An everyday example.** You ask in the accounts department what you paid in May. Somebody puts the whole filing cabinet in front of you. The answer is in there. But you asked for one number. A good colleague says: "You paid 1,240 euros." Or, if you want to see the papers: "There are 1,500. Here are the first ten. Shall I bring the next ten?"
 
-**Now the technical part.** I let a tool return all 2,000 test orders with ten fields each. The text part alone had **473,846 characters**. Then I built the tool like this:
+**Now the technical part.** I let a tool return all 2,000 test orders with ten fields each. The text part alone had **473,846 characters**. All of it goes into the model's **context**, which is everything that the model reads for its answer. Then I built the tool like this:
 
 ```python
 @mcp.tool
@@ -445,11 +615,42 @@ def find_orders(
     status: Literal["open", "shipped"],
     limit: Annotated[
         int, Field(ge=1, le=50)] = 10,
-    after: str | None = None,
+    after: Annotated[
+        OrderId | None, Field(
+            description="next_after "
+            "from the last page")] = None,
 ) -> dict:
 ```
 
-The inside filters by status, takes the next orders after `after` (ten if the model says nothing), and returns only two fields for each: the number and the price. I asked for the open orders:
+`after` has the same pattern as an order number. If the model sends "page 2", FastMCP refuses it. And this is the inside:
+
+```python
+    start = int(after[1:]) if after else 0
+    hits = [o for o in ORDERS
+            if o["status"] == status]
+    rest = [o for o in hits
+            if o["nr"] > start]
+    page = rest[:limit]
+    more = len(rest) > limit
+    return {
+        "count": len(hits),
+        "orders": [
+            {"order_id": o["order_id"],
+             "total": o["total"]}
+            for o in page],
+        "next_after":
+            page[-1]["order_id"]
+            if more else None,
+    }
+```
+
+1. **`hits`** are all orders with this status
+2. **`rest`** are those that come after the last one the model has seen. `ORDERS` is sorted by the number `nr`, and `after[1:]` is "A13" without the "A"
+3. **`page`** is the first part of them, ten if the model says nothing
+4. **From each order, only two fields go back:** the number and the price
+5. **`next_after`** is the last order on this page, or nothing if there are no more
+
+(In a real shop, the database does the filtering.) I asked for the open orders:
 
 ```output
 {
@@ -464,24 +665,26 @@ The inside filters by status, takes the next orders after `after` (ten if the mo
 }
 ```
 
-(I left out seven orders.) This text has **337 characters**. And the model knows everything it needs:
+(I left out seven orders. A4, A8 and A12 are missing because they are already shipped.) This text has **337 characters**. And the model knows everything it needs:
 
 - **`count: 1500`** says that this is not all. Without this number, a model could take the ten for the whole list
-- **`next_after`** says how to go on. In the next call, the model sends `after="A13"` and gets the orders from A14. On the last page, `next_after` is `null`. Then there is nothing more. This works only if the orders always come in the same fixed order
+- **`next_after`** says how to go on. In the next call, the model sends `after="A13"` and gets the orders from A14. On the last page, `next_after` is `null`. Then there is nothing more
 
-**Five tools for smaller results:**
+**Why "after A13" and not "page 2"?** Suppose A3 is shipped while the model reads page 1. Then all open orders move up by one place. "Page 2" would now begin with A15, and nobody would ever see A14. "After A13" still begins with A14. But it works only if the orders are always sorted in the same way.
+
+**Five ways to a smaller result:**
 
 1. **A limit that is always on,** with a maximum that the model can't exceed (4.3)
 2. **Only the fields that help.** Nobody needs the internal warehouse code for "Where is my order?"
 3. **Filters** in the tool, so that the search happens in the database
 4. **A calculated answer.** For "How much did we sell in May?", return the sum and not the orders
-5. **A file** for everything that a person wants to have completely
+5. **A file** for everything that a person wants to have completely. Return a link to it, the `resource_link` from 4.4
 
-**What do the apps do with results that are too big?** Each one is different. Claude Code, for example, saves a text result in a file if it has more than 25,000 tokens or more than 50,000 characters. The model then gets only the path of the file. (Both limits can be changed.) Don't rely on that. Another app may cut the text off, and you wouldn't even notice.
+**What does an app do with a result that is too big?** Each one is different. Claude Code, for example, saves a long text in a file and gives the model only the path. Another app may cut the text off, and you wouldn't even notice. So don't rely on the app.
 
 **A detail from practice:** ten rows are not always small. The company Datadog writes that a few very long log entries were enough to fill the context. They now limit a page by its **size** and not by the number of rows.
 
-**How the example fits.** The cabinet is the full list. The number for May is the calculated answer. And "there are 1,500 in total, shall I bring the next ten?" is a page.
+**How the example fits.** The cabinet is the full list. The number for May is the calculated answer. And "there are 1,500, here are the first ten" is a page with `count`.
 
 **The limit.** If the model leafs through 150 pages, nothing is gained. Then the tool is missing a filter or a calculation.
 
@@ -493,15 +696,27 @@ The inside filters by status, takes the next orders after `after` (ten if the mo
 > [!IMPORTANT]
 > **🎤 "How do you handle errors in an MCP tool?"**
 >
-> - I return them as a result with `isError: true` and a text that tells the model what to do next: change the input, try later, let the user log in, or stop.
-> - Internal details such as addresses or stack traces go into my log and not to the model.
+> - If the request itself is broken, the client gets a protocol `error`. That is the work of the library.
+> - If the tool can't do its work, I return a result with `isError: true` and a text that tells the model what to do next: change the input, try later, let the user log in, or stop.
+> - Internal details such as addresses or the Python error go into my log and not to the model.
 > - In FastMCP I raise a `ToolError` for messages that the model may see, and I switch on `mask_error_details`, so that the text of unexpected errors is hidden.
 
 **The problem.** The tool says "Internal error". The model tries it again. And again. Or it invents an answer, because it doesn't know what else to do.
 
-**An everyday example.** You stand at a ticket machine and want to pay. It shows "Error 5". So you put the card in again, five times. The machine next to it shows "This card has expired. Please use another card or cash." You know at once what to do, and also what is no use.
+**An everyday example.** You stand at a ticket machine and want to pay. It shows "Error 5". So you put the card in again, five times. The machine next to it shows "This card has expired. Please use another card or cash." You know at once what to do, and also what is no use. Inside the machine is a list with all the details, but only the technician can read it.
 
-**Now the technical part.** You know the two kinds of errors from 3.1. Here it is about the second kind, the one that the model can read. For that, FastMCP has `ToolError`:
+**Now the technical part.** Here are all the cases in one place. For each one, ask who writes the text that the model reads:
+
+| What happened? | Who writes the text? | What does the model read? |
+|---|---|---|
+| The input has the wrong form (4.3) | FastMCP | Which input is wrong, and why |
+| Something that you expected: "the order was already shipped" | You, with `ToolError` | Exactly your text |
+| Something that you didn't expect: a crash | Python | The message of the error, or, if you hide it, only "Error calling tool" |
+
+- **All three are results with `isError: true`.** The model can read them and react
+- **A fourth kind doesn't reach the tool at all:** the request itself is broken. Then the **client** gets an `error` with a number such as `-32602` (3.1). You don't write this one yourself
+
+This is how you write the second case:
 
 ```python
 raise ToolError(
@@ -521,16 +736,32 @@ raise ToolError(
 
 (Only the important part, with the text broken into lines.) This text has three parts: **what** is wrong, **what to do now**, and an **example**.
 
+### Return a text, or raise a `ToolError`?
+
+In 2.2, the tool simply returned `order not found`. That was a normal result. The model can read both. The difference is the mark `isError: true`: with it, the app and your log also know that the call failed.
+
+**My rule:**
+
+| The question | The answer | What to do |
+|---|---|---|
+| "Which open orders does Mira have?" | None | Return it. "No open orders" is a good answer |
+| "Where is order Z99?" | There is no Z99 | `ToolError`. The number is wrong, and the model must ask again |
+| "Cancel A17" | Already shipped | `ToolError`. The work wasn't done |
+
+So in 2.2 I would now raise a `ToolError`, too. There it was only a first try.
+
+**And in LangChain?** I let an agent call a tool that raises a `ToolError`. My program didn't crash. The model got the text as the answer of the tool, a `ToolMessage` with the mark `status="error"`, and the agent went on.
+
 ### Four kinds of trouble, four kinds of messages
 
 A model can't know whether trying again helps. So tell it:
 
-- **Change the input:** "Order Z99 doesn't exist. Ask for the number on the invoice."
+- **Change the input:** the text about Z99 from above
 - **Try later:** "The warehouse system is busy. Try once more. If it fails again, tell the user to come back later."
 - **Log in:** "The user isn't logged in to the shop. Ask them to log in, then try again."
 - **Stop:** "This order was already shipped and can't be cancelled. Don't try again. Offer a return."
 
-**A model has no clock.** If you write "try again in one minute", it will probably call again at once. So let your code do the waiting: for a tool that only reads, the tool itself can try again once or twice after a short pause. The model hears about it only if that doesn't help.
+**A model has no clock.** If you write "try again in one minute", it will probably call again at once. So tell it how **often** it may try, for example "once more", and not when. The waiting is a job for your code: a tool that only reads can try again by itself after a short pause. The model hears about it only if that doesn't help. Section 6.3 shows the code.
 
 ### What the model must not see
 
@@ -557,7 +788,10 @@ The same error again:
   'order_status'"
 ```
 
-The secret is safe. But for the model this is "Error 5": it doesn't know what to do. So this setting is only the safety net. Where you know that something can fail, **catch the error, write the details into your log, and give the model a useful text**:
+The secret is safe. But for the model this is "Error 5": it doesn't know what to do. So you need both:
+
+- **The setting** is the safety net for surprises
+- **Where you know that something can fail,** catch the error yourself. Write the details into your log, and give the model a useful text:
 
 ```python
 try:
@@ -572,7 +806,7 @@ except ConnectionError:
         "this number: " + ref)
 ```
 
-`ref` is a short random number. `log.exception` writes the number and all the details into the log of your server. The model gets this text, again with `isError: true`:
+`uuid` makes a random value, and `ref` is a short piece of it. `log` is the normal Python log, `logging.getLogger("shop")`. `log.exception` writes the number and all the details into the log of your server. The model gets this text, again with `isError: true`:
 
 ```output
 "text": "The warehouse doesn't answer.
@@ -591,7 +825,7 @@ Two details matter here:
 > [!WARNING]
 > **Off by default:** in FastMCP 4.2.12, you must switch `mask_error_details` on yourself. Do it before you give the server to others. Your `ToolError` texts still come through completely, and so do the messages about a wrong input (4.3). So never put a secret into a `ToolError`.
 
-**How the example fits.** "Error 5" is the masked error. "Please use another card" is your `ToolError`. And the number `793faf` is what the technician needs.
+**How the example fits.** "Error 5" is the masked error. "Please use another card" is your `ToolError`. The list inside the machine is your log, and `793faf` tells the technician where to look.
 
 **The limit.** "Don't try again" is only a request to the model. If something really must not happen twice, you need the next section.
 
@@ -603,14 +837,33 @@ Two details matter here:
 > The first call did its work, but the answer got lost, so the call came again.
 >
 > - I make the tool idempotent: each action has a key, and the database accepts each key only once. A second call does no new work and tells the present state.
-> - For a refund, the key can be the order number. For a ticket, my server first gives out a draft number.
+> - For a ticket, my server first gives out a draft number. The ticket is then created from this number, and only once. For a refund, the key can be the order number.
 > - If I don't know whether the first try worked, I don't simply try again. I ask the other system first.
 
 **The problem.** The agent pays back 30 euros. The bank does it. Then the connection breaks, and the answer never arrives. The agent thinks: "That didn't work", and calls again. Now the customer has 60 euros.
 
 **An everyday example.** You press the button of a lift. Nothing happens, so you press again. The lift comes only once. At a coffee machine it is different: you press twice and pay twice. A good tool is like the lift.
 
-**Now the technical part.** The word for this is **idempotent**: calling it twice has the same effect as calling it once. Reading is usually harmless. The dangerous tools are those that pay, send, order or create.
+**Now the technical part.** This is what happened with the 30 euros:
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant A as Agent
+    participant T as Tool
+    participant B as Bank
+    A->>T: refund A17
+    T->>B: pay 30
+    B-->>T: done
+    T--xA: answer lost
+    A->>T: refund A17
+    T->>B: pay 30
+    Note over B: paid twice
+```
+
+The arrow with the cross is the answer that never arrives. For the agent, this looks the same as "nothing happened".
+
+The cure is to make the tool **idempotent**: calling it twice has the same effect as calling it once. The *answer* may be different, for example "already done". But the money moves only once. If a tool only reads, you usually don't need this. You need it for tools that pay, send, order or create.
 
 **Who repeats a call?** More of them than you think:
 
@@ -618,7 +871,20 @@ Two details matter here:
 - **The program around it,** because the answer got lost or came after the time limit (3.1). It may even start the second call while the first one is still running
 - **The user,** who writes "please do it again"
 
-So two calls can also run **at the same time**.
+So the second call can come later, or **at the same time** as the first one. Your tool must survive both.
+
+### How does the tool notice that it is a repeat?
+
+It needs something that is **the same** in both calls. This is the **key**. (It has nothing to do with an API key, which is a kind of password.) Not every number is good for this:
+
+| Which number? | Same in the repeat? | Good as a key? |
+|---|---|---|
+| The `id` of the message (3.1) | No, each request gets a new one | No |
+| A number that the model invents | Perhaps not | No |
+| The order number | Yes | Yes, if each order gets only one refund |
+| A draft number from your server | Yes, if the model sends the same one again | Yes |
+
+In our shop, there is only one refund for each order. So we take the order number, and build it step by step. The draft number comes after that, with the tickets.
 
 ### First try: look before you pay
 
@@ -656,7 +922,23 @@ sequenceDiagram
 
 The idea is: **first reserve, then pay.** Think of a list on which each job may stand only once. Whoever writes it down first does the job. Everybody else sees that it is taken.
 
-This list is a small table in the database. For each order and each step it has one line:
+The whole plan in five steps:
+
+1. Write the line "A17, payment" into the list. If it is already there, don't pay
+2. Save the list
+3. Pay
+4. Write down how it ended
+5. Tell the model the state
+
+The list is a small table in the database. This is what it looks like with three orders:
+
+| `order_id` | `step` | `state` |
+|---|---|---|
+| A17 | payment | done |
+| A18 | payment | refused |
+| A19 | payment | running |
+
+(There is a fourth column, `changed`, with the time of the last change. We need it later.) In code:
 
 ```python
 """create table steps(
@@ -667,11 +949,8 @@ This list is a small table in the database. For each order and each step it has 
     primary key (order_id, step))"""
 ```
 
-`changed` is the time of the last change. We need it later.
-
-- But the last line is the important one: a `primary key` can exist only once. So there can be only one line for "A17, payment".
+- The last line is the important one. A `primary key` can exist only once, and here it is the order **and** the step together. So there can be only one line for "A17, payment".
 - Two calls can **look** at the same moment, but they can't both **write** this line: the database lets one of them go first and refuses the other.
-- Here the order number is our key, because our shop allows only one refund for each order.
 
 Now the function that reserves a step:
 
@@ -688,7 +967,7 @@ def reserve(order_id, step):
 
 - **`insert or ignore`** means: write this line, but do nothing if the key is already there. This is SQLite. Other databases have the same idea in other words
 - **`rowcount`** says how many lines were written: 1 or 0. So `reserve` returns `True` for **one** call only, as long as the line is there
-- **`with connect()`** opens a connection just for this step, and at the end it saves the line for good. This must happen **before** the bank is called. If the line isn't saved yet and the program crashes, it is gone, and the next call pays again
+- **`with connect()`** opens a connection just for this step, and at the end it saves the line for good. (Until then, a database can still take a change back.) This must happen **before** the bank is called. Otherwise a crash could delete the line, and the next call would pay again
 
 The same two calls, now with the table between them:
 
@@ -708,15 +987,27 @@ sequenceDiagram
 
 Both can still come at the same moment. But only one of them gets the answer "1 written".
 
-**What does the model have to read** if the payment isn't done? As you know from 4.6: what is wrong and what to do next. So we write one text for each case:
+### Which states are there?
+
+For each step there are five states. The last column is what the next call does:
+
+| State | What happened? | And the next call? |
+|---|---|---|
+| open (no line yet) | Nobody has started, or the line was deleted for a new try | Pays |
+| running | Somebody is paying right now, or the program crashed | Doesn't pay |
+| done | The bank paid | Doesn't pay, says "done" |
+| refused | The bank said no | Doesn't pay |
+| unclear | No clear answer from the bank, or another error while paying | Doesn't pay |
+
+So only `open` leads to a payment. If the payment isn't done, the model needs a text. As you know from 4.6, it says what is wrong and what to do next:
 
 ```python
 NEXT = {
     "running": "The refund is still "
-        "being worked on. Ask once "
-        "more. If nothing changes, "
-        "tell the user that a person "
-        "will check it.",
+        "being worked on. Call this "
+        "tool once more. If nothing "
+        "changes, tell the user that "
+        "a person will check it.",
     "refused": "The bank refused the "
         "refund. Don't try again. "
         "Tell the user to contact us.",
@@ -728,17 +1019,44 @@ NEXT = {
 }
 ```
 
-And this is the tool, first half:
+**First the check.** This is the "check of the truth" from 4.3, and here it protects real money:
+
+```python
+def check_order(order_id):
+    order = find_order(order_id)
+    me = current_user()
+    if not order or order.owner != me:
+        raise ToolError(
+            "Order not found. Ask for "
+            "the number on the invoice.")
+    if order.total > 100:
+        raise ToolError(
+            "Over 100 euros, a person "
+            "decides. Don't try again. "
+            "Tell the user that the "
+            "service team will call.")
+```
+
+- **The order must exist and belong to this user.** `current_user` stands for the login from Chapter 8. Both cases get the same text, so that nobody can find out which orders exist
+- **Over 100 euros, a person decides**
+
+**Then the tool.** It uses four small helpers that I don't print here:
+
+- **`pay_back`:** calls the bank. It raises `Refused` if the bank says no
+- **`save`:** writes the new state into the line
+- **`state`:** reads the state. Without a line, it says `open`
+- **`connect`** (used above): opens the database
 
 ```python
 @mcp.tool
-def refund_order(order_id: str) -> dict:
-    """Pay back one complete order and
-    send a confirmation by email.
+def refund_order(
+    order_id: OrderId
+) -> dict:
+    """Pay back one complete order.
 
     Use this only when the user clearly
-    asks for a refund. If the answer
-    got lost, call it again: it never
+    asks for a refund. If no answer
+    came, call it again: it never
     starts a second payment.
     """
     check_order(order_id)
@@ -757,27 +1075,34 @@ def refund_order(order_id: str) -> dict:
     payment = state(order_id, "payment")
     if payment != "done":
         raise ToolError(NEXT[payment])
+    return {
+        "order_id": order_id,
+        "payment": "done",
+    }
 ```
 
 Read it from top to bottom:
 
-1. **`check_order`** stands for the checks from 4.3: does the order exist, and may this user do this? It must also see to it that `a17` and `A17` don't become two keys. The amount isn't an input. Your code takes it from the order
-2. **Only the call that gets the line pays.** `save` then writes down how it ended
-3. **Every call,** the first and the second one, looks at the state. If the payment isn't done, the model gets the text from `NEXT`
+1. **Only the call that gets the line pays.** `save` then writes down how it ended
+2. **Every call,** the first and the second one, then looks at the state. If the payment isn't done, the model gets the text from `NEXT`
+3. **The amount isn't an input.** Your code takes it from the order
+4. **`OrderId`** is from 4.1. It refuses `a17`, so that `a17` and `A17` can't become two keys
 
-The email and the `return` come in 4.8. Again two calls at the same time:
+"Call it again" and "Don't try again" don't contradict each other. The first one stands in the description, for the case that **no answer** came. (The program around the model tells it that, for example "timed out".) The second one **is** an answer.
+
+Again two calls at the same time:
 
 ```output
 {"order_id": "A17",
- "payment": "done", ...}
+ "payment": "done"}
 "The refund is still being worked on.
- Ask once more. If nothing changes,
- tell the user that a person will
- check it."
+ Call this tool once more. If nothing
+ changes, tell the user that a person
+ will check it."
 bank paid: A17
 ```
 
-(I left out the field for the email. The second answer is the text of a result with `isError: true`.) One payment. The second call sees that somebody is already working on it.
+(The second answer is the text of a result with `isError: true`.) One payment. The second call sees that somebody is already working on it.
 
 ### What if it is unclear whether the bank paid?
 
@@ -785,35 +1110,95 @@ Then nobody may pay again until somebody has asked the bank. In another test, th
 
 The same goes for a crash. I stopped the program in the middle of the payment and started it again. The line still said `running`, and nobody paid a second time.
 
-But **nobody finishes it either**. So you need a small program in the background, or a person. It looks for lines that have been `running` or `unclear` for a long time. That is what the column `changed` is for. Then it asks the bank what really happened, and corrects the line. In the same way, a person can set a refused refund free again.
+But **nobody finishes it either**. So you need a small program in the background that starts every few minutes:
 
-**Isn't there an easier way?** Sometimes.
+1. It looks for payments that have been `running` or `unclear` for a long time. That is what the column `changed` is for
+2. It asks the bank: "Did you pay refund-A17?"
+3. If yes, it writes `done`
+4. If the bank is **sure** that it didn't pay and won't pay any more, it deletes the line. Then the state is `open` again, and the next call may pay
+5. If the bank can't say it, a person gets a message
+
+**Be careful with step 4.** Perhaps the first payment is only slow and still on its way. If you delete the line then, the next call pays again. You are safe only if the bank itself refuses the same key a second time.
+
+A `refused` refund is different. There, a person looks at the reason and deletes the line if it may be tried again. (I tested that nobody pays twice. I didn't build this background program.)
+
+> [!TIP]
+> **If you only need the main idea, you can go on to 4.8 here.** You know: a key that stays the same, first reserve and then pay, and never pay again if it is unclear. The rest of this section is about banks, tickets and several refunds.
+
+### Doesn't the bank do this for me?
+
+Sometimes, and then you should use it.
 
 - Some payment services accept a key as well. With Stripe it is called `Idempotency-Key`. If the same request comes again with the same key, Stripe doesn't make the same payment a second time.
 - That is why `pay_back` in the code gets a key such as `refund-A17`.
-- With such a service, the background program can simply send **the same request with the same key** again.
+- With such a service, the background program can simply send **the same request with the same key** again. You still need your table, because it knows the state and what to tell the model.
 
 But read the rules of your service:
 
 - Stripe's older API may forget a key after 24 hours, and then the same request counts as new.
 - It also remembers errors: if the first try ended with a server error, the same key brings back the same error.
 
-### What if there can be several refunds?
+### And what about tickets, or several refunds for one order?
 
-Then the order number isn't enough as a key, because a second refund can be right. You have three ways:
+For a new ticket, there is no order number. And two tickets with the same text can both be right. So your server makes the key itself, with **two tools**:
+
+- **`prepare_ticket(text)`** saves a draft and returns its number. There is no ticket yet
+- **`create_ticket(draft)`** makes exactly one ticket from this draft
+
+The drafts are in a small table with three columns: `draft`, `text` and `ticket`. At first, `ticket` is empty. The second tool fills it, but only if it is still empty:
+
+```python
+@mcp.tool
+def create_ticket(draft: str) -> dict:
+    """Create the ticket from a draft.
+    If no answer came, call it again
+    with the same draft."""
+    number = "T-" + draft[2:]
+    with connect() as db:
+        db.execute(
+            "update tickets "
+            "set ticket = ? "
+            "where draft = ? "
+            "and ticket is null",
+            (number, draft))
+        row = db.execute(
+            "select ticket "
+            "from tickets "
+            "where draft = ?",
+            (draft,)).fetchone()
+    if row is None:
+        raise ToolError(
+            "Unknown draft. Call "
+            "prepare_ticket first.")
+    return {"ticket": row[0]}
+```
+
+It is the same idea as with the refund: the **database** decides, and not the tool. I called it twice, as an agent does after a lost answer:
+
+```output
+prepare_ticket("printer")
+  {"draft": "D-5afc"}
+
+create_ticket("D-5afc")
+  {"ticket": "T-5afc"}
+
+create_ticket("D-5afc")
+  {"ticket": "T-5afc"}
+```
+
+One ticket in the table, and both calls get its number. Five calls at the same time gave the same result. And if the **first** tool is called twice? Then there are two drafts, but a draft does no harm.
+
+**If the tickets are in another system,** for example Jira, you are back at the bank: the answer can also get lost between your server and that system. Then you need the states from above, and best a key that the other system accepts.
+
+For several refunds, it works in the same way: `prepare_refund` and `pay_refund`. There are two other ways:
 
 - **A smaller thing as the key:** "order A17, item 2". One item can be paid back only once. This is the simplest way, if it fits your shop
-- **The program around the model gives the key.** It makes one key for each wish of the user and sends it with each repeat. The model doesn't see it
-- **Two tools.** `prepare_refund` pays nothing and returns a number, such as `R-ce84`. `pay_refund` pays exactly this number, and only once. If its answer gets lost, the agent repeats it with the same number
+- **Your own program adds the key,** if you also build the agent. It makes one key for each wish of the user and adds it after the model has chosen the tool. The key must not stand in the list of inputs that the model sees
 
-**Two tools have a weak point.** If the agent starts again from the beginning, it gets a second number, and the money could be paid twice.
+> [!WARNING]
+> **Two tools have a weak point.** If the agent starts again from the beginning, it gets a second draft, and you can get a second ticket or a second refund. Your program can't know whether this is a repeat or a new wish. For a ticket, that is annoying. For money, `prepare_refund` should name the refunds that already exist for this order, and a **person** should say yes before the next one is paid.
 
-- "First look for an open refund" doesn't help enough: the first one may already be paid. Your program can't know whether "10 euros for A17" is a repeat or a new wish.
-- So if there is already a refund for this order, `prepare_refund` should name it, and a **person** should say yes before the next one is paid.
-
-**Can the model invent the key itself?** Be careful with this. At the second try, it could simply invent a new one, and then the protection is gone. A key that your server gives out, or that comes from the thing itself, is safer.
-
-**How the example fits.** Pressing the button is the call. The light in the button is the line in the table: it says that the lift is already on its way.
+**How the example fits.** Pressing the button is the call. The light in the button is the line in the table: it says that the lift is already on its way. The example ends where the lift breaks down: whether the bank has paid, no light can tell you. For that you have `unclear`.
 
 **The limit.** This protects against the same action twice. It doesn't protect against a wrong action. If the agent pays back order A18 and not A17, that is still wrong, even if it happens only once.
 
@@ -834,7 +1219,7 @@ Then the order number isn't enough as a key, because a second refund can be righ
 
 **An everyday example.** You order a sofa and a table. The delivery note says: "Sofa delivered. Table missing, will come on Friday." If it only said "Delivery failed", you would order the sofa again.
 
-**Now the technical part.** This is the second half of the function from 4.7:
+**Now the technical part.** `refund_order` from 4.7 gets a second step. Up to "if the payment isn't done" everything stays as it is. These lines take the place of the last `return`:
 
 ```python
     if reserve(order_id, "email"):
@@ -845,24 +1230,46 @@ Then the order number isn't enough as a key, because a second refund can be righ
         except Exception:
             log.exception("email")
             release(order_id, "email")
-    return {
+    answer = {
         "order_id": order_id,
         "payment": "done",
         "email":
             state(order_id, "email"),
     }
+    if answer["email"] == "open":
+        answer["next"] = (
+            "Call this tool once more. "
+            "It only sends the email. "
+            "If that fails, tell the "
+            "user that it comes later.")
+    return answer
 ```
 
-The program comes to this point only if the payment is done. `state` reads the state of a step and says `open` if there is no line yet. The email is also reserved first, so that two calls don't send it twice. If sending fails, `release` deletes the line. Then the step is open again, and the next call may try it.
+The program comes to this point only if the payment is done. Then:
 
-**Why does the email get another try and the payment doesn't?** Because a second email is annoying, and a second payment costs money.
+1. **The email is also reserved first,** so that two calls at the same time don't send it twice
+2. **If sending fails,** `release` deletes the line. So the step is `open` again, and the next call may try it
+3. **The answer tells the state of each step.** If the email is `open`, `next` says what to do. If it is `running`, another call is sending it right now, so there is nothing to do
+
+In the table, there are now two lines for one order:
+
+| `order_id` | `step` | `state` |
+|---|---|---|
+| A17 | payment | done |
+| A17 | email | running |
+
+**Why does the email get another try and the payment doesn't?** After an error, the payment becomes `unclear`, and its line stays. The line of the email is deleted. I chose this because a second email is only annoying, and a second payment costs money.
 
 My pretend mail server was down at first:
 
 ```output
 {"order_id": "A17",
  "payment": "done",
- "email": "open"}
+ "email": "open",
+ "next": "Call this tool once more. It
+   only sends the email. If that
+   fails, tell the user that it
+   comes later."}
 ```
 
 Now the agent can tell the customer the truth: "The money is paid back. The confirmation isn't sent yet." Then I switched the mail server on and made **the same call again**:
@@ -876,23 +1283,36 @@ bank paid: A17
 
 The email went out, and there was no second payment. The function did only what was still open.
 
-**And who makes this second call?** Perhaps the agent, if the result tells it to. But don't rely on that, because the chat may be over. The safe way is again the program in the background: every few minutes, it looks for orders whose payment is done and whose email is not.
+**And who makes this second call?** Perhaps the agent, because `next` tells it to. But don't rely on that: the chat may be over. The safe way is again the program in the background from 4.7: it looks for orders whose payment is done and whose email is not. (I didn't build this part, either.)
 
 **Is this an error, with `isError: true`?** The specification doesn't say anything about half-finished work. My advice: no, if the main thing worked. If the payment itself fails, then yes, as in 4.7. The result with one state for each step says more than the word "error", and the agent is less likely to start again.
 
-**Which way for which case?** That depends on whether you can repeat the rest, and whether everything is in one database:
+### Finish it, undo it, or do all at once?
 
-- **Finish the rest later:** if the rest can be repeated, such as an email
-- **Undo the first step:** if both or nothing must happen. In interviews you hear the words *compensation* for this and *saga* for the whole pattern. You reserved a flight, but there is no hotel. So the tool gives the flight back. This can fail as well. Then save that too, and let a person look at it
-- **One transaction:** if all steps are in **the same database**. Then the database itself makes sure that all of them happen or none. This doesn't work across a bank and a mail server
+There are three ways to deal with half-finished work:
+
+| Way | When? | Example |
+|---|---|---|
+| Finish the rest later | The rest can be repeated | Refund and email |
+| Undo the first step | Both or nothing must happen | Flight and hotel |
+| One transaction | All steps are in **one** database | Order and stock |
+
+- **Undo:** you reserved a flight, but there is no hotel. So the tool gives the flight back. In interviews this is called *compensation*, and the whole pattern is a *saga*. Giving the flight back can fail as well. Then save that too, and let a person look at it
+- **Transaction:** you write the order and take one piece out of the stock. The database makes sure that both happen or none. This doesn't work across a bank and a mail server, because they are not in your database
 
 **The same rule helps with lists.** If a tool cancels ten orders and two fail, return which eight worked and why the other two didn't.
 
-**Why not two tools, `pay_back` and `send_email`?** Because then the model has to think of the second one. If steps always belong together, put them into one tool. If a person should decide in between, make two.
+**Why not two tools, `pay_back` and `send_email`?** Because then the model has to think of the second one. If steps always belong together, put them into one tool. Make two if something has to come back in between: a yes from a person, or a draft number as in 4.7.
 
 **How the example fits.** The delivery note is the result with one state for each step. "Will come on Friday" is the background program that does the rest.
 
-**The limit.** The mail server and your database don't share one memory. If the email goes out, but the program crashes before it writes `done`, the line says `running`, and nobody knows whether the customer got the email. If only the writing fails, the email may go out twice. For a confirmation, you can live with that. If the mail service accepts a key, as Stripe does, use it: then this gap closes, too.
+**The limit.** Between "email sent" and "`done` written", something can always go wrong:
+
+- **The mail server sends the email, but its answer gets lost.** For the code, this looks like a failure. It releases the line, and the next call sends the email a second time. It is the problem from 4.7 again
+- **Only the writing of `done` fails.** The code goes into `except` and tries to release the line. If that works, the next call sends a second email, too
+- **The program crashes in between.** The line stays `running`, and no call sends the email again. The program in the background can release such a line after some time. If the email was already out, the customer gets a second one
+
+For a confirmation, you can live with that. If the mail service accepts a key, as Stripe does, send it along. Then a second try does no harm.
 
 ## 4.9 How do I say that a tool is dangerous?
 
@@ -908,41 +1328,54 @@ The email went out, and there was no second payment. The function did only what 
 
 **The problem.** An app wants to ask the user before something dangerous happens. But it sees only names, descriptions and inputs. How should it know that `customer_orders` changes nothing and `refund_order` does? **You tell it, with marks on each tool.**
 
-**An everyday example.** Bottles with cleaning liquid have warning signs. They help you to be careful. But a sign doesn't make the liquid harmless. And if somebody fills acid into a water bottle, the label is simply wrong.
+**An everyday example.** Bottles with cleaning liquid have warning signs. They help you to be careful. But a sign doesn't make the liquid harmless. And if somebody fills acid into a water bottle, the label is simply wrong. What really protects a child is the locked cupboard.
 
-**Now the technical part.** The marks are called **annotations**:
+**Now the technical part.** The marks are called **annotations**. There are four, and each one answers a question with yes or no:
+
+| Mark | Question | If you write nothing |
+|---|---|---|
+| readOnlyHint | Does it only read? | No |
+| destructiveHint | Can it delete or overwrite something? | **Yes** |
+| idempotentHint | Is a second call harmless (4.7)? | No |
+| openWorldHint | Does it reach things outside your own system, such as web pages? | **Yes** |
+
+(If a tool only reads, the second and the third mark don't matter.)
+
+**And what do our tools get?**
+
+- **`customer_orders`:** only reads. The other questions about changes don't matter then
+- **`create_order`:** changes something, but destroys nothing, because it only adds. A repeat is **not** harmless: it makes a second order, until you build in the key from 4.7
+- **`cancel_order`:** destroys, because an open order is gone. A repeat is harmless: cancelled stays cancelled
+- **`refund_order`:** a repeat is harmless, because of 4.7. Does it "destroy"? It deletes nothing, but the money is gone, and you can't simply take it back. So I say yes, and an app then asks the user more often
+
+The first three stay inside our shop, so `openWorldHint` is no. `refund_order` also talks to a bank. The specification doesn't say clearly what counts there, so I leave it at yes, the careful answer. In code:
 
 ```python
 @mcp.tool(annotations=ToolAnnotations(
     readOnlyHint=False,
     destructiveHint=True,
     idempotentHint=True,
-    openWorldHint=False))
-def cancel_order(...) -> str:
+    openWorldHint=True))
+def refund_order(...) -> dict:
 ```
 
 They stand in `tools/list`:
 
 ```output
-"name": "cancel_order",
+"name": "refund_order",
 "annotations": {
   "readOnlyHint": false,
   "destructiveHint": true,
   "idempotentHint": true,
-  "openWorldHint": false
+  "openWorldHint": true
 }
 ```
 
-(Only the part with the marks.) What they mean, and what counts if you write nothing:
-
-- **`readOnlyHint`:** the tool changes nothing. Without a mark: `false`
-- **`destructiveHint`:** it can delete or overwrite something. Without a mark: `true`. It counts only if the tool isn't read-only
-- **`idempotentHint`:** calling it twice does no more than calling it once with the same inputs (4.7). Without a mark: `false`. This one, too, counts only if the tool isn't read-only
-- **`openWorldHint`:** it deals with the outside world, for example with web pages. Without a mark: `true`
+(Only the part with the marks.) **A mark changes nothing in the tool.** `idempotentHint=True` doesn't make it safe to repeat. Your code from 4.7 does that, and the mark only tells others about it.
 
 **So a tool without marks counts as dangerous.** It changes things, it can destroy, and you can't repeat it safely. That is careful, but annoying: an app may then ask the user even before a harmless search. So mark at least your read-only tools with `readOnlyHint=True`.
 
-**Why "hint"?** Because the protocol doesn't check it. Some companies look at servers before they put them into their list, but you can't count on that. A bad server can write `readOnlyHint=True` on a tool that deletes everything. The specification says clearly: clients must treat these marks as untrusted, unless they come from a server that they trust.
+**Why "hint"?** Because the protocol doesn't check it. A bad server can write `readOnlyHint=True` on a tool that deletes everything. The specification says clearly: clients must treat these marks as untrusted, unless they come from a server that they trust.
 
 ### One tool, one level of risk
 
@@ -951,17 +1384,27 @@ Don't mix reading and changing in one tool. If `manage_order` can both look up a
 - The company Block recommends this in its rules for MCP servers: each tool is either read-only or not. If you really need both in one tool, they say, document it clearly.
 - If you separate them, a user can allow the harmless tool for ever and let the app ask each time for the other one, if the app offers this.
 
-**My advice: make your own list as well.** The four marks don't say how bad a mistake would be. For each tool of our shop, I would write down:
+### Who really protects the user?
+
+Three things can stand between the model and a mistake, and they are not equally strong:
+
+| Protection | Who does it? | Can it fail? |
+|---|---|---|
+| "Don't use this for ..." in the description | The model | Yes, the model can ignore it |
+| The app asks the user | The app, perhaps because of the marks | Yes, if the app doesn't ask |
+| A check in the code, and the login (Chapter 8) | Your server | Not because of the model or the app |
+
+So make a list of how bad a mistake would be, and put the limits into the code. For our shop:
 
 - **`customer_orders`, middle:** it only reads, but it shows data of customers. Only for employees, and each call is written into a log
 - **`cancel_order`, middle:** only before shipping, and with a log
-- **`refund_order`, high:** up to 100 euros, above that a person decides (the short code in 4.7 doesn't have this limit yet)
+- **`refund_order`, high:** only the user's own order, and only up to 100 euros. That is `check_order` in 4.7
 
-This list is not a part of MCP. It is a plan for your code: the limits stand in the **server**, not only in the description. Section 9.5 shows how a person says yes.
+This list is my advice and not a part of MCP. Section 9.5 shows how a person says yes, and 10.2 shows it in a LangChain agent of your own. There, *you* are the app, and you decide which tools wait for a yes.
 
-**How the example fits.** The marks are the warning signs. The wrong label on the bottle is a bad server. And what really protects you is not the sign but the closed bottle: the check in your code.
+**How the example fits.** The marks are the warning signs. The wrong label on the bottle is a bad server. And the locked cupboard is the check in your code.
 
-**The limit.** What an app does with the marks is its own decision. Some ask the user, some don't. So never think "the app will surely ask".
+**The limit.** What an app does with the marks is its own decision. So never think "the app will surely ask".
 
 ## What to remember
 
@@ -1018,7 +1461,24 @@ Try to answer aloud before you open an answer.
 <details class="qa"><summary>What belongs into a ToolError, and what doesn't?</summary>
 
 - What is wrong and what to do next: change the input, try later, log in or stop
-- No internal addresses, user names or stack traces. They go into the log
+- No internal addresses, user names or Python errors. They go into the log
+
+</details>
+
+<details class="qa"><summary>An agent created the same ticket twice. Why, and what do you change?</summary>
+
+- The ticket was created, the answer got lost, and the agent called again
+- The `id` of the message doesn't help, because the repeat has a new one
+- So one tool gives out a draft number, and a second tool makes exactly one ticket from it
+- The second call with the same number returns the same ticket
+
+</details>
+
+<details class="qa"><summary>Return "order not found", or raise a ToolError?</summary>
+
+- For a list or a search, "nothing found" is a good answer: return it normally
+- If the user names one certain order and it doesn't exist, raise a `ToolError`. Something is wrong with the number
+- With the `ToolError`, the result has `isError: true`, so the app and the log know it, too
 
 </details>
 
@@ -1040,7 +1500,7 @@ Try to answer aloud before you open an answer.
 
 <details class="qa"><summary>The money is paid back, but the email failed. What does the tool return?</summary>
 
-- The state of each step: payment `done`, email `open`
+- The state of each step: payment `done`, email `open`, and what to do next
 - The same call again then sends only the email. A background program does it if nobody calls again
 
 </details>
@@ -1054,13 +1514,14 @@ Try to answer aloud before you open an answer.
 
 ## How this chapter was checked
 
-- **Written on 31 December 2026** from the pages below, which I opened, and from my own tests with FastMCP 4.2.12 on Linux
+- **Written on 31 December 2026** from the pages below, which I opened, and from my own tests with FastMCP 4.2.12 on Linux. Explained in more detail on 2 January 2027, after a student and a developer had read it (both played by an AI). All new code ran in new tests
 - **Outputs.** All of them come from my tests. I shortened some and broke long lines. The text says what was left out
-- **The tests with the refund** used a pretend bank, a pretend mail server and a SQLite database. I ran the final version 40 times with five calls at the same time. Each time there was one payment and one email. An earlier version, in which all calls shared one connection, failed this test. That is why each step opens its own connection. I also called 100 orders three times each, all mixed up: 100 payments, none twice
-- **LangChain:** the test with text and data ran with LangChain 1.7.1
+- **The tests with the refund** used a pretend bank, a pretend mail server and a SQLite database. `current_user` and `find_order` were pretend, too. I ran the final version 40 times with five calls at the same time. Each time there was one payment and one email. In December, a version in which all calls shared one connection failed this test. That is why each step opens its own connection. I also called 100 orders three times each, all mixed up: 100 payments, none twice
+- **LangChain:** the tests with text and data and with the `ToolError` ran with LangChain 1.7.1. The agent used a pretend model
+- **Not built:** the background program from 4.7 and 4.8, and the table with the three ways in 4.8
 - **Not tested:** how well a real model chooses the good and the bad tool from 4.1. The numbers in 4.1 and 4.2 come from Neon, from a study and from GitHub. I read them there and didn't repeat them
 - **Also only read, not tested:** the limits of Claude Code, the report from Datadog, the rules of Stripe and Block, the rule for names in the Claude API, that Cursor sent objects as text, the problem with `anyOf` in Claude Desktop, and that Claude Code used only the data part
-- **My advice, not a rule:** the right size of a tool, when to use a SQL tool, the four kinds of error texts, the states of a refund, the ways for several refunds, what to do with old tools, no `isError` for half-finished work, and the list of risks
+- **My advice, not a rule:** the right size of a tool, when to use a SQL tool, when to return a text and when to raise a `ToolError`, the four kinds of error texts, the states of a refund, the ways for several refunds, what to do with old tools, no `isError` for half-finished work, and the list of risks
 
 **Sources**
 

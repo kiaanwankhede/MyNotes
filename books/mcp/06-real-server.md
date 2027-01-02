@@ -471,7 +471,7 @@ Forty threads, but only ten connections in the pool: what happens if 30 calls co
 
 The last ten waited five seconds for a connection and got none. The user sees only a general error.
 
-- The true reason, `PoolTimeout`, is in the log. So catch it in the tool and say "The shop is busy. Try again in a minute" ([4.6](04-good-tools.md)).
+- The true reason, `PoolTimeout`, is in the log. So catch it in the tool and say "The shop is busy. Try once more. If it fails again, tell the user to come back later" ([4.6](04-good-tools.md)).
 - A larger pool isn't the first answer. First look why a query takes three seconds. Perhaps the database reads the whole table, because an *index* is missing: a sorted list, like at the end of a book, with which it finds a row quickly.
 - And count all copies: copies × `max_size` must stay below the number of connections that the database allows.
 
