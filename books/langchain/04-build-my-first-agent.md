@@ -656,6 +656,34 @@ Tell the user.
 
 Look where the rule stands: **in the code of the tool.** In 1.2, only the model looked at "if I have enough days". Now it can say what it wants, and a request for 5 days is refused. This is the sentence from Chapter 1 as code: the model proposes, your code decides.
 
+### What is `args_schema`?
+
+**Another way to describe the same inputs: with a Pydantic class.** You see it often in other people's code:
+
+```python
+from pydantic import BaseModel, Field
+
+class Leave(BaseModel):
+    first_day: date = Field(
+        description="First day off")
+    last_day: date = Field(
+        description=
+        "Last day off, included")
+
+@tool(args_schema=Leave)
+def book_leave(
+    first_day, last_day
+) -> str:
+    ...  # the rest as above
+```
+
+I compared what the model gets: names, types and descriptions of the inputs are the same both times. And the function still receives two separate values, not one `Leave`.
+
+- **`Annotated`** is shorter. I take it for a normal tool
+- **A class** is better if several tools need the same inputs, or if a rule is about two inputs together, such as "the last day isn't before the first"
+
+(In an MCP server with FastMCP it is different: there a class becomes an extra object around the inputs. The MCP book shows it in 4.1.)
+
 ### Is this booking safe now?
 
 **Not completely.** Two things are still missing, and interviewers like to ask about them.
@@ -1335,7 +1363,7 @@ Only if several agents or teams should use it. For one agent, a normal function 
 
 **Run on 1 January 2027** with LangChain 1.7.1, `langchain-core` 1.9.8, LangGraph 1.3.6, `langchain-openai` 1.8.11, `langchain-anthropic` 1.9.3, FastMCP 4.2.12, LangSmith 0.18.3 and Python 3.13. A small practice server on my own computer played OpenAI and Anthropic. **No request went to a real provider, and none to the real LangSmith.** Prepared were all answers of the model: which tool it wants, with which inputs, and its sentences. Real were:
 
-- what LangChain sends for a tool, and that `runtime` and an artifact aren't in it
+- what LangChain sends for a tool, and that `runtime` and an artifact aren't in it. The same for `args_schema`, tested on 2 January 2027
 - both loops, the cases in the table of 4.3, the 9,999 steps, `recursion_limit`, and the tools that ran at the same time
 - the tool with an address where nobody answers and with a wrong answer, the check for managers, and the two bookings at the same moment
 - what is sent to LangSmith, with and without `LANGSMITH_HIDE_INPUTS` and `LANGSMITH_HIDE_OUTPUTS`, also when a tool fails. A small server of my own received it
