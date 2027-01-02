@@ -1,17 +1,9 @@
 {
   "shelves": [
-    "Foundations",
     "GenAI & Agents",
     "SAP"
   ],
   "books": [
-    {
-      "slug": "llm",
-      "title": "LLM",
-      "shelf": "Foundations",
-      "blurb": "How models work, the agentic loop, and a glossary.",
-      "cards": "all"
-    },
     {
       "slug": "langchain",
       "title": "LangChain",
@@ -24,13 +16,6 @@
       "title": "MCP",
       "shelf": "GenAI & Agents",
       "blurb": "Model Context Protocol from zero: servers, login, safety, interviews.",
-      "cards": "all"
-    },
-    {
-      "slug": "deep-agents",
-      "title": "Deep Agents",
-      "shelf": "GenAI & Agents",
-      "blurb": "The batteries-included agent harness: planning, file systems, subagents, skills and memory.",
       "cards": "all"
     },
     {
