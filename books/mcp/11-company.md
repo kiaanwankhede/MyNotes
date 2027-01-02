@@ -684,7 +684,7 @@ anna
 ben
 ```
 
-(In my test, `exchange` only looked up a prepared token. I didn't connect a login server here. If your function is `async`, as in 8.7, write `async def shop_client()` and `await exchange(…)`. I tried that, too.)
+(In my test, `exchange` only looked up a prepared token. I didn't connect a login server here. If your function is `async`, write `async def shop_client()` and `await exchange(…)`. I tried that, too.)
 
 And the fence? The shop has no fixed key of the gateway any more. So it checks the new token instead: was it made for the shop (`aud`), and did the *gateway* get it (`azp`)? In 8.7 you saw that the exchange writes both into the token. Ben's own token fails there.
 
