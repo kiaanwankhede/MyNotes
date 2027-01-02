@@ -4,10 +4,21 @@
 
 > [!NOTE]
 > **How to read this chapter**
-> - You need Chapters 2 and 4, above all the errors from [4.6](04-good-tools.md) and the safe repeat from [4.7](04-good-tools.md)
+> - You need Chapters 2 to 5, above all the errors from [4.6](04-good-tools.md) and the safe repeat from [4.7](04-good-tools.md)
 > - The examples use PostgreSQL, a common database. You don't have to install it. The ideas are the same for other databases
 > - If you have little time, read 6.1, 6.2, the first half of 6.3, and "The check that people forget" in 6.5. Read 6.4 if you have slow jobs, and 6.7 before you give a server to others
-- The chapter is long. In 6.3 there is a good place for a break
+> - The chapter is long. 6.2, 6.3 and 6.4 each have a marked point where you can stop and read the rest later
+
+**Four words that you need everywhere here.** Say you start your server twice:
+
+- **Process:** a running program. Your server is one process
+- **Copy:** the same server started once more. That is a second process with its own memory. A server with many users often runs in several copies
+- **Thread:** a line of work inside one process. With several threads, a program can do several things at the same time
+- **Worker:** a second, separate program that does long jobs (6.4)
+
+**And four words of SQL,** the language of databases: `select` reads rows, `insert` adds a row, `update` changes one, and `where` says which rows are meant.
+
+**Is this about a server on my computer or online?** 6.1, 6.2, 6.4, 6.6 and 6.7 hold for both. 6.3 and 6.5 matter above all for a server **online**, which many people use at the same time (Chapter 7). With stdio, each app starts its own copy for one person ([2.1](02-first-server.md)).
 
 ## 6.1 How do I connect my database or API?
 
@@ -25,7 +36,18 @@
 
 **An everyday example.** You are on holiday, and your bicycle breaks. In the workshop, the mechanic doesn't speak your language. But there is an interpreter at the counter. The interpreter explains to the mechanic what you need, and explains to you what the mechanic says. The interpreter doesn't repair anything. And if the workshop changes its tools, the interpreter doesn't need to learn anything new.
 
-**Now the technical part.** The server gets two files. The first one is the mechanic, `orders.py`:
+**Now the technical part.** This is the whole way of one call:
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    A["App"] -->|tools/call| B["server.py<br/>the MCP layer"]
+    B -->|find_status| C["orders.py<br/>your own code"]
+    C -->|borrows a connection| D["Pool"]
+    D --> E[("Database")]
+```
+
+So the server gets two files. The first one is the mechanic, `orders.py`:
 
 ```python
 # no MCP in this file
@@ -66,7 +88,7 @@ from psycopg_pool import ConnectionPool
 from orders import find_status
 
 @lifespan
-async def resources(server):
+async def open_pool(server):
     with ConnectionPool(
         os.environ["SHOP_DB"],
         max_size=10,
@@ -74,11 +96,12 @@ async def resources(server):
         check=ConnectionPool
             .check_connection,
     ) as pool:
+        pool.wait(timeout=10)
         yield {"pool": pool}
 
 mcp = FastMCP(
     "Shop",
-    lifespan=resources,
+    lifespan=open_pool,
     mask_error_details=True,
 )
 ```
@@ -90,9 +113,11 @@ mcp = FastMCP(
 - Everything before `yield` happens at the start: here it prepares the connections.
 - Everything after it happens at the end: here `with` closes them.
 - `yield` means: hand this out and pause here until the server stops. What you `yield` is available in every tool.
-- (The function must be `async`, and opening the pool has no `await`. That is all right here, because no tool is running yet. Inside a tool it would be a mistake, see 6.3.)
+- **Why not simply a line at the top of the file?** That works, too, and for an HTTP client I do it in 6.3. But such a line already runs when a test only imports the file, and nobody closes the connections properly at the end.
 
-**What is a pool?** Opening a database connection is slow: both sides greet each other and check the password. So the pool keeps some connections open and lends them out. A call borrows one, uses it and gives it back. That is `with pool.connection()`. At its end, the changes are saved (*commit*). If there was an error, they are all undone. I measured 200 lookups, on one computer, with a database that is not busy:
+**What is a pool?** Opening a database connection is slow: both sides greet each other and check the password. So the pool keeps some connections open and lends them out.
+
+A call borrows one, uses it and gives it back. That is `with pool.connection()`. At its end, the changes are saved (*commit*). If there was an error, they are all undone. I measured 200 lookups, on one computer, with a database that is not busy:
 
 ```output
 new connection each time:  12.4 ms
@@ -101,11 +126,12 @@ from the pool:              0.3 ms
 
 (Average for one lookup.) With a database on another computer, the numbers are different.
 
-The three settings are important:
+These settings are important:
 
-- **`max_size=10`:** at most ten connections. If ten calls are working, the eleventh waits. This protects the database from your server. But it counts for *one* process: six copies of the server can open 60
+- **`max_size=10`:** at most ten connections. If ten calls are working, the eleventh waits. This protects the database from your server. But it counts for *one* process: six copies of the server can open 60.
 - **`timeout=5`:** nobody waits longer than five seconds for a free connection. Then there is an error
-- **`check=…`:** the pool looks whether a connection is still alive before it lends it out. I tested it by cutting four open connections, as happens when a database restarts. *Without* this line, the next four calls failed. With it, only the first one failed
+- **`pool.wait(…)`:** wait at the start until the connections are open. Without this line, a server with a wrong password starts without a complaint, and only the first calls fail. With it, the server stops at the start, and the reason is in the log
+- **`check=…`:** the pool looks whether a connection is still alive before it lends it out. I tested it by cutting four open connections, as happens when a database restarts. *Without* this line, the next four calls failed. With it, only the first one failed: it waited five seconds while the pool replaced the broken connections. All others worked
 
 And here is the tool, second half of `server.py`:
 
@@ -134,10 +160,17 @@ You know `ctx` from [5.4](05-besides-tools.md): FastMCP hands it in, and the mod
 
 **Where is the password?** In the environment variable `SHOP_DB`. It contains the whole address, for example `postgresql://shop_app:…@db.example/shop`. With `os.environ["SHOP_DB"]`, the server doesn't even start if the variable is missing. That is good: you notice it at the start, and not at the first customer. In the log you then find `KeyError: 'SHOP_DB'`. (A clearer text, as in [2.3](02-first-server.md), is even better.)
 
-> [!WARNING]
-> **A classic trap:** some apps that start your stdio server don't pass on your own environment variables. So write `SHOP_DB` into the config of the app, as in [2.3](02-first-server.md).
+Some apps don't pass your own environment variables on to a stdio server. So write `SHOP_DB` into the config of the app, as in [2.3](02-first-server.md).
 
-**What about an API instead of a database?** The same plan. `orders.py` then calls a web address, and all calls share one HTTP client, the object that sends web requests and keeps the connections open. You see one in 6.3.
+**What about an API instead of a database?** The same plan. `orders.py` then calls a web address, and all calls share one HTTP client, the object that sends web requests and keeps the connections open. You see one in 6.3. And if you use SQLAlchemy, a common Python library for databases, the plan is the same, too.
+
+**One big server or several?** My advice is one server for each group of users with the same rights:
+
+- **The shop server** here has the tools for orders and carts
+- **The server for free SQL** in 6.2 is another one. It is for a few employees, and it logs in to the database with a much weaker account
+- **The reports** in 6.4 could be in the shop server or in their own
+
+So a mistake in one server can't use the rights of the other.
 
 **How the example fits.** The mechanic is `orders.py`, the interpreter is `server.py`. The workshop opens in the morning and closes in the evening: that is the lifespan. The tools of the workshop are lent out and come back: that is the pool.
 
@@ -154,11 +187,11 @@ You know `ctx` from [5.4](05-besides-tools.md): FastMCP hands it in, and the mod
 > - Each query has a time limit and a row limit.
 > - And I describe what the data means, otherwise the agent gives wrong answers with correct SQL.
 >
-> **If they ask "Isn't a read-only transaction enough?"**
+> **If they ask "Isn't it enough that my code allows only reading?"**
 >
-> No.
+> No. This is the read-only mode of a transaction, a group of commands.
 >
-> - The query itself can end the transaction with commit and then delete a table.
+> - The query itself can end this mode with commit and then delete a table.
 > - Security researchers showed exactly this with a well-known MCP server for PostgreSQL.
 > - If the account has no right to write, no query can change that.
 >
@@ -172,15 +205,26 @@ You know `ctx` from [5.4](05-besides-tools.md): FastMCP hands it in, and the mod
 
 **An everyday example.** You want to look something up in an old city archive. You don't get the key to the cellar. You get a reader's card.
 
-With it you may order certain folders, not all. In the reading room you get *copies*, so the originals can't be damaged. You may look, but not write in them. At six o'clock the room closes.
+With it you may order certain folders, not all. In the reading room you get *copies*. So the people who work with the originals don't have to wait for you. You may look, but not write in them. At six o'clock the room closes.
 
 And at the entrance there is a sheet that explains the abbreviations in the old lists.
 
-**Now the technical part.** Each of these rules has a partner in the database.
+**Now the technical part.** These are the dangers, and what helps against each:
+
+| Danger | What helps | Where is it? |
+|---|---|---|
+| The query changes or deletes something | An account without the right to write | Database |
+| It reads personal data | A view that doesn't show it | Database |
+| It runs forever | A time limit | Database |
+| It brings 40,000 rows | A row limit | Your tool |
+| The number is wrong | A description of the data | Your tool |
+| It slows down the shop | A copy of the database | Database |
+
+The most important protection is the **account**: no query can give itself more rights. The time limit is weaker, because a query can change it. So it needs one more line in the code, and you see it at the end of this section.
 
 ### Rule 1: its own account, and only views
 
-A **view** is a stored query that looks like a table. You decide what is in it. A **schema** in a database is like a folder for tables and views, and a **role** is an account. The person who looks after the database runs this once:
+A **view** is a stored query that looks like a table. You decide what is in it. A **schema** in a database is like a folder for tables and views, and a **role** is what PostgreSQL calls an account. The person who looks after the database runs this once:
 
 ```sql
 create schema agent;
@@ -232,12 +276,7 @@ select pg_sleep(20)
 
 (`pg_sleep(20)` means: do nothing for 20 seconds.) It doesn't matter whether the model makes a mistake or somebody has tricked it. The database says no.
 
-**Some things still work, and you should know them.**
-
-- The account can see how the database is built: the names of tables and columns, and about how many rows they have. If a name is already a secret, this isn't enough.
-- And each PostgreSQL account has a few general rights, for example to make a temporary table of its own.
-- And because all users share this account, a query can see the text of other queries that are running with it, and can even stop them.
-- So "it can't change our tables" is right, "it can do nothing" isn't.
+**Some things still work.** The account can see the names of tables and columns. And because all users share it, a query can see the other queries that are running with it, and even stop them. And don't give it functions that work with the rights of their owner (`security definer`), because they can do more than the account itself. So "it can't change our tables" is right, "it can do nothing" isn't.
 
 ### Why not just "read-only" in the code?
 
@@ -277,10 +316,9 @@ With one table, this fits into the docstring, as you will see in a moment. With 
 
 ### Rule 3: the tool sets limits, too
 
-```python
-from psycopg import (
-    DataError, ProgrammingError, errors)
+The tool itself is short. The longest part is the description:
 
+```python
 @mcp.tool
 def run_sql(
     query: str, ctx: Context
@@ -303,6 +341,20 @@ def run_sql(
     and add up.
     """
     pool = ctx.lifespan_context["pool"]
+    rows = read_rows(pool, query)
+    return {
+        "rows": rows[:100],
+        "more": len(rows) > 100,
+    }
+```
+
+`read_rows` stands in the same file. It sends the query and turns mistakes into texts for the model:
+
+```python
+from psycopg import (
+    DataError, ProgrammingError, errors)
+
+def read_rows(pool, query):
     sql = (f"select * from (\n{query}\n"
            ") as q limit 101")
     try:
@@ -310,7 +362,7 @@ def run_sql(
             db.execute("reset all")
             db.execute("set transaction"
                        " read only")
-            rows = db.execute(
+            return db.execute(
                 sql, prepare=True
             ).fetchall()
     except errors.QueryCanceled:
@@ -325,19 +377,12 @@ def run_sql(
             or str(e))
         raise ToolError(
             f"SQL error: {problem}")
-    return {
-        "rows": rows[:100],
-        "more": len(rows) > 100,
-    }
 ```
-
-Here the pool logs in as `shop_agent`. This server needs its own `SHOP_DB` with this account, and a small pool, for example `max_size=2`. All copies of the server share the five connections of the account, so copies × `max_size` must not be more than five.
-
-**What you should remember from this code:**
 
 - **At most 100 rows.** The query of the model goes into brackets, and around it stands my own limit. Row 101 is only there to find out whether there is more. Then `more` is `true`
 - **At most five seconds.** That comes from the account. If it takes longer, the model gets a text that it can use
 - **Mistakes in the SQL go back to the model:** a wrong column, a wrong date. Then it can correct its query. All other errors stay hidden (`mask_error_details`, [4.6](04-good-tools.md)). They could contain the address of the database
+- **Three lines are extra locks:** `reset all`, `read only` and `prepare=True`. I explain them at the end of this section
 
 These calls went well or were refused in a useful way:
 
@@ -353,27 +398,11 @@ select pg_sleep(8)
 
 (Shortened. I wrote these queries myself, there was no model in this test. The first one counts the orders of May 2026 for each status.)
 
-Even one row can be huge, because a query can pack everything into one column. So for real use, also limit the number of characters. The rules from [4.5](04-good-tools.md) hold here as well.
+Here the pool logs in as `shop_agent`, so this server has its own `SHOP_DB`. All copies of it share the five connections of the account. So copies × `max_size` must not be more than five, for example `min_size=1, max_size=2` with two copies. (You need `min_size` here. It is 4 by default, and the pool refuses a maximum that is smaller.)
 
-**Three tricks against clever queries.** You can skip the explanations when you read for the first time. But the three lines must stay in the code.
+Even one row can be huge, because a query can pack everything into one column. So for real use, also limit the number of characters ([4.5](04-good-tools.md)).
 
-- **`prepare=True`** allows only *one* command. (That is so with the normal settings of psycopg. Some companies switch prepared commands off with `prepare_threshold=None`. Then this protection is gone without a message, and only the account protects you.) A query can close my bracket itself. Then the finished text is this:
-
-```sql
-select * from (
-select 1) as a;
-commit;
-drop table x;
-select * from (select 1
-) as q limit 101
-```
-
-With the account of the owner and without `prepare=True`, this deleted my test table. With it, the answer was `cannot insert multiple commands into a prepared statement`.
-
-- **`reset all`** puts all settings back before each query. This one surprised me. The time limit is only a setting, and a query may change it. I sent `select set_config('statement_timeout', '0', false)`. The *next* query on this connection then ran as long as it wanted. With `reset all`, the five seconds were back
-- **`read only`** is the mode that wasn't enough above. As a second layer it is still useful. A normal `select` can call a function that stores something in the database, and this mode refuses that
-
-**And the f-string?** In 6.1 I told you not to build SQL with input from a model. Here the whole query *is* the input, so there is nothing left to separate. That is exactly why the account must be so weak.
+**Can't I take the SQL tools of LangChain instead?** Yes, but they don't replace these rules. LangChain's documentation gives the same advice: make the rights of the database account as narrow as possible.
 
 ### Rule 4: a copy, not the live system
 
@@ -381,12 +410,30 @@ Five seconds sound short. But several heavy queries at the same time can slow do
 
 A copy protects the *speed* of the shop. It doesn't protect *secrets*: personal data in a copy is still personal data. So you need the views as well.
 
-Supabase, a company that offers PostgreSQL, goes further. In a post about its own MCP server from September 2025 it writes: never connect AI agents directly to production data. For development they recommend test data or data without real names. The reason is a danger that a read-only account alone doesn't stop: a customer writes an instruction into a text field, the model reads it and may follow it. Chapter 9 is about that.
+**A customer can write an instruction into a text field,** and the model reads it and may follow it. An account that can only read doesn't stop that. So Supabase, a company that offers PostgreSQL, advises never to connect AI agents directly to production data. Chapter 9 is about this danger.
 
 ### Two questions from your security team
 
 - **"Who ran which query?"** For the database, everybody is `shop_agent`. So the tool must write down the user, the query and the time. This is an exception to the rule that inputs don't belong into the log (6.6), so keep these records in a protected place (Chapter 11)
 - **"Where do the rows go?"** To the model, and so to the company that runs the model. That is one more reason to leave names and addresses out of the view (Chapter 9)
+
+> [!TIP]
+> **This was the core of 6.2.** The next part explains the three extra locks in `read_rows`. You can go on to "How the example fits".
+
+### The three extra locks
+
+The account is the real protection. These lines help if somebody has given it too many rights:
+
+| Line | What it stops |
+|---|---|
+| `prepare=True` | Several commands in one query |
+| `reset all` | A query that changes the time limit for the next one |
+| `read only` | A query that calls a function which stores something |
+
+- **`prepare=True`.** A query can close my bracket itself and add `commit; drop table x;`. With the account of the owner, this deleted my test table. With `prepare=True`, the answer was `cannot insert multiple commands into a prepared statement`. (Careful: with the setting `prepare_threshold=None`, this lock is gone without a message)
+- **`reset all`.** The time limit is only a setting, and a query may change it. I sent `select set_config('statement_timeout', '0', false)`. The *next* query on this connection then ran as long as it wanted. `reset all` puts the settings of the account back, and the five seconds were there again
+
+**And the f-string?** In 6.1 I told you not to build SQL with input from a model. Here the whole query *is* the input. That is exactly why the account must be so weak.
 
 **How the example fits.** The reader's card is the account. The folders that you may order are the views. The copies in the reading room are the copy of the database, and closing time is the time limit. The sheet with the abbreviations is the description of the columns.
 
@@ -408,7 +455,20 @@ Supabase, a company that offers PostgreSQL, goes further. In a post about its ow
 
 **An everyday example.** Think of two small pharmacies with one pharmacist each. In both, a customer needs a cream that a machine must mix for ten minutes. Pharmacist A stands next to the machine and watches it. The queue grows. Pharmacist B, in the other pharmacy, switches the machine on, serves the next customers and comes back when it beeps. The machine takes the same time. But with B, nobody waits for nothing.
 
-**Now the technical part.** You need one word first. A **thread** is a line of work inside a program. A program with one thread does one thing after the other. With several threads it can do several things at the same time, and if one of them waits, the others go on.
+**Now the technical part.** There are two different problems, and this section takes one after the other:
+
+1. **My own server blocks.** One slow tool holds up all the others
+2. **Another system is slow or down.** My server must not wait for it forever
+
+If a server is slow, this table shows where to look:
+
+| What do you see? | Probable cause | What to do |
+|---|---|---|
+| Even a tool that does nothing is slow | An `async def` that waits without `await` | Normal `def`, or a library with `await` |
+| Only the database tools are slow | Slow queries, or too few connections | Look at the queries first, then at the pool |
+| Only one tool is slow | The system behind it | Time limit, few retries |
+
+### Problem 1: my own server blocks
 
 I wrote the same slow tool in three ways. Each one needs two seconds:
 
@@ -450,17 +510,17 @@ So here is my rule:
 - **Write a normal `def` if you aren't sure.** Then a slow library can't block the others. Most tools in this chapter are like this. Only be careful with variables that several calls change at the same time
 - **Write `async def` only if everything slow in it has an `await`,** that is, if your library is made for it. Or if you need an `await` anyway, for example for progress (6.4). `order_status` in [1.4](01-what-is-mcp.md) was like this: it used an async client with `await`
 
-The documentation of FastMCP prefers async tools for network and database, because they need fewer threads. That is right if your library is made for it.
+**But in [5.4](05-besides-tools.md), `cancel_order` was `async` without any `await`!** Right. There, the orders stood in a dictionary, so nothing was slow. With a real database behind it, write a normal `def`. I tried it: the question to the user works in the same way.
 
 **The tool must be async, but your library isn't?** Put the slow call into a thread yourself: `await asyncio.to_thread(find_status, pool, order_id)`. Then the others can go on.
 
 **Threads help with waiting, not with heavy calculation.** If your tool calculates for a long time in Python, the threads get in each other's way. Give such work to a separate process, for example the worker in 6.4.
 
-**Is a normal `def` always enough?** It has a limit, too. In my test, 40 calls of one second took one second together. With 41 it took two seconds: the last one had to wait for a free thread. If hundreds of calls wait at the same time, use async tools with a fitting library.
+**Is a normal `def` always enough?** It has a limit, too: normally, there are at most 40 threads for tools. In my test, 40 calls of one second took one second together. With 41 it took two seconds: the last one had to wait for a free thread. If hundreds of calls wait at the same time, use async tools with a fitting library.
 
 ### Threads, connections and copies belong together
 
-Forty threads, but only ten connections in the pool: what happens if 30 calls come at once, and each query takes three seconds? Some of them get an error. I tried it, with the `timeout=5` from 6.1:
+Up to 40 threads, but only ten connections in the pool: what happens if 30 calls come at once, and each query takes three seconds? Some of them get an error. I tried it, with the `timeout=5` from 6.1:
 
 ```output
 10 calls: answer after 3 seconds
@@ -476,11 +536,24 @@ The last ten waited five seconds for a connection and got none. The user sees on
 - And count all copies: copies × `max_size` must stay below the number of connections that the database allows.
 
 > [!TIP]
-> **A good place for a break.** Until here it was about your own server. The rest of 6.3 is about *other* systems that are slow or down.
+> **A good place for a break.** Until here it was about your own server. Now come *other* systems that are slow or down.
 
-### A time limit for everything that waits
+### Problem 2: another system is slow
 
-What if the stock system doesn't answer at all? Then the call waits. And the next one. At some point all threads are busy with waiting. So **each call to another system needs a time limit**.
+It needs three things: a time limit, a few polite retries, and a pause if the system is really down.
+
+**First, the time limit.** What if the stock system doesn't answer at all? Then the call waits. And the next one. At some point all threads are busy with waiting. So **each call to another system needs a time limit**.
+
+**Which limit must be smaller than which?** From outside to inside, they get smaller:
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    A["The client waits,<br/>for example 60 seconds"] --> B["Your tool is finished<br/>after about 9 seconds"]
+    B --> C["Each single request<br/>gets 2 seconds"]
+```
+
+If the tool needs longer than the client waits, nobody hears the answer. And the tool needs the time of *all* its tries: three tries of two seconds and the pauses can take nine seconds.
 
 FastMCP has such a limit for a whole tool, for example `@mcp.tool(timeout=30)`. But it has a weakness. I gave two tools a limit of one second and let them wait for three:
 
@@ -492,7 +565,7 @@ normal def:            error after 3.1 s
 A thread can't be stopped from outside. FastMCP waits until the function is finished, and only then it sends the error.
 
 - So for a normal `def`, put the limit where the waiting happens: into the database (`statement_timeout`, 6.2) and into the HTTP client. That works for both kinds of functions.
-- (The limit of an HTTP client counts from one piece of data to the next. A system that answers in very small pieces can take longer.)
+- The limit of an HTTP client counts from one piece of data to the next. A system that answers in very small pieces can take longer.
 
 ### Trying again, but politely
 
@@ -518,6 +591,7 @@ def ask_stock(product):
         if attempt:
             pause = 0.5 * 2 ** attempt
             pause *= random.random()
+            # fine in a normal def
             time.sleep(pause)
         try:
             r = stock.get(
@@ -553,8 +627,6 @@ def stock_level(product: str) -> dict:
 Read it like this:
 
 - **`quote`** makes the input safe for a web address. The model fills in `product`, and with `/` or `?` in it, the request could go to another address. It is the same thought as `%s` for SQL
-- **`time.sleep` is all right here,** because `stock_level` is a normal `def`. In an `async def` it would be the trap from above
-- **Three tries, not more**
 - **The pause grows:** up to one second, then up to two. This is called *backoff*
 - **The pause is random** (*jitter*). Otherwise all servers that failed together come back together
 - **Only for problems that can pass.** 429 means "too many requests", 502 to 504 mean that the system or something in front of it has trouble. No connection and no answer in time are `TransportError`. A 404 is an answer: the product doesn't exist, and asking again doesn't change that. `raise_for_status` turns it into an error at once. (In a real tool you catch the 404 and tell the model in plain words)
@@ -575,23 +647,18 @@ never answers: "doesn't answer", 4.3 s
 
 **Repeat in one place only.** Suppose the model tries three times, your tool tries three times, and the stock system asks a third system three times. That makes 27 requests from one question. That is why the text says "Don't try again now". (In [4.6](04-good-tools.md) the text was "Try once more". That is fine for a tool that doesn't repeat by itself.)
 
-**Add up the times.** Three tries of two seconds and the pauses can take nine seconds, and more if the answer comes in small pieces. Your tool must be finished before the *client* gives up, otherwise nobody hears the answer. So the limits get smaller from outside to inside: client, tool, each single call.
+**Must I write this myself?** No. For Python there is the library `tenacity`, for example. It can repeat a function with growing, random pauses. But you must set that: without settings, it repeats forever and without a pause. I show it by hand, so that you see what such a library must do, and what you have to set.
 
 ### Stop asking for a while
 
-If the stock system is down for an hour, each call still wastes several seconds. So count the failures.
+If the stock system is down for an hour, each call still wastes several seconds. So count the failures. After three failed calls in a row, raise `StockDown` at once, without asking. After 30 seconds, let one call try.
 
-- After three in a row, raise `StockDown` at once for the next 30 seconds, without asking.
-- Then let one call through.
-- If it works, the count starts again at zero.
-- If not, wait another 30 seconds.
-
-This is called a **circuit breaker**, like the fuse in your house that cuts the power before something burns. The three states are called *closed* (all calls go through), *open* (none does) and *half-open* (one may try).
+This is called a **circuit breaker**, like the fuse in your house. The names come from electricity: in a *closed* circuit the current flows, in an *open* one it doesn't.
 
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
 flowchart TD
-    C["Closed:<br/>all calls go through"] -->|3 failures in a row| O["Open:<br/>no call goes through"]
+    C["Closed:<br/>all calls go through"] -->|3 failed calls in a row| O["Open:<br/>no call goes through"]
     O -->|after 30 seconds| H["Half-open:<br/>one may try"]
     H -->|works| C
     H -->|fails| O
@@ -618,29 +685,30 @@ Three calls ran into the problem, and two were refused at once. The more calls c
 > Not as one long call.
 >
 > - Many clients give up before that, and if the connection breaks, the result is lost.
-> - I split it. One tool writes the job into a table and returns a job number at once.
+> - I split it. One tool writes the job into a table and returns a job ID at once. If somebody starts the same job twice, they get the same ID.
 > - A separate worker does the job.
-> - A second tool tells the status and the result.
+> - A second tool tells the status and the result, but only to the user who started the job.
 > - With the Tasks extension, the app asks for the status by itself, and not the model. But not all clients support it, so I build the two normal tools first.
 
 **The problem.** The yearly report takes ten minutes. The user asks for it, and the tool starts to calculate. After some time, the app says "timed out". The user asks again. Now two reports are running, and nobody will ever see the first one.
 
 **An everyday example.** You bring your car to the garage. You don't stand next to it for a day. You get a slip with a number, and you go home. In the afternoon you call: "Number 512, is it ready?" The mechanic works, no matter whether you call. And if your phone is broken, the car still gets repaired.
 
-**Now the technical part.** First, how long do clients wait? That differs, and most have a setting for it. As an example, the documentation of Claude Code says (31 December 2026):
+**Now the technical part.** First, how long do clients wait? That differs, and most have a setting for it. Claude Code, for example, gives up if a server on the network sends neither an answer nor progress for **five minutes** (31 December 2026). The specification names no number. It says only that clients should set a time limit.
 
-- If a server on the network sends neither an answer nor progress for **five minutes**, the call fails. For stdio it is 30 minutes. So here, progress does help
-- After **two minutes**, a call from the main chat moves to the background, and Claude goes on working. Calls from subagents, and normally also calls from scripts, don't
+So there are three ways:
 
-The specification itself names no number. It says that clients should set a time limit for each request.
+| Way | Who asks for the status? | After a restart of the server? |
+|---|---|---|
+| **Progress:** one call that stays open | Nobody, the server reports | Lost |
+| **Two tools** and a job ID | The model | Still there |
+| **Tasks:** an extension (5.6) | The app | Only with an extra data store |
 
-So there are three ways, and this is my choice:
+- **Up to about 30 seconds:** progress
+- **Longer:** two tools. They work with every app that supports tools
+- **Longer, and you know that your app supports it:** Tasks
 
-- **Up to about 30 seconds:** one call that shows its progress
-- **Longer:** two tools with a job number. They work with every app that supports tools
-- **Longer, and you know that your app supports it:** the Tasks extension
-
-(The 30 seconds are my advice, not a rule.)
+(The 30 seconds are my advice, not a rule.) I build the two tools first, because they work everywhere.
 
 ### Up to 30 seconds: show progress
 
@@ -662,11 +730,11 @@ async def make_report(
 
 (`add_month` stands for the slow work. It must have an `await`, you know why from 6.3.) The app can show "Month 3 of 12". The messages come only if the client asked for them. With the `progressToken` from [3.1](03-one-tool-call.md) it says which request they belong to.
 
-**Does progress stop the clock?** In Claude Code it does, but don't rely on it everywhere. The specification *allows* a client to start its clock again after each progress message. It doesn't have to. In my test with the Python client, a call with a limit of 2.5 seconds was stopped after 2.5 seconds, although two progress messages had arrived.
+**Does progress stop the clock?** In Claude Code it does. But the specification only *allows* this. In my test with the Python client, a call was stopped at its limit although progress had arrived.
 
 ### What happens when the client gives up?
 
-The work doesn't always stop. That depends on how your tool is written. Over HTTP it closes the answer stream. With stdio it sends a `notifications/cancelled`. The server should then stop working. Over HTTP, a lost connection counts as cancelled, too, so nobody has to press a button for that. I looked at what really happens:
+The work doesn't always stop. That depends on how your tool is written. Over HTTP, the client closes the answer stream. With stdio, it sends a `notifications/cancelled`. The server should then stop working. Over HTTP, a lost connection counts as cancelled, too, so nobody has to press a button for that. I looked at what really happens:
 
 ```output
 async tool: step 1, step 2, stopped
@@ -679,20 +747,20 @@ normal def: step 1, step 2, step 3,
 - So: **cancelled doesn't mean that nothing happened.** Look at the real state, for example with a tool that reads the order, before you do it again.
 - And use the key from [4.7](04-good-tools.md).
 
-### Ten minutes: give out a job number
+### Ten minutes: give out a job ID
 
-Split the work. This is the whole way, from the question to the report:
+Split the work. The tool gives out a **job ID**. (Other chapters also say "job number". It is the same thing.) This is the whole way, from the question to the report:
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
 flowchart TD
-    A["1. Model calls<br/>start_report"] --> B["2. Server writes a row<br/>and returns a job number"]
-    B --> T[("Job table")]
-    T --> W["3. Worker takes the job<br/>and works 10 minutes"]
-    W -->|"4. done + text"| T
-    T --> S["5. Model calls<br/>report_status,<br/>server reads the row"]
+    A["1. App calls<br/>start_report"] --> B["2. Server writes a row<br/>and returns a job ID"]
+    B --> C["3. Worker finds the row<br/>and works 10 minutes"]
+    C --> D["4. Worker writes<br/>the result into the row"]
+    D --> E["5. App calls report_status,<br/>server reads the row"]
 ```
 
-*The server and the worker never talk to each other. Both only use the table.*
+*All steps use the same table of jobs. The server and the worker never talk to each other.*
 
 **First, the table:**
 
@@ -722,27 +790,25 @@ import secrets
 def start(pool, user, year):
     new = secrets.token_urlsafe(12)
     with pool.connection() as db:
-        db.execute(
+        row = db.execute(
             "insert into jobs "
             "(id, owner, year) "
             "values (%s, %s, %s) "
-            "on conflict do nothing",
-            (new, user, year))
-        row = db.execute(
-            "select id from jobs "
-            "where owner = %s "
-            "and year = %s "
-            "and state in "
-            "('waiting', 'running')",
-            (user, year)).fetchone()
+            "on conflict (owner, year) "
+            "where state in "
+            "('waiting', 'running') "
+            "do update set "
+            "year = excluded.year "
+            "returning id",
+            (new, user, year)).fetchone()
     return row[0]
 ```
 
-`on conflict do nothing` means: if the rule forbids the new row, simply don't add it.
+`on conflict … do update` means: if there is already such a job, take that row. `excluded` is the row that we wanted to add. `returning id` gives back its ID. (The update changes nothing, the year is the same. But without an update, PostgreSQL wouldn't return the old row.)
 
-- Then `select` finds the job that is already there. So if the model starts the same report twice, it gets the same number.
-- I sent 20 starts at the same moment. All 20 got one number, and there was one row.
-- (The rule doesn't limit *other* years. So also check the year, and set a limit for each user. Otherwise a model in a circle can start 200 reports.)
+- So if the model starts the same report twice, it gets the same ID. I sent 20 starts at the same moment: one ID, one row.
+- Do it in **one** command. With two (add the row, then look for it), the job can be finished exactly in between, and the tool finds nothing.
+- The rule doesn't limit *other* years. So also check the year, and set a limit for each user. Otherwise a model in a circle can start 200 reports.
 
 **Then the two tools.** The first one only writes a row:
 
@@ -782,7 +848,7 @@ def report_status(
     return found
 ```
 
-(`user_id()` is the user from the login. 6.5 explains why it is there.)
+(`user_id()` is the user from the login. 6.5 shows the function. It is there so that Ben can't read Anna's report.)
 
 ```output
 { "job": "RAQ1FZ2mPIbDywLb",
@@ -792,10 +858,21 @@ def report_status(
   "result": "Sales in 2026: …" }
 ```
 
-(The number is random, so yours looks different.)
+(The ID is random, so yours looks different.)
 
 - **Why the text in `next`?** A model has no clock ([4.6](04-good-tools.md)). Without this sentence, it might ask for the status ten times in one minute
 - **What if the job failed?** Then `state` is `failed`, and `jobs.look`, which reads the row, also returns a text: "The report failed. Tell the user, and don't start it again by yourself." The model needs a next step here, too
+- **What if the user wants the finished report again tomorrow?** The rule covers only *unfinished* jobs, so `start_report` would begin a new one. That is right if the numbers can have changed. If not, look first for a finished job and return its ID
+- **Who deletes old jobs?** You, for example with a small program that runs every night and deletes everything older than 30 days
+
+These are the states of a job:
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    A["waiting"] -->|worker takes it| B["running"]
+    B --> C["done, failed<br/>or stopped"]
+```
 
 **Now somebody must do the work.** A **worker** is a second small program, for example `worker.py`. It has nothing to do with MCP. It isn't started by the app. It runs all the time on a server, and something must start it again if it stops, for example Docker, a program that runs other programs in closed packages (Chapter 7). It looks for a waiting job, does it, and looks again:
 
@@ -814,6 +891,11 @@ while True:
         jobs.finish(pool, job, "failed",
                     None)
 ```
+
+> [!TIP]
+> **This was the core of 6.4:** a table, two tools and a worker. Next comes how a worker survives crashes. You can go on to "And Tasks?" and read it when you build one.
+
+### When a worker crashes
 
 The clever part is in `jobs.take`. Two workers must never take the same job. It runs two commands. The first one gives up on jobs that have crashed three times:
 
@@ -850,12 +932,10 @@ returning id, year, tries
 **Three things can still go wrong:**
 
 - **A job crashes every worker.** Then it would come back every hour, forever. That is what `tries` and the first command are for. (An ordinary error in Python doesn't need three tries: the worker writes `failed` at once)
-- **A slow worker isn't dead.** After an hour, a second worker takes its job. Later the first one finishes, too, and would overwrite the result. So `jobs.finish` ends with `where id = %s and state = 'running' and tries = %s`, with the number that this worker got from `jobs.take`. In my test, the late worker could no longer write
-- **The user wants to stop.** To cancel the *call* doesn't help, because `start_report` ended long ago. You need a third tool, `stop_report`, that sets the row to `stopped`. The worker looks at the row between its steps and stops. For that, `build_report` also needs the job number, which the short loop above doesn't pass on
+- **A slow worker isn't dead.** After an hour, a second worker takes its job. So `jobs.finish` writes only if the row still has the same count of `tries` that this worker got. In my test, a late worker could no longer overwrite the result
+- **The user wants to stop.** Then you need a third tool, `stop_report`, that sets the row to `stopped`. The worker looks at the row between its steps
 
 **A job can run twice.** That is fine for a report. It isn't fine for a job that pays or sends something. Such a job needs the key from [4.7](04-good-tools.md), too.
-
-**You don't want to wait an hour?** Let the worker write the time into `changed` every minute, as a sign of life. Then a job without such a sign for five minutes is probably dead.
 
 **Why a table and not a queue?** A queue, for example Celery or Amazon SQS, is a system that only hands out jobs. With a table you need nothing new, and you can look into it with SQL. With very many jobs, or if your company already has a queue, take the queue. The two tools for the model stay the same.
 
@@ -863,7 +943,7 @@ returning id, year, tries
 
 ### And Tasks?
 
-They are a good way if your app supports them. You know the extension from [5.6](05-besides-tools.md). It does the same thing in the protocol: the server returns a number, and the *app* asks for the status, not the model. In FastMCP it looks like this:
+They are a good way if your app supports them. You know the extension from [5.6](05-besides-tools.md). It does the same thing in the protocol: the server returns an ID, and the *app* asks for the status, not the model. In FastMCP it looks like this:
 
 ```python
 from fastmcp_tasks import TasksExtension
@@ -880,24 +960,25 @@ async def yearly_report(
 
 It is less code and nicer for the user. (You need `pip install "fastmcp[tasks]"`, and the function must be `async`. `build_async` stands for a version of the work with `await`.) Three things to know, all from the documentation of FastMCP:
 
-- **By default, the jobs are only in memory.** A restart of the server loses them. For real use you need Redis, a fast data store that runs next to your server. FastMCP also stores the login token of the user there, by default as readable text. So set `FASTMCP_TASKS_ENCRYPTION_KEY` and protect Redis like your database
-- **State and results are kept for only 15 minutes by default.** For long reports, raise `FASTMCP_DOCKET_EXECUTION_TTL`
-- **A client without the extension gets the normal long call,** ten minutes long. With `TaskConfig(mode="required")` it gets an error instead
+- **By default, the jobs are only in memory,** and a restart of the server loses them. For real use you need Redis, a fast data store that runs next to your server. FastMCP also stores the login token of the user there, by default as readable text. So set `FASTMCP_TASKS_ENCRYPTION_KEY`
+- **Results are kept for only 15 minutes by default.** You can raise that
+- **A client without the extension gets the normal long call,** ten minutes long. So did LangChain's `MCPAdapter` in my test: it simply waited for the result. With `TaskConfig(mode="required")` such a client gets an error instead
 
-**How the example fits.** The slip is the job number. The garage's order book is the table, the mechanic is the worker. Your phone call is `report_status`. That the car gets repaired even if you don't call: the worker doesn't need the client.
+**How the example fits.** The slip is the job ID. The garage's order book is the table, the mechanic is the worker. Your phone call is `report_status`. That the car gets repaired even if you don't call: the worker doesn't need the client.
 
 **The limit.** Nobody tells the user when it is done. They have to ask. Tasks are better there if the app supports them. You can also send an email at the end.
 
 ## 6.5 How does a server remember something?
 
 > [!IMPORTANT]
-> **🎤 "MCP has no sessions any more. How do you build a shopping cart?"**
+> **🎤 "The new MCP has no sessions. How do you build a shopping cart?"**
 >
-> The server creates the cart, stores it in a database and returns an id.
+> The server creates the cart, stores it in a database and returns an ID.
 >
-> - The model passes this id in each further call, like any other input. So any copy of the server can answer.
-> - The id is only a name, not a key: at each call I check that the cart belongs to the logged-in user.
-> - The id is random, and the cart has an end date.
+> - The model passes this ID in each further call, like any other input. So any copy of the server can answer.
+> - The ID is only a name, not a key: at each call I check that the cart belongs to the logged-in user.
+> - The ID is random, and the cart has an end date.
+> - The tool sets an amount and doesn't add one. So it does no harm if a call comes twice.
 
 **The problem.** The user says: "Put the lamp into my cart." Then: "And the chair, too." These are two calls. In [3.3](03-one-tool-call.md) you saw that each request stands alone. How does the second call find the cart with the lamp? **Through an ID of the cart that comes along in each call.**
 
@@ -916,26 +997,48 @@ copy A: added lamp
 copy B: No cart c1.
 ```
 
-Each process has its own memory. Also, after a restart everything is gone. So the cart belongs into the database, and the model gets its id. The specification calls such an id a **handle** and uses exactly this example.
+Each process has its own memory. Also, after a restart everything is gone. So the cart belongs into the database, and the model gets its ID. The specification calls such an ID a **handle** and uses exactly this example.
 
-This is how the two calls find the same cart. (I left out the app, which stands between the model and the server.)
+This is how the two calls find the same cart:
 
 ```mermaid
 %%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
 sequenceDiagram
     participant A as Copy A
-    participant M as Model
+    participant P as App
     participant B as Copy B
-    M->>A: create cart
-    A-->>M: id c1
-    M->>A: c1, lamp
+    P->>A: create_cart
+    A-->>P: id c1
+    Note over P: model reads c1<br/>and uses it
+    P->>A: c1, 1 lamp
     Note over A: saves in the<br/>database
-    M->>B: c1, chair
+    P->>B: c1, 1 chair
     Note over B: finds the lamp<br/>in the database
-    B-->>M: lamp, chair
+    B-->>P: lamp, chair
 ```
 
-The model carries the id, and the database keeps the cart. So the copies need to remember nothing.
+The model puts the ID into each call, and the database keeps the cart. So the copies need to remember nothing.
+
+**First, the two tables.** One row for each cart, and one for each product in it:
+
+```sql
+create table carts(
+  id text primary key,
+  owner text not null,
+  changed timestamptz not null
+    default now());
+
+create table cart_items(
+  cart_id text references carts
+    on delete cascade,
+  product text,
+  amount int not null,
+  primary key (cart_id, product));
+```
+
+The last line says: each product can be in a cart only once. And if a cart is deleted, its products go with it (`on delete cascade`).
+
+**Then the tools:**
 
 ```python
 @mcp.tool
@@ -950,16 +1053,19 @@ def create_cart(ctx: Context) -> str:
     return cart_id
 
 @mcp.tool
-def add_to_cart(
+def set_amount(
     cart_id: str, product: str,
+    amount: Annotated[
+        int, Field(ge=0, le=99)],
     ctx: Context,
 ) -> dict:
-    """Put one product into a cart.
+    """Set how many of one product are
+    in a cart. 0 takes it out.
     Returns the whole cart."""
     pool = ctx.lifespan_context["pool"]
-    cart = carts.add(
-        pool, cart_id,
-        user_id(), product)
+    cart = carts.put(
+        pool, cart_id, user_id(),
+        product, amount)
     if cart is None:
         raise ToolError(
             "This cart doesn't exist "
@@ -968,7 +1074,11 @@ def add_to_cart(
     return cart
 ```
 
-(`secrets` is a module of Python for random values that nobody can guess.)
+(`secrets` is a module of Python for random values that nobody can guess. You know `Annotated` and `Field` from [4.1](04-good-tools.md).)
+
+**Why `set_amount` and not "add one"?** In [3.3](03-one-tool-call.md), the tool was still called `add_to_cart`. Here I set an amount, because a call can come twice ([4.7](04-good-tools.md)).
+
+If an answer gets lost and the model calls again, "add one lamp" makes two lamps. "There is one lamp" stays one lamp, however often it comes. And if the user says "one more"? The model knows the amount from the last answer, because each answer brings the whole cart. It then sets 2.
 
 I tested it again with two copies of the server, and with two users, Anna and Ben:
 
@@ -976,7 +1086,9 @@ I tested it again with two copies of the server, and with two users, Anna and Be
 Anna, copy A, lamp:
   {"lamp": 1}
 Anna, copy B, chair:
-  {"chair": 1, "lamp": 1}
+  {"lamp": 1, "chair": 1}
+Anna, the same call again:
+  {"lamp": 1, "chair": 1}
 Ben, with the id of Anna's cart:
   This cart doesn't exist or has
   ended. …
@@ -987,7 +1099,8 @@ Ben, with the id of Anna's cart:
 Where was Ben stopped? In `carts.py`, our own code without MCP. This is the whole function:
 
 ```python
-def add(pool, cart_id, user, product):
+def put(pool, cart_id, user,
+        product, amount):
     with pool.connection() as db:
         cart = db.execute(
             "update carts "
@@ -1003,25 +1116,37 @@ def add(pool, cart_id, user, product):
             return None
         db.execute(
             "insert into cart_items "
-            "values (%s, %s, 1) "
+            "values (%s, %s, %s) "
             "on conflict "
             "(cart_id, product) "
             "do update set amount = "
-            "cart_items.amount + 1",
-            (cart_id, product))
+            "excluded.amount",
+            (cart_id, product, amount))
         rows = db.execute(
             "select product, amount "
             "from cart_items "
-            "where cart_id = %s",
+            "where cart_id = %s "
+            "and amount > 0",
             (cart_id,)).fetchall()
     return dict(rows)
 ```
 
-The first command does the check. It finds the cart only if the id fits **and** the owner fits **and** it isn't too old. If no row comes back, the function stops, and the tool says that there is no such cart. The second command adds the product, or one more if it is already there.
+- **The first command does the check.** It finds the cart only if the ID fits **and** the owner fits **and** it isn't too old. If no row comes back, the function stops, and the tool says that there is no such cart
+- **The second command** writes the product with its amount. If it is already there, it gets the new amount. `excluded` is again the row that we wanted to add
 
-**`order_status` from 6.1 needs the same line** as soon as customers use it: `and owner = %s` in `find_status`, with `user_id()` as the value. Otherwise Ben can't open Anna's cart, but he can read her orders.
+**`order_status` from 6.1 needs the same check** as soon as customers use it. Otherwise Ben can't open Anna's cart, but he can read her orders. So each order gets an owner, too, and three lines of `find_status` change:
 
-Why is the random id alone not enough? Because it doesn't stay secret. It is in the conversation, in the log of the app, perhaps in a screenshot that somebody sends to a colleague. The specification says it in one sentence: for a server with a login, a handle is a name, and the server should check the rights at each call.
+```python
+def find_status(pool, order_id, user):
+    ...
+            "where id = %s "
+            "and owner = %s",
+            (order_id, user),
+```
+
+The tool calls it with `find_status(pool, order_id, user_id())`. For Ben, Anna's order now looks as if it didn't exist.
+
+Why is the random ID alone not enough? Because it doesn't stay secret. It is in the conversation, in the log of the app, perhaps in a screenshot that somebody sends to a colleague. The specification says it in one sentence: for a server with a login, a handle is a name, and the server should check the rights at each call.
 
 `user_id()` returns the user from the login. Here is what I used. Chapter 8 explains where the token comes from:
 
@@ -1034,37 +1159,34 @@ def user_id():
     return token.claims["sub"]
 ```
 
-A **token** is the proof of the login that the client sends with each request. The **claims** are what stands in it, and `sub` is the id of the user. **Never make the user an input of the tool.** Then the model fills it in, and Ben only has to write "I am Anna" ([4.3](04-good-tools.md)).
+A **token** is the proof of the login that the client sends with each request. The **claims** are what stands in it, and `sub` is the ID of the user. **Never make the user an input of the tool.** Then the model fills it in, and Ben only has to write "I am Anna" ([4.3](04-good-tools.md)).
 
 **And without a login?** With stdio there usually isn't one. Then `get_access_token()` returns nothing, and this `user_id()` fails with an error. There are two cases:
 
 - **A local server that one person uses:** let `user_id()` return a fixed name from the config
-- **An open server for everybody:** then everybody who has the id has the cart. The specification advises for this case: the id should be practically impossible to guess, and it should end after some time. For a cart with a lamp, that may be all right. For personal data it isn't
+- **An open server for everybody:** then everybody who has the ID has the cart. The specification advises for this case: the ID should be practically impossible to guess, and it should end after some time. For a cart with a lamp, that may be all right. For personal data it isn't
 
-### Three small things that help
+### Two small things that help
 
 - **Say in the description how long it lives.** "A cart ends 24 hours after its last change." The specification recommends this, so that the model knows it before it makes a cart
-- **Say in the error what to do.** After I had made the cart 25 hours old, the tool answered "… Make a new one with create_cart". A model can go on with that
 - **Return the whole cart each time.** Then the model doesn't have to remember it, and the user sees at once if something is wrong
 
-**Two calls at the same moment.** "Read the cart, add one, write it back" goes wrong if two calls do it at the same time: one of them overwrites the other.
+**Who deletes old carts?** The code only ignores them. So let a small program delete them every night, like the old jobs in 6.4.
 
-- So the database should do the adding itself, as above.
-- I sent 20 calls for a lamp at once, to both copies. Afterwards there were 20 more lamps in the cart, not 19.
-- But that also means: if the model repeats a call because an answer got lost, there is one lamp too many.
-- A tool `set_amount(cart_id, product, amount)` is safe to repeat ([4.7](04-good-tools.md)).
+**Does FastMCP have something ready-made?** Yes, `UserSession` and `SessionId`. In spite of the name, they aren't the old session of MCP. They are a small store in the server, by default in the memory of one process. In my test, copy B didn't know what copy A had stored. So carts and jobs belong into your own tables.
 
-**Does FastMCP have something ready-made?** Yes, `UserSession` and `SessionId`. By default they are only in the memory of one process, so copy B didn't know the session from copy A in my test. My advice: use them for small notes. Carts and jobs belong into your own tables.
+**Don't mix up the IDs.** You know all of them now:
 
-**Don't mix up three ids.** You know all of them now:
+| What? | Who carries it? | What for? |
+|---|---|---|
+| Cart ID, job ID (also: *handle*) | The model, as an input | To find the cart or the job again |
+| Key against doubles ([4.7](04-good-tools.md)) | The server's own code, or the model if the server gave it out | To notice that a call is a repeat |
+| The state of a question, requestState ([5.4](05-besides-tools.md)) | The app | From a question of a tool to the second call |
+| Task ID ([5.6](05-besides-tools.md)) | The app | To ask whether the task is done |
 
-- **The handle** (cart id, job number): the *model* carries it, as a normal input
-- **`requestState`** from [5.4](05-besides-tools.md): the *app* carries it, from a question of a tool to the second call
-- **The task id** of the Tasks extension: the *app* carries it, too, and asks with it for the status
+**How the example fits.** The account number is the ID of the cart. Any branch means: any copy of the server. The ID card is the login.
 
-**How the example fits.** The account number is the id of the cart. Any branch means: any copy of the server. The ID card is the login.
-
-**The limit.** The model must carry the id through the whole conversation. In a very long one, or in a new chat, it gets lost. So a tool such as `my_carts` helps. It lists the carts of the logged-in user.
+**The limit.** The model must carry the ID through the whole conversation. In a very long one, or in a new chat, it gets lost. So a tool such as `my_carts` helps. It lists the carts of the logged-in user.
 
 ## 6.6 Where do I put a rule that applies to every tool?
 
@@ -1074,6 +1196,7 @@ A **token** is the proof of the login that the client sends with each request. T
 > With middleware. That is code that runs around each call: before the tool and after it.
 >
 > - I write it once, and it applies to all tools, also to those that somebody adds next month.
+> - It must be in the server and not only in my LangChain agent, because other apps use the server, too.
 > - I use it for logs, time measurement and limits. It isn't a part of MCP itself, but FastMCP has it.
 > - I log the user, the tool, the time and whether it worked. I don't log the inputs, because they can be personal.
 
@@ -1112,8 +1235,8 @@ mcp.add_middleware(OneLine())
 
 - **`on_call_tool`** is called for each `tools/call` that has the right form. A broken message is refused earlier, and you don't see it here. There are such functions for other messages, too, for example `on_list_tools`
 - **`call_next(context)`** goes on to the tool. Everything above it happens before, everything below it after. If you don't call it, the tool doesn't run at all
-- **`finally`** makes sure that the line is written even if something fails
-- **`getattr(…, False)`** is there for tools that run as a Task (6.4). Their first answer is only a number and has no `is_error`. For them, the line shows only that the job was *started*
+- **`finally`** makes sure that the line is written even if something fails. If a tool raises an error, `call_next` raises it, too, and `how` stays `error`
+- **`is_error`:** some failures come back as a normal result with this mark, for example from another server behind yours. So the code looks at the mark as well
 - **`%r`** puts the name in quotes and shows a line break as `\n`. The name comes from outside, so somebody could otherwise write a false line into your log
 
 I called it with good and bad inputs. This is the log:
@@ -1129,13 +1252,21 @@ The second line is an order that doesn't exist. The third is a wrong name for th
 
 One thing to know: a tool that asks the user a question (5.4) brings *two* lines, because the client calls it twice.
 
+**Middleware, gateway, LangChain: is that the same?** You meet the same idea in three places:
+
+| Where? | What does it see? | Good for |
+|---|---|---|
+| Middleware in your server | All calls to *this* server | Log and limits of your own tools |
+| Gateway in front of several servers ([3.4](03-one-tool-call.md)) | The calls to *all* servers behind it | Rules for a whole company (Chapter 11) |
+| Middleware in your LangChain agent ([10.2](10-own-agent.md)) | What *your* agent does, also the calls to the model | Limits and approvals in your agent |
+
+Your server can't rely on the last one: another app uses your server without your agent.
+
 **What doesn't belong into the log?** The inputs and results, at least not without thinking. There are names, addresses and sometimes more in it. Chapter 11 comes back to that. And the log goes to stderr or a file, never to stdout ([2.4](02-first-server.md)).
 
 ### A limit for calls
 
-An agent that runs in a circle can call a tool hundreds of times. FastMCP has a ready-made `RateLimitingMiddleware`. But it counts *every* request, also `tools/list`, and its error text doesn't tell the model what to do.
-
-A small one of your own counts only tool calls and talks to the model:
+An agent that runs in a circle can call a tool hundreds of times. FastMCP has a ready-made `RateLimitingMiddleware`, but it also counts requests such as `tools/list`. This small one counts only tool calls, and its error tells the model what to do:
 
 ```python
 class Limit(Middleware):
@@ -1161,7 +1292,7 @@ class Limit(Middleware):
         return await call_next(context)
 ```
 
-It remembers the times of the last calls (`deque` is a list from Python's `collections` that is fast at both ends), throws away everything older than a minute and counts the rest. With a limit of three:
+(`deque` is from `collections`. It is a list that is fast at both ends.) The code remembers the times of the last calls, throws away everything older than a minute and counts the rest. With a limit of three:
 
 ```output
 ok
@@ -1179,7 +1310,9 @@ mcp.add_middleware(OneLine())
 mcp.add_middleware(Limit(30))
 ```
 
-What you add first is on the outside. Here the log also sees the calls that the limit refuses. I tried it the other way round, too: then the refused calls didn't appear in the log at all. I want to see them, otherwise I wonder why the users complain. (The page of FastMCP advises the other order, because it wants to log only what really ran.)
+What you add first is on the outside. So a call goes through the log, then the limit, then the tool, and the answer goes the same way back. Here the log also sees the calls that the limit refuses. I tried it the other way round, too: then the refused calls didn't appear in the log at all.
+
+I want to see the refused calls in the log, too, otherwise I wonder why the users complain. (FastMCP's page advises the other order, because it wants to log only what really ran.)
 
 **How the example fits.** The turnstile is the middleware, and the rooms are the tools. Counting is the log. "Only 30 people per minute" is the limit.
 
@@ -1196,14 +1329,24 @@ What you add first is on the outside. Here the log also sees the calls that the 
 > - The tools, with a client in the same Python process.
 > - One test that starts the real program.
 > - And before a release, a manual check in the real app.
-> - The first three run in CI with each change.
-> - The most important tests are those that must be refused, such as another user's cart. And in a copy, I switch each protection off once, to see its test fail.
+> - Whether the model understands my tools is another test, with real questions.
+> - The first three run by themselves after each change.
+> - The most important tests are those that must be refused, such as another user's order. And in a copy, I switch each protection off once, to see its test fail.
 
 **The problem.** In [2.2](02-first-server.md) you clicked through the tools in the Inspector. That was good for the start. But after each change you would have to click through everything again. Nobody does that. So a small change in the SQL opens Anna's cart for Ben, and nobody notices.
 
 **An everyday example.** There is a smoke detector on your ceiling. It has been silent for two years. Is that a good sign? Maybe there was no smoke. Maybe the battery is empty. You only know it if you press the test button and it beeps. **A protection that you have never seen working is only a hope.**
 
-**Now the technical part.** We test the shop server with three tools: `order_status` from 6.1, and `create_cart` and `add_to_cart` with `user_id` from 6.5. All of them are in `server.py`. (`run_sql` and the reports are other servers with other accounts.)
+**Now the technical part.** There are four levels. Each one finds something that the others miss:
+
+| Level | What does it find? | What does it miss? |
+|---|---|---|
+| 1. Your own functions | Mistakes in the SQL and the rules | Everything about MCP |
+| 2. The tools, in Python | Wrong inputs, missing checks, bad error texts | Whether the program starts |
+| 3. The real program | A broken start | How an app shows it |
+| 4. The real app, by hand | What the user sees | Runs only when you do it |
+
+We test the shop server with three tools: `order_status` with the owner check, `create_cart` and `set_amount` from 6.5. All of them are in `server.py`.
 
 The usual tool for tests in Python is `pytest`. You write functions whose name starts with `test_`, and in them `assert` says what must be true. For async tests you also need `pytest-asyncio`:
 
@@ -1220,7 +1363,7 @@ asyncio_mode = auto
 
 ### Level 1: your own functions
 
-`find_status` from 6.1 has nothing to do with MCP, so this is a normal test:
+`find_status` from 6.5 has nothing to do with MCP, so this is a normal test:
 
 ```python
 import os
@@ -1231,12 +1374,18 @@ def test_find_status():
     url = os.environ["SHOP_DB"]
     with ConnectionPool(url) as pool:
         assert find_status(
-            pool, "A17") == "paid"
+            pool, "A17", "anna"
+        ) == "paid"
         assert find_status(
-            pool, "Z99") is None
+            pool, "Z99", "anna"
+        ) is None
 ```
 
-The database comes from `SHOP_DB`. For the tests, set it to a **test database** with a few invented orders, never to the real one.
+The database comes from `SHOP_DB`. For the tests, set it to a **test database**, never to the real one. You make it like this:
+
+1. Create a second, empty database
+2. Run the same `create table` commands there as for the real one
+3. Add a few invented orders, for example A17, which belongs to Anna and is paid
 
 ### Level 2: the tools, in Python
 
@@ -1259,12 +1408,12 @@ async def ask(client, tool, **inputs):
         raise_on_error=False)
 ```
 
-- **`Client(mcp)`** gets the server object itself, not an address. Client and server then talk in the same process, without a network. But they exchange real MCP messages, so the inputs are checked as usual. The lifespan runs, too
+- **`Client(mcp)`** gets the server object itself, not an address. Client and server then talk in the same process, without a network. But they exchange real MCP messages, so the inputs are checked as usual. The lifespan runs, too, once for each test
 - **A fixture** prepares something for each test. Here it is a connected client. A test gets it by writing `shop` into its brackets
 - **`monkeypatch`** replaces a function for the time of one test. `lambda: "anna"` is a tiny function that always returns `"anna"`. So here everybody is Anna, so we don't need a real login. (The login itself needs its own test, over HTTP, see Chapter 8)
 - **`raise_on_error=False`:** without it, an error of the tool stops the test. We want to look at the error
 
-First, the normal cases:
+First, the list of tools:
 
 ```python
 async def test_tools(shop):
@@ -1273,13 +1422,9 @@ async def test_tools(shop):
     assert names == {
         "order_status",
         "create_cart",
-        "add_to_cart",
+        "set_amount",
     }
 
-async def test_status(shop):
-    r = await ask(shop, "order_status",
-                  order_id="A17")
-    assert r.data == "paid"
 ```
 
 `test_tools` looks boring, but it is worth a lot: if somebody adds a tool without thinking about it, or renames one, this test turns red.
@@ -1297,40 +1442,36 @@ async def test_unknown_order(shop):
 async def test_other_user(
     shop, monkeypatch
 ):
-    r = await ask(shop, "create_cart")
-    cart = r.data
-    r = await ask(shop, "add_to_cart",
-                  cart_id=cart,
-                  product="lamp")
-    assert r.data == {"lamp": 1}
+    r = await ask(shop, "order_status",
+                  order_id="A17")
+    assert r.data == "paid"
     monkeypatch.setattr(
         "server.user_id", lambda: "ben")
-    r = await ask(shop, "add_to_cart",
-                  cart_id=cart,
-                  product="lamp")
+    r = await ask(shop, "order_status",
+                  order_id="A17")
     assert r.is_error
     text = r.content[0].text
-    assert "doesn't exist" in text
+    assert "No order A17" in text
 ```
 
-The last test makes a cart as Anna and puts a lamp into it. Then it turns into Ben and tries the same. I ran these four tests, and all were green:
+The last test asks for the order as Anna, and it works. Then it turns into Ben and asks for the same order. Write the same test for the cart. I ran these three tests, and all were green:
 
 ```output
-4 passed in 2.59s
+3 passed in 1.98s
 ```
 
-(I left out a warning about a setting.) But does `test_other_user` really watch? I pressed the test button. In a copy of the code, I deleted the line `and owner = %s` and the value `user` that belongs to it. Then I started the four tests again:
+(I left out a warning about a setting.) But does `test_other_user` really watch? I pressed the test button. In a copy of the code, I deleted the line `and owner = %s` in `find_status` and the value `user` that belongs to it. Then I started them again:
 
 ```output
 FAILED test_server.py::test_other_user
-1 failed, 3 passed in 2.24s
+1 failed, 2 passed in 1.74s
 ```
 
 (Shortened.) It beeps.
 
-**A test like this can be green for the wrong reason.** That happened to me twice:
+**A test like this can be green for the wrong reason.** That happened to me twice, with the test for the cart:
 
-- **My first version had only `assert r.is_error`.** Then the SQL was broken, and the tool failed for everybody. The test stayed green: Ben was refused, but only by a crash. That is why the last line checks the *text* of the error
+- **My first version had only `assert r.is_error`.** Then the SQL was broken, and the tool failed for everybody. The test stayed green: Ben was refused, but only by a crash. That is why a test should check the *text* of the error, too
 - **My second version never tried it as Anna.** With a cart that refuses everybody, it stayed green, too. That is why Anna must succeed first
 
 So the rule is: **show first that the right person may do it, and then that the wrong person may not.**
@@ -1345,6 +1486,28 @@ What should be refused in your server? A short list:
 - A user without a login or with too few rights (Chapter 8)
 - The same action twice (4.7), and "no" as the answer to a question (5.4)
 - The other system doesn't answer (6.3)
+
+### How do I test a tool that asks the user?
+
+Our three tools don't ask anything. But for the server from [5.4](05-besides-tools.md), with its `cancel_order`, the test must play the user. You give the client a function that answers:
+
+```python
+async def says_no(message, kind,
+                  params, context):
+    assert "120 euros" in message
+    return {"sure": False}
+
+async def test_user_says_no():
+    async with Client(
+        mcp, elicitation_handler=says_no
+    ) as shop:
+        r = await shop.call_tool(
+            "cancel_order",
+            {"order_id": "A17"})
+    assert "Not cancelled" in r.data
+```
+
+Write one test for yes, one for no, and one without such a function: then the client can't ask, and nothing may be cancelled. In my test, all three did what they should.
 
 ### Level 3: the real program
 
@@ -1361,36 +1524,28 @@ async def test_real_process():
         "server.py",
         env={"SHOP_DB":
              os.environ["SHOP_DB"]})
-    async with Client(server) as shop:
-        r = await shop.call_tool(
-            "order_status",
-            {"order_id": "A17"})
-    assert r.data == "paid"
+    async with Client(server) as client:
+        tools = await client.list_tools()
+    assert len(tools) == 3
 ```
 
-It starts the server like an app does, with stdio. For a server on the network, you give the client a web address (Chapter 7). This test doesn't find every `print` in the wrong place, because the FastMCP client is patient ([2.4](02-first-server.md)). The Inspector is stricter.
+It starts the server like an app does, with stdio, and asks for the tools. For a server on the network, you give the client a web address (Chapter 7). This test doesn't find every `print` in the wrong place, because the FastMCP client is patient ([2.4](02-first-server.md)). The Inspector is stricter.
 
 ### Let it run by itself
 
-**CI** (continuous integration) means: a computer runs all tests after each change, before the change goes to the users. The commands are the same as on your computer. The Inspector from Chapter 2 fits here, too, in its terminal mode:
+**CI** (continuous integration) means: a computer runs all tests after each change, before the change goes to the users. The commands are the same as on your computer. This computer needs a test database, too. Many CI systems can start an empty one for each run. Then your CI must first create the tables and add the test orders, as above.
+
+The Inspector from Chapter 2 fits here as well, in its terminal mode (written for macOS and Linux):
 
 ```bash
 I=@modelcontextprotocol/inspector
 npx $I@2.21.0 \
   --cli -e SHOP_DB=$SHOP_DB \
   python server.py \
-  --method tools/call \
-  --tool-name order_status \
-  --tool-arg order_id=A17
+  --method tools/list
 ```
 
-A program reports with its **exit code** whether all was well:
-
-- 0 is good, everything else isn't.
-- For A17, the code was 0.
-- For Z9, which doesn't exist, it was 5. So the CI stops by itself.
-- (The fixed version number makes sure that a new version doesn't surprise you. And use only the test database here, because other programs on the same computer can see the command with the password.)
-- The advantage of the Inspector: it isn't written by the same people as your framework. It sees your server as a foreign client does.
+It wasn't written by the same people as your framework, so it sees your server as a foreign client does. If it ends with the **exit code** 0, all is well. With any other number, the CI stops.
 
 ### Level 4: the real app
 
@@ -1398,7 +1553,7 @@ Before each release, try it once by hand in the app that your users have, with t
 
 **How the example fits.** The smoke detector is the test. Smoke is a missing protection. To press the test button means: you take the protection away once, in a copy, and see whether the test turns red.
 
-**The limit.** All of this tests your *server*. It doesn't test whether a model understands your descriptions. For that, you need a set of real questions and a way to count the right answers (Chapter 11).
+**The limit.** All of this tests your *server*. It doesn't test whether a model understands your descriptions. An interviewer may ask exactly this next. For that, you need a set of real questions and a way to count the right answers ([4.1](04-good-tools.md) and Chapter 11).
 
 ## What to remember
 
@@ -1409,9 +1564,9 @@ Before each release, try it once by hand in the app that your users have, with t
 - **`async def` only if everything slow in it has `await`.** Otherwise a normal `def`
 - **Threads, connections, copies:** count them together. The pool counts for one process
 - **A time limit for each call to another system.** Few retries, with growing and random pauses, in one place only
-- **Long jobs:** return a job number, let a worker do the work, ask for the status. Count the tries
+- **Long jobs:** return a job ID, let a worker do the work, ask for the status
 - **Cancelled doesn't mean that nothing happened**
-- **State:** in the database, with an id. The id is a name. Check the owner at each call
+- **State:** in the database, with an ID. The ID is a name. Check the owner at each call. Set a value and don't add to it, because a call can come twice
 - **Middleware** for rules that apply to all tools. What you add first is on the outside
 - **Test what must be refused:** first the right person succeeds, then the wrong one is refused with the right text. And see each such test fail once
 
@@ -1477,7 +1632,7 @@ Before each release, try it once by hand in the app that your users have, with t
 
 <details class="qa"><summary>How do you build a tool for a job of ten minutes?</summary>
 
-- `start_report` writes a row and returns a job number at once
+- `start_report` writes a row and returns a job ID at once
 - A worker takes the job and does the work
 - `report_status` gives the state and the result
 - With the Tasks extension the app does the asking, but only if both sides support it
@@ -1492,19 +1647,18 @@ Before each release, try it once by hand in the app that your users have, with t
 
 </details>
 
-<details class="qa"><summary>Ben knows the id of Anna's cart. What happens?</summary>
+<details class="qa"><summary>Ben knows the ID of Anna's cart. What happens?</summary>
 
-- With a login: nothing. The server looks for a cart with this id *and* this owner
-- The id is a name, not a key
-- Without a login, he could use it. Then the id must be impossible to guess, and it must end
+- With a login: nothing. The server looks for a cart with this ID *and* this owner
+- The ID is a name, not a key
+- Without a login, he could use it. Then the ID must be impossible to guess, and it must end
 
 </details>
 
-<details class="qa"><summary>Log first or limit first?</summary>
+<details class="qa"><summary>Which time limit must be smaller: the one of the tool or the one of the client?</summary>
 
-- Add the log first. Then it is on the outside and also sees the refused calls
-- The other way round, they are missing in the log
-- FastMCP's own page advises to put the log last, because then it shows only what really ran
+- The one of the tool. Otherwise the client has already given up when the answer comes
+- And each single request in the tool gets less again, because the tool needs the time of all its tries
 
 </details>
 
@@ -1522,10 +1676,11 @@ Before each release, try it once by hand in the app that your users have, with t
 - **Outputs.** All of them come from my tests. I shortened some and broke long lines. The text says what was left out. Times depend on the computer
 - **Tested in 6.1 and 6.2:** the server with the pool, cut connections, the attack with `'1'='1`, the account with all refused queries, the way out of the read-only transaction, the changed settings
 - **Tested in 6.3 and 6.4:** the three ways to wait, the number of threads, 30 calls with ten connections, time limits, the retry code with a small stock system that makes trouble, the circuit breaker, progress, a client that gives up, three workers, a killed worker, a job that crashes three times, a worker that is too late, a job that is stopped
-- **Tested in 6.5 to 6.7:** two copies of the server, two users, a cart that is too old, 20 calls at once, the log, both limits, a call without a login, all printed tests, also with the protection removed, and the Inspector 2.21.0 with its exit codes
+- **Tested again on 2 January 2027:** the new `start` of the jobs against its old version with many calls at once, a pool that is too small, a start with a wrong password, the pool after cut connections, `run_sql` in two parts, a function that works with the rights of its owner, `set_amount` with two copies of the server and two users, the owner check for orders, a tool of 5.4 as a normal `def`, the three tests for a question, and LangChain's adapter with a task
+- **Tested in 6.5 to 6.7:** two copies of the server, two users, a cart that is too old, the log, both limits, a call without a login, all printed tests, also with the protection removed, and the Inspector 2.21.0 with its exit codes
 - **Only read, not tested:** the time limits of Claude Code, Tasks with Redis, a database copy, row-level security, the hole that Datadog found (I rebuilt the trick with my own program)
 - **Described, but the code isn't printed:** the circuit breaker, `jobs.look`, `jobs.finish`, `carts.new` and `stop_report`. I tested them in my own version
-- **My advice, not a rule:** when to separate the layers, normal `def` first, the numbers for tries, pauses and the circuit breaker, 30 seconds as the border for long jobs, a table before a queue, own tables for carts and jobs, the order of log and limit, the four levels of tests
+- **My advice, not a rule:** when to separate the layers, normal `def` first, the numbers for tries, pauses and the circuit breaker, 30 seconds as the border for long jobs, a table before a queue, one server for each group of users, `set_amount`, own tables for carts and jobs, the order of log and limit, the four levels of tests
 
 ### Sources
 
@@ -1533,6 +1688,6 @@ Before each release, try it once by hand in the app that your users have, with t
 - MCP: [tools, with the part about handles](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) · [cancelling and time limits](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation) · [progress](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress) · [Tasks](https://modelcontextprotocol.io/extensions/tasks/overview) · [Inspector in the terminal](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/cli)
 - PostgreSQL: [rights](https://www.postgresql.org/docs/current/sql-grant.html) · [views](https://www.postgresql.org/docs/current/sql-createview.html) · [time limits](https://www.postgresql.org/docs/current/runtime-config-client.html) · [rules for each row](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
 - psycopg: [values in SQL](https://www.psycopg.org/psycopg3/docs/basic/params.html) · [pool](https://www.psycopg.org/psycopg3/docs/advanced/pool.html)
-- Safety of databases: [Datadog, the hole in the PostgreSQL server](https://securitylabs.datadoghq.com/articles/mcp-vulnerability-case-study-SQL-injection-in-the-postgresql-mcp-server/) · [Supabase, several layers of protection](https://supabase.com/blog/defense-in-depth-mcp)
-- Slow systems: [Amazon, time limits and repeats](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) · [Microsoft, circuit breaker](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
+- Safety of databases: [LangChain, an agent for SQL](https://docs.langchain.com/oss/python/langchain/sql-agent) · [Datadog, the hole in the PostgreSQL server](https://securitylabs.datadoghq.com/articles/mcp-vulnerability-case-study-SQL-injection-in-the-postgresql-mcp-server/) · [Supabase, several layers of protection](https://supabase.com/blog/defense-in-depth-mcp)
+- Slow systems: [tenacity](https://tenacity.readthedocs.io/en/latest/) · [Amazon, time limits and repeats](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) · [Microsoft, circuit breaker](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
 - Apps: [Claude Code, MCP](https://code.claude.com/docs/en/mcp)
