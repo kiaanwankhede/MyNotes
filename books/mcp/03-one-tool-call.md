@@ -28,6 +28,13 @@
 
 **Now the technical part.** MCP uses **JSON-RPC 2.0**. RPC means "remote procedure call": you call a function that lives in another program. JSON-RPC is a small standard that says how such a call looks in JSON. It is older than MCP and has nothing to do with AI.
 
+**What is the difference between JSON and JSON-RPC?** JSON is a way to write data. JSON-RPC is a set of rules for calling a function in another program, and its messages are written in JSON.
+
+- **JSON:** you choose the fields, for example `{"order_id": "A17"}`
+- **JSON-RPC:** the main fields are fixed, such as `method` and `id`, so the other side knows what to do and which answer belongs to which question
+
+Think of a letter: JSON is the language, and JSON-RPC is the order form.
+
 There are only three kinds of messages:
 
 | Kind | How you recognise it | Does somebody answer? |
