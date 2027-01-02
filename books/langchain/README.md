@@ -19,7 +19,7 @@ LangChain from the beginning, in simple English. The example in the whole book i
 | [10. How do I turn it into an app? (streaming and deployment)](10-turn-it-into-an-app.md) | Ready |
 | [11. One agent or several? (multi-agent and LangGraph)](11-one-agent-or-several.md) | Ready |
 | [12. How do I know that it works? (testing, evaluation, LangSmith)](12-does-it-work.md) | Ready |
-| 13. How do I show in an interview that I can do this? | To come |
+| [13. How do I show in an interview that I can do this?](13-interview.md) | Ready |
 
 - The boxes with a 🎤 are answers that you can say in an interview
 - You don't have to run the code. The output is shown below it
