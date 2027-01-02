@@ -4,10 +4,8 @@
 
 > [!NOTE]
 > **How to read this chapter**
-> - You need [2.1](02-first-server.md) (the small server), [3.3](03-one-tool-call.md) (old and new versions) and [6.5](06-real-server.md) (where a server keeps its data)
-> - If you have little time, read 7.1, 7.2 up to "From the image to the public address", the list at the end of 7.3, and 7.4. Read 7.5 before you change a tool that others already use
-> - 7.2 is the longest section. After step 3 is a good place for a break
-> - Parts with "Only if …" in the heading are for special cases. Skip them if you don't have the case
+> - You need [6.1](06-real-server.md) (the server with a database) and [3.3](03-one-tool-call.md) (old and new versions)
+> - If you have little time, read 7.1, 7.2 up to step 4 and the table in step 5, the list in 7.3, and the start of 7.4. Read 7.5 before you change a tool that others already use
 > - **Until the login from Chapter 8 is there, use only invented data.** A server without a login is open to everybody who can reach its address
 
 ## 7.1 Local or online?
@@ -20,7 +18,7 @@
 > - If it needs the user's own files or programs, it runs locally, over stdio, one process for each app.
 > - If many people need the same company data, it runs as a web service over Streamable HTTP.
 > - Then there is one place for updates, keys and logs.
-> - But then I also need a login, limits for each user, and a server that stays up, because one mistake hits everybody.
+> - But then I also need a login, limits for each user ([6.6](06-real-server.md)), and a server that stays up, because one mistake hits everybody.
 
 **The problem.** Your order server works on your laptop. Now 40 people in the support team want it. You could send the Python file to all of them. Each person needs Python, the packages, an entry in the config and the password for the database. Next week you repair a mistake. How many of the 40 have the new version on Friday?
 
@@ -39,27 +37,16 @@ But if the desk is closed, *nobody* gets an answer. And somebody has to pay the 
 | **3. How does an update arrive?** | On each computer | In one place |
 | **4. Who is hit by a mistake?** | One user | Everybody |
 
-Now each of them in detail.
+**The second line is the most important one.** A local server may do what its user may do. An online server has *its own* rights: it sees the orders of all customers. So the question "may this person see this order?" doesn't answer itself any more. Your code must ask it at each call.
 
-**1. Who starts it?** With stdio, the app starts your program and stops it again. You saw it in [2.3](02-first-server.md). Two apps mean two processes. Online, the server usually runs already when a question comes, day and night. That is why this chapter talks about health checks and restarts.
-
-**2. With whose rights?** A local server may do what the user may do: read their files, use their keys.
-
-- That is practical for a tool that works with files.
-- It is also dangerous, because a bad server has the same rights ([Chapter 9](README.md) comes back to this).
-- An online server has *its own* rights. It sees all orders of all customers.
-- The question "may this person see this order?" doesn't answer itself any more. Your code must ask it at each call.
-
-**3. How does an update arrive?** Locally, you can only offer a new version. Online, you change it once. But that has another side: you can also *break* it once, for all. How to avoid that is in 7.5.
-
-**4. Who is hit by a mistake?** If a local tool hangs, one person waits. Online, one slow tool can block all of them ([6.3](06-real-server.md)).
+**Is stdio always local and HTTP always online?** stdio is always local. HTTP can be both: in 7.2 the server first runs over HTTP on your own laptop. "Online" means that others can reach it.
 
 **So which one?** That depends on where the data is and how many people need it. My advice:
 
 - **Files and programs on the user's computer:** local. An online server can't see them
 - **Company data for a team:** online
 - **One person tries something out:** local. It is the fastest way
-- **A company network in between:** also online, but with an address that works only inside the company
+- **Secret company data:** online, but with an address that works only inside the company network
 
 The last point has a trap. **Where does the client run?** Not always on the user's computer:
 
@@ -81,7 +68,9 @@ For the second case you don't have to open the server to the whole world.
 - That isn't a login: other customers of Claude come from the same addresses. The login from Chapter 8 is still needed.
 - Or the company uses a tunnel, a protected connection between the two sides. (The page offers tunnels for Enterprise plans.)
 
-Ask this question before you choose a place for your server.
+And one small rule from the same page: Claude connects only to the normal HTTPS port, 443. An address such as `https://example.com:8443/mcp` doesn't work.
+
+Ask where the client runs before you choose a place for your server.
 
 **How the example fits.** The printed guide is the local server: always there, but the updates are slow. The information desk is the online server. "Closed for everybody" is the price of the one place.
 
@@ -95,7 +84,8 @@ Ask this question before you choose a place for your server.
 > As a normal web service in a container.
 >
 > - I create a web app from the server and run it with uvicorn.
-> - It gets its keys from outside, never inside the image, and it has a health check.
+> - It gets its keys from outside, never inside the image.
+> - It has one address that says "I'm alive" and one that says "I'm ready to work".
 > - I switch on the check of Host and Origin, against DNS rebinding, because FastMCP leaves it off for a web app.
 > - A reverse proxy in front does HTTPS.
 > - And before real data goes in, it needs a login.
@@ -104,103 +94,52 @@ Ask this question before you choose a place for your server.
 
 **An everyday example.** You bake cakes at home, and the neighbours come to your kitchen. Now you open a real shop. The cakes stay the same. But you need an address, a sign that says "open", a safe for the money, and somebody at the door who looks at who comes in.
 
-**Now the technical part.** We go through it in five steps.
+**Now the technical part.** This is what we want at the end:
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
+flowchart TD
+    A["App"] -->|HTTPS| P["Reverse proxy<br/><i>from the provider</i>"]
+    P -->|HTTP| K["<b>Container, you build it</b><br/>uvicorn receives the requests<br/>web.py and server.py"]
+    K --> D[("Database<br/><i>from the provider</i>")]
+```
+
+Four words for this picture:
+
+- **uvicorn:** a program that runs Python web apps. It comes with FastMCP
+- **Container:** a package with your code, Python and all libraries. **Docker** is the best-known program for it. The finished package, before you start it, is called an **image**
+- **Reverse proxy:** a program that stands in front, speaks HTTPS with the world and passes each request on. nginx is a well-known one
+- **Provider:** a cloud service, or a team in your company. You give it the image, and it usually brings the proxy and the database
+
+**Do you need all that?** For a first test, step 1 is enough. For real users, you need all of it, but the provider does a large part. **Kubernetes**, a system that runs many containers, is a question for the provider or your company. You don't need it for MCP.
 
 ### Step 1: from the script to a web app
 
-```python
-from fastmcp import FastMCP
-
-mcp = FastMCP("shop")
-ORDERS = {"A17": "paid"}
-
-@mcp.tool
-def order_status(order_id: str) -> str:
-    """Find the status of one order."""
-    return ORDERS[order_id]
-
-app = mcp.http_app(stateless_http=True)
-```
-
-Only the last line is new. `http_app()` turns the MCP server into a normal Python web app. (`stateless_http=True` is explained in 7.4. Take it as "always" for now.) A program called **uvicorn** runs such apps. It comes with FastMCP. `--port` is the number of the door: one computer can run many services, and each one listens at its own number.
-
-```bash
-uvicorn server:app --port 8000
-```
-
-`server:app` means: in the file `server.py`, take the variable `app`. The address for clients is now `http://localhost:8000/mcp`. **The `/mcp` at the end belongs to it.** If you forget it, you get "Not Found".
-
-You can also write `mcp.run(transport="http")` and start the file with Python. The FastMCP page recommends that for internal tools and simple cases. With `http_app()` you have more control, and other web programs can use the app as well.
-
-### Step 2: a sign that says "open"
-
-A program that watches your server needs a simple question that it can ask every few seconds. This is called a **health check**:
+We take the server from [6.1](06-real-server.md), with `server.py` and `orders.py`. Both stay as they are. So the server still runs locally, and its tests still work. The web part gets a file of its own, `web.py`:
 
 ```python
+import os
+import psycopg
 from starlette.responses import (
     JSONResponse)
+from server import mcp
 
 @mcp.custom_route(
     "/health", methods=["GET"])
 async def health(request):
     return JSONResponse(
         {"status": "ok"})
-```
 
-```output
-GET /health  ->  {"status":"ok"}
-```
-
-(Starlette is the web library under FastMCP. It is already installed.) This address isn't a tool. The model never sees it. It also needs no login, even if the rest of the server has one. So don't put any secrets into the answer.
-
-**Should the health check also test the database?** Not if a failed check restarts your server. Two different questions hide here:
-
-- **"Is the process stuck?"** If yes, it should be restarted. Kubernetes, a common system for running containers (step 4), calls this *liveness*. Don't ask the database here. If the database is down for a minute, all your copies would be restarted again and again, and that repairs nothing
-- **"Can it take work right now?"** If no, it should get no requests for a moment. Kubernetes calls this *readiness*. Here a question to the database makes sense
-
-If you have only one address, keep it simple, as above.
-
-### Step 3: the check that you must switch on
-
-The first idea is: my server runs only on my laptop, at `localhost`, so nobody else can reach it. That is wrong. A web page in *your* browser may be able to.
-
-The trick is called **DNS rebinding**, and it goes like this:
-
-1. You open the page `evil.example` in your browser
-2. The page loads. Then its owner changes the address book of the internet (the DNS), so that the name `evil.example` now points to `127.0.0.1`. That is your own computer
-3. The page sends a request to `evil.example`. For the browser, this is still the same page, so it is allowed. But the request arrives at your local MCP server
-
-```mermaid
-%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 20, "width": 110, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
-sequenceDiagram
-    participant E as evil.example
-    participant B as Browser
-    participant S as Local server
-    B->>E: open page
-    E-->>B: page
-    Note over E: name now means<br/>127.0.0.1
-    B->>S: Host: evil.example
-    S-->>B: status of A17
-```
-
-The last arrow is the damage: without a check, your own server gives its data to the foreign page.
-
-(Chrome now asks the user before a web page may reach the local network. Don't rely on it: not every browser does that, and users click "Allow".)
-
-What gives the attacker away? The *name* in the request. It is still the one that the browser believes in. There are two headers for it. **`Host`** says which name was called. **`Origin`** says which web page sent the request. So the server compares both with a list.
-
-The specification says that a server *must* check `Origin` and refuse a wrong one with the status 403. FastMCP can do it. But look at when:
-
-| How you start it | Is the check on? |
-|---|---|
-| `mcp.run(transport="http")` on `localhost` | Yes |
-| `mcp.run(…)` with another address, such as `0.0.0.0` | **No** |
-| `mcp.http_app()` | **No** |
-
-The documentation gives the reason: existing servers behind other web programs would otherwise stop working. So for a web app, you switch it on yourself. This `app` replaces the one from step 1:
-
-```python
-import os
+@mcp.custom_route(
+    "/ready", methods=["GET"])
+def ready(request):
+    with psycopg.connect(
+        os.environ["SHOP_DB"],
+        connect_timeout=2,
+    ) as db:
+        db.execute("select 1")
+    return JSONResponse(
+        {"status": "ready"})
 
 app = mcp.http_app(
     stateless_http=True,
@@ -210,9 +149,75 @@ app = mcp.http_app(
 )
 ```
 
-The name comes from outside, in the variable `PUBLIC_HOST`. So the same code can run under a test name and under the real name. For my test it was `mcp.shop.example`. `localhost` is always allowed, so you can still try the server on your own computer.
+The file has two parts:
 
-I sent the same request to both versions, with different names:
+- **`/health` and `/ready`** are two small web addresses for the program that watches your server. They are no tools, and the model never sees them
+- **`app`** is the MCP server as a normal web app. `stateless_http=True` is for several copies, and 7.4 explains it. The last two settings are the person at the door (step 2)
+
+Then you start it. `--port` is the number of the door: one computer can run many services, and each one listens at its own number.
+
+```bash
+export SHOP_DB=...
+export PUBLIC_HOST=mcp.shop.example
+uvicorn web:app --port 8000
+```
+
+(In PowerShell you write `$env:SHOP_DB = "..."`.) `web:app` means: in the file `web.py`, take the variable `app`. The address for clients is now `http://localhost:8000/mcp`. **The `/mcp` at the end belongs to it.** If you forget it, you get "Not Found".
+
+(`mcp.run(transport="http")` works, too. The FastMCP page recommends it for internal tools and simple cases. With `http_app()` you have more control.)
+
+**Why two addresses for the watcher?** Because there are two questions. I stopped the database while the server was running:
+
+```output
+/health   200   {"status":"ok"}
+/ready    500   Internal Server Error
+```
+
+When the database was back, `/ready` answered with 200 again, without a restart. So each address has its own job:
+
+- **`/health` asks: is the process stuck?** If yes, it must be restarted. So don't ask the database here: a restart of your server doesn't repair a dead database. Kubernetes calls this *liveness*
+- **`/ready` asks: can it work right now?** If no, it gets no requests for a moment, and nothing is restarted. Kubernetes calls this *readiness*
+
+(The 500 is enough for the watcher. It only looks whether the status means success. If your provider asks for only one address, give it `/health`. And `/ready` tests the database, not the pool: if all ten connections are busy, it still says yes.)
+
+And a *new* copy? Without a database it gives up after ten seconds, because of `pool.wait` from 6.1. That is right: old copies stay, and no broken new one joins them.
+
+Neither address asks for a login, so don't put any secrets into the answers.
+
+### Step 2: who sent you? The check of Host and Origin
+
+The first idea is: my server runs only on my laptop, at `localhost`, so nobody else can reach it. That is wrong. A web page in *your* browser may be able to. The trick is called **DNS rebinding**:
+
+1. You open the page `evil.example` in your browser
+2. Then its owner changes the address book of the internet (the DNS). The name `evil.example` now points to `127.0.0.1`, and that is your own computer
+3. The page sends a request to `evil.example`. For the browser, this is still the same page, so it is allowed. But the request arrives at your local MCP server
+
+```mermaid
+%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 12, "width": 92, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
+sequenceDiagram
+    participant E as evil.example
+    participant B as Browser
+    participant S as Local server
+    B->>E: open page
+    E-->>B: page
+    Note over E: name now means<br/>127.0.0.1
+    B->>S: Host:<br/>evil.example
+    S-->>B: status of A17
+```
+
+The last arrow is the damage: without a check, your own server gives its data to the foreign page. The same trick can reach servers inside a company network, through the browser of an employee.
+
+What gives the attacker away? The *name* in the request. **`Host`** says which name was called, and **`Origin`** says which web page sent the request. The server compares both with a list. The specification says that a server *must* check `Origin` and refuse a wrong one with the status 403.
+
+FastMCP can do it. But look at when:
+
+| How you start it | Is the check on? |
+|---|---|
+| `mcp.run(transport="http")` on `localhost` | Yes |
+| `mcp.run(…)` with another address, such as `0.0.0.0` | **No** |
+| `mcp.http_app()` | **No** |
+
+That is why `host_origin_protection=True` stands in our code. The right name comes from outside, in the variable `PUBLIC_HOST`. For my test it was `mcp.shop.example`. `localhost` is always allowed. I sent the same request with and without the check:
 
 ```output
                        off    on
@@ -221,54 +226,56 @@ Host: evil.example     200    421
 Origin: evil.example   200    403
 ```
 
-(200 means "fine", 421 "wrong name", 403 "forbidden". In the last line, `Host` was right. I shortened the web address.) In the column "off", the server answered the evil page with the status of A17.
-
-And programs that send no `Origin` at all, such as `curl`? They are let in. Only an `Origin` that is there *and* wrong is refused. It is a header that browsers send.
-
-**Does a server on the internet need this, too?** Yes, switch it on everywhere. The story above is about a laptop. But the same trick can also reach servers inside a company network, through the browser of an employee, above all those without HTTPS. And the rule in the specification makes no exception.
-
-If a web page of your own should call the server directly from the browser, its address goes into a second list, `allowed_origins`. It also needs CORS (7.3).
+(200 means "fine", 421 "wrong name", 403 "forbidden". In the last line, `Host` was right. I shortened the web address.)
 
 > [!WARNING]
-> **This check isn't a login.** It stops web pages that misuse somebody's browser. A normal program can write any `Host` it likes. Whoever knows the address can still call your tools. The login comes in Chapter 8. Until then: only invented data.
+> **This check isn't a login.** It stops web pages that misuse somebody's browser. A normal program can write any `Host` it likes, or send no `Origin` at all, and then it is let in. The login comes in Chapter 8.
 
-**A trap with the health check.** The list counts for `/health`, too. If the watcher calls the container by its own internal address, that works, because FastMCP also allows the address at which the request arrives. But with another name, for example the name of a service in the network, the answer was 421. Then the watcher thinks that the server is dead and restarts it, for ever. So add this name to the list.
+**The container restarts again and again?** Then look here first. The list counts for `/health` and `/ready`, too. If the watcher calls your server by another name, for example the name of a service in the network, it gets 421. It thinks that the server is dead and restarts it, for ever. So add this name to the list.
 
-The complete `server.py` is now: the server and the tool from step 1, the route from step 2, and at the end the `app` from step 3.
+### Step 3: pack it
 
-### Step 4: pack it
-
-On your laptop there is the right Python and the right packages. On the server, maybe not. A **container** is a package that has everything inside: your code, Python and all libraries. **Docker** is the best-known program for it. The recipe is a file called `Dockerfile`, and the finished package is called an **image**:
+On your laptop there is the right Python and the right packages. On the server, maybe not. So you build an image. The recipe is a file called `Dockerfile`:
 
 ```docker
+# a small Linux with Python
 FROM python:3.13-slim
 WORKDIR /app
+# the libraries
 COPY requirements.txt .
 RUN pip install --no-cache-dir \
     -r requirements.txt
-COPY server.py .
+# your code
+COPY *.py .
+# not as administrator
 RUN useradd --create-home shop
 USER shop
-CMD ["uvicorn", "server:app", \
+# the command at the start
+CMD ["uvicorn", "web:app", \
      "--host", "0.0.0.0", \
      "--port", "8000"]
 ```
 
-In `requirements.txt` stands `fastmcp==4.2.12`, with the exact version. Then:
+And `requirements.txt` has the exact versions:
+
+```text
+fastmcp==4.2.12
+psycopg[binary,pool]==3.3.11
+```
+
+`build` makes the image and calls it `shop:1`, and `run` starts it. `-e` hands in an environment variable:
 
 ```bash
 docker build -t shop:1 .
 docker run \
   -p 127.0.0.1:8000:8000 \
   -e PUBLIC_HOST=mcp.shop.example \
-  -e SHOP_API_KEY=... shop:1
+  -e SHOP_DB=... shop:1
 ```
 
-What the lines do, from top to bottom: take a small Linux with Python 3.13. Work in the folder `/app`. Copy the list of packages into it and install them. Copy the server. Create a user and switch to it. And `CMD` is the command that runs when the container starts.
+(In `-p`, the first 8000 is the door of your computer, and the second one is the door of the container. Here, `SHOP_DB` needs the address of the database as the *container* sees it. `localhost` would be the container itself.)
 
-In the second block, `build` makes the image and calls it `shop:1`, and `run` starts it. `-e` gives it an environment variable. `-p` connects a door of your computer with a door of the container. (`SHOP_API_KEY` is the key from [2.3](02-first-server.md). The small server here doesn't need it, but yours probably needs one.)
-
-Then I called the server in the container from outside:
+Then I called the tool from outside the container:
 
 ```bash
 fastmcp call \
@@ -276,20 +283,31 @@ fastmcp call \
   order_status order_id=A17
 ```
 
-It answered `paid`. Five things are there for a reason:
+It answered `paid`. Five things in these files are there for a reason:
 
-- **`--host 0.0.0.0`** is the most important one. It means "listen on all addresses". Without it, uvicorn listens on `127.0.0.1`, and that means "only from this computer". Inside a container, "this computer" is the container itself. So nobody outside gets in. Without this line, my request ended with `Connection reset by peer`, although the log said that the server was running
-- **`127.0.0.1:` in front of the ports** in `docker run` is for the test on your laptop. Without it, Docker opens the door for your whole network, and your server has no login yet
-- **`USER shop`**: without it, your program runs as the administrator (`root`) of the container. If somebody breaks in, they should have as few rights as possible
-- **`fastmcp==4.2.12`**: without the number, the image that you build in March has other packages than the one from January. And nobody changed your code. (This fixes only FastMCP. The packages that FastMCP needs can still change. A lock file, for example from the tool `uv`, fixes all of them)
-- **`CMD [ … ]` with brackets**: this form starts uvicorn directly. Then it hears the signal "please stop". I compared it with a version that starts a shell first, and the shell starts uvicorn: with brackets, the container stopped after 0.7 seconds. With the shell in between, it took 10.2 seconds. The shell didn't pass the signal on. After ten seconds, Docker pulls the plug, and running calls are cut off
+- **`--host 0.0.0.0`** is the most important one. It means "listen on all addresses". Without it, uvicorn listens on `127.0.0.1`, "only this computer", and inside a container that is the container itself. My request then ended with `Connection reset by peer`, although the log said that the server was running
+- **`127.0.0.1:` in front of the ports** is for the test on your laptop. Without it, Docker opens the door for your whole network
+- **`USER shop`:** without it, your program runs as the administrator (`root`) of the container. If somebody breaks in, they should have as few rights as possible
+- **The exact versions:** without them, the image that you build in March has other packages than the one from January, and nobody changed your code. (The packages that *these* packages need can still change. A lock file, for example from the tool `uv`, fixes all of them)
+- **`CMD [ … ]` with brackets** starts uvicorn directly, so it hears the signal "please stop". With a shell in between, the signal didn't arrive in my test. Docker waited ten seconds and then cut off the running calls
 
-### Step 5: a safe place for keys
+**And the worker from [6.4](06-real-server.md)?** It is a second container from the *same* image, only with another command:
 
-You know the rule from [2.3](02-first-server.md): keys come from outside, as environment variables. With containers there is a new way to do it wrong. An image consists of **layers**, one for each command. Nothing disappears from a layer. I tried two mistakes:
+```bash
+docker run -d \
+  --restart unless-stopped \
+  -e SHOP_DB=... \
+  shop:1 python worker.py
+```
+
+`-d` means "in the background". With `--restart unless-stopped`, Docker starts it again when it has crashed. I let mine crash on purpose, and Docker started it again. An update also stops the worker, perhaps in the middle of a report. Another worker takes that job again later, as in 6.4.
+
+### Step 4: a safe place for keys
+
+You know the rule from [2.3](02-first-server.md): keys come from outside, as environment variables. `SHOP_DB` is such a key, because the password is in it. With containers there is a new way to do it wrong. An image consists of **layers**, one for each command. Nothing disappears from a layer. I tried two mistakes:
 
 ```docker
-ENV SHOP_API_KEY=sk-test-secret
+ENV API_KEY=sk-test-secret
 COPY .env /x/
 RUN rm -rf /x
 ```
@@ -297,27 +315,31 @@ RUN rm -rf /x
 The first line can be read with `docker history`. And the file `.env`? The last line deletes it. But it is still in the layer before. I unpacked the image, and there it was:
 
 ```output
-ENV SHOP_API_KEY=sk-test-secret
-SHOP_API_KEY=sk-file
+ENV API_KEY=sk-test-secret
+API_KEY=sk-file
 ```
 
 So whoever can download the image has your keys. The right way:
 
 - **When it starts:** give the key at `docker run` or, better, let your cloud provider or Kubernetes hand it in from its store for secrets
-- **A file `.dockerignore`** with the lines `**/.env*`, `**/.git` and `**/.venv`. Then a careless `COPY . .` doesn't take them along. (Without `**/`, a line counts only for the top folder. And without the last star, a file `.env.local` still gets in. I tried it)
+- **A file `.dockerignore`** with the lines `**/.env*`, `**/.git` and `**/.venv`. Then a careless `COPY . .` doesn't take them along
 - **A key that was in an image is no longer a secret.** Make a new one and switch off the old one. A new image alone doesn't help
-- **Stop at once if a key is missing.** With `os.environ["SHOP_API_KEY"]`, my container ended directly with `KeyError: 'SHOP_API_KEY'`. That is good. A server that starts without its key and fails only at the first customer is worse
+- **Stop at once if a key is missing.** `os.environ["SHOP_DB"]` does that: my container ended directly with `KeyError: 'SHOP_DB'`. A server that starts without its key and fails only at the first customer is worse
 
-### From the image to the public address
+### Step 5: to the public address
 
-Up to here, everything has happened on your laptop. The rest of the way is the same as for any other web service, and most companies already have a path for it:
+Up to here, everything has happened on your laptop. The rest is the same as for any other web service, and most companies already have a path for it:
 
-1. **Upload the image** to a store for images, a *registry*. Your provider or your company has one
-2. **Start it there,** first as a test version with invented data. The provider asks for the image, the port (8000), the keys and the address of the health check
-3. **Give it a name,** such as `mcp.shop.example`. The same name goes into `PUBLIC_HOST`
-4. **HTTPS.** Your server speaks plain HTTP, and on the internet nobody on the way should be able to read along. Usually you don't build HTTPS into the server. A second program stands in front, takes the HTTPS connection and passes the request on. It is called a **reverse proxy**. nginx is a well-known one. Many cloud providers bring this along
-5. **Test from outside** with `curl` and with a client (7.3)
-6. **The same image goes to production.** Only the keys and the name are different
+| You | The provider |
+|---|---|
+| Upload the image to a store for images, a *registry* | Starts it, and starts it again after a crash |
+| Name the port, the keys, `/health` and `/ready` | Asks these addresses every few seconds |
+| Choose a name, such as `mcp.shop.example`, and put it into `PUBLIC_HOST` | Connects the name with your container |
+| Nothing | HTTPS, with the proxy |
+
+- **First a test version** with invented data. Test it from outside (7.3). Then the *same* image goes to production, only with other keys and another name
+- **Changes to the tables** are a step of their own, once, before the new version starts. If each copy did it at its start, they would get in each other's way
+- **For the next version,** a CI does it for you: run the tests ([6.7](06-real-server.md)), build the image with a new number, upload it, start the test version
 
 I haven't done these steps with a real provider for this chapter. The names of the buttons differ from provider to provider.
 
@@ -329,72 +351,31 @@ claude mcp add \
   shop https://mcp.shop.example/mcp
 ```
 
-Other apps have a field for the address, or a config such as this one for Cursor:
+Other apps have a field for the address, or a config file with an entry `"url"` in place of `"command"` ([2.3](02-first-server.md)). How your own agent connects is in Chapter 10.
 
-```json
-{
-  "mcpServers": {
-    "shop": {
-      "url":
-      "https://mcp.shop.example/mcp"
-    }
-  }
-}
-```
-
-How your own agent connects is in Chapter 10.
-
-**How the example fits.** The address on the door is `https://…/mcp`. The sign "open" is the health check. The safe is the store for secrets, and the check in step 3 is the person at the door who asks: "Who sent you?" But this person doesn't ask for a passport. That is the login, and it is still missing.
+**How the example fits.** The address on the door is `https://…/mcp`. The sign "open" is the health check. The safe is the store for secrets, and the check in step 2 is the person at the door who asks: "Who sent you?" But this person doesn't ask for a passport. That is the login, and it is still missing.
 
 **The limit.** A running container isn't yet a good service. Somebody has to see that it is slow, or that errors increase. Logs and numbers for that are a topic for Chapter 11.
 
 ### Only if you already have a FastAPI app
 
-FastAPI is a popular Python library for web APIs. Since version 0.169 it has MCP built in, and it uses FastMCP for it:
+FastAPI is a popular Python library for web APIs. You can hang the MCP server into such an app. That is called **mounting**:
 
 ```python
 from fastapi import FastAPI
+from web import app as mcp_app
 
-app = FastAPI()
-mcp = app.mcp()
-
-@app.get("/orders/{order_id}")
-def read_order(order_id: str):
-    return {"status": "paid"}
-
-@mcp.tool
-def order_status(order_id: str) -> str:
-    """Find the status of one order."""
-    return "paid"
-```
-
-(You need `pip install "fastapi[standard,mcp]"`.) The website uses `/orders/A17`, and the AI apps use `/mcp`. It already runs without sessions, and the check from step 3 is on. If your address is refused with 421, set the variable `FASTAPI_PUBLIC_URL`. And:
-
-> [!WARNING]
-> **The login of your FastAPI app doesn't protect the tools.** I built an app in which *every* request needs a login, and I didn't log in. `/orders/A17` answered with 401, "Unauthorized". The tool on the same app answered `paid`. The FastMCP page says it clearly: the checks that you hang on FastAPI (its "dependencies") don't run for MCP requests. The MCP part needs its own login (Chapter 8).
-
-With an older FastAPI, or if your MCP server lives in another file, you **mount** it. That means: you hang one web app into another.
-
-```python
-from fastapi import FastAPI
-from server import mcp
-
-mcp_app = mcp.http_app(
-    path="/mcp",
-    stateless_http=True,
-    host_origin_protection=True,
-    allowed_hosts=["api.shop.example"],
-)
 app = FastAPI(
     lifespan=mcp_app.lifespan)
 app.mount("/", mcp_app)
 ```
 
-Two things are easy to forget here.
+- **`lifespan=` is easy to forget.** FastAPI doesn't run the start code of a mounted app. Then the app starts without a complaint, and the first MCP call fails. In the log you find `Task group is not initialized`
+- **Mount at the end of the file:** `"/"` catches everything that no line above it has taken
+- Since version 0.169, FastAPI also has MCP built in, with `app.mcp()`
 
-- **The check from step 3** is off again, because you call `http_app()` yourself.
-- And **`lifespan=`**, the code that runs at the start ([6.1](06-real-server.md)). FastAPI doesn't start it for a mounted app. Then the app starts without a complaint, and the first MCP call fails. In the log you find `Task group is not initialized`.
-- Mount at the end of the file: `"/"` catches everything that no line above it has taken.
+> [!WARNING]
+> **The login of your FastAPI app doesn't protect the tools.** I built an app in which *every* request needs a login, and I didn't log in. `/orders/A17` answered with 401, "Unauthorized". The tool on the same app answered `paid`. The MCP part needs its own login (Chapter 8).
 
 ## 7.3 It works on my laptop and fails online. Why?
 
@@ -432,7 +413,7 @@ fastmcp list \
 
 **Where do you test?** Go from the inside to the outside:
 
-1. **In the container.** The small Python image has no `curl`, but it has Python and the library `httpx2` from FastMCP:
+1. **In the container.** `docker exec` runs a command inside a container that is already running. The small Python image has no `curl`, but it has Python and the library `httpx2` from FastMCP:
 
 ```bash
 docker exec CONTAINER python -c "
@@ -452,7 +433,36 @@ print(httpx2.get(u))"
 
 The first place where it fails is your place. If only step 1 works, think of `0.0.0.0`. If steps 1 and 2 work, the reason lies in the proxy, in the name or in HTTPS.
 
-If the client works from outside and the app still doesn't, the problem is in the app or in the login. Otherwise look at the status. The list at the end of this section is for looking things up. Here come the reasons. This is the path, with the errors that are typical for each station:
+If the client works from outside and the app still doesn't, the problem is in the app or in the login.
+
+### The list
+
+This is for looking things up. "First suspects" are those that I would expect after a new start. That is my guess, not a count.
+
+| What you see | Look here first |
+|---|---|
+| Connection refused, reset (first suspect) | `--host 0.0.0.0`, the port |
+| Could not resolve host | The name (DNS) |
+| SSL certificate problem | The certificate: expired, or for another name |
+| 301, 307 | Slash at the end, `https://` |
+| 400 with `Missing session ID` | `stateless_http=True` is missing. With `curl`: you have arrived |
+| Another 400 | Perhaps a proxy removes MCP headers ([3.4](03-one-tool-call.md)) |
+| 401 | The login (Chapter 8) |
+| 403 with `Forbidden Origin` | `allowed_origins` |
+| Another 403 | Rights (Chapter 8), or a firewall |
+| 404 (first suspect) | `/mcp` in the address |
+| 404 with `Session not found` | Several copies (7.4) |
+| 413 | Too big: over 4 MB for FastMCP, over 1 MB for nginx |
+| 421 (first suspect) | `allowed_hosts`, and the `Host` line in the proxy |
+| 502 (first suspect) | Does the server run? Port? `0.0.0.0`? |
+| 503 | Often: no healthy copy. Look at `/ready` |
+| 504, or the answer breaks off | The time limit of the proxy |
+| All progress at the end | Buffering in the proxy |
+| Container restarts again and again | 421 for `/health` (7.2, step 2) |
+| Only the first call is slow | The service switches off unused containers (*cold start*) |
+| Only a web page can't call it | CORS, a rule of browsers |
+
+This is the path, with the errors that are typical for each station:
 
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "16px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 32, "padding": 8}}}%%
@@ -463,39 +473,19 @@ flowchart TD
     H --> S["MCP server<br/><i>405 with curl: arrived</i>"]
 ```
 
-(The size limit, 413, can also come from FastMCP.)
+Now the cases that need more than one line.
 
-### Nobody answers
+### 502 or "connection refused": nobody is there
 
-- **"Connection refused" or "reset":** nobody listens at this door. The server doesn't run, the port is wrong, or it listens on `127.0.0.1` in the container (7.2, step 4)
-- **"Could not resolve host":** the name isn't known yet, or it has a typing mistake. A new name can take a while until everybody knows it
-- **"SSL certificate problem":** HTTPS doesn't fit. The certificate has expired, belongs to another name, or your company has made it itself and the client doesn't know that
-- **It works for you and not in the Claude app:** the request comes from Anthropic's cloud and can't get into your company network (7.1)
+Both mean that nobody listens at this door: the server doesn't run, the port is wrong, or it listens only on `127.0.0.1` in its container (7.2, step 3). The difference is only who notices it. Without a proxy, *you* get "connection refused" or "reset". With a proxy, *the proxy* gets that error, and you see its 502.
 
-### 404: nothing there
+And if it works for you, but not in the Claude app? Then the request comes from Anthropic's cloud and can't get into your company network (7.1).
 
-There are two kinds.
+### 421: the wrong name
 
-- In the first, the *path* is wrong: `/mcp` is missing, or the proxy cuts something off or adds something.
-- In the second, the answer is an MCP message. It contains `"jsonrpc"`, for example with `Session not found`. Then you *have* reached the MCP server, and the reason is a session (7.4) or a method that it doesn't know ([3.4](03-one-tool-call.md)).
-- (FastAPI also sends JSON for a wrong path: `{"detail":"Not Found"}`. That is the first kind.)
+That is the check from 7.2, step 2. After the switch to a new domain, everything is refused, because the new name isn't in `allowed_hosts`.
 
-### 400: the request arrived damaged
-
-The new version sends headers such as `Mcp-Method`, and they must fit the message ([3.4](03-one-tool-call.md)). If a program in between removes or changes `Mcp-Method`, the server refuses with 400. Read the text in the answer, it names the header. With `Missing session ID` there are two possible reasons ([3.3](03-one-tool-call.md)): an old client has sent no session, or the header with the version got lost on the way.
-
-### 421 or 403: the wrong name
-
-That is the check from 7.2, step 3.
-
-- **403** with the text `Forbidden Origin` means a wrong `Origin`: a web page sends the request, and its address isn't in `allowed_origins`.
-- **421** means a wrong `Host`. After the switch to a new domain, everything is refused, because the new name isn't in `allowed_hosts`.
-
-There is a second reason that is harder to find: **the proxy changes the name.** By default, nginx doesn't send the name from the client.
-
-- It sends the name from its own config.
-
-I had named my server there `shopserver`, and the result was:
+There is a second reason that is harder to find: **the proxy changes the name.** By default, nginx doesn't send the name from the client. It sends the name from its own config. I had named my server there `shopserver`, and the result was:
 
 ```output
 client:  Server returned an error
@@ -503,106 +493,56 @@ client:  Server returned an error
 curl:    421 Misdirected Request
 ```
 
-The client doesn't tell you the number. That is why you need `curl`. The repair is one line in the config of nginx, beside the line `proxy_pass`. It passes on the original name:
+The client doesn't tell you the number. That is why you need `curl`. The repair is in the config of nginx:
 
 ```nginx
 location / {
   proxy_pass http://shopserver;
   proxy_set_header Host $http_host;
+  proxy_set_header
+    X-Forwarded-Proto $scheme;
 }
 ```
 
-After that, the tool answered.
-
-Write this line even if you see no error. If nginx calls the server as `http://127.0.0.1:8000`, this address becomes the name, and it is always allowed. So everything works, but the check of `Host` tests nothing any more. In a test, even `evil.example` came through.
+- **`Host`** passes on the original name. After that, the tool answered. Write this line even if you see no error: otherwise nginx may send a name that is always allowed, and the check tests nothing any more. In a test, even `evil.example` came through
+- **`X-Forwarded-Proto`** says whether the request came in with `https`. Between proxy and server it is only HTTP, so your server can't see that itself. uvicorn believes this line only from its own computer and from addresses that you name in the variable `FORWARDED_ALLOW_IPS`. Put the address of the proxy there, in my test `172.17.0.1`. Without that, a redirect of your server points to `http://`
 
 ### 301 or 307: please go somewhere else
 
-With a redirect, the server says: "Not here, go to this other address." A browser follows quietly. An MCP client is more careful, because it carries data and later also a login.
+With a redirect, the server says: "Not here, go to this other address." It happens with a slash too many (`/mcp/`), or with `http://` in place of `https://`. A browser follows quietly, but not every MCP client does. The FastMCP client follows a 307 within the same server, for example from `/mcp/` to `/mcp`. It doesn't follow the common 301. And the first request has then already travelled without encryption.
 
-- **A slash too many.** `/mcp/` isn't `/mcp`. FastMCP answers with 307 and the address without the slash. My FastMCP client followed it. But don't rely on it with every client
-- **HTTP instead of HTTPS.** Many servers send you from `http://` to `https://`. Whether the client follows depends on the number: the FastMCP client did it with 307 and 308, but not with the common 301. And never to *another* host name. Then it says "Redirect to … not followed; use that URL as the endpoint". There is a second reason to avoid this: the first request has already travelled without encryption, later with your login in it. So write the final address into the config, with `https://` and without a slash at the end
+So write the final address into the config, with `https://` and without a slash at the end.
 
-**Only if the redirect points from `https://` back to `http://`:** the proxy speaks HTTPS with the client, but plain HTTP with your server. So your server believes that the whole world is HTTP, and it writes that into its redirect:
+### 504: the proxy has waited too long
 
-```output
-location: http://mcp.shop.example/mcp
-```
+Every proxy has a time limit. nginx waits 60 seconds by default, but it counts only the *silence*. FastMCP sends a small sign of life after about 15 seconds without a word, and then nginx starts to count again. A tool that worked for 24 seconds came through an nginx that waits only 20.
 
-The proxy can say how the request really came in, with the header `X-Forwarded-Proto: https`. But not everybody should be believed. By default, uvicorn trusts this header only from the same computer. A proxy in front of a container is another computer. So you tell uvicorn whom to trust, with the environment variable `FORWARDED_ALLOW_IPS` and the address of the proxy. After that, it was right:
-
-```output
-location: https://mcp.shop.example/mcp
-```
-
-In my test I used `*`, "believe everybody". That is acceptable only if nobody can reach the container without going through the proxy.
-
-### 413: too big
-
-FastMCP refuses requests over 4 MB. (nginx has its own limit, 1 MB if you don't change it.) For a tool, this happens if somebody sends a file as text. I would rather send a link to the file than raise the limit. But then the server may open only links to your own file store, never any address (Chapter 9).
-
-### 502 or 504: the proxy gives up
-
-- **502:** the proxy can't reach your server. It isn't running, the port in the proxy is wrong, or the server listens only on `127.0.0.1` in its container. In my test, the last two both gave 502. This is the same mistake as "connection reset" above. Only this time the *proxy* gets the error, and you see its 502
-- **504:** the proxy has waited too long for the first word of your server
-
-nginx waits 60 seconds by default. But it counts only the *silence*. After about 15 seconds without a word, FastMCP starts to send small signs of life, and nginx starts to count again. I let a tool work for 24 seconds behind an nginx that waits only 20 seconds. It worked. With a limit of 3 seconds, the call failed.
-
-So when do you see a problem at all? In these three cases:
+So you see this problem above all in two cases:
 
 - **The limit is below 15 seconds.** Keep it clearly above
-- **The service counts the *whole* request,** and signs of life don't help. Google's Cloud Run, for example, stops a request after 5 minutes by default. For such long work, use a job number ([6.4](06-real-server.md))
-- **The answer has already begun.** Then the status 200 is already sent, and it can't become a 504 any more. The answer simply breaks off. With old clients this is the normal case, because there the server sends the 200 at once and works after that. Look into the log of the proxy
+- **The service counts the *whole* request.** Then signs of life don't help. Google's Cloud Run, for example, stops a request after 5 minutes by default. For such long work, use a job ID ([6.4](06-real-server.md))
+
+And the client has a limit of its own. Even progress messages don't always stop its clock ([6.4](06-real-server.md)).
+
+(If the answer has already begun, you see no 504. It simply breaks off, because the status 200 is already sent.)
 
 ### Everything arrives at the end
 
-The tool sends progress messages, "1 of 4", "2 of 4". On the laptop you see them one by one. Online, nothing happens for a long time, and then all of them come at once. The reason is called **buffering**: the proxy collects the answer and passes it on when it is complete. For a web page, this is good. For progress, it isn't.
+The tool sends progress messages, "1 of 4", "2 of 4". On the laptop you see them one by one. Online, nothing happens for a long time, and then all of them come at once. The reason is called **buffering**: the proxy collects the answer and passes it on when it is complete.
 
-FastMCP sends a header against it, `X-Accel-Buffering: no`, as the specification recommends. nginx understands it. I tried it with nginx in its normal state, and with an nginx that was told to ignore this header:
+FastMCP sends a header against it, `X-Accel-Buffering: no`. nginx understands it. I also told an nginx to ignore it:
 
 ```output
                1    2    3    4   end
-normal        1.1  2.1  3.1  4.1  4.1
-ignored       4.1  4.1  4.1  4.1  4.1
+header heard  1.1  2.1  3.1  4.1  4.1
+not heard     4.1  4.1  4.1  4.1  4.1
 ```
 
-(Seconds after the start.) So with a plain nginx and FastMCP, you need no extra line. Other proxies may not know this header. Then look for a setting with the word "buffering". The FastMCP page recommends to write `proxy_buffering off` into nginx in any case. That does no harm.
+(Seconds after the start.) So with nginx and FastMCP, I needed no extra line. The FastMCP page still recommends `proxy_buffering off`, and that does no harm. Other proxies may not know this header. Then look for a setting with the word "buffering".
 
-### It works everywhere, only not in a web page
+### A web page can't call it
 
-If JavaScript *in a browser* calls your server directly, the browser first asks: "May this page do that?" This rule is called **CORS**.
-
-- A FastMCP server without an extra setting answered this question with 405, and with the check from 7.2 it was 403. Both times the browser stops.
-- So you need two settings: the address of your page in `allowed_origins`, and CORS.
-- The FastMCP page has an example for CORS. Write the address of your page there, not the `*` from the example.
-
-Most servers don't need this. If somebody uses Claude or ChatGPT in a browser, not the browser calls your server, but the cloud behind it.
-
-### The first call is slow
-
-Some cloud services switch your container off if nobody uses it. That saves money. The next request must wait until the container has started. This is called a **cold start**. Google's Cloud Run, for example, removes instances without work, and a setting for a minimum number keeps some of them ready. If the first user every morning complains, look here.
-
-### The list
-
-| What you see | Look here first |
-|---|---|
-| Could not resolve host | The name (DNS) |
-| SSL certificate problem | The certificate |
-| Connection refused, reset | `--host 0.0.0.0`, the port |
-| 400 | MCP headers, session |
-| 404 | `/mcp` in the address. With `"jsonrpc"` in the answer: the session |
-| 421 | `allowed_hosts`, and the `Host` line in the proxy |
-| 403 with `Forbidden Origin` | `allowed_origins` |
-| Another 403 | Rights (Chapter 8), or a firewall |
-| 301, 307 | Slash at the end, `https://` |
-| 401 | The login (Chapter 8) |
-| 413 | Size limit of server and proxy |
-| 502 | Does the server run? Port? `0.0.0.0`? |
-| 503 | Often: no healthy copy. Look at the health check |
-| 504, or the answer breaks off | The time limit of the proxy |
-| "Session not found" | Several copies (7.4) |
-| All progress at the end | Buffering |
-| Only the first call is slow | Cold start |
+If JavaScript *in a browser* calls your server directly, the browser first asks: "May this page do that?" This rule is called **CORS**. You need the address of your page in `allowed_origins`, and a CORS setting, for which the FastMCP page has an example. You don't need this for Claude or ChatGPT in a browser: there the cloud behind it calls your server.
 
 **How the example fits.** The stations of the parcel are DNS, proxy, container and your code. The status number is the tracking page. 405 is the message "arrived at the last station, but the form is wrong".
 
@@ -618,9 +558,10 @@ Some cloud services switch your container off if nobody uses it. That saves mone
 > - With the version of July 2026, every request stands alone, so any copy can answer.
 > - Older clients still use sessions, so I switch on stateless mode for them. The price is that I can't ask their users a question in the middle of a call.
 > - What must last between two calls is in a database, not in the memory of one copy.
+> - If a tool asks the user something, all copies need the same key for `requestState`. Otherwise the answer fails at another copy.
 > - And before a copy stops, it gets no new calls and finishes the running ones.
 
-**The problem.** One copy of your server isn't enough. Either too many people use it, or you don't want it to be away during an update. So you start two copies. Suddenly some calls fail, and when you try again, they work. Such mistakes are hard to find, because each copy alone is fine.
+**The problem.** Do you need several copies at all? For a small team, often not. You need them if one copy is too slow, or if the server must not be away during an update. So you start two copies. Suddenly some calls fail, and when you try again, they work. Such mistakes are hard to find, because each copy alone is fine.
 
 **An everyday example.** A city library has three branches. You borrow a book in the north and return it in the south. That works, because all branches use the same catalogue. But suppose the lady in the north has written on a note in *her own drawer* that you may keep the book two weeks longer. In the south nobody knows about it, and you pay a fine.
 
@@ -637,7 +578,7 @@ flowchart TD
 
 *Any copy can take any request. What must last is below, not in A or B.*
 
-### Old clients: the session
+### Only for old clients: the session
 
 I put two copies behind nginx and called the same tool four times:
 
@@ -656,13 +597,9 @@ old client    1 of 4 ok    4 of 4 ok
 - The server can't ask the user in the middle of a call ([5.4](05-besides-tools.md)). In the old version, the question needs the session. More on this in 7.6
 - What your code has stored for this session with `ctx.set_state()` is gone in the next call. Such data belongs into a database anyway ([6.5](06-real-server.md))
 
-You may read the tip to use *sticky sessions*: the load balancer sends the same client always to the same copy.
+You may read the tip to use *sticky sessions*: the load balancer sends the same client always to the same copy. Don't rely on it. It often works with cookies, small notes that a browser keeps, and the FastMCP page warns that many MCP clients don't send them back. And the session still dies with its copy.
 
-- It often recognises the client by a cookie, a small note that a browser keeps for a web page and sends along each time.
-- The FastMCP page warns: many MCP clients, among them Cursor and Claude Code, don't send this cookie back. So it doesn't work reliably.
-- And even if it works, the session dies with its copy.
-
-**Several workers are copies, too.** uvicorn can start several processes in one container, with `--workers 4`. Each one has its own memory. So everything in this section also counts for them.
+**uvicorn's `--workers 4` makes copies, too:** four processes in one container, each with its own memory. So everything in this section also counts for them. (They only share the name with the worker from 6.4, the program for long jobs.)
 
 ### New clients: is everything fine now?
 
@@ -689,7 +626,7 @@ own keys:     Invalid or expired
 same key:     A17 is cancelled.
 ```
 
-The user clicks "Yes, cancel it", and gets an error. But not always: if the answer happens to come back to the same copy, everything works. The repair is one setting:
+The user clicks "Yes, cancel it", and gets an error. But not always: if the answer happens to come back to the same copy, everything works. The repair is one more setting in your `FastMCP(…)`. All others, such as `lifespan`, stay:
 
 ```python
 import os
@@ -713,7 +650,7 @@ python -c "import secrets
 print(secrets.token_hex(32))"
 ```
 
-`keys` is a list, so that you can change the key without a break. The first one encrypts, and *all* of them can decrypt. So you go in three steps, and each step must be done on *all* copies before the next one begins:
+`keys` is a list, so that you can change the key without a break. The first one encrypts, and *all* of them can decrypt. The rule is: every copy must be able to *read* a new key before one copy *writes* with it. So you go in three steps, each one on *all* copies before the next one begins:
 
 1. Add the new key at the end
 2. Move it to the front
@@ -732,20 +669,23 @@ at most 2 s wait: Empty reply
 
 In the second run I had set a limit with `--timeout-graceful-shutdown 2`. But there is always somebody with a limit. `docker stop` waits ten seconds and then pulls the plug.
 
-So put the three times in the right order. In [6.4](06-real-server.md) I said that a call may take up to 30 seconds. Then, for example:
+So put the times in the right order. If your longest call takes 30 seconds, then for example:
 
 | Who | Time |
 |---|---|
 | Your longest call | 30 s |
-| uvicorn, `--timeout-graceful-shutdown` | 35 s |
-| Docker, `docker stop -t` | 40 s |
+| uvicorn still takes new calls, `--timeout-lame-duck` | 5 s |
+| After that, uvicorn waits for running calls, `--timeout-graceful-shutdown` | 35 s |
+| Docker, `docker stop -t` | 45 s |
+
+(The client must wait longer than your longest call, too. That is its own setting, see [10.2](10-own-agent.md). The 20 seconds in the example there would be too short here.)
 
 Why does uvicorn need a limit at all? Some clients keep a line open to hear about changes ([3.2](03-one-tool-call.md)). uvicorn would wait for them, too.
 
 **An update without a break** then goes like this:
 
-1. A new copy starts. When its readiness check is green, it gets calls
-2. The load balancer sends no new calls to an old copy
+1. A new copy starts. When `/ready` says yes, it gets calls
+2. The old copy gets the signal to stop, and the load balancer sends it no new calls. It may need some seconds to notice. Normally, uvicorn refuses new calls at once, and they would fail. With `--timeout-lame-duck 5` it still takes them for five seconds
 3. The old copy finishes its running calls and stops
 4. The same again for the next copy
 
@@ -793,28 +733,31 @@ The last line is the dangerous one. An error is unpleasant, but everybody sees i
 
 ### The new one beside the old one
 
-Now we can solve the problem from the beginning: `order_id` should become `order_number`, and `amount` in euros should become `amount_cents`. If you change this *in* the old tool, each old call fails. So you make a **new tool** with the new inputs. The old one stays as it is and calls the new one:
+Now we can solve the problem from the beginning: `order_id` should become `order_number`, and `amount` in euros should become `amount_cents`, because with whole euros nobody can pay back 20.50. If you change this *in* the old tool, each old call fails. So you make a **new tool** with the new inputs. The old one stays as it is and calls the new one:
 
 ```python
 @mcp.tool
-def refund_order(
+def refund_cents(
     order_number: str,
     amount_cents: int,
 ) -> str:
-    """Pay back a part of an order."""
-    return pay_back(
+    """Pay back a part of an order.
+    The amount is in cents."""
+    return do_refund(
         order_number, amount_cents)
 
 @mcp.tool
 def refund(
     order_id: str, amount: int
 ) -> str:
-    """Old. Use refund_order instead."""
-    return refund_order(
+    """Old. Use refund_cents instead."""
+    return refund_cents(
         order_id, amount * 100)
 ```
 
-(`pay_back` is the function that does the work. It takes the order and the cents. And if you had a tool with this name in [4.7](04-good-tools.md), keep its protection against paying twice.)
+(`do_refund` is the function that does the work. It takes the order and the cents, and I don't show it here. The tool `refund_order` in [4.7](04-good-tools.md) is another one: it pays back a complete order.)
+
+**And the protection against paying twice?** In 4.7, the order number was enough as the key, because each order gets only one refund. Here two refunds of 20 euros for A17 can both be right. So you need a number for each single refund, as for the tickets in 4.7.
 
 An old call with 20 euros and a new call with 2000 cents gave the same result in my test. The work itself is in one place, and the old tool only translates.
 
@@ -830,29 +773,16 @@ Can't one tool take both names, with two optional inputs? Yes, but then the mode
 
 **The description is also a change.** For a normal program, a comment is only a comment. A model reads the description and decides with it. A better sentence can mean that the tool is suddenly called twice as often. So test a new description like new code ([4.1](04-good-tools.md)).
 
-### Versions in FastMCP
-
-FastMCP can keep two versions of a tool under the *same* name, with `@mcp.tool(version="1.0")` and `@mcp.tool(version="2.0")`. That looks like the solution. In my test, version 2.0 had one more input, `reason`. See what a client gets:
-
-```output
-list:             refund 2.0
-call without a version:
-  Missing required argument: reason
-call with version="1.0":  works
-```
-
-(Shortened.) Everybody sees only the highest version, and a call without a version goes to the highest one. Only a client that asks for `1.0` gets it, and this is a special thing of FastMCP, not of MCP. Another client would have to add a special entry to `_meta`, and it only does that if somebody has built it in. So this alone doesn't protect your old users.
-
-It is useful in another way: **two addresses from one code.** A filter in FastMCP, `VersionFilter`, makes a server that shows only certain versions. Then one address offers the old tools and another one the new ones, and each team moves when it is ready.
+**And the versions in FastMCP?** You can write `@mcp.tool(version="2.0")` and keep two versions under the same name. But a client sees only the highest one, and a call without a version goes there, too. So this alone doesn't protect your old users. It helps if you want **two addresses from one code**, one with the old tools and one with the new ones. The filter for that is called `VersionFilter`.
 
 ### First a few users, then all
 
-You want to give the new version to a few people first. With web pages, you often send 10% of the requests to the new copies. I tried that with MCP. Copy A had the old tool `refund`, copy B the new `refund_order`, and the load balancer switched between them in turn:
+You want to give the new version to a few people first. With web pages, you often send 10% of the requests to the new copies. I tried that with MCP. Copy A had the old tool `refund`, copy B the new `refund_cents`, and the load balancer switched between them in turn:
 
 ```output
 20 tries: 0 worked
 10 x  Unknown tool: 'refund'
-10 x  Unknown tool: 'refund_order'
+10 x  Unknown tool: 'refund_cents'
 ```
 
 Every time, the list came from one copy and the call went to the other one. That was half and half. With 10% new copies fewer calls fail, but some always do. So don't divide *requests*. **Divide users.** Give the new version its own address and let one team use it first. Or decide by the logged-in user who gets which tools.
@@ -860,7 +790,7 @@ Every time, the list came from one copy and the call went to the other one. That
 The same happens for a short time in each normal update, when old and new copies run side by side.
 
 - That is one more reason for step 1 above: if both tools are in the new version, only the calls to the *new* tool can still fail for a moment.
-- And if you want to avoid even this, you first put out the version with the new tool switched off, and then switch it on in all copies at the same moment, for example with a value in the database. One copy after the other would bring the same error back.
+- And if you want to avoid even this, put out the version first *without* showing the new tool. When all copies have it, switch it on everywhere at once.
 
 ### And if the new version is bad?
 
@@ -868,49 +798,26 @@ Then you want to go back, quickly. Think about it *before* the update:
 
 - **Keep the old image.** `shop:1` still exists, so you start it again. That is one more reason to give each image a number
 - **Or switch off only the new tool,** if the rest is fine
-- **Some clients now have the *new* list.** They call `refund_order`, and the old version doesn't know it. This lasts as long as their cache
+- **Some clients now have the *new* list.** They call `refund_cents`, and the old version doesn't know it. This lasts as long as their cache
 - **The data must still fit.** If the new version has renamed a column in the database, the old code finds nothing. So the same rule counts there: first add, and remove much later
 
 ### How long do clients keep the old list?
 
-Up to the time that your server names. In [3.2](03-one-tool-call.md) you saw that the server says how long the tool list may be kept. In FastMCP you set it like this, in seconds:
-
-```python
-mcp = FastMCP(
-    "shop",
-    cache_ttl=300,
-    cache_scope="private",
-)
-```
-
-In the message it becomes `"ttlMs": 300000`. If you set nothing, it is `0`: please ask again each time. (Whether a client does so is its own decision. It *may* ask again.)
+Up to the time that your server names ([3.2](03-one-tool-call.md)). In FastMCP you set it in seconds: `FastMCP("shop", cache_ttl=300)`. If you set nothing, the time is 0: please ask again each time.
 
 I tested what a cache does during a change. The client had the old list, and I renamed the tool:
 
 ```output
 list from the cache:  refund
 call refund:          Unknown tool
-list after the time:  refund_order
+list after the time:  refund_cents
 ```
 
-So with 300 seconds, the change needs up to five minutes to arrive, if the client keeps to the rule.
+So with 300 seconds, the change needs up to five minutes to arrive.
 
-- The time is only a hint. Some programs load the list once at the start and keep it much longer ([3.2](03-one-tool-call.md)).
-- A server can also tell the clients that the list has changed, with `notify_tools_changed()` ([3.2](03-one-tool-call.md)). Claude Code, for example, then loads the list again.
-- But not every client listens, and with several copies only the clients of *one* copy hear it.
-- So don't rely on it.
-
-**`cache_scope` is about safety.** There are two values:
-
-- **`private`** (what FastMCP takes if you set only a time): the list is only for this user
-- **`public`**: a proxy in between may keep the list and give it to *other* users
-
-`public` is fine only if everybody sees exactly the same tools.
-
-- **And both settings also count for resources and their content** ([5.2](05-besides-tools.md)). If one of your resources shows "my orders", then with `public` a proxy may show Anna's orders to Ben. So if in doubt, take `private`.
-- Another example: suppose a manager also sees `approve_refund`. With `public`, a proxy may give the manager's list to everybody. The tool then still has to refuse the call, and it must do that anyway.
-
-**A hidden tool is not a protected tool.**
+- **The time is only a hint.** Some programs load the list once at the start and keep it much longer
+- **The server can also send a message** that the list has changed. But not every client listens, and with several copies only the clients of *one* copy hear it. So don't rely on it
+- **Leave `cache_scope` at `private`.** With `public`, a proxy may keep the list for everybody. Don't use that if users see different tools: somebody gets the manager's list ([5.2](05-besides-tools.md))
 
 ### Three different versions
 
@@ -918,7 +825,7 @@ In a talk about versions, people often mix three things:
 
 - **The version of the protocol,** such as `2026-07-28`. Client and server agree on it by themselves ([3.2](03-one-tool-call.md))
 - **The version of your server and its tools.** That is this section
-- **The versions of your libraries.** Fix them (7.2, step 4). And after an update of FastMCP, let your tests run before users notice something
+- **The versions of your libraries.** Fix them (7.2, step 3). And after an update of FastMCP, let your tests run before users notice something
 
 **How the example fits.** The new phone number is the new tool. "Our new number is …" is the sentence in the old description. And to look who still calls the old number is your log.
 
@@ -945,11 +852,11 @@ In a talk about versions, people often mix three things:
 
 | You want | If the app can't do it |
 |---|---|
-| Resource ([5.2](05-besides-tools.md)) | A tool that returns the same data |
-| Prompt ([5.3](05-besides-tools.md)) | The steps in the tool description |
+| A resource ([5.2](05-besides-tools.md)) | A tool that returns the same data |
+| A prompt ([5.3](05-besides-tools.md)) | The steps in the tool description |
 | A question to the user ([5.4](05-besides-tools.md)) | Do nothing, and say where the user can do it |
 | Progress ([6.4](06-real-server.md)) | It is simply not shown. Nothing to do |
-| Tasks ([6.4](06-real-server.md)) | Two normal tools with a job number |
+| Tasks ([6.4](06-real-server.md)) | Two normal tools with a job ID |
 | Apps, a small page in the chat ([5.6](05-besides-tools.md)) | The same facts as text |
 
 How do you find out what an app can do? Some things the app tells you, and for the others you must look into its documentation and try:
@@ -965,75 +872,54 @@ The third line is the most important one. The plan B for a question must never b
 
 In [3.3](03-one-tool-call.md) you saw who understands whom. FastMCP speaks the old and the new version. For normal tools, you don't have to do anything. I called my server with a client library that knows only the old version, and it worked.
 
-Two things are different. In FastMCP, Tasks work only for new clients, and an old client simply gets the normal long call ([6.4](06-real-server.md)). And the question to the user works in a different way in each version. In the new one, the tool returns `InputRequiredResult` and is called again. In the old one, it writes `await ctx.elicit(…)` and waits in the middle. A small helper decides:
+Two things are different:
+
+- **Tasks** work only for new clients. An old client simply gets the normal long call ([6.4](06-real-server.md))
+- **A question to the user** works in a different way in each version. In the new one, the tool returns the question and is called again. In the old one, it writes `await ctx.elicit(…)` and waits in the middle
+
+**Do you need both ways?** Only if old clients must be able to answer questions. Otherwise the tool from [5.4](05-besides-tools.md) is enough: for them it ends with an error, and nothing is cancelled. And even with both ways, an old client can't be asked in stateless mode:
+
+```output
+             normal       stateless
+new client   is asked     is asked
+old client   is asked     not asked
+app without
+ questions   not asked    not asked
+```
+
+"Not asked" means: the tool says "This app can't ask the user", and the order stays open. Why can't the old client be asked in stateless mode? Without a session, the server doesn't know what this client can do, and it couldn't send the question either.
+
+So for old clients you must choose: **several copies, or questions in the middle.** I would take several copies, because the tool has its plan B.
+
+**If you do need it,** you add two functions to the tool from 5.4. The first one finds the way:
 
 ```python
 NEW = "2026-07-28"
 
 def way_to_ask(ctx):
-    s = ctx.session
-    caps = s.client_capabilities
-    if not (caps and caps.elicitation):
+    if not can_ask(ctx):
         return "none"
-    e = caps.elicitation
-    if e.url and not e.form:
-        return "none"  # only links
     rc = ctx.request_context
     if rc.protocol_version >= NEW:
         return "new"
     return "old"
 ```
 
-(Versions are dates in the form year-month-day. So you can compare them as text.) It takes the place of `can_ask` from [5.4](05-besides-tools.md). `ask` and `said_yes` stay as they are. Here is the whole tool. It is long, but most of it you know:
+(Versions are dates in the form year-month-day. So you can compare them as text. `request_context` is the message that has just arrived.) The second one asks in the old way:
 
 ```python
-def find_open(order_id):
-    order = ORDERS.get(order_id)
-    if order is None:
-        raise ToolError(
-            f"No order {order_id}.")
-    if order["status"] != "open":
-        raise ToolError(
-            "The order isn't open.")
-    return order, str(order["total"])
-
-@mcp.tool
-async def cancel_order(
-    order_id: str, ctx: Context
-) -> str | InputRequiredResult:
-    """Cancel an open order.
-    Asks the user first."""
-    order, total = find_open(order_id)
-    question = (f"Cancel {order_id} "
-                f"for {total} euros?")
-    way = way_to_ask(ctx)
-
-    if way == "none":
-        return (
-            "This app can't ask the "
-            "user. Nothing was "
-            "cancelled. They can do "
-            "it at shop.example.")
-
-    if way == "new":
-        if ctx.request_state is None:
-            return ask(question, total)
-        yes = said_yes(ctx)
-        asked = ctx.request_state
-    else:
-        r = await ctx.elicit(
-            question,
-            response_type=bool)
-        yes = (r.action == "accept"
-               and r.data is True)
-        asked = total
-
-    if not yes:
+async def ask_old(
+    ctx, order_id, question, total
+):
+    r = await ctx.elicit(
+        question, response_type=bool)
+    if not (r.action == "accept"
+            and r.data is True):
         return (
             "Not cancelled. Don't "
             "try again on your own.")
-    order, now = find_open(order_id)
-    if now != asked:
+    order = find_open(order_id)
+    if str(order["total"]) != total:
         return (
             "The total changed. "
             "Nothing was cancelled.")
@@ -1041,29 +927,29 @@ async def cancel_order(
     return f"{order_id} is cancelled."
 ```
 
-- **`none`:** no question is possible, so nothing happens, and the text says where the user can do it
-- **`new`:** the two calls from 5.4. The total comes back in the state
-- **`old`** (the `else`): `ctx.elicit()` waits in the middle until the user has answered
+And in `cancel_order`, two places change:
 
-After that, both ways meet. **The order is fetched again,** and that is important: while the user was thinking, somebody may have changed or shipped it. A yes to 120 euros isn't a yes to 150. (In 5.4 the tool asked again in this case. Here it simply stops, so that the code stays shorter.)
+```python
+    way = way_to_ask(ctx)
+    if way == "none":
+        return (...)  # as before
 
-I called it with new and old clients, over HTTP:
+    # total and question: as before
 
-```output
-             normal       stateless
-new client   asks         asks
-old client   asks         asks nothing
-app without
- questions   asks nothing asks nothing
+    if way == "old":
+        return await ask_old(
+            ctx, order_id,
+            question, total)
+    # the rest stays as in 5.4
 ```
 
-"Asks nothing" means: the text "This app can't ask the user", and the order stays open. I also tried it with a user who says no, who closes the window and who forgets the tick, and with an order that changed while the question was open. Nothing was cancelled each time.
+**In `ask_old`, the order is fetched again after the question,** and that is important: while the user was thinking, somebody may have changed or shipped it. A yes to 120 euros isn't a yes to 150. (Here the tool simply stops in this case. In 5.4 it asks again.)
 
-Look at the second line. The same old client *can* ask, but in stateless mode it doesn't get the question. Without a session, the server doesn't know what this client can do, and it couldn't send the question either. So you have to choose for the old clients: **several copies, or questions in the middle.** I would take several copies, because the tool has its plan B. Our helper does the right thing by itself.
+**With a real database,** two things change. The check and the change must be one step, so that nothing comes in between ([5.4](05-besides-tools.md)). And this tool must be `async`, so a slow database call in it needs a library with `await`. Otherwise it blocks all others ([6.3](06-real-server.md)).
 
 ### Difference 3: the way of connecting
 
-- **The app speaks only the old SSE.** Before March 2025, there was another way over the network, with two addresses. It is called HTTP+SSE, and it is deprecated. The specification says that new programs shouldn't use it. Offer it only if an important user can't do anything else
+- **The app speaks only the old SSE.** This is the way over the network from before March 2025 ([3.4](03-one-tool-call.md)). Offer it only if an important user can't do anything else
 - **The app can start only local programs.** Then you need a **bridge**: a small local program that speaks stdio with the app and HTTP with your server. FastMCP has one. In the config of the app it looks like a local server:
 
 ```json
@@ -1093,7 +979,7 @@ Only what you have tested. "Works with every app" is a promise that you can't te
 ## What to remember
 
 - **Local** for the user's own files, **online** for shared company data. Online means one place for updates, and also one place for mistakes
-- **A web service** needs `http_app()`, uvicorn, a health check, a container with fixed versions, and keys from outside
+- **A web service** needs `http_app()`, uvicorn, `/health` and `/ready`, a container with fixed versions, and keys from outside
 - **Switch on the check for `Host` and `Origin`.** In FastMCP it is off for `http_app()`. It isn't a login
 - **`0.0.0.0` inside the container,** otherwise nobody gets in
 - **Look at the HTTP status with `curl`.** The app often hides it. 405 for a simple request means: you have arrived. 502 means: the proxy doesn't reach the server
@@ -1164,12 +1050,13 @@ The name says nothing reliable about what the app can do. The client declares th
 
 - **Written on 31 December 2026** from the pages below, which I opened, and from my own tests with FastMCP 4.2.12, uvicorn, nginx 1.24, Docker 29.9 and FastAPI 0.170 on Linux
 - **Outputs.** All of them come from my tests. I shortened some, broke long lines and put several runs into one table. Instead of `mcp.shop.example`, my servers ran on local ports, and I set the name in the header
-- **Tested in 7.2:** the check for `Host` and `Origin` in the three ways to start and in a mounted app, the health check with the container's own address and with another name, the container with and without `0.0.0.0`, both ways to stop, the keys in the layers, a missing key, FastAPI with its built-in MCP part, and a mounted server with and without `lifespan`
-- **Tested in 7.3:** the check from inside the container, the status numbers in the text except 503, a wrong name and a wrong certificate, the redirects, the header for HTTPS in a container, silent calls and progress behind nginx
+- **Tested in 7.2:** the check for `Host` and `Origin` in the three ways to start, the health check with the container's own address and with another name, the container with and without `0.0.0.0`, both ways to stop, the keys in the layers, a missing key, and a mounted server with and without `lifespan`
+- **Tested again on 2 January 2027:** the server from 6.1 with its database in a container (before I moved the web part into `web.py`; after that I ran `web.py` without a container), the tests from 6.7, a new call while a copy stops, with and without `--timeout-lame-duck`, `/health` and `/ready` with a stopped database, a worker that crashes, the block for nginx with HTTPS in front, the mounted FastAPI app, and the tool with both ways to ask (new and old clients, with and without sessions, an order that changes meanwhile)
+- **Tested in 7.3:** the check from inside the container, the status numbers in the text except 503, a wrong name and a wrong certificate, the redirects, silent calls and progress behind nginx
 - **Tested in 7.4:** two copies with new and old clients, `requestState` with own keys and with the same key, stopping during a call and with a client that listens for changes
-- **Tested in 7.5 and 7.6:** all changes in the table, the old tool that calls the new one, versions, `VersionFilter`, the cache, 20 tries with mixed copies, the tool with both ways to ask (five kinds of users, old and new, with and without sessions, and an order that changes meanwhile), an old client library, and the bridge
-- **Only read, not tested:** Kubernetes, the update without a break, Cloud Run, the way to a real cloud provider, the message about a changed list with several copies, the connection from the Claude app, CORS with a real browser, DNS rebinding with a real page (I only sent its headers), and changing the key step by step
-- **My advice, not a rule:** when to use which kind in 7.1, one simple health check, the order of steps to a public address, a new tool for a renamed input, the three steps of a change, the way back, dividing users, and the list of apps that you promise
+- **Tested in 7.5 and 7.6:** all changes in the table, the old tool that calls the new one, versions, `VersionFilter`, the cache, 20 tries with mixed copies, an old client library, and the bridge. (There the new tool was called `refund_order`. I changed only the name)
+- **Only read, not tested:** Kubernetes, the update without a break, Cloud Run, changes to the tables, the way to a real cloud provider, the message about a changed list with several copies, the connection from the Claude app, CORS with a real browser, DNS rebinding with a real page (I only sent its headers), and changing the key step by step
+- **My advice, not a rule:** when to use which kind in 7.1, the two addresses for the watcher, the order of steps to a public address, a new tool for a renamed input, the three steps of a change, the way back, dividing users, and the list of apps that you promise
 
 ### Sources
 

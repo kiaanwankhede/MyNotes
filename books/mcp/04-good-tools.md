@@ -86,6 +86,27 @@ Four things are new in this code. `Annotated` and `Literal` come from `typing`, 
 - **`pattern`** says what the text must look like. `^[A-Z]\d+$` means: one capital letter, then digits, and nothing else. So `A17` fits, and `a17` doesn't
 - **`Literal`** is a list of allowed values. The value `other` is there on purpose: without it, a model might choose a reason that isn't true
 
+**Why no Pydantic class here?** In LangChain code you often see a class for the inputs, a `BaseModel`. In FastMCP it works, too, but it changes what the model must send. With `def cancel_order(data: CancelInput)`, `data` itself becomes an input. I tried both:
+
+```output
+as above:
+  {"order_id": "A17",
+   "reason": "other"}
+
+with a class:
+  {"data": {"order_id": "A17",
+            "reason": "other"}}
+```
+
+The model sees the same rules both times. The class only adds a layer, and some apps send such an inner object wrongly (4.3). So:
+
+| | The usual way for inputs |
+|---|---|
+| FastMCP | `Annotated` and `Field` in the function |
+| LangChain | Often a class, with `args_schema=`. There it adds no layer. `Annotated` works, too |
+
+In FastMCP, take a class if an input really *is* an object, for example for a list of products (4.3).
+
 The description also names a second tool, `start_return`. I don't show it here. But if two tools are similar, each one should say when the **other** one is right.
 
 This is what the client gets now:
@@ -1514,7 +1535,7 @@ Try to answer aloud before you open an answer.
 
 ## How this chapter was checked
 
-- **Written on 31 December 2026** from the pages below, which I opened, and from my own tests with FastMCP 4.2.12 on Linux. Explained in more detail on 2 January 2027, after a student and a developer had read it (both played by an AI). All new code ran in new tests
+- **Written on 31 December 2026** from the pages below, which I opened, and from my own tests with FastMCP 4.2.12 on Linux. Explained in more detail on 2 January 2027, after a student and a developer had read it (both played by an AI). All new code ran in new tests. The comparison with a Pydantic class in 4.1 also ran with LangChain 1.7.1
 - **Outputs.** All of them come from my tests. I shortened some and broke long lines. The text says what was left out
 - **The tests with the refund** used a pretend bank, a pretend mail server and a SQLite database. `current_user` and `find_order` were pretend, too. I ran the final version 40 times with five calls at the same time. Each time there was one payment and one email. In December, a version in which all calls shared one connection failed this test. That is why each step opens its own connection. I also called 100 orders three times each, all mixed up: 100 payments, none twice
 - **LangChain:** the tests with text and data and with the `ToolError` ran with LangChain 1.7.1. The agent used a pretend model
