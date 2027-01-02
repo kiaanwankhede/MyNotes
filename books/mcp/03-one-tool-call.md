@@ -318,6 +318,19 @@ Not each app shows this text to the model. So don't put anything into it that is
 
 **Is `server/discover` a must?** Each server of the new version must offer it. The client doesn't have to call it. I sent `tools/call` as the very first message, without any question before, and the answer came at once.
 
+### What is the difference between `server/discover` and `tools/list`?
+
+`server/discover` asks what the server can do in general. `tools/list` asks for the tools themselves. Think of a restaurant:
+
+- **`server/discover` is the sign at the door:** "We serve food, we speak English." You get the versions, the capabilities and the instructions, but **no tools**
+- **`tools/list` is the menu.** You get each tool with its name, its description and its inputs
+- **`tools/call` is your order.** You get the result
+
+Two things follow from this:
+
+- **You can skip the sign.** `server/discover` is optional for the client
+- **The model needs the menu.** Without the list, it doesn't know which tools it can pick
+
 ### Does the client ask for the tools again each time?
 
 No. I let LangChain's adapter fetch the tools and then call `order_status` three times. In the recording there was one `tools/list` and three `tools/call`. The program had its list and kept using it.
@@ -447,7 +460,19 @@ Then I did the same with two copies of a new server. No session, and the complet
 
 ### What exactly changed?
 
-Five things. They all follow from one idea: each request now stands alone.
+First the two ways next to each other, step by step:
+
+| # | Old way | New way |
+|---|---|---|
+| 1 | Client: `initialize` | Client: `server/discover`, if it likes |
+| 2 | Server: version, what it can do | Server: versions, what it can do |
+| 3 | Client: "I'm ready" | Not needed |
+| 4 | `tools/list` | `tools/list` |
+| 5 | `tools/call` | `tools/call` |
+
+Steps 1 to 3 of the old way are the handshake, and the client can't skip them. From step 4 on, the order is the same. Only the content differs: in the new way, each request also carries `_meta`.
+
+In detail, there are five things. They all follow from one idea: each request now stands alone.
 
 - **The start.** Before: always `initialize`. Now: no fixed start, and `server/discover` if the client likes
 - **What the client can do.** Before: said once, in `initialize`. Now: in each request
