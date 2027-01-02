@@ -24,7 +24,7 @@
 
 **An everyday example.** You have lost your glasses, and a friend helps you on the phone. The friend can't see your flat. They say: "Look in the kitchen." You go, look, and report: "Not there." They think and say: "Then look in the bathroom." You do the walking, the friend does the thinking. And at some point one of you must say: "We have looked in eight places. Buy new ones."
 
-**Now the technical part.** The first half needs no model at all. This is a client that calls a tool of our shop:
+**Now the technical part.** The first half needs no model at all. This is a client that calls a tool. (In this chapter I use small test servers, not the shop from Chapters 6 to 8. They have no login until 10.2.)
 
 ```python
 import asyncio
@@ -50,7 +50,7 @@ asyncio.run(main())
 on its way
 ```
 
-`async with` opens the connection and closes it at the end. `list_tools` is the message `tools/list` from Chapter 3, and `call_tool` is `tools/call`. For many programs this is enough. If your code already knows *which* tool it needs, for example in a nightly report, then you need no model. A fixed call is faster, cheaper and always the same.
+These are `tools/list` and `tools/call` from Chapter 3. For many programs this is enough. If your code already knows *which* tool it needs, for example in a nightly report, then you need no model. A fixed call is faster, cheaper and always the same.
 
 ### Now with a model
 
@@ -98,12 +98,7 @@ Two kinds of errors come in here, and you know them from [4.6](04-good-tools.md)
 - **The tool says no.** For example "No order 17." By default, the client of FastMCP makes a Python error out of it, and your agent would stop. `raise_on_error=False` switches that off. The text goes to the model, and the model can try again
 - **No answer comes at all.** The server is down, or it takes longer than ten seconds. That stays a Python error, so we catch it. `logging.exception` writes the true reason into your log, because it could also be a mistake in your own code. The model gets a careful sentence. Why so careful? If the time is over, the server may still have done the work. A model that reads only "no answer" may send the refund a second time ([4.7](04-good-tools.md))
 
-**Second: the loop.** Read it as a conversation:
-
-1. The model gets the question and the tools
-2. If it answers without a call, that is the final answer, and we are finished
-3. Otherwise we do each call and write the result into the conversation
-4. Then we ask again, but not more than eight times
+**Second: the loop.** The model gets the question and the tools. If it answers without a call, we are finished. Otherwise we do the call, write the result into the conversation and ask again.
 
 With a wrong order number at the start, it looks like this:
 
@@ -124,8 +119,6 @@ sequenceDiagram
     P->>M: this result
     M-->>P: final answer
 ```
-
-The model and the server never talk to each other. Your program carries every message.
 
 ```python
 async def run(client, question,
@@ -154,29 +147,12 @@ async def run(client, question,
     return "I couldn't finish this."
 ```
 
-Three details.
+Two details:
 
 - `c.id` is the number that the model gave to its call. It must stand next to the result, so that the model knows which answer belongs to which question.
-- And `seen` counts how often the *same call* brought the *same result*. At the third time, the model doesn't get any further. (`json.dumps` only makes one text out of name, inputs and result, so that they can be counted.)
-- And if the eighth round still contains calls, they *are* done, but the model never sees the results. So "I couldn't finish this" doesn't mean that nothing has happened. In a real agent, say what was already done.
+- `seen` counts how often the *same call* brought the *same result*. At the third time, the model doesn't get any further.
 
-(The loop does the calls one after the other. If the model wants three things at once and all of them only read, you can start them together. Calls that change something stay in order.)
-
-One case is left. If the server goes down in the *middle* of the run, `call` catches the error, and the model can still answer. But the connection is broken, and Python raises the error once more when the `async with` ends. In my test, the finished answer was lost that way. So put the whole thing into one more function:
-
-```python
-async def answer(url, question):
-    text = None
-    try:
-        async with Client(url) as c:
-            text = await run(
-                c, question)
-    except Exception:
-        logging.exception("MCP")
-    return text or (
-        "The server can't be "
-        "reached at the moment.")
-```
+One more thing: if the server goes down in the middle, the model can still answer. But Python raises an error when the `async with` ends, and then the finished answer is lost. So keep the answer in a variable outside, and put a `try` around the whole thing. Only if there is no answer, say: "The server can't be reached at the moment."
 
 I played three cases. In the first, the stand-in for the model makes a typical mistake. It forgets the letter in the order number:
 
@@ -189,25 +165,7 @@ question: Where is my order 17?
 answer: It is on its way.
 ```
 
-The error went back to the model, and the model could try again. In the second case, the model asks for the same thing over and over. In the third, it searches for a new word each time and never finds an end:
-
-```output
-question: Do you have lamps?
-  call   search  lamp
-  result lamp
-  call   search  lamp
-  result lamp
-  call   search  lamp
-  result lamp
-answer: I am stuck.
-
-question: Do you have lamps?
-  (max_steps=3)
-  call   search  lamp 1
-  call   search  lamp 2
-  call   search  lamp 3
-answer: I couldn't finish this.
-```
+The error went back to the model, and the model could try again. In the second case, the model asks for the same thing three times and gets the same result. Then the answer is "I am stuck." In the third, it searches for a new word each time and never finds an end. Then `max_steps` stops it: "I couldn't finish this."
 
 ### When does it stop?
 
@@ -220,9 +178,9 @@ When the model is finished, or when one of your limits is reached. This is the m
 
 ### Test it without a model
 
-You have just seen a trick that you can use at work. My `ask_model` was a list of prepared answers. With such a stand-in, you test the loop in a second, without cost and with the same result each time: does it correct itself, does it stop, what happens if the server is silent? Whether a *real* model chooses well is a different question, and it comes in [11.2](11-company.md).
+My `ask_model` was a list of prepared answers. With such a stand-in, you test the loop in a second, without cost and with the same result each time: does it correct itself, does it stop, what happens if the server is silent? Whether a *real* model chooses well is a different question, and it comes in [11.2](11-company.md).
 
-**How the example fits.** The friend is the model, you are the client, and the flat is the server. "Not there" is an error text that helps. "We have looked in eight places" is `max_steps`. And if the friend says "look in the kitchen" for the third time, you hang up.
+**How the example fits.** The friend is the model, you are the client, and the flat is the server. "We have looked in eight places" is `max_steps`.
 
 **The limit.** The function `call` passes on only text. Pictures get lost, and a result of 200 pages goes to the model in full. This loop is good for understanding, and for a small job. A real agent also needs memory between chats, answers that appear word by word, a yes from the user in the middle, and a record of what happened. A framework helps with all that. That is the next section.
 
@@ -236,7 +194,8 @@ You have just seen a trick that you can use at work. My `ask_model` was a list o
 > - I give it the address of the server, and it returns normal LangChain tools. I hand them to create_agent, and from there they behave like my own tools.
 > - By default, each call opens its own connection, so the tools still work after the adapter is closed.
 > - If the server has a login, I create the client with the token of this user. So I build the tools for each user and with a fresh token, never one agent for all.
-> - And if a tool asks the user something, the agent stops with an interrupt, I show the question, and I continue with the answer.
+> - The chat lives in one checkpointer, with the user in the thread ID.
+> - If a tool asks the user something, the agent stops with an interrupt, I show the question, and I continue with the answer. And foreign tools that aren't on my safe list need a yes.
 
 **The problem.** You have a LangChain agent with two tools of your own, written with `@tool`. Now it should also use the tools of the shop server. LangChain wants LangChain tools. The server offers MCP tools. Somebody must translate between them.
 
@@ -245,21 +204,24 @@ You have just seen a trick that you can use at work. My `ask_model` was a list o
 **Now the technical part.** Since LangChain 1.4 the adapter is part of LangChain itself. You install it with `pip install "langchain[mcp]"`. It uses the FastMCP client from 10.1 inside.
 
 ```python
+from fastmcp import Client
 from langchain.agents import (
     create_agent)
 from langchain.mcp import MCPAdapter
 
 async def build_agent(model, target):
+    client = Client(
+        target, timeout=20)
     async with MCPAdapter(
-            target) as adapter:
+            client) as adapter:
         tools = (
             await adapter.list_tools())
     return create_agent(model, tools)
 ```
 
-`target` can be a web address, `Path("shop_server.py")` for a local server, or a `Client` that you have prepared yourself. (The path as simple text is refused, so that a text can't start a program by accident.) These tools work only with `await`, so start the agent with `ainvoke` and not with `invoke`. Your own `@tool` functions simply go into the same list: `[my_tool, *tools]`.
+`target` can be a web address, or `Path("shop_server.py")` for a local server. `timeout=20` is the time limit for each call. Without your own `Client`, the adapter waits up to 300 seconds, and that is long for a chat. These tools work only with `await`, so start the agent with `ainvoke` and not with `invoke`. Your own `@tool` functions simply go into the same list: `[my_tool, *tools]`.
 
-If you import it, LangChain warns that this part is still in *beta*. So the details can change. If you find `MultiServerMCPClient` in an older project, that is the earlier, separate package `langchain-mcp-adapters`. LangChain has a page for the move.
+If you import it, LangChain warns that this part is still in *beta*. So the details can change. An older project may still use `MultiServerMCPClient`. That is the earlier, separate package.
 
 ### What arrives in the agent?
 
@@ -277,7 +239,7 @@ order_status X9
   text:     No order X9.
 ```
 
-Two details are worth knowing. The **error** becomes a message for the model, and the agent goes on, as in our own loop. And the **structured result** from [4.4](04-good-tools.md) lies in `artifact`. The model doesn't see this part. *Your program* can use it, for example to draw a table on the page without reading the text of the model.
+The **error** becomes a message for the model, and the agent goes on, as in our own loop. And the **structured result** from [4.4](04-good-tools.md) lies in `artifact`. The model doesn't see this part. *Your program* can use it, for example to draw a table on the page without reading the text of the model.
 
 And if the server is slow, or it is switched off in the middle of a chat? Then the model gets an error text, and the agent goes on. I tried both:
 
@@ -291,9 +253,7 @@ error  MCP tool 'my_orders' failed with
        without it.
 ```
 
-The first text is honest about a danger that you know from [4.7](04-good-tools.md): perhaps the refund *was* paid. (Take LangChain 1.6 or newer. Then you have these texts and everything else in this chapter.)
-
-**Set the time limit yourself.** If you give the adapter only an address, it waits up to 300 seconds for each request. That is long for a chat. If you give it your own `Client`, it waits for an answer without any limit until you set one. So write `Client(url, timeout=20)`.
+The first text is honest about a danger that you know from [4.7](04-good-tools.md): perhaps the refund *was* paid. So after a "timed out" of a tool that changes something, don't simply call it again. Look at the state first, or send a number for each refund ([7.5](07-online.md)). (Take LangChain 1.6 or newer. Then you have these texts and everything else in this chapter.)
 
 ### One connection for each call
 
@@ -306,32 +266,14 @@ agent runs after the async with:   9
 agent runs inside the async with:  3
 ```
 
-- Outside, each call needs three requests: first `server/discover` (who are you?), then the call, then `tools/list`, because the client wants to check the result against the output schema, and the new connection doesn't know yet whether the tool has one. (Measured with a new server and one call after the other. An old server needs more. The recording in [3.2](03-one-tool-call.md) showed only one `tools/list`, because there the connection stayed open.)
-- Inside, the connection stays open and is used again.
+- **Outside,** each call needs three requests: first `server/discover` (what can you do?), then the call, then `tools/list`, because the client wants to check the result against the output schema, and the new connection doesn't know it yet
+- **Inside,** the connection stays open and is used again. So there was only one `tools/list` in [3.2](03-one-tool-call.md)
 
-My advice: start with the default.
-
-- It has a second advantage: if the server restarts in the middle of a chat, the next call simply opens a new connection.
-- If one run makes many calls to the same server, you can put the run into the `async with`. But then you have the problem from 10.1: if the server goes down, the `async with` ends with an error, and you must save the answer before that.
+My advice: start with the default. It has a second advantage: if the server restarts in the middle of a chat, the next call simply opens a new connection.
 
 ### A login for each user
 
-In [Chapter 8](08-login.md) your server learned to read a token. Now you are on the other side, and your agent must *send* one. You put it on the client:
-
-```python
-from fastmcp import Client
-
-async def agent_for(model, token):
-    client = Client(
-        URL, auth=token, timeout=20)
-    async with MCPAdapter(
-            client) as adapter:
-        tools = (
-            await adapter.list_tools())
-    return create_agent(model, tools)
-```
-
-I built one agent for Anna and one for Ben, and both called the tool `my_orders`, which has no inputs:
+In [Chapter 8](08-login.md) your server learned to read a token. Now you are on the other side, and your agent must *send* one. You put it on the client: `Client(url, auth=token, timeout=20)`. I built one agent for Anna and one for Ben, and both called the tool `my_orders`, which has no inputs:
 
 ```output
 agent of Anna  ["A17"]
@@ -349,11 +291,10 @@ error  MCP tool 'my_orders' failed with
        JSON-RPC error -32603.
 ```
 
-Nobody would guess the login from this text, not you and not the model.
+Nobody would guess the login from this text.
 
 - So build the client and the tools new for each *message* of the user, with a fresh token. With 1,000 users, that sounds like a lot of work, but only those who write at this moment need it.
 - Loading costs only two small requests: `server/discover` and `tools/list`.
-- (FastMCP can also keep the list in a cache. But a new client starts with an empty one. So you need a shared store with a separate part for each user, because two users can see different tools, and a server that allows it, [7.5](07-online.md). Start without.)
 
 ### One message from beginning to end
 
@@ -399,18 +340,66 @@ Go through it from top to bottom:
 - **The limits from 10.1:** `ModelCallLimitMiddleware` ends a run after eight rounds, and `asyncio.timeout` after two minutes. For the same call again and again, `create_agent` has no ready-made rule that I know of. But there is a `ToolCallLimitMiddleware` for the number of calls
 - **The last lines:** either a tool has a question for the user, or the answer is finished
 
-I tried it with two messages. The second agent was new, but it knew the first message:
+`data` is what comes in. For a normal message, it is the text of the user. What comes back is either a text or, if a tool has a question, a dictionary:
+
+```python
+def say(text):
+    return {"messages": [
+        ("user", text)]}
+
+a = await on_message(
+    "anna", 1, say("Hi"))
+b = await on_message(
+    "anna", 1, say("Cancel A17"))
+```
 
 ```output
-Anna:   Hi
-answer: Hello Anna.
-Anna:   Cancel A17
-result: {'type': 'mcp_elicitation', …}
+a  Hello Anna.
+b  {'type': 'mcp_elicitation', …}
 ```
+
+So your page looks first: is it a text? Then show it. Is it a dictionary? Then show a question with buttons. (The second agent was new, but it knew the first message, because the chat is in `SAVER`.)
+
+### Two things that damage a chat
+
+**The two minutes run out.** I tried it with a slow tool. In the saved chat there is now a tool call *without* an answer, and the next message simply comes after it. Some providers refuse such a history. So put a `try` around the call in `on_message`, and write the missing answer yourself. (`ToolMessage` comes from `langchain.messages`.)
+
+```python
+try:
+    async with asyncio.timeout(120):
+        r = await agent.ainvoke(
+            data, where)
+except TimeoutError:
+    state = await agent.aget_state(
+        where)
+    calls, done = [], {}
+    for m in state.values["messages"]:
+        if m.type == "ai":
+            calls = m.tool_calls
+        if m.type == "tool":
+            done[m.tool_call_id] = m
+    fix = [
+        done.get(c["id"])
+        or ToolMessage(
+            "Error: no answer. It may "
+            "still have worked.",
+            tool_call_id=c["id"],
+            status="error")
+        for c in calls]
+    if fix:
+        await agent.aupdate_state(
+            where, {"messages": fix},
+            as_node="tools")
+    return "That took too long."
+```
+
+`calls` are the calls of the last round, and `done` keeps the results that did arrive. Only the missing ones get the error text.
+
+**Two messages at the same moment.** Anna sends twice quickly, and two runs use the same `thread_id`. In my tests both runs ended, but the saved chat was damaged: sometimes one message was missing, sometimes the first tool call had no answer and its reply was gone. So let only one message of a chat run at a time. The second one waits.
 
 ### When the server asks something back
 
-The last line is a question. In [5.4](05-besides-tools.md) you built a tool that asks: "Cancel A17 for 120 euros?" In your own agent, *you* are the app. So you must show it. LangChain makes something out of it that you know from its human-in-the-loop: the run stops with an **interrupt**. The dictionary contains everything that you need for your page:
+`b` is a question. In [5.4](05-besides-tools.md) you built a tool that asks: "Cancel A17 for 120 euros?" In your own agent, *you* are the app. So you must show it. The run stops with an **interrupt**, and the dictionary contains everything that you need for your page:
 
 ```output
 {'type': 'mcp_elicitation',
@@ -446,12 +435,12 @@ sequenceDiagram
 
 Anna is asked only once. But the server sees three calls, and trap 1 below shows why that matters.
 
-`key` is the name that the *tool* gave to its question. Under this name you send the answer back. `Command(resume=…)` is the way in which LangGraph continues a stopped run. It goes into the same function, in the place of a message:
+`key` is the name that the *tool* gave to its question. Under this name you send the answer back. `Command(resume=…)` is the way in which LangGraph continues a stopped run. It goes into the same function, in the place of a message (`b` is the dictionary from above):
 
 ```python
 from langgraph.types import Command
 
-key = stop["requests"][0]["key"]
+key = b["requests"][0]["key"]
 answer = {"action": "accept",
           "content": {"sure": True}}
 await on_message("anna", 1, Command(
@@ -469,7 +458,6 @@ If Anna says no, you send `{"action": "decline"}`, without any content. If she j
 
 - In my log, the tool ran three times, for a yes and also for a no: for the question, once more after the restart, and then with the answer. That fits the three emails in 5.4.
 - So nothing may happen before the question.
-- The restart also has a good side: the answer may come tomorrow, because the tool then makes a new state.
 
 **Trap 2: an old yes meets a new question.** While Anna thinks, the price changes from 120 to 150 euros. The tool runs again and now asks `confirm-150`. But you only have an answer to `confirm-120`. In 5.4 you saw why the amount belongs into the name. This is what your program gets:
 
@@ -480,28 +468,21 @@ ValueError: Resuming the MCP tool
   had none: confirm-150.
 ```
 
-Nothing is cancelled. But the chat is stuck now: the old answer is stored, and a yes to `confirm-150` in the same way fails with the same error. This is the way out that worked in my test. Take the saved state and start again from there *without* an answer:
-
-```python
-state = await agent.aget_state(where)
-r = await agent.ainvoke(
-    None, state.config)
-```
-
-Now the agent asked "Cancel A17 for 150 euros?", and a yes to that worked. The simpler way: tell Anna that the price has changed, and begin a new chat.
+Nothing is cancelled, and that is good. But the chat is stuck now: the old answer is stored, and a yes to `confirm-150` fails with the same error. The simple way out: tell Anna that the price has changed, and begin a new chat.
 
 **Trap 3: Anna doesn't click, she writes.** "Wait, what does it cost?" If you send this as a normal message into the same chat, the open question disappears without an error, and in the history there is a tool call without an answer. Some providers refuse such a history. So while a question is open, first answer it with `cancel`, and then send the new message.
 
-**Trap 4: old servers.** If an old server asks with `ctx.elicit` ([7.6](07-online.md)), the agent doesn't stop. The model gets only an error text. For such a server you must give your `Client` a function of your own that answers, the `elicitation_handler`. Give it only to the client for this server, because with it, LangChain makes no interrupt any more. And never write one that simply says yes.
+**Trap 4: old servers.** If an old server asks with `ctx.elicit` ([7.6](07-online.md)), the agent doesn't stop. The model gets only an error text.
 
-(And if the model wants two such calls at once, there are two entries in `__interrupt__`. Then LangGraph wants to know by the `id` of the interrupt which answer belongs to which question. My short code handles only one.)
+(If the model wants two such calls at once, there are two entries in `__interrupt__`. My short code handles only one.)
 
 ### When the server doesn't ask
 
 And if a foreign server *doesn't* ask before it deletes something? Then your agent asks. LangChain has a middleware for it:
 
 ```python
-SAFE = {"order_status", "search"}
+SAFE = {"order_status", "search",
+        "cancel_order"}
 ask_first = {
     t.name: True for t in tools
     if t.name not in SAFE}
@@ -510,21 +491,26 @@ middleware.HumanInTheLoopMiddleware(
     interrupt_on=ask_first)
 ```
 
-I turned the list around on purpose. It doesn't name the dangerous tools but the *safe* ones. If the server gets a new tool tomorrow, your agent asks first, because the tool isn't on the list. I let the stand-in call `delete_order`, and the run stopped before the call:
+**Why is `cancel_order` on the safe list?** Because this tool already asks by itself. I took it off the list and tried it: then Anna is asked twice, first by your agent and then by the server. Do that only for your own servers, because you know that they really ask.
 
-```output
-action_requests:
-  name: delete_order
-  args: {'order_id': 'A17'}
-allowed_decisions:
-  approve, edit, reject, respond
-```
+I turned the list around on purpose. It doesn't name the dangerous tools but the *safe* ones. If the server gets a new tool tomorrow, your agent asks first, because the tool isn't on the list.
 
-You answer with `Command(resume={"decisions": [{"type": "reject"}]})`, and the tool doesn't run. The server also sends hints such as "only reads" ([4.9](04-good-tools.md)), and you find them in `tool.metadata`. But the server writes them itself, and a bad server can lie. So write your own list.
+You answer with `Command(resume={"decisions": [{"type": "approve"}]})`, and the tool runs. With `"reject"` it doesn't. If several calls wait, the list needs one decision for each.
 
-**How the example fits.** The adapter changes the shape: an MCP tool goes in, a LangChain tool comes out. The electricity is the work of the server. A power failure is a server that is down, and there you need the plan from 10.3.
+ The server also sends hints such as "only reads" ([4.9](04-good-tools.md)). But a bad server can lie. So write your own list.
 
-**The limit.** The adapter covers tools and the questions of the server. If you want to use resources or prompts ([Chapter 5](05-besides-tools.md)), take the FastMCP client directly, with `read_resource` and `get_prompt`. And a description that sounds good inside one app can work badly in yours, next to other tools. How you measure that comes in Chapter 11.
+So two different questions can arrive in your app. This is how you tell them apart:
+
+| | The server asks | Your agent asks |
+|---|---|---|
+| Who built it? | The tool (5.4) | Your middleware |
+| You see | mcp elicitation | action requests |
+| Your answer | responses | decisions |
+| Good for | The exact question, with the price | Foreign tools that don't ask |
+
+**How the example fits.** The adapter changes the shape: an MCP tool goes in, a LangChain tool comes out. The electricity is the work of the server.
+
+**The limit.** The adapter covers tools and the questions of the server. If you want to use resources or prompts ([Chapter 5](05-besides-tools.md)), take the FastMCP client directly, with `read_resource` and `get_prompt`.
 
 ## 10.3 I connected ten servers. What goes wrong?
 
@@ -536,6 +522,7 @@ You answer with `Command(resume={"decisions": [{"type": "reject"}]})`, and the t
 > - First, the same names: two servers both have a tool 'search', and the call can go to the wrong one. So each tool gets the name of its server in front.
 > - Second, one server is down: then the agent should start without its tools, and I must see that in the log.
 > - Third, different versions of MCP: if I put all servers into one shared connection, one old server pulls all of them down to the old version. So each server gets its own connection.
+> - All of them load at the same time, with a limit of five seconds, and the agent tells the user what is missing.
 > - And with ten servers, ten strangers write into my prompt. So I connect only what this agent needs.
 
 **The problem.** One server worked at once. So you connect the shop, the documents, the customer system, the calendar and six more. Now strange things happen. A search for a lamp finds page 3 of a document. On Monday morning the whole agent doesn't start. And a tool that asked before it cancelled now only gives an error.
@@ -555,7 +542,7 @@ the model:
   order_status, search
 ```
 
-One `search` was missing. I let the model call the other one for "x", and the answer was "page 3", from the documents. So LangChain keeps only the last tool with the same name. The search of the shop was gone, without an error and without a warning. (In your own loop from 10.1, nobody removes the double name. A provider may then refuse the list. I didn't test that.)
+One `search` was missing. I let the model call the other one for "x", and the answer was "page 3", from the documents. So LangChain keeps only the last tool with the same name. The search of the shop was gone, without an error and without a warning.
 
 So each tool needs the name of its server in front: `shop_search` and `docs_search`. LangChain and FastMCP do that for you if you connect several servers *together*. There are two ways, and the difference matters below:
 
@@ -579,7 +566,6 @@ Neither is what you want.
 
 - With the group, one dead server stops everything.
 - With the config, the agent starts and tells nobody: Anna asks about her contract, and the model says "I have no tool for that", as if there had never been one.
-- (There is a line in the log. But who reads it at that moment?)
 - And if the server isn't off but only silent, the config waits, too: in the test, nothing was loaded after 25 seconds, when I stopped it.
 
 ### 3. Different versions
@@ -592,7 +578,7 @@ old server alone           2025-11-25
 both in one config         2025-11-25
 ```
 
-So one old server pulls all others down. The page of LangChain says the same, and it says that in a `ClientGroup` each server keeps its own version. At first you notice nothing. But then I called the tool that asks before it cancels, in a config together with the old server:
+So one old server pulls all others down. In a `ClientGroup`, each server keeps its own version. At first you notice nothing. But then I called the tool that asks before it cancels, in a config together with the old server:
 
 ```output
 error  Tool 'cancel_order' returned an
@@ -603,7 +589,7 @@ error  Tool 'cancel_order' returned an
        '2025-11-25'. …
 ```
 
-The tool was right, the server was right, and it had worked the day before. Only a *neighbour* was new in the list. You can search a long time for such a mistake.
+The tool was right, the server was right, and it had worked the day before. Only a *neighbour* was new in the list.
 
 ### One solution for all three
 
@@ -686,24 +672,13 @@ Names in front, the dead ones left out, and the question works again although an
 - **Decide what is necessary.** An agent for contracts without the customer system is useless. Then it is better to stop with a clear message. Leaving out is for the servers that the agent can do without
 - **Remember it for a while.** You load the tools for each message (10.2). If one server is silent, *every* message waits five seconds. So don't ask this server again for a minute. That is the circuit breaker from [6.3](06-real-server.md), this time in the agent
 
-If a server fails *during* the chat, the error text from 10.2 helps the model. And `load` is also the right place for the fingerprint from [9.2](09-attacks.md): compare the tools with the approved list before the model sees them.
+`load` is also the right place for the fingerprint from [9.2](09-attacks.md): compare the tools with the approved list before the model sees them.
 
-(`my_my_orders` looks like a mistake, but it is only my bad name for the server: `my`, with a tool `my_orders`. And `zip` puts each name next to its result, because `gather` keeps the order.)
+(`my_my_orders` is only my bad name for a server: `my`, with a tool `my_orders`.)
 
-**How the example fits.** The potato salads get a sticker with a name. If one friend is ill, the others still eat, but somebody says at the table that the dessert is missing. And the friend who eats no meat is the old server: it gets its own pot, instead of a meal without meat for all ten.
+**How the example fits.** The potato salads get a sticker with a name. If one friend is ill, the others still eat, but somebody says that the dessert is missing. And the friend who eats no meat is the old server: it gets its own pot.
 
 **The limit.** With ten servers you also have ten strangers that write texts into one prompt. Each one can influence the others ([9.2](09-attacks.md)). The best repair is often the simplest: does this agent really need all ten? Two agents with five servers each are easier to check, and one of them can live without access to private data.
-
-### If an interviewer says "design it"
-
-"Build an agent for customer service with a shop, a customer system and documents." With 10.1 to 10.4, you have six steps for the answer:
-
-1. **Servers:** only these three. No email, no internet
-2. **Login:** the token of the employee, a different one for each server, fresh for each message
-3. **Connections:** one for each server. The documents may be missing, the customer system may not
-4. **Tools:** six or eight visible ones, with the server name in front
-5. **A yes from a person:** for everything that isn't on the safe list, such as a refund
-6. **Limits:** eight rounds, two minutes, and a budget (Chapter 11)
 
 ## 10.4 How do I keep hundreds of tools out of the prompt?
 
@@ -713,7 +688,7 @@ If a server fails *during* the chat, the error text from 10.2 helps the model. A
 > I don't put 500 descriptions into each request.
 >
 > - That costs tokens each time, and the model picks the wrong tool more often.
-> - First I load only the servers and tools that this task needs.
+> - First I load only the servers and tools that this task needs. Up to about 20 is fine, from about 30 I need a reason or a search.
 > - If there are still too many, I use a tool search. The model sees one search tool and perhaps a few that it needs all the time. It searches, gets a handful of fitting tools with their full description, and calls one.
 > - The big providers have such a search built in, and LangChain has one, too.
 > - And I choose one that keeps the prompt cache, because a tool list that changes in the middle of a chat makes the next request expensive.
@@ -742,12 +717,9 @@ tools = [t for t in tools
          if t.name in NEEDED]
 ```
 
-Use the complete name, not the beginning: `calendar_get_event` would also match `calendar_get_events`. If your program knows the topic (the user is on the page "invoices"), it can choose a group. And for quite different topics, build different agents: one for invoices, one for holidays, each with ten tools.
+If your program knows the topic (the user is on the page "invoices"), it can choose a group. For quite different topics, build different agents.
 
-**How many are too many?** There is no fixed number.
-
-- If you want one to say: *up to about 20 is fine, from about 30 on I need a reason or a search.* OpenAI recommends fewer than 20 at the start of a turn, Google 10 to 20 at most.
-- The guide of MCP looks at the size instead: change to a search when the descriptions fill more than about 1 to 5 percent of what the model can read at once.
+**How many are too many?** There is no fixed number. If you want one to say: *up to about 20 is fine, from about 30 on I need a reason or a search.* OpenAI recommends fewer than 20 at the start of a turn, Google 10 to 20 at most.
 
 ### 2. Let the model search
 
@@ -770,16 +742,18 @@ agent = create_agent(
 
 Why do the tools appear twice? The agent gets *all* of them, because it must be able to run them. `searchable_tools` says which of them the model doesn't see at first. `loading` has to do with money, and I explain it below.
 
-I built a server with 100 small tools: create, find, change, delete and export, for 20 things such as invoices, orders and reports. I hid all of them and left out `loading`. Then I measured how many characters the tool list has that goes to the model:
+I made 100 small tools: create, find, change, delete and export, for 20 things such as invoices, orders and reports. I hid all of them. Then I measured how many characters the tool list has that goes to the model:
 
 ```output
-without search   100 tools  33,610
-with search:
-  first round      1 tool      291
-  after the search 6 tools   1,967
+without search    100 tools  21,400
+loading="dispatch"
+  every round       2 tools     668
+without `loading`
+  first round       1 tool      291
+  after the search  6 tools   1,357
 ```
 
-In between, the model called `tool_search` with "export report" and got the five best matches: `export_report` first, then the four other tools for reports. From the next round on it could call them like normal tools. (The answer of the search comes on top, here about 600 characters. And my tools are tiny. Real ones have longer descriptions, so there you save more.)
+In between, the model called `tool_search` with "export report" and got the five best matches: `export_report` first, then the four other tools for reports. With `dispatch`, the answer of the search contains their full descriptions, here 1,315 characters.
 
 **How does the search find something?** By default with **BM25**. That is an old and good method that counts words: which words of the search appear in the name, in the description and in the names of the inputs, and how rare are they? It needs no model and costs nothing. Its weakness: it compares only the words themselves. I searched for a tool named `find_invoice`:
 
@@ -806,7 +780,7 @@ The searches of the providers avoid that. They put the found tools at the *end* 
 - The LangChain middleware changes the list if you leave out `loading`, as in my measurement.
 - With `loading="dispatch"` the list stays the same all the time: `tool_search`, `call_tool` and the tools that you always show.
 - The search then returns the descriptions as text, and the model starts a found tool through `call_tool`.
-- The question to the user from 10.2 still works: in my test, the middleware saw the real name `delete_order`, not `call_tool`.
+- Your agent's own question from 10.2 still works: in my test with a tool `delete_order`, the middleware saw this name, not `call_tool`.
 
 **Who offers a search?** You have three places, and one of them is enough:
 
@@ -816,9 +790,7 @@ The searches of the providers avoid that. They put the found tools at the *end* 
 | Your agent (the middleware above) | You change models, or you want your own rules for the search |
 | The server (FastMCP: `BM25SearchTransform`) | Your *own* server has hundreds of tools, and you don't know which app will connect |
 
-The searches differ in one detail. At OpenAI and Google, the model still sees the name and a description of each single hidden function. Only the inputs are missing. If you let OpenAI hide a whole MCP server, the model sees only the name and description of the *server*.
-
-With the search in the server, `list_tools` returns only `search_tools` and `call_tool`, for every client. But then each user of your server needs an additional round, even if they have only this one server.
+With the search in the server, each user of your server needs an additional round, even if they have only this one server.
 
 **Hidden isn't forbidden.** A search only decides what the model *sees*. If it guesses a name, a hidden tool can still be called. I tried it, and it worked. The rights from [8.5](08-login.md) stay necessary.
 
@@ -828,13 +800,45 @@ Sometimes the descriptions aren't the problem, but the *results*. "Look at all e
 
 In **code mode** the model doesn't call the tools one after the other. It writes a small program that calls them. The program runs in a closed box (a *sandbox*), counts and sorts there, and only the last line returns to the model: "4 tickets from 3,200 errors."
 
-It can save a lot. But you now run code that a model has written, perhaps after it has read a text from a stranger. So the box must not reach the internet or your files. Each call must go through your program, with the same rights and the same questions to the user as before. The guide of MCP describes that in detail. My advice: only if the first two steps aren't enough.
+But you now run code that a model has written, perhaps after it has read a text from a stranger. So take it only if the first two steps aren't enough, and only in a closed box that can't reach the internet or your files.
 
-(One more word that you should have heard: a server can send a very long tool list in **pages**, and with each page a mark for the next one, the *cursor*. The client of FastMCP fetches all pages by itself. That doesn't make the prompt smaller.)
+**How the example fits.** The cookbook is the list of all tools, and the index is `tool_search`. Whoever writes a recipe should think about the word under which people will look for it.
 
-**How the example fits.** The cookbook is the list of all tools. The index is `tool_search`. The one page that you read is the full description of the tool that was found. And whoever writes a recipe should think about the word under which people will look for it.
+**The limit.** A search costs one more round, and it can miss. If the right tool isn't among the first five, the model believes that it doesn't exist. So write into the system prompt: "If you find nothing, try other words, and then say so."
 
-**The limit.** A search costs one more round, and it can miss. If the right tool isn't among the first five, the model believes that it doesn't exist. So write into the system prompt: "If you find nothing, try other words, and then say so." (Anthropic already recommends a search from ten tools on. With ten or fifteen small ones, I would start without.)
+### All pieces together
+
+This part joins 10.2, 10.3 and 10.4. Here is `on_message` once more, now with the servers from 10.3. `clients_for(user)` is your function that gives back the prepared clients, with the tokens of this user:
+
+```python
+SAFE = {"shop_order_status",
+        "shop_search", "docs_search",
+        "shop_cancel_order"}
+
+async def on_message(user, chat, data):
+    tools, missing = await load_all(
+        await clients_for(user))
+    ask = {t.name: True for t in tools
+           if t.name not in SAFE}
+    agent = create_agent(
+        model, tools,
+        system_prompt=(
+            "You help customers. Not "
+            f"reachable now: {missing}"),
+        checkpointer=SAVER,
+        middleware=[
+            middleware
+            .ModelCallLimitMiddleware(
+                run_limit=8),
+            middleware
+            .HumanInTheLoopMiddleware(
+                interrupt_on=ask)])
+    # the rest as in 10.2
+```
+
+- **The safe list has the names with the prefix now.** I tried it with the old names: then the agent asks before *every* call, even for a status
+- **The tool search** goes into the same `middleware` list, if you need it
+- **I ran it** with the shop, the documents and a third server that was switched off. Anna asked for a status, cancelled an order, got the question and said yes. All of it worked, and the model knew that `crm` was missing
 
 ## 10.5 Can the AI provider connect to MCP for me?
 
@@ -845,7 +849,7 @@ It can save a lot. But you now run code that a model has written, perhaps after 
 >
 > - I put the address into the request, their side fetches the tools, calls them, and I get the final answer. That saves the client and the loop.
 > - But the server must be reachable from the internet, or I need a tunnel from the provider.
-> - And my code isn't in the middle any more. OpenAI still asks me for a yes before a call. But the result goes to the model without passing my code.
+> - And my code isn't in the middle any more. The provider also gets the token for my server. OpenAI still asks me for a yes before a call. But the result goes to the model without passing my code.
 > - For a public server that only reads, that is convenient.
 > - For internal servers, or if my code must check each call and each result, I use my own client.
 
@@ -865,30 +869,7 @@ flowchart TD
 
 *The middle part happens without you. One request from you can contain several tool calls.*
 
-For Anthropic it looks like this. I shortened the example from the official page and put in the newest *beta header* that the page lists. That is a word with which you switch on a function that isn't final yet. (`client` is here the client for the *model*, not an MCP client.)
-
-```python
-response = client.beta.messages.create(
-    model="…",
-    max_tokens=1000,
-    betas=["mcp-client-2026-11-21"],
-    messages=[{
-        "role": "user",
-        "content": question}],
-    mcp_servers=[{
-        "type": "url",
-        "url": "https://x.example/mcp",
-        "name": "docs",
-        "authorization_token": token}],
-    tools=[{
-        "type": "mcp_toolset",
-        "mcp_server_name": "docs"}],
-)
-```
-
-There are two parts. `mcp_servers` says where the server is and who you are. The `mcp_toolset` says which of its tools the model may use. There you can also switch off single tools, or load them only after a search (10.4).
-
-(I have no keys for these APIs in my test environment. So this section is only read, not tested.)
+You write two things into the request to the model: the address of the server with a token, and which of its tools the model may use. (I have no keys for these APIs in my test environment. So this section is only read, not tested.)
 
 The three providers have the same idea with different names. This is the state of the pages at the end of December 2026:
 
@@ -898,13 +879,9 @@ The three providers have the same idea with different names. This is the state o
 | **OpenAI**, Responses API | a tool of type `mcp` | you give a token |
 | **Google**, Interactions API | a tool of type `mcp_server` | you send a header |
 
-With all three you can choose which tools the model may use.
-
 A few differences are important in practice:
 
 - **Approval.** OpenAI asks *you* by default before data goes to the server: the answer contains a request, and your program says yes or no. You can switch that off for a server that you trust. The page of Anthropic describes no such step. There you limit the tools beforehand
-- **Only tools.** Anthropic says clearly that only tool calls work, no resources or prompts
-- **The token is your job.** You get it and renew it. OpenAI doesn't store it, so you send it along each time
 - **A server that changes** ([9.2](09-attacks.md)). At Anthropic you can *pin* the tool list: you send along the list that you have checked, and a changed description doesn't reach the model. That helps against the same danger as the fingerprint, but it isn't the same. A fingerprint *tells* you that something has changed. A pin doesn't, and the changed tool is still called
 
 ### When is it a good idea?
@@ -922,18 +899,14 @@ For servers behind a firewall, OpenAI and Anthropic offer a *tunnel*: a small pr
 
 And think of the question from [9.7](09-attacks.md): what does the provider get?
 
-- The tool results, and now also the token for your server.
-- With your own client, the provider sees the tool results, because the model must read them. That is the same here. New is that the provider also gets the *token* for your server.
-- And the rules for how long data is kept can be different for this function.
-- Some companies have an agreement with the provider that nothing is stored ("zero data retention"). Anthropic says that this agreement doesn't cover the connector.
-- OpenAI says that it does cover its MCP tool, but that the foreign server has its own rules.
+- It sees the tool results. That is the same with your own client, because the model must read them. New is that it also gets the *token* for your server.
+- The rules for how long data is kept can be different for this function. Read them before real customer data goes there.
 
-**How the example fits.** The delivery service is the provider. The list is your request. The tomatoes are the tool calls that somebody else chooses. Your cellar is the internal server that the service can't reach.
+**How the example fits.** The delivery service is the provider. The tomatoes are the tool calls that somebody else chooses, and your cellar is the internal server that the service can't reach.
 
 **The limit.** You give away the place at which you could check something.
 
-- In 10.1 there was one function in *your* code through which each call went. There you could log, count, stop or ask.
-- Here this place lies at the provider. OpenAI still asks you before a call, but no result passes through your code.
+- In 10.1, each call went through one function in *your* code. There you could log, count, stop or ask. Here this place lies at the provider.
 - For a public search that doesn't matter.
 - For a tool that pays money, I want this place in my own code.
 
@@ -944,7 +917,7 @@ And think of the question from [9.7](09-attacks.md): what does the provider get?
 - **Errors go back to the model as text.** And "no answer" doesn't mean "nothing happened"
 - **LangChain:** `MCPAdapter` makes LangChain tools out of MCP tools. By default, each call opens its own connection
 - **The tools carry the login.** Build them new for each message, with a fresh token of this user. The chat lives in *one* checkpointer for the whole app
-- **Foreign tools need a yes,** except those on your own safe list
+- **Foreign tools need a yes,** except those on your own safe list. A question from the server and one from your agent are two different things
 - **Several servers:** the name of the server in front, one connection each, and a dead one is left out and reported
 - **One old server in a shared config** pulls all others down to the old version
 - **Many tools:** first load less, then a tool search, then perhaps code mode. Take a search that keeps the prompt cache
@@ -954,51 +927,30 @@ And think of the question from [9.7](09-attacks.md): what does the provider get?
 ## Check yourself
 
 <details class="qa">
-<summary>1. A tool answers with an error. Should your agent stop?</summary>
-
-No. The error text goes back to the model, which can correct its input or explain the problem to the user. The run ends when the model answers without a call, or at a limit: the number of rounds, the time, or the same call with the same result for the third time (10.1).
-
-</details>
-
-<details class="qa">
-<summary>2. You build the agent once at the start of your web app and use it for all users. What is wrong?</summary>
+<summary>1. You build the agent once at the start of your web app and use it for all users. What is wrong?</summary>
 
 The tools carry the login of the person for whom they were built. All users would work with the rights of this one person. Build the tools with the token of each user (10.2).
 
 </details>
 
 <details class="qa">
-<summary>3. Since yesterday, a tool that asks the user gives only an error. Nobody has changed it. Where do you look?</summary>
+<summary>2. Since yesterday, a tool that asks the user gives only an error. Nobody has changed it. Where do you look?</summary>
 
 Was another server added to the same config? If it is an old one, all servers in this config now talk the old version, and there the question doesn't work in this way. Give each server its own connection (10.3).
 
 </details>
 
 <details class="qa">
-<summary>4. One of your ten servers is down. What should happen?</summary>
+<summary>3. One of your ten servers is down. What should happen?</summary>
 
 The agent starts with the other nine. The log says which one is missing, and you tell the model and the user, too. Only if the missing server is necessary for the task, the agent stops with a clear message (10.3).
 
 </details>
 
 <details class="qa">
-<summary>5. What does a tool search save, and what does it cost?</summary>
+<summary>4. What does a tool search save, and what does it cost?</summary>
 
 It saves the descriptions of all tools in each request, and the model chooses among fewer. It costs one more round, and it can miss the right tool. If it changes the tool list in the middle of a chat, the prompt cache is lost. The searches of the providers and `dispatch` in LangChain avoid that (10.4).
-
-</details>
-
-<details class="qa">
-<summary>6. The model searches for "bill", and your tool is called "find_invoice". Why doesn't the search find it?</summary>
-
-A search by words compares words, and "bill" doesn't appear anywhere. Write it into the description, or use a search by meaning (10.4).
-
-</details>
-
-<details class="qa">
-<summary>7. When would you not let the provider connect to your MCP server?</summary>
-
-If the server is only in the company network and you don't want a tunnel, if your code must check or change calls and results, if you want to change the model, or if the token and the data must not go to the provider in this way (10.5).
 
 </details>
 
@@ -1007,16 +959,17 @@ If the server is only in the company network and you don't want a tunnel, if you
 - **Written on 31 December 2026** from the pages below, which I opened, and from my own tests with FastMCP 4.2.12, LangChain 1.7.1 and Python 3.13 on Linux
 - **The model is a stand-in.** It gives answers that I prepared. So I didn't test whether a certain model chooses well
 - **Tested in 10.1:** the client, the loop with all three cases, a call that takes too long, a server that goes down in the middle. The limit for the whole run is only described
-- **Tested in 10.2** (some of it by a second checker with their own programs)**:** good and bad calls, a slow server, a server that is switched off, the number of requests, two users with different tokens, a token that runs out, the function `on_message` with two messages and a question, all three answers, the price that changes, and the yes before a foreign tool. The limit of two minutes didn't run out in my tests
+- **Tested in 10.2** (some of it by a second checker with their own programs)**:** good and bad calls, a slow server, a server that is switched off, the number of requests, two users with different tokens, a token that runs out, the function `on_message` with two messages and a question, all three answers, the price that changes, the yes before a foreign tool, and the two questions after each other. On 2 January 2027: a run over its time limit with the repaired chat (with one second instead of two minutes), and two messages at the same moment
 - **Tested in 10.3:** the same names, a dead server in both ways, the versions, the error in the mixed config, the function `load_all` with seven servers
-- **Tested in 10.4:** the numbers with 100 tools, the four searches, both settings of `loading`, also together with the yes of the user, a hidden tool that is called by its name, the search in the server, the pages
+- **Tested for "All pieces together"** on 2 January 2027: the whole function with two servers and one that is off
+- **Tested in 10.4:** the numbers with 100 tools, the four searches, both settings of `loading`, also together with the yes of the user, a hidden tool that is called by its name, the search in the server
 - **I shortened the outputs,** broke long lines, and wrote the labels in them myself
 - **Only read:** the prompt cache and the searches of the providers in 10.4, everything about the APIs of the providers in 10.5, the numbers of Anthropic, OpenAI and Google in 10.4, code mode, the search by meaning
-- **My advice, not a rule:** all numbers for rounds, seconds and repetitions, new tools for each message, when to leave out a server, the order of the three steps in 10.4, no search with ten or fifteen tools, and the table at the end of 10.5
+- **My advice, not a rule:** all numbers for rounds, seconds and repetitions, new tools for each message, when to leave out a server, the order of the three steps in 10.4, and the table at the end of 10.5
 
 ### Sources
 
-- MCP: [good practice for clients](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices) · [pages in lists](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+- MCP: [good practice for clients](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices)
 - FastMCP: [client](https://gofastmcp.com/docs/clients/client) · [several servers](https://gofastmcp.com/docs/clients/client-groups) · [tool search in the server](https://gofastmcp.com/docs/servers/transforms/tool-search)
 - LangChain: [MCP](https://docs.langchain.com/oss/python/langchain/mcp) · [tools](https://docs.langchain.com/oss/python/langchain/mcp/tools) · [connections](https://docs.langchain.com/oss/python/langchain/mcp/connections) · [login](https://docs.langchain.com/oss/python/langchain/mcp/auth) · [moving from the old package](https://docs.langchain.com/oss/python/migrate/langchain-mcp-adapters) · [middleware, tool search](https://docs.langchain.com/oss/python/langchain/middleware/built-in)
 - Anthropic: [MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector) · [tool search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) · [tools and the prompt cache](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-use-with-prompt-caching) · [tunnels](https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/overview)

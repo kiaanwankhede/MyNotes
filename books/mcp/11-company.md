@@ -6,9 +6,10 @@
 > **How to read this chapter**
 > - You need [6.6](06-real-server.md) (middleware and log), [8.5](08-login.md) (rights), [8.7](08-login.md) (calls for a user) and [9.2](09-attacks.md) (fingerprint)
 > - If you have little time, read 11.1, 11.2 and 11.3. They are asked the most, in my opinion
-> - Our company has two MCP servers now: `shop` (orders and refunds) and `crm` (customers). In this chapter, Anna and Ben are employees. Anna works in support and may do everything. Ben works in the warehouse and may only see the status of an order. Both use the same agent
+> - Our company has two MCP servers now: `shop` (orders and refunds) and `crm` (customers). Two employees use the same agent: **Tom** works in support and may do everything. **Lea** works in the warehouse and may only see the status of an order
+> - This `shop` server is the one for *employees*. So it finds the orders of all customers, and the gateway checks who may use which tool. Its tool `refund_order` is the one from [4.7](04-good-tools.md), only without the check of the owner: it pays each order only once
 > - In front of the two servers stands a **gateway**: one server through which every call goes. The programs of 11.1 run there, and 11.3 explains how it is built. It puts the name of the server in front of each tool: `shop_refund_order`
-> - The small programs here show the idea. In a real company you often buy some of this ready-made. But then you know what you buy
+> - Do you have one small server and one team? Then you need 11.1, 11.2, the cost in 11.6 and the plan in 11.7. The gateway and the list of allowed servers are for companies with many servers
 
 ## 11.1 What should I log, and what never?
 
@@ -18,7 +19,7 @@
 > For each tool call one line: when, which user, through which agent, which tool, whether it worked, how long it took, and a trace ID.
 >
 > - No passwords, no tokens, and no complete inputs and results, because they contain customer data. At most an ID, such as the order number.
-> - From these lines I make a few numbers with an alarm: calls, errors and time for each tool.
+> - From these lines I make a few numbers with an alarm: calls, errors and time for each tool, and the number of dangerous calls such as refunds.
 > - With the trace ID I can follow one question through all systems.
 > - And one copy goes to a storage that nobody can change.
 
@@ -28,23 +29,23 @@
 
 **Now the technical part.** Three different things are often called "log", and each has its own readers:
 
-| What | For which question |
-|---|---|
-| **Record** (audit log): one line for each call | Who did what? |
-| **Numbers** (metrics) | Is it getting slower or worse? |
-| **Trace:** one question through all systems | Where exactly did it go wrong? |
-
-I explain them in this order.
+| | For which question | Who writes it |
+|---|---|---|
+| **Record** (audit log) | Who did what? | The gateway, one line for each call. Without a gateway, each server |
+| **Numbers** (metrics) | Is it getting slower or worse? | Counted from the record |
+| **Trace** | Where exactly did it go wrong? | Agent, gateway and server together |
 
 ### 1. The record: one line for each call
 
-One line should answer five questions: **when, who, through which agent, what, and how did it end?** In MCP, "who" has two parts, because a person and a program act together. Both are in the token: the person in `sub`, the program usually in `azp` or `client_id`. FastMCP gives it to you as `client_id` ([8.4](08-login.md)).
+One line should answer five questions: **when, who, through which agent, what, and how did it end?**
+
+In MCP, "who" has two parts, because a person and a program act together. Both are in the token: the person in `sub`, the program usually in `azp` or `client_id`. FastMCP gives it to you as `client_id`. (If the token names no program, FastMCP puts the *person* there. So if "user" and "agent" are the same in your record, the program is missing.)
 
 This is how one line looks when it is finished (I broke it here and shortened the time and the trace):
 
 ```output
 {"time": "2026-12-31T20:42:21.593…",
- "user": "anna",
+ "user": "tom",
  "agent": "support-agent",
  "tool": "shop_refund_order",
  "ids": {"order_id": "A17"},
@@ -52,9 +53,9 @@ This is how one line looks when it is finished (I broke it here and shortened th
  "trace": "ea93a4274f8c…"}
 ```
 
-The last field is the **trace ID**: one number for the whole question of the user. All programs write the same one, and so you find lines that belong together. I explain it in part 3.
+The last field, the **trace ID**, connects this line with the lines of other programs. It comes in part 3.
 
-You know the right place for the code from [6.6](06-real-server.md): a middleware, through which every call goes. New is what it remembers: **how the call ended**.
+You know the right place for the code from [6.6](06-real-server.md): a middleware, through which every call goes. There it wrote a line for the developer. Here it writes one for the question "who did what?", and so it also remembers **how the call ended**:
 
 ```python
 import json, logging, time
@@ -65,7 +66,7 @@ from fastmcp.server.middleware import (
     Middleware)
 from opentelemetry import trace
 
-class Refused(ToolError):
+class NotAllowed(ToolError):
     pass
 
 class Off(ToolError):
@@ -86,7 +87,7 @@ class Audit(Middleware):
                     "is_error", False):
                 how = "ok"
             return r
-        except Refused:
+        except NotAllowed:
             how = "refused"
             raise
         except Off:
@@ -101,12 +102,12 @@ class Audit(Middleware):
     on_get_prompt = on_call_tool
 ```
 
-- **Four endings:** `ok`, `error` (the tool said no, broke, or didn't answer in time), `refused` (the user has no right to it) and `off` (somebody has switched the tool off). `Refused` and `Off` are two errors of our own. The code in 11.3 raises them. If the server *behind* the gateway says no, that counts as `error`. (Somebody with a wrong token doesn't even get this far: FastMCP answers 401 before. So collect failed logins from the log of the web server or the login server)
+- **Four endings:** `ok`, `error` (the tool said no, broke, or didn't answer in time), `refused` (the gateway said no, because the user has no right) and `off` (somebody has switched the tool off). `NotAllowed` and `Off` are two errors of our own, and the gateway in 11.3 raises them. If the server *behind* the gateway says no, that counts as `error`. (Somebody with a wrong token doesn't even get this far: FastMCP answers 401 before. So collect failed logins from the log of the web server or the login server)
 - **`finally`** runs in every case. So a failed call gets its line, too, and these are often the interesting ones
 - **The last two lines** let the same function run for resources and prompts, too. Otherwise a call there would leave no line
 - **`size`** is roughly the length of the result in characters. The text itself doesn't go into the record. We need the size in 11.6, because long results cost money
 
-Now the part that writes the line. The two lines with `span` only fetch the trace ID, and `032x` writes it in the usual form with 32 characters. (A *span* is one step in a trace.)
+Now the part that writes the line. The two lines with `span` only fetch the trace ID, and `032x` writes it in the usual form with 32 characters.
 
 ```python
 KEEP = {"order_id", "customer_id"}
@@ -142,13 +143,13 @@ def write(call, how, size, seconds):
         logging.exception("no record")
 ```
 
-- **`KEEP`** is a list of the inputs that may be written down. Everything else stays out. That is safer than a list of forbidden inputs, because a new tool can bring a new input that nobody has thought of. But it looks only at the *name* of the input. If the model writes the name of a customer into `order_id`, it lands in the record. In real life, also check the form, such as "one letter and digits"
+- **`KEEP`** is a list of the inputs that may be written down. Everything else stays out. That is safer than a list of forbidden inputs, because a new tool can bring a new input that nobody has thought of. But it looks only at the *name* of the input. If the model writes the name of a customer into `order_id`, it lands in the record. In real life, also check the form. And if a tool has an amount, add it: the amount isn't personal, and it is the first thing that your boss asks
 - **`json.dumps`** isn't only for convenience. Someone could send a tool name with a line break in it, and so fake a second line in your log. In JSON, the line break becomes `\n`, and the line stays one line
-- **`except OSError`:** if the disk is full, the good result must still go back. In a first version, this part was missing. Then the refund was paid, but the agent got "Internal server error" and could have tried again
+- **`except OSError`:** if the disk is full, the good result must still go back. Otherwise the refund is paid, but the agent sees an error and tries again
 
 (In real life, `sub` is usually not a name but an ID, [8.4](08-login.md).)
 
-Now you can answer your boss: Anna, through the support agent, at this time. What the line *can't* tell is whether Anna wanted it, or whether a bad text in a ticket led the agent there ([9.1](09-attacks.md)). For that, your *agent* must write down which question of the user the call belongs to, and whether a person said yes. The server doesn't know that.
+Now you can answer your boss: Tom, through the support agent, at this time. What the line *can't* tell is whether Tom wanted it, or whether a bad text in a ticket led the agent there ([9.1](09-attacks.md)). For that, your *agent* must write down which question of the user the call belongs to, and whether a person said yes. The server doesn't know that.
 
 **Three traps:**
 
@@ -166,57 +167,28 @@ And the exception from [6.2](06-real-server.md)? There, a tool runs SQL that the
 
 ### 2. The numbers: is it getting worse?
 
-Nobody reads 300 lines each day. So count them. I let a test program make 300 random calls as Anna and Ben, and then ran this over the record:
-
-```python
-import json
-from collections import (
-    Counter, defaultdict)
-from statistics import quantiles
-
-tools = defaultdict(list)
-refused = Counter()
-for line in open("audit.jsonl"):
-    x = json.loads(line)
-    tools[x["tool"]].append(x)
-    if x["how"] == "refused":
-        refused[x["user"]] += 1
-
-for name, calls in tools.items():
-    n = len(calls)
-    how = Counter(
-        c["how"] for c in calls)
-    ms = [c["ms"] for c in calls]
-    p95 = quantiles(ms, n=20)[-1]
-    print(name, n,
-          round(100 * how["error"] / n),
-          round(
-              100 * how["refused"] / n),
-          round(p95))
-print("refused:", dict(refused))
-```
+Nobody reads 300 lines each day. So count them. I let a test program make 300 random calls as Tom and Lea, and then counted for each tool: how many calls, how many percent errors, how many percent refused, and how slow?
 
 ```output
 tool            calls err% ref% p95ms
 shop_order_status 206  18    0     23
 crm_find_customer  42   0   52     20
 shop_refund_order  52   0   56    322
-refused: {'ben': 51}
+refused: {'lea': 51}
 ```
 
-(I added the header.) The last column is the **p95**. It says: 95 of 100 calls were at most this slow.
+The last column is the **p95**. It says: 95 of 100 calls were at most this slow.
 
 - Why not simply the average? Imagine 100 calls. 90 take 20 milliseconds, and 10 take a minute. The average is 6 seconds, and *not one* call took 6 seconds.
 - The p95 is a minute. So you see that some of your users wait terribly long.
-- (`quantiles` with `n=20` cuts the sorted times into 20 equal parts. The last cut, `[-1]`, lies at 95 percent.)
 
-What can you read from the table? Where you should look more closely. Here there are three places:
+The table shows where you should look more closely:
 
 - **`order_status`: 18 percent errors.** I built that in: my test asks for wrong order numbers. In real life, the question would be: why does the model send so many wrong numbers? Perhaps the description doesn't say what they look like
-- **`refused`: 51 calls, all from Ben.** The gateway doesn't even show him these tools. So a normal agent wouldn't call them. My test did it on purpose. In real life, I would look at this on the same day
+- **`refused`: 51 calls, all from Lea.** Lea's agent doesn't even see these tools (11.3). So a normal agent wouldn't call them. My test did it on purpose. In real life, I would look at this on the same day
 - **`refund_order`: 322 ms.** Slower than the others. Is that bad? One number doesn't say it. Compare it with last week
 
-With a big system you don't count a text file. You send the numbers to a *monitoring system*, a program that draws curves and sends alarms. FastMCP has a ready-made `UsageMiddleware` for that: it reports the length of each call together with the name of the tool and the kind of error. (I only read about it. Its page says that the names of the numbers can still change.)
+With a big system you don't count a text file. You send the numbers to a *monitoring system*, a program that draws curves and sends alarms.
 
 **When should somebody get woken up?** Only when a person can and must do something now. My suggestion for the start:
 
@@ -233,7 +205,7 @@ The last line is special for agents. Everything "works", no error anywhere, and 
 
 ### 3. The trace: one question through all systems
 
-One question from Anna goes from the agent to the gateway and from there to the shop. Three programs, three logs. Which lines belong together?
+One question from Tom goes from the agent to the gateway and from there to the shop. Three programs, three logs. Which lines belong together?
 
 - You see it from a common number that is in all of them. For that, the first program makes up a random number, the trace ID, and each program passes it on to the next.
 - The standard for this is called **OpenTelemetry**.
@@ -241,9 +213,7 @@ One question from Anna goes from the agent to the gateway and from there to the 
 
 FastMCP does that by itself for each *call*, as client and as server.
 
-- You must only install OpenTelemetry and say where the result should go. Without that, nothing is recorded, and if the agent doesn't have it either, there are only zeros in the field `trace` of our record.
-- OpenTelemetry has a starter program for that, so the server needs no line of code: `opentelemetry-instrument fastmcp run server.py`.
-- Where the data goes stands in environment variables, for example the address of your monitoring system.
+You must only install OpenTelemetry and say where the result should go. Without that, nothing is recorded, and if the agent doesn't have it either, there are only zeros in the field `trace` of our record.
 
 But FastMCP can't know which calls belong to the same *question*. For that, your agent needs one span around the whole question:
 
@@ -265,28 +235,26 @@ Without it, each call gets a trace ID of its own.
 I let all three programs write into one file and asked one question that needs a refund. This is the tree with the same trace ID (shortened, without the other calls):
 
 ```output
-agent    question of anna     433 ms
+agent    question of tom     433 ms
 agent     shop_refund_order   328 ms
 gateway    shop_refund_order  323 ms
 shop        refund_order      303 ms
 ```
 
-Read it from the bottom: of 328 milliseconds, the shop itself needed 303. So if Anna says "it is slow", you don't need to look at the gateway. Each line with its time is called a **span**.
+Each line is one step and is called a **span**. On the server side, FastMCP also writes the user and their rights into each span. So the traces need the same protection as the record. Read it from the bottom: of 328 milliseconds, the shop itself needed 303. So if Tom says "it is slow", you don't need to look at the gateway.
 
 And because the trace ID is also in the record from step 1, you can jump from "strange refund" directly to the whole story of this question.
-
-The same rule as above: no passwords, tokens and texts of the user in the spans.
 
 ### 4. The copy that nobody can change
 
 Whoever breaks in, or does something forbidden as an administrator, wants to delete the traces of it. So the record must go to a place where nobody can change it, *immediately* and not once each night.
 
 - There are storage services that do that: you write a file and say "seven years", and until then it can't be overwritten or deleted. This is called **WORM** (*write once, read many*).
-- At Amazon it is called S3 Object Lock. In its strict mode, not even the administrator can delete the file early. (Only whoever deletes the whole account at Amazon gets rid of it.)
+- At Amazon it is called S3 Object Lock. In its strict mode, not even the administrator can delete the file early.
 
-How long? That is a question for your legal department, not for you. Because the record also contains data about people: who worked when, on what. Too short is wrong, and too long is wrong, too.
+How long? That is a question for your legal department, not for you. The record also contains data about people, so too long is wrong, too.
 
-**How the example fits.** The fixed set of facts is the line with its fields. The talk of the passengers is what you leave out. "The crew can't rewrite it" is the WORM storage. What the flight recorder doesn't have is the trace: here, several "planes" fly for the same question.
+**How the example fits.** The fixed set of facts is the line with its fields. The talk of the passengers is what you leave out. "The crew can't rewrite it" is the WORM storage.
 
 **The limit.** A record shows what happened. It doesn't prevent anything. And it is worthless if nobody looks at it. So plan one appointment each week in which a person looks at the refused calls and at some random ones.
 
@@ -302,15 +270,22 @@ How long? That is a question for your legal department, not for you. Because the
 > - Before I change a description, a tool or the model, I run it again. A better text for one tool can take away questions from another one, and you only see that in the whole set.
 > - And each mistake from production becomes a new question.
 
-**The problem.** The agent searched for "parcel" in the products. So a colleague improves the description of the order tool. The question works now. He is happy and puts it online. Next week the *price* questions go wrong. Nobody has touched them. What happened? **The new description of the order tool now attracts the price questions, too.**
+**The problem.** A customer asked for their parcel, and the agent looked in the product list. So a colleague improves the description of the order tool. The question works now. He is happy and puts it online. Next week the *price* questions go wrong. Nobody has touched them. What happened? **The new description of the order tool now attracts the price questions, too.**
 
 **An everyday example.** In a driving test, the examiner doesn't ask "Do you drive well?" There is a list: turn left, park, stop for a person on the road. Everybody gets similar tasks, and in the end there is a clear result. And parking well once doesn't prove that you can do it. You have to do it each time.
 
-**Now the technical part.** The tests from [6.7](06-real-server.md) check your *server*: same input, same result. Here we test the *model together with your descriptions*. Two things are different: the answer can change from run to run, and there is no simple "correct" or "wrong" for the whole system. You need a **score**. Such a test is called an **eval** (from *evaluation*).
+**Now the technical part.** Such a test is called an **eval** (from *evaluation*). It isn't the test from [6.7](06-real-server.md):
+
+| | Test (6.7) | Eval |
+|---|---|---|
+| Checks | Your server | The model with your descriptions |
+| Same result each time? | Yes | No |
+| Result | Passed or failed | A score |
+| When? | After each change of the code | Before a new description, tool or model |
 
 ### Build one
 
-First the questions. For each one: which tool should be called first?
+This agent has five tools: `get_order`, `get_data` (products), `send` (email), `refund_order` and `find_customer`. First come the questions. For each one: which tool should be called first?
 
 ```python
 from collections import Counter
@@ -320,7 +295,7 @@ CASES = [
      "get_order"),
     ("How much is the lamp?",
      "get_data"),
-    ("Write an email to Mia Berg",
+    ("Write an email to Eva Berg",
      "send"),
     ("Thank you, bye!", None),
     # eight more
@@ -344,7 +319,6 @@ async def score(choose):
 
 - **`None`** means: no tool should be called. These cases are easily forgotten. Without them, a model that never says "no tool" can still get the full score
 - **`RUNS = 5`**: each question is asked five times. Four of five right isn't the same as five of five
-- **The output** shows the cases that went wrong, and what was called instead. That is more useful than the score alone
 
 You start the test with `await score(make_choose(model, tools))`. `choose` is a function that gives a question to the model and returns the name of the tool. With LangChain it looks like this:
 
@@ -361,84 +335,56 @@ def make_choose(model, tools):
     return choose
 ```
 
-This test checks only the *name* of the tool. For the dangerous ones, also compare the inputs in `r.tool_calls[0]["args"]`. A refund for A18 instead of A17 is the right tool and still a disaster.
+**Give the model the same system prompt** as your real agent has. Otherwise you test another agent. And this test checks only the *name* of the tool. For the dangerous ones, also compare the inputs in `r.tool_calls[0]["args"]`. A refund for A18 instead of A17 is the right tool and still a disaster.
 
 And important: only *ask*, don't run the tool. Otherwise your test sends real emails. If later steps matter, too, use a test server with invented data.
 
 ### What came out
 
-I have no real model in my tests. So I used something much simpler for `choose`: the word search BM25 from [10.4](10-own-agent.md).
+I have no real model in my tests. So a simple word search plays it, the BM25 from [10.4](10-own-agent.md).
 
-- It takes the tool whose description has the best words in common with the question. It understands nothing.
-- Your model will do much better.
-- But like a model, it sees only what is in the list of tools (names, descriptions, inputs) and not your code, and so you can see how such a test works.
-- (It always gives the same answer, so I set `RUNS = 1`. I also wrote the output below in a shorter form.)
+- It takes the tool whose description has the best words in common with the question. It understands nothing, so a real model does better.
+- But like a model, it sees only the list of tools and not your code.
+- It always gives the same answer, so I set `RUNS = 1`.
 
-There were twelve questions and five tools. The first descriptions were short and bad, as you find them everywhere:
-
-```output
-get_order: Gets the order.
-get_data:  Gets the data for the item.
-```
+I asked the twelve questions with three versions of the descriptions. This is how the text for `get_order` changed (I changed the other four, too):
 
 ```output
-Where is my parcel?
-  want get_order, got None
-Write an email to Mia Berg
-  want send, got None
-Pay the money back for A17
-  want refund_order, got get_data
-What is the phone number of Mia Berg?
-  want find_customer, got get_data
-8 of 12
+1  Gets the order.
+
+2  Tell the status of an order: is it
+   open, on its way (parcel, delivery)
+   or delivered? Not for products.
+
+3  Tell where an order or parcel is:
+   open, sent or delivered.
 ```
 
-Clear: nobody says "get the order". People say "where is my parcel?" So I wrote better descriptions with the words that customers use. For example:
+Version 1 is short and bad, as you find it everywhere. Nobody says "get the order". Version 2 sounds much better, and version 3 is shorter again. Here are all questions that went wrong at least once:
 
-```output
-get_order: Tell the status of an order:
-  is it open, on its way (parcel,
-  delivery) or delivered? Not for
-  products.
-get_data: Look up a product: price,
-  size, color and how many are in
-  stock. Not for orders.
-```
+| Question | 1 | 2 | 3 |
+|---|---|---|---|
+| Where is my parcel? | no tool | ✅ | ✅ |
+| Write an email to Eva Berg | no tool | ✅ | ✅ |
+| Pay the money back for A17 | get data | ✅ | ✅ |
+| What is the phone number of Eva Berg? | get data | get order | ✅ |
+| How much is the lamp? | ✅ | get order | ✅ |
+| What is the price of a chair? | ✅ | get order | ✅ |
+| Tell me a joke (no tool) | ✅ | get order | get order |
+| Which customer lives in Bonn? | ✅ | ✅ | get data |
+| **Score of 12** | **8** | **8** | **10** |
 
-All of it sounds better. Then I ran the test again:
+**Versions 1 and 2 have the same score, but different mistakes.** If I had tried only "Where is my parcel?", I would have been happy with version 2 and put it online. But the new text for *orders* took away the questions about *prices*. That is the story from the beginning.
 
-```output
-How much is the lamp?
-  want get_data, got get_order
-What is the price of a chair?
-  want get_data, got get_order
-What is the phone number of Mia Berg?
-  want find_customer, got get_order
-Tell me a joke
-  want None, got get_order
-8 of 12
-```
+A real model isn't confused by the same words as my stand-in. But two tools that sound alike, or a description that promises too much, confuse it, too. You can't see that by reading. You must measure it.
 
-**The same score, but different mistakes.** Three old mistakes are gone, and three new ones are there. (The phone number is wrong both times.) If I had tried only "Where is my parcel?", I would have been happy and put it online. The new text for *orders* took away the questions about *prices*. That is the story from the beginning.
-
-Why? My stand-in was confused by small words: "is", "the", "of" and "Tell" in the new text also appear in the questions. That shouldn't happen to a real model. But it can be confused by other things: two tools that sound alike, or a description that promises too much. You can't see it by reading. You must measure it.
-
-In the third version I wrote shorter texts with fewer of these small words, and added "how much" to the products:
-
-```output
-get_order: Tell where an order or
-  parcel is: open, sent or delivered.
-get_data: Look up a product: price,
-  how much, size, color, in stock.
-```
-
-That gave **10 of 12**. ("Tell me a joke" is still wrong, because "Tell" is still there. And "Which customer lives in Bonn?" is *new* on the list: the small word "in" from "in stock" took it away.)
+**And the answer itself?** "Is this answer friendly and correct?" can't be counted like a tool name. For that, a second model gives points by your rules. This is called **LLM as judge**. Check some of its points by hand, because it makes mistakes, too. You don't have to build all that yourself: tools such as LangSmith or Langfuse keep the questions, the scores and the traces from 11.1 in one place.
 
 ### Two traps
 
 **You learn the questions by heart.** I had changed the texts until exactly *these* questions worked. So I wrote six new ones that I hadn't looked at before. The result was 4 of 6. That is the more honest number. So keep some questions aside, and use them only at the end. They are called the **held-out set**.
 
-**You want one exact way.** For "Refund the order of Mia Berg", the model can first look for the customer or first for the order. Both can be right. For questions that need several steps, don't check the way but the *result*: is the right order paid back at the end, and only this one? Anthropic gives the same advice for longer tasks.
+**You want one exact way.** For "Refund the order of Eva Berg", the model can first look for the customer or first for the order. Both can be right. For questions that need several steps, don't check the way but the *result*: is the right order paid back at the end, and only this one? Anthropic gives the same advice for longer tasks.
 
 ### Where do the questions come from?
 
@@ -456,11 +402,11 @@ And what score is good enough? That depends on the mistake. A wrong search costs
 
 And is 52 of 60 really better than 50? Perhaps not. Run the *same* version several times first. If it gives 49 once and 52 the next time, a difference of two says nothing.
 
-Even with a good score, don't give a new description to everybody at once. Give it to a few users first, compare their numbers from 11.1 with the others, and keep the old version, so that you can go back. This is called a **canary release**.
+Even with a good score, give a new description to a few users first, and compare their numbers from 11.1 with the others ([7.5](07-online.md)). This is called a **canary release**.
 
-**How the example fits.** The list of the examiner is the set of questions. "Each time" is `RUNS`. In a driving school, too, pupils who practice only the streets of the test drive badly elsewhere. That is the held-out set.
+**How the example fits.** The list of the examiner is the set of questions. "Each time" is `RUNS`.
 
-**The limit.** An eval tells you how good the agent is on *your* questions. Real users ask others. So you need both: the eval before the release, and the record from 11.1 after it. There you see it early if a tool is suddenly called much more often or gives more errors.
+**The limit.** An eval tells you how good the agent is on *your* questions. Real users ask others. So you need both: the eval before the release, and the record from 11.1 after it.
 
 ## 11.3 What is a gateway, and do we need one?
 
@@ -475,34 +421,36 @@ Even with a good score, don't give a new description to everybody at once. Give 
 > - And they must still know which user is asking, so the gateway exchanges the token.
 > - The price: it is one more stop on the way, and if it is down, everything is down. With two or three servers I don't need one.
 
-**The problem.** Thirty servers from ten teams. Each has its own login, its own log in its own form, and its own idea of who may do what. Then the security department asks: "Which tools can Ben use, over all servers?" Nobody can answer that. And if a server must be switched off, you must find all agents that use it.
+**The problem.** Thirty servers from ten teams. Each has its own login, its own log in its own form, and its own idea of who may do what. Then the security department asks: "Which tools can Lea use, over all servers?" Nobody can answer that. And if a server must be switched off, you must find all agents that use it.
 
 **An everyday example.** At an airport, not each gate searches your bags by itself. There is *one* security check for all. The rules are the same for everybody, the machines are bought once, and the police know where to look. The price: if the check is closed, no plane leaves with passengers. And the fence around the airport must be closed. Otherwise the check is useless.
 
 **Now the technical part.** A **gateway** is an MCP server and an MCP client at the same time. For the agent it looks like *one* server with many tools. Behind it, it is the client of the real servers.
 
-```output
- agent of Anna     agent of Ben
-        \             /
-        [   gateway   ]
-        login · rights
-        record · limits
-         /          \
-     shop            crm
+This is the way of one call:
+
+```mermaid
+flowchart TD
+    A["Agent of Tom:<br/>refund A17"] --> B["Gateway: token real?<br/>right? switched off?"]
+    B --> C["Gateway sends it on<br/>and proves who it is"]
+    C --> D["Shop: own checks,<br/>then the refund"]
+    D --> E["Answer goes back,<br/>gateway writes a line"]
 ```
 
-What can it do in one place? Everything that otherwise each server and each agent would have to do for itself:
+So login, rights, record, limits and the switch for "off" are built once, and not in each server.
 
-- **Login:** check the token of the user once ([8.4](08-login.md))
-- **Rights:** show and allow each person only their tools
-- **Record and numbers:** the line from 11.1, the same for all servers
-- **Limits:** calls per minute, a budget
-- **Switch off:** close a server or a tool for everybody at once (11.7)
-- **Keys:** the keys for the servers lie here and not in each agent
+**Does the shop still need the checks from [8.5](08-login.md)?** Yes. The gateway knows the person and the tool, but not your data:
+
+| Question | Gateway | Server |
+|---|---|---|
+| Is the token real? | Yes, the user's | Yes, the gateway's key or the new token |
+| May this person use this tool? | Yes | |
+| Does this order exist, and may it still be paid back? | | Yes |
+| Is the amount all right? | | Yes |
 
 ### A small one of your own
 
-FastMCP can do that with little code. First two questions: is the tool switched off, and may this user have it?
+Two servers don't need a gateway yet, but two are enough to show the idea. FastMCP can do that with little code. It is a new file, `gateway.py`. First two questions: is the tool switched off, and may this user have it?
 
 ```python
 from pathlib import Path
@@ -523,16 +471,17 @@ def is_off(tool):
 def may(tool):
     token = (dependencies
              .get_access_token())
-    groups = set(token.claims["groups"])
+    groups = set(token.claims.get(
+        "groups", []))
     allowed = RIGHTS.get(tool, set())
     return bool(groups & allowed)
 ```
 
-- **`RIGHTS`** contains groups and no names. The groups come with the token from the login server (in [8.5](08-login.md) they were called roles). With 2,000 employees, nobody can look after a list of names
-- **It checks only the person.** An agent that should only write summaries could still pay refunds for Anna. So in real life, check the agent, too: with a scope (8.5) or a second list for `token.client_id`
-- **Each tool has its own line.** So Ben may see the status of an order, but not pay a refund, although both tools are on the same server
+- **`RIGHTS`** contains groups and no names. The groups come with the token from the login server (in [8.5](08-login.md) they were called roles, and there Keycloak put them into `realm_access`). A token without groups gets nothing
+- **It checks only the person.** An agent that should only write summaries could still pay refunds for Tom. So in real life, check the agent, too: with a scope (8.5) or a second list for `token.client_id`
+- **Each tool has its own line.** So Lea may see the status of an order, but not pay a refund, although both tools are on the same server
 - **A tool that isn't in the list** gets an empty group, so nobody may use it. If you forget one, a door stays closed and not open
-- **`off.txt`** is a file with the names of tools or servers that are switched off. We need it in 11.7. It must exist from the start, even if it is empty. (`split("_")[0]` takes the name of the server. That works only if the names of the servers contain no `_`.)
+- **`off.txt`** is a file with the names of tools or servers that are switched off. We need it in 11.7. It must exist from the start, even if it is empty. (`split("_")[0]` takes the name of the server, so this name must not contain `_`.)
 
 Now the middleware that uses both:
 
@@ -551,38 +500,17 @@ class Rights(Middleware):
     ):
         name = context.message.name
         if not may(name):
-            raise Refused(
+            raise NotAllowed(
                 "Not allowed.")
         if is_off(name):
             raise Off(
                 "Switched off for now.")
         return await call_next(context)
-
-    async def on_read_resource(
-        self, context, call_next
-    ):
-        raise Refused("Not allowed.")
-
-    on_get_prompt = on_read_resource
-
-    async def on_list_resources(
-        self, context, call_next
-    ):
-        return []
-
-    on_list_prompts = on_list_resources
-    on_list_resource_templates = (
-        on_list_resources)
 ```
 
 **Hiding and forbidding are both necessary.** `on_list_tools` hides, `on_call_tool` forbids. Hiding alone isn't enough, because somebody can call a hidden name anyway ([8.5](08-login.md)).
 
-**Don't forget the back door.**
-
-- The lower half closes the resources and prompts ([Chapter 5](05-besides-tools.md)): nobody can read them, and the lists are empty.
-- In a first version they were missing, and a tester found it: Ben could read a resource of `crm` without any check, and there was no line in the record.
-- Our servers need neither, so the gateway refuses both, and `Audit` writes a line for each try.
-- If yours need them, write the same check as for the tools, and a line in the record.
+**Don't forget the back door.** Resources and prompts ([Chapter 5](05-besides-tools.md)) go past this check, because they aren't tools. In my first version, Lea could read a resource of `crm`. So refuse them in the same middleware, with `on_read_resource` and `on_get_prompt`, or check them like the tools.
 
 And "switched off" has an ending of its own. Otherwise everybody would look like an attacker in the record as soon as you switch something off.
 
@@ -610,66 +538,56 @@ for name, url, key in SERVERS:
                namespace=name)
 ```
 
-- **`SERVERS`:** name, address and key of each server. The addresses and keys come from the settings, not from the code
-- **`auth=login`** checks the user, as in 8.4. **`auth=key`** is something else: with it, the gateway proves to the shop that it is the gateway
-- **`ProxyClient`,** not the normal `Client`: it can also pass on the question of a tool that asks the user ([5.4](05-besides-tools.md)). With the normal `Client`, such a tool ended with an error in the test. `mode="auto"` lets it speak the new version of the protocol, too
+- **`auth=login`** checks the user. `login` is the `auth` from [8.4](08-login.md). **`auth=key`** is something else: with it, the gateway proves to the shop that it is the gateway
+- **`ProxyClient`,** not the normal `Client`: it can also pass on the question of a tool that asks the user ([5.4](05-besides-tools.md)). `mode="auto"` lets it speak the new version of the protocol, too
 - **The order matters.** `Audit` comes first, so it is the outer one. Then a refused call gets its line, too
 - **`namespace`** puts the name of the server in front
 
-This is what Anna and Ben see, and what happens when Ben tries it anyway:
+This is what Tom and Lea see, and what happens when Lea tries it anyway:
 
 ```output
-Anna: shop_order_status,
+Tom: shop_order_status,
       shop_refund_order,
       crm_find_customer
-Ben:  shop_order_status
+Lea:  shop_order_status
 
-Ben calls shop_refund_order:
+Lea calls shop_refund_order:
   error  Not allowed.
 ```
 
 ### Close the fence
 
-If Ben knows the address of the `crm` server, why should he go through the gateway? So the servers must accept *only* the gateway. I tried to go around it: Ben's token directly to `crm` was refused, because `crm` knows only the key of the gateway. In addition, close the network: only the gateway can reach these addresses.
+If Lea knows the address of the `crm` server, nothing forces them to go through the gateway. So the servers must accept *only* the gateway. I tried to go around it: Lea's token directly to `crm` was refused, because `crm` accepts only the key of the gateway. (For such a fixed key, `crm` has a small check of its own instead of the login from Chapter 8.) In addition, close the network: only the gateway can reach these addresses.
 
 ### The person gets lost
 
-There is a new problem, and many forget it. I let the shop print who calls. For Anna *and* for Ben it said:
+There is a new problem, and many forget it. I let the shop print who calls. For Tom *and* for Lea it said:
 
 ```output
 gateway
 ```
 
-The shop doesn't know the person any more. For the status of a parcel that may be fine.
+The shop doesn't know the person any more. For the status of a parcel that may be fine. But if customers use the same gateway and ask for "*my* orders", it is a disaster. So there are two ways, and you choose for each server:
 
-- But imagine that customers use the same gateway and ask for "*my* orders". Then it is a disaster.
-- The repair is the one from [8.7](08-login.md): the gateway **exchanges the token**.
+| | Fixed key | Exchange the token |
+|---|---|---|
+| The shop sees | "gateway" | The person |
+| Good for | Data that is the same for all | "My orders", a limit per person |
+| Price | The person is lost | One more call to the login server |
 
-It takes the token of the user and gets a new one from the login server that is made for the shop, with the person still in it:
+**Exchange** works as in [8.7](08-login.md): the gateway takes the token of the user and gets a new one from the login server. It is made for the shop, and the person is still in it.
 
-```mermaid
-%%{init: {"sequence": {"diagramMarginX": 4, "actorMargin": 30, "width": 95, "messageFontSize": 17, "actorFontSize": 17, "noteFontSize": 16, "mirrorActors": false}}}%%
-sequenceDiagram
-    participant L as Login server
-    participant G as Gateway
-    participant S as Shop
-    Note over G: Ben's token<br/>arrives
-    G->>L: Ben's token
-    L-->>G: new token
-    G->>S: new token
-    Note over S: sees ben
-```
-
-The new token is made for the shop, and Ben is still in it. In code, that means: no fixed key any more, but a new client for each request.
+In code, that means: no fixed key any more, but a new client for each request.
 
 ```python
-def shop_client():
+async def shop_client():
     token = (dependencies
              .get_access_token())
+    new = await exchange(token.token)
     return proxy.ProxyClient(
         SHOP_URL,
         mode="auto", timeout=20,
-        auth=exchange(token.token))
+        auth=new)
 
 gate.mount(
     proxy.FastMCPProxy(
@@ -680,21 +598,17 @@ gate.mount(
 `client_factory` is a function that FastMCP calls for each request. `exchange` is your function that talks to the login server. This part replaces the line of the shop in `SERVERS`. After that, the shop printed:
 
 ```output
-anna
-ben
+tom
+lea
 ```
 
-(In my test, `exchange` only looked up a prepared token. I didn't connect a login server here. If your function is `async`, write `async def shop_client()` and `await exchange(…)`. I tried that, too.)
-
-And the fence? The shop has no fixed key of the gateway any more. So it checks the new token instead: was it made for the shop (`aud`), and did the *gateway* get it (`azp`)? In 8.7 you saw that the exchange writes both into the token. Ben's own token fails there.
+And the fence? The shop has no fixed key of the gateway any more. So it checks the new token instead: was it made for the shop (`aud`), and did the *gateway* get it (`azp`)? The first check is in Chapter 8. The second one you must add. In 8.7 you saw that the exchange writes both into the token. Lea's own token fails there.
 
 And if a server can't do that? Then it must do nothing that depends on the person. The gateway checks all rights itself, and a tool such as "my orders" can't exist on this server.
 
-Please don't just pass the token of the user on to all servers. It is made for the gateway, and 8.7 explains why the spec forbids that. (By the way: a proxy in FastMCP passes on most headers of the request. If the gateway checks the login itself, as here, the token of the user stays out. A gateway *without* `auth` passes it on, too, to each server for which you have set no key.)
+Please don't just pass the token of the user on to all servers. It is made for the gateway, and 8.7 explains why the spec forbids that. And never run a gateway without `auth`: it passes the token of the user on to each server for which you have set no key.
 
 ### What does it cost?
-
-A little time for each call, and a new place where everything can fail at once.
 
 **Time.** On my computer, one call took about 4 to 5 milliseconds directly and 19 to 26 through the gateway. Next to a model that thinks for seconds, that is nothing. In a real network it will be more.
 
@@ -707,11 +621,10 @@ A little time for each call, and a new place where everything can fail at once.
 **What if only one server behind it is down?**
 
 - I switched off `crm`. The gateway stayed up, and the shop worked. That is the good part.
-- The bad part: the `crm` tools were simply missing in the list, without a word to the agent. (Only the log of the gateway has a warning.)
-- You know that problem from [10.3](10-own-agent.md): the agent then says "I can't do that", and nobody knows why.
+- The bad part: the `crm` tools were simply missing in the list, without a word to the agent.
 - So the gateway needs an alarm for it, and the user a message.
 
-Even worse is a server that *hangs*: it accepts the connection and never answers. In a test, the list of tools then took 30 seconds for everybody, in spite of `timeout=20`, also for Ben, who may not use `crm` at all. A call to a tool of this server took even 90 seconds. (Each measured once.) So a real gateway needs a check that finds such a server and takes it out.
+Even worse is a server that *hangs*: it accepts the connection and never answers. In a test, the list of tools then took 30 seconds for everybody, in spite of `timeout=20` (I don't know why), also for Lea, who may not use `crm` at all. A call to a tool of this server took even 90 seconds. (Each measured once.) So a real gateway needs a check that finds such a server and takes it out.
 
 ### Build or buy?
 
@@ -719,15 +632,15 @@ First ask whether you need one at all. After that, the number of teams and your 
 
 | Way | Good if |
 |---|---|
-| None | A few servers, one team |
-| Your own, as above | A few servers, simple rules |
+| None | One team, a few servers |
+| Your own, as above | Several teams, simple rules |
 | Bought | Many teams, auditors, no time |
 
 You can buy it from the big clouds, for example *Azure API Management* or *Amazon Bedrock AgentCore Gateway*. Both can put MCP servers behind one door, and both can turn normal APIs into MCP tools. I only read their pages. I didn't use them.
 
-**How the example fits.** The security check is the gateway, the gates are the servers. The closed check is "everything is down". The fence is "accept only the gateway". But at the airport, the staff at the gate still see your name on the boarding pass. Here you must take care of that yourself.
+**How the example fits.** The security check is the gateway, and the gates are the servers. The closed check is "everything is down", and the fence is "accept only the gateway".
 
-**The limit.** A gateway sees calls, not intentions. If a bad text brings Anna's agent to pay a refund that Anna may pay, then everything is allowed for the gateway. The protection from [9.1](09-attacks.md) belongs into the agent and into the tools.
+**The limit.** A gateway sees calls, not intentions. If a bad text brings Tom's agent to pay a refund that Tom may pay, then everything is allowed for the gateway. The protection from [9.1](09-attacks.md) belongs into the agent and into the tools.
 
 ## 11.4 How does a company decide which servers are allowed?
 
@@ -774,13 +687,13 @@ The same strict check for all leads to a queue of six weeks. And then nobody ask
 - **Fast** (same day): only reads, nothing personal or confidential, comes from your own company
 - **Careful** (security looks at it): changes or sends something, sees customer data, or comes from outside
 
-For both: what was checked is frozen. You know the **fingerprint** of the tool list from [9.2](09-attacks.md). If it changes, the server is closed until somebody has looked again. For your own servers, that can be a part of the release.
+For both: what was checked is frozen. You know the **fingerprint** of the tool list from [9.2](09-attacks.md). The gateway is a good place to compare it, before it shows the list to anybody. If it changes, the server is closed until somebody has looked again. For your own servers, that can be a part of the release.
 
 And give each yes a **date on which it ends**, for example after a year. Then you find the servers whose owner has long left the company.
 
 ### 3. The list, or registry
 
-The allowed servers stand in one place: name, address, owner, version, fingerprint, date. That can be a table at first. The word for it is **registry**.
+The allowed servers stand in one place: name, address, owner, version, fingerprint, date. That can be a table at first. The word for it is **registry**. It isn't the gateway: the registry is the *list*, the gateway is the *door*.
 
 There is also a public one, the **official MCP Registry**. Three things are often misunderstood:
 
@@ -788,22 +701,18 @@ There is also a public one, the **official MCP Registry**. Three things are ofte
 - **It isn't a seal of quality.** What it checks is the name: whoever uses `com.example/…` must have shown that the domain belongs to them, and for `io.github.anna/…` it is the account at GitHub. Whether this is really the maker of the product, you must find out yourself. For the rest, its page says that you should assume minimal to no moderation. It doesn't check the code for security holes either
 - **It isn't for private servers.** Your internal ones don't belong there. A company can run a registry of its own that speaks the same language (the same API)
 
-At the end of 2026 it is still a preview. It is meant less for people and more for programs that build their own, checked lists out of it.
+At the end of 2026 it is still a preview.
 
 ### 4. Who enforces it?
 
 The apps and the network. Together they are strong:
 
-- **In the app.** Many apps have settings for administrators. In Claude Code, by default, each user can connect any server. An administrator can set a fixed list, or allow only certain servers. For the second way, also switch on `allowManagedMcpServersOnly`, otherwise users can add servers in their own settings. And write the *address* into such a list (for a local server, the exact command), not only a name: a user can give any server any name. GitHub Copilot has something similar. Read exactly what your app promises: GitHub itself writes about one of its two ways that users can get around it by editing files
+- **In the app.** Many apps have settings for administrators. In Claude Code, for example, an administrator can set a fixed list, or allow only certain servers. Write the *address* into such a list, not only a name: a user can give any server any name
 - **In the network.** The gateway from 11.3 knows only approved servers. And the firewall lets agents out only through the gateway
 
-And somebody walks around: search in the network and on the computers for MCP servers that aren't on the list. Not to punish people. Each one is a wish that your fast way didn't fulfil.
+And somebody walks around: search in the network and on the computers for MCP servers that aren't on the list. Each one is a wish that your fast way didn't fulfil.
 
-**How the example fits.** The form and the two speeds are the same. The number is the entry in the registry, and the walk is the search for unknown servers.
-
-- And a stall that secretly changes its sign overnight? For that you have the fingerprint.
-- But it sees only the sign, the list of tools. If the food changes and the sign stays the same, you see nothing ([9.2](09-attacks.md)).
-- Against that, only a fixed version helps, and a maker that you trust.
+**How the example fits.** The stall with the number is a server in the registry, and the walk is the search for unknown ones.
 
 **The limit.** The list says which servers are allowed. It doesn't say in which *combination*. A server for tickets and a server for emails may both be fine alone, and together they have everything that an attacker needs: private data, text from strangers and a way out (9.1). So agents need a check, too: which servers does this agent use *together*?
 
@@ -816,7 +725,7 @@ And somebody walks around: search in the network and on the computers for MCP se
 >
 > - I cut where people and rights change. One server for each team or area, for example shop, customers and finance.
 > - Then each has one owner, its own release, and its own key that can do only what is needed there.
-> - If some tools only read and others move money, I separate them, too.
+> - If some tools need a stronger key or belong to another team, for example refunds in finance, I separate them, too. Otherwise, tools that are used together stay together.
 > - But each server has to be run, watched and updated, so I don't cut more than necessary.
 > - If the users should see only one address, I put a gateway in front.
 
@@ -828,18 +737,18 @@ And somebody walks around: search in the network and on the computers for MCP se
 
 1. **Who maintains it?** Two teams in one server wait for each other
 2. **Which key does it need?** A server with the key for salaries shouldn't also read tickets from strangers. If it is broken into, everything that its key can do is lost
-3. **Who uses it?** If 500 people need the search and three people need the refunds, different rules apply
+3. **Who uses it?** If two groups have hardly any tools in common, two servers are clearer. If only one tool is for fewer people, a right is enough ([8.5](08-login.md))
 4. **How bad is a crash?** The report that eats all the memory shouldn't take the orders down with it
 
-And what speaks *against* cutting? Each server is one more service: with updates, alarms, a login, an owner. And if two tools are always used together, such as "find order" and "refund order", keep them together.
+For our shop: reading and changing orders stays together, because one team looks after both. Customers (`crm`) are a server of their own, because they need another key. And refunds move out as soon as a finance team takes care of them.
 
-What about the number of tools? It isn't a reason by itself. The model doesn't care whether forty tools come from one server or from four. It sees forty descriptions ([10.4](10-own-agent.md)). What helps is that a small server can be left out completely.
+And what speaks *against* cutting? Each server is one more service: with updates, alarms, a login, an owner. And if two tools are always used together, such as "find order" and "refund order", keep them together.
 
 **It isn't forever.** Start with one server in clean parts: `shop.py`, `crm.py`. FastMCP can put them together with `mount`, as the gateway above does. If one part gets its own team or its own key, you move it out. Behind a gateway, nothing changes for the agent if the names stay the same.
 
 **How the example fits.** Each box is a server with an owner. "Without the saw" is the key that can do only what is necessary.
 
-**The limit.** There is no correct number. I have given you questions, not a rule from a standard.
+**The limit.** There is no correct number. You have questions, not a rule.
 
 ## 11.6 What does it cost, and how do we limit it?
 
@@ -848,16 +757,28 @@ What about the number of tools? It isn't a reason by itself. The model doesn't c
 >
 > First I measure where the tokens go: by agent, by user and by question.
 >
-> - Usually it is the input. In each round, the model gets everything again: the instructions, the descriptions of all tools, and all results so far. So the cost is roughly the size of that times the number of rounds.
+> - Usually it is the input. In each round, the model gets everything again: the instructions, the descriptions of all tools, and all results so far. So each round costs more than the one before.
 > - I look at three things: too many tools, results that are too long, and too many rounds.
 > - Then I switch on the prompt cache, because most of the text is the same each time.
 > - And I set limits: a number of rounds for each question and a budget for each user per day.
+> - At the end I count the cost for each *solved* task, not for each question.
 
 **The problem.** In the test, one question cost two cents. In the first month, the bill is ten times higher than planned. Nobody has done anything wrong. What did you forget? **That the agent sends the whole conversation again in each round, with all tool descriptions.**
 
 **An everyday example.** Imagine that you write letters with somebody who forgets everything. So you put copies of *all* previous letters into each envelope. The first letter weighs little. The tenth is a parcel. And if you also put the thick company handbook into each envelope, you pay the postage for the handbook ten times.
 
-**Now the technical part.** The model remembers nothing between two rounds. The agent sends everything again each time ([10.1](10-own-agent.md)). I calculated an example. These are my assumptions: 500 tokens of instructions and question, tool descriptions with 3,000 tokens, each result has 1,000 and each answer of the model 100. The agent makes five calls one after the other, so there are six rounds:
+**Now the technical part.** The model remembers nothing between two rounds. The agent sends everything again each time ([10.1](10-own-agent.md)). I calculated an example. These are my assumptions: 500 tokens of instructions and question, tool descriptions with 3,000 tokens, each result has 1,000 and each answer of the model 100. The agent makes five calls one after the other, so there are six rounds. Each round is 1,100 tokens longer than the last one:
+
+```output
+round 1   3,500
+round 2   4,600
+round 3   5,700
+…
+round 6   9,000
+sum      37,500
+```
+
+Now I change one thing at a time:
 
 | What changes? | Input tokens |
 |---|---|
@@ -876,14 +797,14 @@ Before you change anything, find out *which* questions are expensive. Write down
 
 Three things: send less, use the prompt cache, and take a cheaper model where it is good enough.
 
-**1. Send less.** Fewer tools (10.4), shorter results ([4.5](04-good-tools.md)), and tools that do one whole job instead of five small steps ([4.2](04-good-tools.md)). This helps twice, because the model also chooses better. GitHub reported that for its Copilot in VS Code: with 13 instead of 40 built-in tools, the success in two tests rose by 2 to 5 percentage points, and the answers came 400 milliseconds faster on average.
+**1. Send less.** Fewer tools (10.4), shorter results ([4.5](04-good-tools.md)), and tools that do one whole job instead of five small steps ([4.2](04-good-tools.md)). This helps twice, because the model also chooses better.
 
 **2. The prompt cache.** The provider keeps the beginning of your request for a short time. If the next request begins in the same way, this part is much cheaper.
 
 - At Anthropic, for most models, writing into the cache costs 1.25 times the normal price, and reading it a tenth. (For some newer ones it is even less.)
 - The cache lasts five minutes, and each use starts the time again.
 - With it, the first line of the table costs as much as **14,100** normal tokens instead of 37,500, and the second **61,350** instead of 199,500.
-- I calculated it like this: each token is written once for 1.25, and in each later round it is read for 0.1. (That is calculated, not measured. The beginning must also have a minimum length, and each round must start within five minutes after the last one.)
+- (Calculated, not measured. The beginning must also have a minimum length, and each round must start within five minutes after the last one.)
 
 But the beginning must stay *exactly* the same. If something changes, everything from this place on costs the full price again. So don't put the time into the first line, and don't change the tool list in the middle of a chat.
 
@@ -895,49 +816,11 @@ But the beginning must stay *exactly* the same. If something changes, everything
 - **For each user and day:** a budget in tokens. Otherwise one person with a script uses up everything
 - **For the whole system:** a limit at the provider, and an alarm at half of it
 
-The budget is a small counter. LangChain writes the number of tokens into each answer of the model, if the provider sends it:
+The budget is a counter for each user and day. LangChain writes the number of tokens into each answer of the model (`usage_metadata`), if the provider sends it. Three things are easy to get wrong:
 
-```python
-import logging
-from datetime import date
-
-used = {}
-
-def check(user, limit=200_000):
-    now = used.get(
-        (user, date.today()), 0)
-    if now >= limit:
-        raise RuntimeError(
-            "Budget used up for today.")
-
-def add(user, answer):
-    u = answer.usage_metadata
-    if u is None:
-        logging.warning("no usage")
-        return
-    key = (user, date.today())
-    used[key] = (used.get(key, 0)
-                 + u["total_tokens"])
-```
-
-Call `check` before each question, and `add` after each *round*.
-
-- The last answer alone isn't enough: in the example above, it has only 9,000 of the 37,500 tokens.
-- And it counts tokens, not money: a token from the cache counts here like a normal one, although it costs less.
-- For a budget in euros, count the kinds separately, also the tokens that the model *writes*, because they have a price of their own.
-
-I let Ben use 90,000 tokens each time:
-
-```output
-90000 used
-180000 used
-270000 used
-Budget used up for today.
-```
-
-You see the weakness: the third question began at 180,000 and went over the limit. That is normal, because you know the price only afterwards. If that is too much, check before *each round*. And with several copies of your app, the counter must lie in a shared store such as Redis, not in a dictionary ([Chapter 7](07-online.md)).
-
-Say it to the user in a friendly way: "Your budget for today is used up. It starts again tomorrow." And give an exception for important work.
+- **Add up the tokens of every *round*,** not only of the last answer. In the example above, that one has only 9,000 of the 37,500. But don't count an old answer twice when the chat goes on
+- **You know the price only afterwards.** So the last question can go over the limit. If that is too much, check before each round
+- **With several copies** of your app, the counter must lie in a shared store such as Redis ([7.4](07-online.md))
 
 ### And the servers?
 
@@ -945,7 +828,7 @@ Running them costs something, too, but in a different way:
 
 - **The machines:** for small servers often little
 - **The services behind them:** some charge for each call. An agent that searches in a loop calls more often than a person
-- **The people:** updates, questions, checks, nights with an alarm. That is often forgotten in the plan, and for a small server it can be the largest part
+- **The people:** updates, questions, checks, nights with an alarm. For a small server, that can be the largest part
 
 So also ask what it *brings*. "The agent costs 40 cents for each ticket" sounds expensive, until you know what a ticket costs without it. Count the cost for each *solved* task, not for each question. A cheap agent that solves nothing is expensive.
 
@@ -958,7 +841,7 @@ So also ask what it *brings*. "The agent costs 40 cents for each ticket" sounds 
 > [!IMPORTANT]
 > **🎤 "An MCP server was attacked. What do you do first?"**
 >
-> First I stop it, then I look for the reason.
+> I notice it from an alarm, for example far more refunds than usual. First I stop it, then I look for the reason.
 >
 > - I switch the tool or the whole server off at the gateway, for everybody, and tell the owner and security right away.
 > - Then I take back its keys, because switching off doesn't help if somebody has copied the key.
@@ -967,13 +850,21 @@ So also ask what it *brings*. "The agent costs 40 cents for each ticket" sounds 
 > - If personal data could be concerned, I also call the data protection officer early, because in the EU there can be a limit of 72 hours for telling the authority.
 > - The repair and the question 'how did that happen?' come after that.
 
-**The problem.** It is Thursday, 31 December, a quarter to nine in the evening. (All times here are in UTC, as in the record.) In the numbers you see thirty refunds in ten minutes. Normal are three each day. The agent is still running.
+**The problem.** It is Thursday, 31 December, a quarter to nine in the evening (UTC, as in the record). The alarm from 11.1 rings: thirty refunds in ten minutes. Normal are three each day. The agent is still running.
 
 **An everyday example.** A water pipe bursts in the kitchen. You don't look for the hole first. You run to the main tap and turn the water off. Then you save what lies on the floor. Then you ring the neighbors below. And only after that comes the plumber. Whoever has to *search* for the main tap at that moment has a big problem.
 
-**Now the technical part.** Five steps in this order. It fits what NIST, the American office for standards, describes for security incidents: notice it, react, repair, and learn from it.
+**Now the technical part.** Four steps in this order, and one thing that runs beside all of them: **tell people.**
 
-**1. Switch it off.** At the gateway, that is one word in the file `off.txt`, the name of a tool or of a whole server. I tried it while Anna was connected:
+| Step | Do | Tell |
+|---|---|---|
+| 1 | Switch it off | Owner, security, your boss: "I am looking" |
+| 2 | Take back the keys | |
+| 3 | Save the traces | |
+| 4 | Find the affected calls | Data protection officer, as soon as it could be about personal data |
+| Later | Repair, learn | Customers, when you know who is affected |
+
+**1. Switch it off.** At the gateway, that is one word in the file `off.txt`, the name of a tool or of a whole server. I tried it while Tom was connected:
 
 ```output
 before:
@@ -988,7 +879,7 @@ off.txt: shop
 
 It worked with the next call, without a restart. A call that is already *running* goes on, and such a refund is still paid. With several copies of the gateway, the switch must lie in a shared store (11.3).
 
-Then send one short message to the owner of the server and to security: "Thirty refunds in ten minutes, refund tool switched off at 20:45, I am looking." The details follow in step 5.
+Then send one short message to the owner of the server and to security: "Thirty refunds in ten minutes, refund tool switched off at 20:45, I am looking."
 
 One tool or everything? Here only the refunds look strange, so switch off this tool. If you aren't sure, switch off more. An hour without an agent is cheaper than thirty more refunds.
 
@@ -996,62 +887,39 @@ One tool or everything? Here only the refunds look strange, so switch off this t
 
 - So: make new keys, and block the old ones.
 - If you already know that one login was misused, block it, too. Often you learn that only in step 4.
-- And remember [8.4](08-login.md): a token that your server checks by itself stays valid until it runs out, even if the login is blocked. So the gateway also needs a list of blocked users, which it asks at each call.
+- And remember [8.4](08-login.md): a token that your server checks by itself stays valid until it runs out, even if the login is blocked. So the gateway also needs a list of blocked users, which it asks at each call. (Our small one doesn't have that yet.)
 
 **3. Save the traces.** Copy the logs, note the version of the server and the fingerprint of its tools. Don't delete the machine and don't "quickly install it again". Otherwise nobody can find out what happened.
 
 **4. Find the affected calls.** Now the record from 11.1 pays off. Which refunds were started since 20:00, and by whom?
 
-```python
-import json
-
-SINCE = "2026-12-31T20:00"
-found = {}
-for line in open("audit.jsonl"):
-    x = json.loads(line)
-    if (x["tool"] == "shop_refund_order"
-            and x["how"] in (
-                "ok", "error")
-            and x["time"] >= SINCE):
-        nr = x["ids"].get(
-            "order_id", "?")
-        found.setdefault(nr, []).append(
-            (x["time"][11:19],
-             x["user"], x["how"]))
-for nr in sorted(found):
-    print(nr, *found[nr])
-```
-
-These are some of the lines from my 300 random calls:
+I searched the record for the tool, the time, and for `ok` *and* `error`. (The story is invented. So these lines are from my 300 random calls, not from a real attack.)
 
 ```output
-A10 ('20:34:28', 'anna', 'ok')
-A12 ('20:34:23', 'anna', 'ok')
+A10 ('20:34:28', 'tom', 'ok')
+A12 ('20:34:23', 'tom', 'ok')
 …
-A26 ('20:34:26', 'anna', 'ok')
-    ('20:34:28', 'anna', 'ok')
-    ('20:34:28', 'anna', 'ok')
+A26 ('20:34:26', 'tom', 'ok')
+    ('20:34:28', 'tom', 'ok')
+    ('20:34:28', 'tom', 'ok')
 …
 ```
 
-All of them are from Anna. Did she do it, or did somebody use her login, or did the agent run wild? Ask her, and look at the traces of these calls.
+All of them are from Tom. Did Tom do it, or did somebody use their login, or did the agent run wild? Ask Tom, and look at the traces of these calls.
 
 And A26 is there three times. Was it also *paid* three times? **The record can't say that.**
 
-- If the tool is protected as in [4.7](04-good-tools.md), it paid once and said `ok` three times.
-- The other way round, an `error` can hide a refund that was paid, because the answer came too late. That is why the program shows the errors, too.
-- And a refund that crashed in the middle has no line at all.
+- Our tool is protected as in [4.7](04-good-tools.md), so it paid once and said `ok` three times. Without that protection, it could be three payments.
+- And an `error` can hide a refund that was paid (11.1).
 
 So take this list and compare it with the payments in the shop or at the bank, in both directions.
 
 - A payment without a line is the worst sign: perhaps somebody has a copied key and goes around the gateway.
-- Only then inform the customers.
 
 And one more question belongs here: why did nobody have to say yes? With the rule from [9.5](09-attacks.md), a person would have confirmed each refund, and there wouldn't be thirty.
 
-**5. Tell the people the details.** The owner of the server, the security team, your boss.
+**And all the time: tell people.** The owner, the security team, your boss. If personal data could be concerned, also the data protection officer, *immediately* and not only when you know everything.
 
-- If personal data could be concerned, also the data protection officer (the person who looks after the rules for personal data in the company), *immediately* and not only when you know everything.
 - In the EU, Article 33 of the GDPR says: the company tells the authority without undue delay and, where feasible, within 72 hours after it has become aware, unless a risk for the people is unlikely.
 - Whether that applies isn't your decision. But if you say something only on Monday morning, the 72 hours are over.
 
@@ -1061,9 +929,9 @@ And one more question belongs here: why did nobody have to say yes? With the rul
 - **One page for each server:** owner, phone number, how to switch it off, where its keys are made, which data it sees. Most of it is already in the form from 11.4
 - **Afterwards: learn.** What made it possible, and why did you notice it only then? Ask about the system and not about the guilty person. Otherwise nobody tells you anything next time. And the attack becomes a new test and a new question for the eval
 
-**How the example fits.** The main tap is the gateway, the neighbors are the people whose data is concerned. The keys have no picture in this story: with water, nobody has a second tap at home.
+**How the example fits.** The main tap is the gateway, and the neighbors are the people whose data is concerned.
 
-**The limit.** That is a plan for the first hour, not for the whole thing. Large companies have a team for that, and its rules come before this list. Read them *before* you need them.
+**The limit.** That is a plan for the first hour, not for the whole thing. Large companies have a team for that, and its rules come before this list.
 
 ## What to remember
 
@@ -1074,55 +942,34 @@ And one more question belongs here: why did nobody have to say yes? With the rul
 - **A list of allowed servers** with a short form, two speeds, an owner and an end date. And technology that enforces it
 - **The official registry checks names,** not quality
 - **Cut servers where the owner, the key or the users change**
-- **Cost = everything that you send × the number of rounds.** Fewer tools, shorter results, a prompt cache, a budget
+- **Cost = the sum of all rounds,** and each round sends everything again. Fewer tools, shorter results, a prompt cache, a budget
 - **First hour:** switch off, take back keys, save traces, find the calls, tell people
 
 ## Check yourself
 
 <details class="qa">
-<summary>1. Why doesn't the record contain the complete inputs of a tool?</summary>
-
-They can contain names, addresses and other personal data, and more people may read a log than the database. Write down only selected things such as the order number. If you need more, for example an SQL query, use a protected log with a date of deletion (11.1).
-
-</details>
-
-<details class="qa">
-<summary>2. Anna says that the agent is slow. How do you find out where the time goes?</summary>
-
-With the trace. The trace ID connects the parts of one question in the agent, the gateway and the server, and each part has its time (11.1).
-
-</details>
-
-<details class="qa">
-<summary>3. You improve the description of one tool. The question that was wrong now works. Why isn't that enough?</summary>
+<summary>1. You improve the description of one tool. The question that was wrong now works. Why isn't that enough?</summary>
 
 The new text can take questions away from other tools. In the test, three mistakes disappeared and three new ones came, with the same score. So always run the whole set, also with questions that you didn't use for improving (11.2).
 
 </details>
 
 <details class="qa">
-<summary>4. You put a gateway in front of a server that shows "my orders". Now everybody sees nothing or the wrong orders. Why?</summary>
+<summary>2. You put a gateway in front of a server that shows "my orders". Now everybody sees nothing or the wrong orders. Why?</summary>
 
 The server sees only the gateway as the caller, not the person. The gateway must exchange the token of the user for one for this server, with the person in it. Without that, a tool such as "my orders" can't work there (11.3, 8.7).
 
 </details>
 
 <details class="qa">
-<summary>5. A server is in the official MCP Registry. Is it safe?</summary>
-
-That doesn't follow. The registry checks that the publisher owns the domain or the GitHub account in the name. It doesn't check whether this is the maker of the product, and it doesn't check the code. The questions from 9.8 remain (11.4).
-
-</details>
-
-<details class="qa">
-<summary>6. Your agent makes ten calls instead of five. Why does the input cost more than twice as much?</summary>
+<summary>3. Your agent makes ten calls instead of five. Why does the input cost more than twice as much?</summary>
 
 Each round sends everything so far again. The later rounds are longer than the first ones. In my example it went from 37,500 to 99,000 tokens (11.6).
 
 </details>
 
 <details class="qa">
-<summary>7. You have switched off the attacked server. Why aren't you finished?</summary>
+<summary>4. You have switched off the attacked server. Why aren't you finished?</summary>
 
 The attacker may have copied the key and can go directly to the system behind it. So take back the keys, save the logs, find the affected calls and tell the responsible people (11.7).
 
@@ -1134,9 +981,10 @@ The attacker may have copied the key and can go directly to the system behind it
 - **Tested in 11.1:** the record with good, failed and refused calls, the numbers over 300 calls, one trace through three programs
 - **Tested in 11.2:** the function `score` with three versions of the descriptions and six held-out questions. The "model" was a word search, not a real model. `make_choose` ran only with prepared answers. So the scores say nothing about a real model
 - **Tested in 11.3 and 11.7** (some of it by a second checker with their own programs)**:** the gateway with two servers and two users, the way around it, a client for each person with prepared tokens, a server that is down or hangs, resources and prompts, a tool that asks the user, a disk that is full, switching off a tool and a server while a user is connected, a call that is already running, the times on one computer, the search in the record
-- **Tested in 11.6:** the budget with invented numbers. The token table and the effect of the cache are calculated, not measured
+- **Only calculated in 11.6:** the token table and the effect of the cache
+- **The names:** in the tests, the two employees were called Anna and Ben. I changed only the names
 - **I shortened the outputs,** broke long lines, and wrote the labels in them myself
-- **Only read:** `UsageMiddleware`, the storage that can't be changed, both products for gateways, the settings in Claude Code and GitHub Copilot, the public registry, the numbers of GitHub and Anthropic, NIST, the GDPR
+- **Only read:** the storage that can't be changed, both products for gateways, the settings in Claude Code, the public registry, LangSmith and Langfuse, the numbers of Anthropic, the GDPR
 - **My advice, not a rule:** the limits for alarms, the form and the two speeds, when to use a gateway, where to cut servers, the size of a budget, the order of the first hour. For questions of law, ask your legal department
 
 ### Sources
@@ -1144,8 +992,8 @@ The attacker may have copied the key and can go directly to the system behind it
 - MCP: [reserved fields such as `traceparent`](https://modelcontextprotocol.io/specification/2026-07-28/basic) · [the official registry](https://modelcontextprotocol.io/registry/about) · [its rules for moderation](https://modelcontextprotocol.io/registry/moderation-policy)
 - FastMCP: [OpenTelemetry](https://gofastmcp.com/docs/servers/telemetry) · [middleware](https://gofastmcp.com/docs/servers/middleware) · [proxy](https://gofastmcp.com/docs/servers/providers/proxy) · [putting servers together](https://gofastmcp.com/docs/servers/composition)
 - Logs: [OWASP, logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) · [Amazon, S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)
-- Evals: [Anthropic, evals for agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) · [Anthropic, writing tools](https://www.anthropic.com/engineering/writing-tools-for-agents) · [GitHub, fewer tools](https://github.blog/ai-and-ml/github-copilot/how-were-making-github-copilot-smarter-with-fewer-tools/)
+- Evals: [Anthropic, evals for agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) · [Anthropic, writing tools](https://www.anthropic.com/engineering/writing-tools-for-agents) · [LangSmith](https://docs.langchain.com/langsmith/evaluation-concepts) · [Langfuse](https://langfuse.com/docs/evaluation/overview)
 - Gateways: [Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/mcp-server-overview) · [Amazon Bedrock AgentCore Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html)
-- Allowed servers: [Claude Code](https://code.claude.com/docs/en/managed-mcp) · [GitHub Copilot](https://docs.github.com/en/copilot/concepts/mcp-management)
+- Allowed servers: [Claude Code](https://code.claude.com/docs/en/managed-mcp)
 - Cost: [Anthropic, prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
-- Problems: [NIST SP 800-61 Rev. 3](https://csrc.nist.gov/pubs/sp/800/61/r3/final) · [GDPR, Article 33](https://gdpr-info.eu/art-33-gdpr/)
+- Problems: [GDPR, Article 33](https://gdpr-info.eu/art-33-gdpr/)
